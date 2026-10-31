@@ -1,0 +1,73 @@
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
+import { FormBuilder, Validators } from '@angular/forms';
+import { PublicEnquiryService } from 'src/app/shared/services/public-enquiry.service';
+import { ToastService } from 'src/app/shared/services/toast.service';
+import Swal from 'sweetalert2';
+
+/** The owner's switch for the public enquiry page: on or off, which venues it shows, and who is told when an enquiry arrives. */
+@Component({
+  selector: 'app-public-enquiry-settings',
+  templateUrl: './public-enquiry-settings.component.html',
+  styleUrls: ['./public-enquiry-settings.component.scss'],
+  standalone: false,
+  changeDetection: ChangeDetectionStrategy.Eager,
+})
+export class PublicEnquirySettingsComponent implements OnInit {
+  venues: { venueId: number; venueName: string }[] = [];
+  chosen = new Set<number>();
+  loading = true;
+  saving = false;
+
+  private readonly fb = inject(FormBuilder);
+  readonly form = this.fb.group({
+    enabled: [false],
+    intro: ['', Validators.maxLength(1000)],
+    alertPhones: ['', Validators.maxLength(400)],
+  });
+
+  constructor(private api: PublicEnquiryService, private toast: ToastService, private cdr: ChangeDetectorRef) {}
+
+  ngOnInit(): void {
+    this.api.venues().subscribe({ next: v => { this.venues = v; this.cdr.markForCheck(); } });
+    this.api.settings().subscribe({
+      next: s => {
+        this.chosen = new Set(s.venueIds);
+        this.form.reset({ enabled: s.enabled, intro: s.intro ?? '', alertPhones: s.alertPhones ?? '' });
+        this.loading = false;
+        this.cdr.markForCheck();
+      },
+      error: () => { this.loading = false; this.cdr.markForCheck(); },
+    });
+  }
+
+  /** The address of the public page on this site. */
+  get pageUrl(): string {
+    return `${window.location.origin}${window.location.pathname}#/enquire`;
+  }
+
+  get embedCode(): string {
+    return `<iframe src="${this.pageUrl}" title="Enquire about a date" style="width:100%;max-width:720px;height:1100px;border:0" loading="lazy"></iframe>`;
+  }
+
+  toggle(id: number): void {
+    if (this.chosen.has(id)) { this.chosen.delete(id); } else { this.chosen.add(id); }
+  }
+
+  copy(text: string): void {
+    navigator.clipboard?.writeText(text).then(() => this.toast.success('Copied', 'Paste it where you want it.'), () => {});
+  }
+
+  save(): void {
+    if (this.form.invalid) { this.form.markAllAsTouched(); return; }
+    const v = this.form.getRawValue();
+    this.saving = true;
+    this.api.saveSettings({ enabled: !!v.enabled, venueIds: [...this.chosen], intro: v.intro || null, alertPhones: v.alertPhones || null }).subscribe({
+      next: () => { this.saving = false; this.toast.success('Saved', v.enabled ? 'The enquiry page is on.' : 'The enquiry page is off.'); this.cdr.markForCheck(); },
+      error: error => {
+        this.saving = false;
+        Swal.fire({ icon: 'error', title: 'Could not save', text: typeof error?.error === 'string' ? error.error : 'Please check the details.' });
+        this.cdr.markForCheck();
+      },
+    });
+  }
+}

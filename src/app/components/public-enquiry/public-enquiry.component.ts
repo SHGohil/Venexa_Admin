@@ -1,0 +1,178 @@
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
+import { FormBuilder, Validators } from '@angular/forms';
+import { PublicAvailability, PublicDay, PublicEnquiryService, PublicInfo, PublicSlot, PublicVenue } from 'src/app/shared/services/public-enquiry.service';
+
+function pad(n: number): string { return String(n).padStart(2, '0'); }
+
+/**
+ * The page a visitor to the venue's website sees: pick a venue, look at which dates are free, choose a date and time,
+ * and send an enquiry. No sign-in. Shows free or booked only, never who booked.
+ */
+@Component({
+  selector: 'app-public-enquiry',
+  templateUrl: './public-enquiry.component.html',
+  styleUrls: ['./public-enquiry.component.scss'],
+  standalone: false,
+  changeDetection: ChangeDetectionStrategy.Eager,
+})
+export class PublicEnquiryComponent implements OnInit {
+  readonly weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  readonly startedAt = Date.now();
+
+  info: PublicInfo | null = null;
+  loading = true;
+  unavailable = false;
+
+  venue: PublicVenue | null = null;
+  year = new Date().getFullYear();
+  monthIndex = new Date().getMonth();
+  availability: PublicAvailability | null = null;
+  loadingMonth = false;
+
+  date: string | null = null;
+  slotIds: number[] = [];
+
+  sending = false;
+  error: string | null = null;
+  done: { reference: number | null } | null = null;
+
+  private readonly fb = inject(FormBuilder);
+  readonly form = this.fb.group({
+    name: ['', [Validators.required, Validators.maxLength(100)]],
+    phone: ['', [Validators.required, Validators.minLength(7), Validators.maxLength(40)]],
+    email: ['', [Validators.email, Validators.maxLength(200)]],
+    guests: [null as number | null, [Validators.min(1), Validators.max(100000)]],
+    eventTypeId: [null as number | null],
+    message: ['', Validators.maxLength(1000)],
+    consent: [false],
+    website: [''],   // a trap: people never see it
+  });
+
+  constructor(private api: PublicEnquiryService, private cdr: ChangeDetectorRef) {}
+
+  ngOnInit(): void {
+    this.api.info().subscribe({
+      next: info => {
+        this.info = info;
+        this.loading = false;
+        if (info.venues.length === 1) { this.chooseVenue(info.venues[0]); }
+        this.cdr.markForCheck();
+      },
+      error: () => { this.unavailable = true; this.loading = false; this.cdr.markForCheck(); },
+    });
+  }
+
+  get monthKey(): string {
+    return `${this.year}-${pad(this.monthIndex + 1)}`;
+  }
+
+  get monthTitle(): string {
+    return new Date(this.year, this.monthIndex, 1).toLocaleDateString('en-IN', { month: 'long', year: 'numeric' });
+  }
+
+  /** The month as weeks of seven cells, starting on Monday; empty cells pad the first and last week. */
+  get weeks(): (PublicDay | null)[][] {
+    const days = this.availability?.days ?? [];
+    if (!days.length) { return []; }
+    const lead = (new Date(this.year, this.monthIndex, 1).getDay() + 6) % 7;
+    const cells: (PublicDay | null)[] = [...Array(lead).fill(null), ...days];
+    while (cells.length % 7) { cells.push(null); }
+    const weeks: (PublicDay | null)[][] = [];
+    for (let i = 0; i < cells.length; i += 7) { weeks.push(cells.slice(i, i + 7)); }
+    return weeks;
+  }
+
+  dayNumber(day: PublicDay): number {
+    return Number(day.date.slice(8, 10));
+  }
+
+  dayKey(day: PublicDay): string {
+    return day.date.slice(0, 10);
+  }
+
+  get canGoBack(): boolean {
+    const now = new Date();
+    return this.year > now.getFullYear() || this.monthIndex > now.getMonth();
+  }
+
+  get canGoForward(): boolean {
+    const limit = new Date(); limit.setDate(limit.getDate() + 700);
+    return this.year < limit.getFullYear() || this.monthIndex < limit.getMonth();
+  }
+
+  chooseVenue(venue: PublicVenue): void {
+    this.venue = venue;
+    this.date = null;
+    this.slotIds = [];
+    this.loadMonth();
+  }
+
+  move(delta: number): void {
+    const next = new Date(this.year, this.monthIndex + delta, 1);
+    this.year = next.getFullYear();
+    this.monthIndex = next.getMonth();
+    this.loadMonth();
+  }
+
+  private loadMonth(): void {
+    if (!this.venue) { return; }
+    this.loadingMonth = true;
+    this.api.availability(this.venue.venueId, this.monthKey).subscribe({
+      next: availability => { this.availability = availability; this.loadingMonth = false; this.cdr.markForCheck(); },
+      error: () => { this.availability = null; this.loadingMonth = false; this.cdr.markForCheck(); },
+    });
+  }
+
+  choose(day: PublicDay): void {
+    if (day.status === 'busy' || day.status === 'past') { return; }
+    this.date = this.dayKey(day);
+    this.slotIds = [];
+    this.error = null;
+  }
+
+  get chosenDay(): PublicDay | null {
+    return this.availability?.days.find(d => this.dayKey(d) === this.date) ?? null;
+  }
+
+  isBusy(slot: PublicSlot): boolean {
+    return !!this.chosenDay?.busySlotIds.includes(slot.eventTimeId);
+  }
+
+  toggleSlot(slot: PublicSlot): void {
+    if (this.isBusy(slot)) { return; }
+    this.slotIds = this.slotIds.includes(slot.eventTimeId) ? this.slotIds.filter(s => s !== slot.eventTimeId) : [...this.slotIds, slot.eventTimeId];
+  }
+
+  get chosenDateText(): string {
+    return this.date ? new Date(this.date + 'T00:00:00').toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) : '';
+  }
+
+  send(): void {
+    this.error = null;
+    if (!this.venue || !this.date || !this.slotIds.length) {
+      this.error = 'Please choose a venue, a date and at least one time.';
+      return;
+    }
+    if (this.form.invalid) {
+      this.form.markAllAsTouched();
+      this.error = 'Please check your details.';
+      return;
+    }
+    const v = this.form.getRawValue();
+    this.sending = true;
+    this.api.send({
+      name: v.name!.trim(), phone: v.phone!.trim(), email: v.email?.trim() || null, eventDate: this.date, venueId: this.venue.venueId,
+      slotIds: this.slotIds, guests: v.guests ? Number(v.guests) : null, eventTypeId: v.eventTypeId ? Number(v.eventTypeId) : null,
+      message: v.message?.trim() || null, consent: !!v.consent, website: v.website || null, startedAt: this.startedAt,
+    }).subscribe({
+      next: result => { this.sending = false; this.done = { reference: result.reference }; this.cdr.markForCheck(); },
+      error: error => {
+        this.sending = false;
+        this.error = error?.status === 429 ? 'You have sent several enquiries already. Please try again later, or call us.'
+          : typeof error?.error === 'string' ? error.error : 'Sorry, we could not send that. Please try again, or call us.';
+        if (error?.status === 409) { this.loadMonth(); }
+        this.cdr.markForCheck();
+      },
+    });
+  }
+}

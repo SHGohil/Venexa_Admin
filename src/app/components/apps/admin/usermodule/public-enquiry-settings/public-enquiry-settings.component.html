@@ -1,0 +1,53 @@
+<div class="ui-stack-lg">
+  <app-page-header title="Website enquiries" subtitle="Let visitors see free dates and send an enquiry"></app-page-header>
+
+  @if (loading) {
+    <div class="ui-skeleton" style="height: 260px; border-radius: var(--r-lg);"></div>
+  } @else {
+    <div class="ui-card pes-card">
+      <form [formGroup]="form" class="ui-formgrid">
+        <div class="ui-check pes-wide">
+          <input class="ui-check-input" type="checkbox" id="pesOn" formControlName="enabled">
+          <label class="ui-check-label" for="pesOn"><b>Show the enquiry page</b>. While this is off the page and its calendar do not exist for visitors.</label>
+        </div>
+
+        <div class="ui-field pes-wide">
+          <span class="pes-label">Venues visitors can ask about</span>
+          <div class="pes-venues">
+            @for (v of venues; track v.venueId) {
+              <label class="pes-venue"><input type="checkbox" [checked]="chosen.has(v.venueId)" (change)="toggle(v.venueId)"> {{ v.venueName }}</label>
+            }
+          </div>
+          <span class="ui-small ui-faint">Visitors see only whether a date and time is free or booked, never who booked it.</span>
+        </div>
+
+        <div class="ui-field pes-wide">
+          <label for="pesIntro">A few words above the form</label>
+          <textarea id="pesIntro" class="ui-textarea" formControlName="intro" rows="2" maxlength="1000" placeholder="For example: Tell us your date and we will call you back within the hour."></textarea>
+        </div>
+
+        <div class="ui-field pes-wide">
+          <label for="pesPhones">Tell these numbers when an enquiry arrives</label>
+          <input id="pesPhones" class="ui-input" formControlName="alertPhones" maxlength="400" placeholder="Sales team numbers, separated by commas">
+          <span class="ui-small ui-faint">Needs messaging switched on and the "New website enquiry" message enabled on the Messages screen.</span>
+        </div>
+      </form>
+      <div class="pes-foot"><button type="button" class="ui-btn ui-btn-primary" (click)="save()" [disabled]="saving">{{ saving ? 'Saving…' : 'Save' }}</button></div>
+    </div>
+
+    <div class="ui-card pes-card">
+      <h3 class="pes-h">Put it on your website</h3>
+      <p class="ui-small ui-faint">Link to the page, or paste the code to show it inside one of your own pages.</p>
+      <div class="pes-copy">
+        <input class="ui-input" readonly [value]="pageUrl" aria-label="Page address">
+        <button type="button" class="ui-btn" (click)="copy(pageUrl)">Copy link</button>
+        <a class="ui-btn ui-btn-ghost" [href]="pageUrl" target="_blank" rel="noopener">Open</a>
+      </div>
+      <div class="pes-copy">
+        <textarea class="ui-textarea" readonly rows="3" [value]="embedCode" aria-label="Embed code"></textarea>
+        <button type="button" class="ui-btn" (click)="copy(embedCode)">Copy code</button>
+      </div>
+      <p class="ui-small ui-faint">New enquiries arrive as Open queries with the source "Website", in the Daily Report and Today's Events lists for roles that see all enquiries.</p>
+    </div>
+  }
+</div>

@@ -1,0 +1,85 @@
+import { Injectable } from '@angular/core';
+import { HttpClient, HttpParams } from '@angular/common/http';
+import { Observable } from 'rxjs';
+import { environment } from '../../../environments/environment';
+import { skipGlobalErrorDialog } from '../interceptors/http-error.context';
+
+export interface PublicVenue { venueId: number; name: string; description: string | null; }
+export interface PublicSlot { eventTimeId: number; name: string; startTime: string | null; endTime: string | null; }
+export interface PublicType { eventTypeId: number; name: string; }
+
+export interface PublicInfo {
+  business: string;
+  intro: string | null;
+  venues: PublicVenue[];
+  slots: PublicSlot[];
+  eventTypes: PublicType[];
+}
+
+export interface PublicDay {
+  date: string;
+  status: 'free' | 'partly' | 'busy' | 'past';
+  busySlotIds: number[];
+}
+
+export interface PublicAvailability {
+  venueId: number;
+  month: string;
+  days: PublicDay[];
+}
+
+export interface PublicEnquiryBody {
+  name: string;
+  phone: string;
+  email?: string | null;
+  eventDate: string;
+  venueId: number;
+  slotIds: number[];
+  guests?: number | null;
+  eventTypeId?: number | null;
+  message?: string | null;
+  consent?: boolean;
+  website?: string | null;
+  startedAt?: number;
+}
+
+export interface PublicSettings {
+  enabled: boolean;
+  venueIds: number[];
+  intro: string | null;
+  alertPhones: string | null;
+}
+
+/** The public enquiry page (no sign-in) and the owner's switches for it. Errors are shown on the page itself. */
+@Injectable({ providedIn: 'root' })
+export class PublicEnquiryService {
+  private readonly api = environment.backendAPIURL;
+
+  constructor(private http: HttpClient) {}
+
+  info(): Observable<PublicInfo> {
+    return this.http.get<PublicInfo>(`${this.api}/public/info`, { context: skipGlobalErrorDialog() });
+  }
+
+  availability(venueId: number, month: string): Observable<PublicAvailability> {
+    return this.http.get<PublicAvailability>(`${this.api}/public/availability`, {
+      params: new HttpParams().set('venueId', venueId).set('month', month), context: skipGlobalErrorDialog(),
+    });
+  }
+
+  send(body: PublicEnquiryBody): Observable<{ status: string; reference: number | null }> {
+    return this.http.post<{ status: string; reference: number | null }>(`${this.api}/public/enquiry`, body, { context: skipGlobalErrorDialog() });
+  }
+
+  settings(): Observable<PublicSettings> {
+    return this.http.get<PublicSettings>(`${this.api}/Settings/public`);
+  }
+
+  saveSettings(body: { enabled: boolean; venueIds: number[]; intro: string | null; alertPhones: string | null }): Observable<void> {
+    return this.http.post<void>(`${this.api}/Settings/public`, body, { context: skipGlobalErrorDialog() });
+  }
+
+  venues(): Observable<{ venueId: number; venueName: string }[]> {
+    return this.http.get<{ venueId: number; venueName: string }[]>(`${this.api}/Venues`);
+  }
+}

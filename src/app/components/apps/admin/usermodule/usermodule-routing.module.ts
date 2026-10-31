@@ -8,6 +8,7 @@ import { SpecialdatesComponent } from './specialdates/specialdates.component';
 import { RolesComponent } from './roles/roles.component';
 import { AuditComponent } from './audit/audit.component';
 import { BusinessSettingsComponent } from './business-settings/business-settings.component';
+import { PublicEnquirySettingsComponent } from './public-enquiry-settings/public-enquiry-settings.component';
 import { RateCardComponent } from './rate-card/rate-card.component';
 import { MasterDataComponent } from './master-data/master-data.component';
 
@@ -35,6 +36,7 @@ const routes: Routes = [
   { path: 'business', title: 'Business profile · Venexa', component: BusinessSettingsComponent, canActivate: [PermissionGuard], data: { permission: 'settings.manage' } },
   { path: 'rate-card', title: 'Rate card · Venexa', component: RateCardComponent, canActivate: [PermissionGuard], data: { permission: 'quotes.view' } },
   { path: 'master-data', title: 'Master data · Venexa', component: MasterDataComponent, canActivate: [PermissionGuard], data: { permission: 'lookups.manage' } },
+  { path: 'public-enquiry', title: 'Website enquiries · Venexa', component: PublicEnquirySettingsComponent, canActivate: [PermissionGuard], data: { permission: 'settings.manage' } },
   { path: 'audit', title: 'Access log · Venexa', component: AuditComponent, canActivate: [PermissionGuard], data: { permission: 'audit.view' } },
   { path: 'approvals', title: 'Change requests · Venexa', component: ChangerequestComponent, canActivate: [PermissionGuard], data: { permission: 'changerequests.view' } },
   { path: 'specials', title: 'Special dates · Venexa', component: SpecialdatesComponent, canActivate: [PermissionGuard], data: { permission: 'specialdates.view' } },

@@ -1,0 +1,133 @@
+<main class="pe">
+  @if (loading) {
+    <div class="ui-skeleton" style="height: 320px; border-radius: var(--r-lg);"></div>
+  } @else if (unavailable || !info) {
+    <div class="ui-card pe-card pe-center">
+      <strong>Enquiries are not open online right now.</strong>
+      <p class="ui-small ui-faint">Please contact the venue directly.</p>
+    </div>
+  } @else if (done) {
+    <div class="ui-card pe-card pe-center" role="status">
+      <span class="pe-tick" aria-hidden="true">✓</span>
+      <h1>Thank you, we have your enquiry</h1>
+      <p>Our team will contact you shortly about {{ chosenDateText }}.</p>
+      @if (done.reference) { <p class="ui-small ui-faint">Your reference: {{ done.reference }}</p> }
+    </div>
+  } @else {
+    <header class="pe-head">
+      <h1>{{ info.business }}</h1>
+      <p>{{ info.intro || 'Check which dates are free and send us an enquiry.' }}</p>
+    </header>
+
+    <section class="ui-card pe-card">
+      <h2><span class="pe-step">1</span> Choose a venue</h2>
+      <div class="pe-venues">
+        @for (v of info.venues; track v.venueId) {
+          <button type="button" class="pe-venue" [class.pe-on]="venue?.venueId === v.venueId" (click)="chooseVenue(v)">
+            <b>{{ v.name }}</b>
+            @if (v.description) { <span class="ui-small ui-faint">{{ v.description }}</span> }
+          </button>
+        }
+      </div>
+    </section>
+
+    @if (venue) {
+      <section class="ui-card pe-card">
+        <h2><span class="pe-step">2</span> Pick a date</h2>
+        <div class="pe-month">
+          <button type="button" class="ui-btn ui-btn-sm" (click)="move(-1)" [disabled]="!canGoBack" aria-label="Previous month">‹</button>
+          <b>{{ monthTitle }}</b>
+          <button type="button" class="ui-btn ui-btn-sm" (click)="move(1)" [disabled]="!canGoForward" aria-label="Next month">›</button>
+        </div>
+        @if (loadingMonth) {
+          <div class="ui-skeleton" style="height: 220px;"></div>
+        } @else if (!availability) {
+          <p class="ui-small ui-faint">The calendar could not be loaded. Please try again.</p>
+        } @else {
+          <table class="pe-cal">
+            <thead><tr>@for (w of weekdays; track w) { <th>{{ w }}</th> }</tr></thead>
+            <tbody>
+              @for (week of weeks; track $index) {
+                <tr>
+                  @for (day of week; track $index) {
+                    <td>
+                      @if (day) {
+                        <button type="button" class="pe-day pe-{{ day.status }}" [class.pe-picked]="dayKey(day) === date"
+                                [disabled]="day.status === 'busy' || day.status === 'past'" (click)="choose(day)"
+                                [attr.aria-label]="dayNumber(day) + ' ' + monthTitle + ': ' + day.status">{{ dayNumber(day) }}</button>
+                      }
+                    </td>
+                  }
+                </tr>
+              }
+            </tbody>
+          </table>
+          <div class="pe-legend ui-small">
+            <span><i class="pe-dot pe-free"></i> Free</span><span><i class="pe-dot pe-partly"></i> Some times taken</span><span><i class="pe-dot pe-busy"></i> Booked</span>
+          </div>
+        }
+      </section>
+    }
+
+    @if (date) {
+      <section class="ui-card pe-card">
+        <h2><span class="pe-step">3</span> Choose the time <span class="ui-small ui-faint">· {{ chosenDateText }}</span></h2>
+        <div class="pe-slots">
+          @for (s of info.slots; track s.eventTimeId) {
+            <button type="button" class="pe-slot" [class.pe-on]="slotIds.includes(s.eventTimeId)" [disabled]="isBusy(s)" (click)="toggleSlot(s)" [attr.aria-pressed]="slotIds.includes(s.eventTimeId)">
+              <b>{{ s.name }}</b>
+              <span class="ui-small">{{ isBusy(s) ? 'Booked' : (s.startTime ? s.startTime + ' to ' + s.endTime : 'Available') }}</span>
+            </button>
+          }
+        </div>
+      </section>
+
+      <section class="ui-card pe-card">
+        <h2><span class="pe-step">4</span> Your details</h2>
+        <form [formGroup]="form" (ngSubmit)="send()" class="ui-formgrid" novalidate>
+          <div class="ui-field">
+            <label for="peName">Your name <span class="pe-req">*</span></label>
+            <input id="peName" class="ui-input" formControlName="name" maxlength="100" autocomplete="name">
+            @if (form.controls.name.invalid && form.controls.name.touched) { <span class="ui-err">Please tell us your name.</span> }
+          </div>
+          <div class="ui-field">
+            <label for="pePhone">Phone <span class="pe-req">*</span></label>
+            <input id="pePhone" class="ui-input" formControlName="phone" type="tel" maxlength="40" autocomplete="tel">
+            @if (form.controls.phone.invalid && form.controls.phone.touched) { <span class="ui-err">Please enter a phone number we can reach you on.</span> }
+          </div>
+          <div class="ui-field">
+            <label for="peEmail">Email</label>
+            <input id="peEmail" class="ui-input" formControlName="email" type="email" maxlength="200" autocomplete="email">
+            @if (form.controls.email.invalid && form.controls.email.touched) { <span class="ui-err">That email address does not look right.</span> }
+          </div>
+          <div class="ui-field">
+            <label for="peGuests">Expected guests</label>
+            <input id="peGuests" class="ui-input" formControlName="guests" type="number" min="1" max="100000">
+          </div>
+          @if (info.eventTypes.length) {
+            <div class="ui-field pe-wide">
+              <label for="peType">Type of event</label>
+              <select id="peType" class="ui-select" formControlName="eventTypeId">
+                <option [ngValue]="null">Not sure yet</option>
+                @for (t of info.eventTypes; track t.eventTypeId) { <option [ngValue]="t.eventTypeId">{{ t.name }}</option> }
+              </select>
+            </div>
+          }
+          <div class="ui-field pe-wide">
+            <label for="peMessage">Anything we should know?</label>
+            <textarea id="peMessage" class="ui-textarea" formControlName="message" rows="3" maxlength="1000"></textarea>
+          </div>
+          <div class="ui-check pe-wide">
+            <input class="ui-check-input" type="checkbox" id="peConsent" formControlName="consent">
+            <label class="ui-check-label" for="peConsent">It is fine to message me on WhatsApp about this enquiry.</label>
+          </div>
+          <!-- the trap: hidden from people, filled in by scripts -->
+          <div class="pe-trap" aria-hidden="true"><label>Website <input type="text" formControlName="website" tabindex="-1" autocomplete="off"></label></div>
+
+          @if (error) { <div class="pe-error pe-wide" role="alert">{{ error }}</div> }
+          <div class="pe-wide"><button type="submit" class="ui-btn ui-btn-primary pe-send" [disabled]="sending">{{ sending ? 'Sending…' : 'Send enquiry' }}</button></div>
+        </form>
+      </section>
+    }
+  }
+</main>

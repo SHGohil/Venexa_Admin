@@ -87,6 +87,11 @@
             <input id="bsIPrefix" class="ui-input bs-upper" formControlName="invoicePrefix" maxlength="10">
           </div>
           <div class="ui-field">
+            <label for="bsRPrefix">Receipt number prefix</label>
+            <input id="bsRPrefix" class="ui-input bs-upper" formControlName="receiptPrefix" maxlength="10">
+            <span class="ui-small ui-faint">The three prefixes must all be different.</span>
+          </div>
+          <div class="ui-field">
             <label for="bsValid">A quote stays valid for (days)</label>
             <input id="bsValid" class="ui-input" formControlName="quoteValidDays" type="number" min="1" max="365">
           </div>

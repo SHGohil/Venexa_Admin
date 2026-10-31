@@ -51,6 +51,10 @@ export const MASTER_LISTS: MasterList[] = [
     hint: 'Kinds of event (wedding, reception, corporate…).',
   },
   {
+    key: 'modes', label: 'Payment modes', singular: 'payment mode', endpoint: 'PaymentModes', idField: 'paymentModeId', nameField: 'name',
+    fields: [], hint: 'How money can be received (cash, UPI, bank transfer, cheque, card…). Offered when recording a payment.',
+  },
+  {
     key: 'sources', label: 'Lead sources', singular: 'lead source', endpoint: 'LeadSources', idField: 'leadSourceId', nameField: 'name',
     fields: [], hint: 'Where enquiries come from. Used for the source report.',
   },

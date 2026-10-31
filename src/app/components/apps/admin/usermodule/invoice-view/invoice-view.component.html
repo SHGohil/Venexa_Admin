@@ -9,6 +9,7 @@
       <button type="button" class="ui-btn ui-btn-danger" (click)="cancel()" [disabled]="working">Cancel invoice</button>
     }
     <a class="ui-btn ui-btn-ghost" routerLink="/admin/invoices">All invoices</a>
+    @if (perm.has('payments.view')) { <a class="ui-btn" [routerLink]="['/admin/payments/event', invoice.eventsId]">Payments</a> }
     @if (invoice.status === 'Cancelled') {
       <span class="ui-small iv-note">Cancelled {{ invoice.cancelledAt | date:'dd MMM yyyy' }}: {{ invoice.cancelReason }}</span>
     }

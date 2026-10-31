@@ -36,6 +36,7 @@ export class BusinessSettingsComponent implements OnInit {
     holdDays: [3, [Validators.required, Validators.min(1), Validators.max(30)]],
     quotePrefix: ['QT', [Validators.required, Validators.pattern(/^[A-Za-z0-9]{1,10}$/)]],
     invoicePrefix: ['INV', [Validators.required, Validators.pattern(/^[A-Za-z0-9]{1,10}$/)]],
+    receiptPrefix: ['RCPT', [Validators.required, Validators.pattern(/^[A-Za-z0-9]{1,10}$/)]],
   });
 
   constructor(private billing: BillingService, private toast: ToastService, private cdr: ChangeDetectorRef) {}
@@ -48,7 +49,7 @@ export class BusinessSettingsComponent implements OnInit {
           legalName: b.legalName ?? '', tradeName: b.tradeName ?? '', addressLine1: b.addressLine1 ?? '', addressLine2: b.addressLine2 ?? '',
           city: b.city ?? '', pincode: b.pincode ?? '', stateCode: b.stateCode ?? '', gstin: b.gstin ?? '', pan: b.pan ?? '',
           phone: b.phone ?? '', email: b.email ?? '', bankDetails: b.bankDetails ?? '', defaultTerms: b.defaultTerms ?? '',
-          quoteValidDays: b.quoteValidDays, holdDays: b.holdDays, quotePrefix: b.quotePrefix, invoicePrefix: b.invoicePrefix,
+          quoteValidDays: b.quoteValidDays, holdDays: b.holdDays, quotePrefix: b.quotePrefix, invoicePrefix: b.invoicePrefix, receiptPrefix: b.receiptPrefix,
         });
         this.loading = false;
         this.cdr.markForCheck();

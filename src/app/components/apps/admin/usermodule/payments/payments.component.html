@@ -1,0 +1,52 @@
+<div class="ui-stack-lg">
+  <app-page-header title="Payments" subtitle="What is still to be collected"></app-page-header>
+
+  <div class="pay-cards">
+    <div class="ui-card pay-card"><span class="ui-small ui-faint">Still to collect</span><strong>₹ {{ totalBalance | number:'1.2-2' }}</strong></div>
+    <div class="ui-card pay-card" [class.pay-card-bad]="totalOverdue > 0"><span class="ui-small ui-faint">Overdue</span><strong>₹ {{ totalOverdue | number:'1.2-2' }}</strong></div>
+    <div class="ui-card pay-card"><span class="ui-small ui-faint">Events with dues</span><strong>{{ rows.length }}</strong></div>
+  </div>
+
+  <div class="ui-card">
+    <div class="ui-card-head">
+      <input type="search" class="ui-input pay-search" aria-label="Find an event" placeholder="Find any event by guest name or phone" [ngModel]="term" (ngModelChange)="onTerm($event)">
+    </div>
+    @if (choices.length) {
+      <ul class="pay-choices">
+        @for (c of choices; track c.eventsId) {
+          <li><button type="button" class="pay-choice" (click)="open(c.eventsId)">
+            <b>{{ c.guestName || 'Guest' }}</b>
+            <span class="ui-small ui-faint">{{ c.phonenumber }} · {{ c.eventDate ? (c.eventDate | date:'dd MMM yyyy') : 'no date' }}</span>
+          </button></li>
+        }
+      </ul>
+    }
+
+    <div class="ui-table-wrap">
+      <table class="ui-table">
+        <thead><tr><th>Event</th><th>Event date</th><th class="pay-num">Owed (₹)</th><th class="pay-num">Received (₹)</th><th class="pay-num">Balance (₹)</th><th class="pay-num">Overdue (₹)</th><th>Status</th></tr></thead>
+        @if (loading) {
+          <tbody><tr><td colspan="7"><div class="ui-skeleton" style="height: 120px;"></div></td></tr></tbody>
+        }
+        @if (!loading && !rows.length) {
+          <tbody><tr><td colspan="7" class="ui-empty">Nothing is due. Accepted quotes and issued invoices appear here until they are paid.</td></tr></tbody>
+        }
+        @if (!loading && rows.length) {
+          <tbody>
+            @for (row of rows; track row.eventsId) {
+              <tr class="pay-row" tabindex="0" (click)="open(row.eventsId)" (keydown.enter)="open(row.eventsId)">
+                <td data-label="Event"><b>{{ row.guestName || 'Guest' }}</b><br><span class="ui-small ui-faint">{{ row.phonenumber }}</span></td>
+                <td data-label="Event date">{{ row.eventDate ? (row.eventDate | date:'dd MMM yyyy') : '—' }}</td>
+                <td data-label="Owed" class="pay-num">{{ row.billed | number:'1.2-2' }}</td>
+                <td data-label="Received" class="pay-num">{{ row.received | number:'1.2-2' }}</td>
+                <td data-label="Balance" class="pay-num"><b>{{ row.balance | number:'1.2-2' }}</b></td>
+                <td data-label="Overdue" class="pay-num">{{ row.overdue ? (row.overdue | number:'1.2-2') : '—' }}</td>
+                <td data-label="Status"><span class="ui-tag {{ tagClass(row.status) }}">{{ row.status }}</span></td>
+              </tr>
+            }
+          </tbody>
+        }
+      </table>
+    </div>
+  </div>
+</div>

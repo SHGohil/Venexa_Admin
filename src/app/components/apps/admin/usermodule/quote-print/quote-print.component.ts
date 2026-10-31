@@ -27,6 +27,11 @@ export class QuotePrintComponent implements OnInit {
     });
   }
 
+  /** City and pincode on one line, skipping whichever is blank (template expressions cannot call Boolean). */
+  get placeLine(): string {
+    return [this.business?.city, this.business?.pincode].filter(part => !!part).join(' ');
+  }
+
   print(): void {
     window.print();
   }

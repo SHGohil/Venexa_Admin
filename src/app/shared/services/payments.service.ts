@@ -1,0 +1,154 @@
+import { Injectable } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { Observable } from 'rxjs';
+import { environment } from '../../../environments/environment';
+import { skipGlobalErrorDialog } from '../interceptors/http-error.context';
+
+export type PaymentKind = 'Payment' | 'Deposit' | 'Refund' | 'DepositRefund';
+export type PaymentStatus = 'Unpaid' | 'Part paid' | 'Paid' | 'Overdue';
+
+export interface PaymentMode {
+  paymentModeId: number;
+  name: string;
+  isActive: boolean;
+}
+
+export interface PaymentRow {
+  paymentId: number;
+  eventsId: number;
+  invoiceId: number | null;
+  invoiceNumber: string | null;
+  kind: PaymentKind;
+  amount: number;
+  receivedOn: string;
+  modeName: string;
+  reference: string | null;
+  notes: string | null;
+  receiptNumber: string | null;
+  status: 'Recorded' | 'Reversed';
+  recordedByName: string | null;
+  createdDate: string | null;
+  reversedAt: string | null;
+  reverseReason: string | null;
+}
+
+export interface PlanStep {
+  label: string;
+  amount: number;
+  dueDate: string;
+  state: 'Paid' | 'Due' | 'Overdue';
+}
+
+/** Everything about money for one event. */
+export interface EventLedger {
+  eventsId: number;
+  guestName: string | null;
+  phonenumber: string | null;
+  eventDate: string | null;
+  quoted: number | null;
+  invoiced: number;
+  billed: number;
+  received: number;
+  refunded: number;
+  depositHeld: number;
+  balance: number;
+  overdue: number;
+  status: PaymentStatus;
+  plan: PlanStep[];
+  payments: PaymentRow[];
+}
+
+export interface OutstandingRow {
+  eventsId: number;
+  guestName: string | null;
+  phonenumber: string | null;
+  eventDate: string | null;
+  billed: number;
+  received: number;
+  balance: number;
+  overdue: number;
+  status: PaymentStatus;
+  nextDue: string | null;
+}
+
+export interface PaymentReceipt {
+  paymentId: number;
+  eventsId: number;
+  kind: PaymentKind;
+  amount: number;
+  receivedOn: string;
+  modeName: string;
+  reference: string | null;
+  notes: string | null;
+  receiptNumber: string | null;
+  status: 'Recorded' | 'Reversed';
+  reverseReason: string | null;
+  recordedByName: string | null;
+  invoiceNumber: string | null;
+  customerName: string | null;
+  customerGstin: string | null;
+  customerAddress: string | null;
+  phonenumber: string | null;
+  eventDate: string | null;
+  billed: number;
+  received: number;
+  balance: number;
+}
+
+export interface PaymentWrite {
+  eventsId: number;
+  invoiceId?: number | null;
+  paymentModeId: number;
+  kind: PaymentKind;
+  amount: number;
+  receivedOn?: string | null;
+  reference?: string | null;
+  notes?: string | null;
+}
+
+export interface InstalmentWrite {
+  label: string;
+  amount: number;
+  dueDate: string;
+}
+
+/** Payments ledger: money received, deposits held and refunds, per event. */
+@Injectable({ providedIn: 'root' })
+export class PaymentsService {
+  private readonly api = environment.backendAPIURL;
+
+  constructor(private http: HttpClient) {}
+
+  modes(): Observable<PaymentMode[]> {
+    return this.http.get<PaymentMode[]>(`${this.api}/PaymentModes`);
+  }
+
+  eventSearch(term: string): Observable<{ eventsId: number; guestName: string | null; phonenumber: string | null; eventDate: string | null }[]> {
+    return this.http.get<any[]>(`${this.api}/Payments/event-search`, { params: { q: term } });
+  }
+
+  outstanding(): Observable<OutstandingRow[]> {
+    return this.http.get<OutstandingRow[]>(`${this.api}/Payments/outstanding`);
+  }
+
+  ledger(eventId: number): Observable<EventLedger> {
+    return this.http.get<EventLedger>(`${this.api}/Payments/event/${eventId}`);
+  }
+
+  receipt(id: number): Observable<PaymentReceipt> {
+    return this.http.get<PaymentReceipt>(`${this.api}/Payments/${id}`);
+  }
+
+  // The screens show the API's own message in a dialog, so the global pop-up is skipped for these.
+  record(body: PaymentWrite): Observable<PaymentRow> {
+    return this.http.post<PaymentRow>(`${this.api}/Payments`, body, { context: skipGlobalErrorDialog() });
+  }
+
+  reverse(id: number, reason: string): Observable<void> {
+    return this.http.post<void>(`${this.api}/Payments/${id}/reverse`, { reason }, { context: skipGlobalErrorDialog() });
+  }
+
+  savePlan(eventId: number, instalments: InstalmentWrite[]): Observable<EventLedger> {
+    return this.http.put<EventLedger>(`${this.api}/Payments/event/${eventId}/plan`, { instalments }, { context: skipGlobalErrorDialog() });
+  }
+}

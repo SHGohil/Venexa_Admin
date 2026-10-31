@@ -1,0 +1,177 @@
+@if (loading) {
+  <div class="ui-skeleton" style="height: 320px; border-radius: var(--r-lg);"></div>
+} @else if (failed || !ledger) {
+  <div class="ui-card ui-empty"><strong>This event's payments could not be opened.</strong></div>
+} @else {
+  <div class="ui-stack-lg">
+    <app-page-header title="{{ ledger.guestName || 'Guest' }}" subtitle="{{ ledger.phonenumber }}{{ ledger.eventDate ? ' · event on ' + (ledger.eventDate | date:'dd MMM yyyy') : '' }}">
+      <a class="ui-btn ui-btn-ghost" routerLink="/admin/payments">All dues</a>
+      @if (perm.has('payments.record')) {
+        <button class="ui-btn ui-btn-primary" (click)="openRecord(recordDialog)">+ Record payment</button>
+      }
+    </app-page-header>
+
+    <div class="pl-cards">
+      <div class="ui-card pl-card"><span class="ui-small ui-faint">Owed{{ ledger.invoiced > 0 ? ' (invoiced)' : ledger.quoted !== null ? ' (accepted quote)' : '' }}</span><strong>₹ {{ ledger.billed | number:'1.2-2' }}</strong></div>
+      <div class="ui-card pl-card"><span class="ui-small ui-faint">Received</span><strong>₹ {{ ledger.received | number:'1.2-2' }}</strong></div>
+      <div class="ui-card pl-card"><span class="ui-small ui-faint">Balance</span><strong>₹ {{ ledger.balance | number:'1.2-2' }}</strong></div>
+      <div class="ui-card pl-card" [class.pl-card-bad]="ledger.overdue > 0"><span class="ui-small ui-faint">Overdue</span><strong>₹ {{ ledger.overdue | number:'1.2-2' }}</strong></div>
+      <div class="ui-card pl-card"><span class="ui-small ui-faint">Deposit held</span><strong>₹ {{ ledger.depositHeld | number:'1.2-2' }}</strong></div>
+      <div class="ui-card pl-card"><span class="ui-small ui-faint">Status</span><strong><span class="{{ tagClass(ledger.status) }}">{{ ledger.status }}</span></strong></div>
+    </div>
+
+    @if (ledger.billed === 0) {
+      <div class="ui-card pl-note" role="status">Nothing is owed yet: this event has no accepted quote or issued invoice. Payments recorded now count as an advance.</div>
+    }
+
+    <div class="ui-card">
+      <div class="ui-card-head pl-head">
+        <strong>Instalment plan</strong>
+        @if (perm.has('payments.record')) {
+          <button type="button" class="ui-btn ui-btn-sm" (click)="openPlan(planDialog)">{{ ledger.plan.length ? 'Edit plan' : 'Plan instalments' }}</button>
+        }
+      </div>
+      @if (!ledger.plan.length) {
+        <div class="ui-empty ui-small">No plan yet. Split what is owed into an advance, a second payment and a final payment, each with a due date.</div>
+      } @else {
+        <div class="ui-table-wrap">
+          <table class="ui-table">
+            <thead><tr><th>Instalment</th><th>Due</th><th class="pl-num">Amount (₹)</th><th>State</th></tr></thead>
+            <tbody>
+              @for (step of ledger.plan; track step.label + step.dueDate) {
+                <tr>
+                  <td data-label="Instalment"><b>{{ step.label }}</b></td>
+                  <td data-label="Due">{{ step.dueDate | date:'dd MMM yyyy' }}</td>
+                  <td data-label="Amount" class="pl-num">{{ step.amount | number:'1.2-2' }}</td>
+                  <td data-label="State"><span class="ui-tag {{ step.state === 'Overdue' ? 'pl-bad' : step.state === 'Paid' ? 'pl-good' : 'pl-mid' }}">{{ step.state }}</span></td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </div>
+
+    <div class="ui-card">
+      <div class="ui-card-head"><strong>Entries</strong></div>
+      @if (!ledger.payments.length) {
+        <div class="ui-empty ui-small">Nothing recorded yet.</div>
+      } @else {
+        <div class="ui-table-wrap">
+          <table class="ui-table">
+            <thead><tr><th>Date</th><th>What</th><th>How</th><th>Receipt</th><th class="pl-num">Amount (₹)</th><th></th></tr></thead>
+            <tbody>
+              @for (row of ledger.payments; track row.paymentId) {
+                <tr [class.pl-off]="row.status === 'Reversed'">
+                  <td data-label="Date">{{ row.receivedOn | date:'dd MMM yyyy' }}</td>
+                  <td data-label="What">
+                    {{ kindLabel(row.kind) }}
+                    @if (row.invoiceNumber) { <span class="ui-small ui-faint">· {{ row.invoiceNumber }}</span> }
+                    @if (row.status === 'Reversed') { <br><span class="ui-small pl-bad">Reversed: {{ row.reverseReason }}</span> }
+                  </td>
+                  <td data-label="How">{{ row.modeName }}@if (row.reference) { <span class="ui-small ui-faint"> · {{ row.reference }}</span> }</td>
+                  <td data-label="Receipt">
+                    @if (row.receiptNumber) { <a [routerLink]="['/admin/payments', row.paymentId, 'receipt']" target="_blank">{{ row.receiptNumber }}</a> } @else { — }
+                  </td>
+                  <td data-label="Amount" class="pl-num">{{ signed(row) | number:'1.2-2' }}</td>
+                  <td class="pl-actions">
+                    @if (row.status === 'Recorded' && perm.has('payments.refund')) {
+                      <button type="button" class="ui-btn ui-btn-sm ui-btn-ghost" (click)="reverse(row)">Reverse</button>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </div>
+  </div>
+}
+
+<ng-template #recordDialog let-modal>
+  <div class="ui-modal-head">
+    <h6 class="ui-modal-title">Record an entry</h6>
+    <button type="button" class="ui-modal-x" aria-label="Close" (click)="modal.dismiss('Cross click')"></button>
+  </div>
+  <div class="ui-modal-body">
+    <form [formGroup]="form" class="ui-formgrid">
+      <div class="ui-field pl-wide">
+        <label for="plKind">What happened</label>
+        <select id="plKind" class="ui-select" formControlName="kind">
+          @for (k of kinds; track k.value) { <option [value]="k.value">{{ k.label }}</option> }
+        </select>
+        @if (form.value.kind === 'Deposit') { <span class="ui-small ui-faint">A deposit is held for the customer and is not counted as paid.</span> }
+      </div>
+      <div class="ui-field">
+        <label for="plAmount">Amount (₹) <span class="pl-req">*</span></label>
+        <input id="plAmount" class="ui-input" formControlName="amount" type="number" min="0.01" step="0.01">
+        @if (form.controls.amount.invalid && form.controls.amount.touched) { <span class="ui-err">Enter an amount.</span> }
+      </div>
+      <div class="ui-field">
+        <label for="plDate">Date received</label>
+        <input id="plDate" class="ui-input" formControlName="receivedOn" type="date">
+        <span class="ui-small ui-faint">Leave empty for today.</span>
+      </div>
+      <div class="ui-field">
+        <label for="plMode">How it was paid <span class="pl-req">*</span></label>
+        <select id="plMode" class="ui-select" formControlName="paymentModeId">
+          <option [ngValue]="null" disabled>Choose…</option>
+          @for (m of modes; track m.paymentModeId) { <option [ngValue]="m.paymentModeId">{{ m.name }}</option> }
+        </select>
+        @if (form.controls.paymentModeId.invalid && form.controls.paymentModeId.touched) { <span class="ui-err">Choose how it was paid.</span> }
+      </div>
+      @if (form.value.kind === 'Payment' && invoices.length) {
+        <div class="ui-field">
+          <label for="plInvoice">Against invoice</label>
+          <select id="plInvoice" class="ui-select" formControlName="invoiceId">
+            <option [ngValue]="null">Not for a particular invoice</option>
+            @for (i of invoices; track i.invoiceId) { <option [ngValue]="i.invoiceId">{{ i.number }} (₹{{ i.total | number:'1.2-2' }})</option> }
+          </select>
+        </div>
+      }
+      <div class="ui-field pl-wide">
+        <label for="plRef">Reference</label>
+        <input id="plRef" class="ui-input" formControlName="reference" maxlength="100" placeholder="Cheque number, UPI reference, bank transaction id">
+      </div>
+      <div class="ui-field pl-wide">
+        <label for="plNotes">Notes</label>
+        <input id="plNotes" class="ui-input" formControlName="notes" maxlength="500">
+      </div>
+    </form>
+  </div>
+  <div class="ui-modal-foot">
+    <button type="button" class="ui-btn" (click)="modal.dismiss('cancel')">Cancel</button>
+    <button type="button" class="ui-btn ui-btn-primary" (click)="saveRecord()" [disabled]="saving">{{ saving ? 'Saving…' : 'Save' }}</button>
+  </div>
+</ng-template>
+
+<ng-template #planDialog let-modal>
+  <div class="ui-modal-head">
+    <h6 class="ui-modal-title">Instalment plan</h6>
+    <button type="button" class="ui-modal-x" aria-label="Close" (click)="modal.dismiss('Cross click')"></button>
+  </div>
+  <div class="ui-modal-body">
+    <p class="ui-small ui-faint">Money received pays the instalments in date order. One shows as overdue the day after its due date if it is not covered.</p>
+    <div class="pl-steps">
+      @for (step of steps.controls; track step; let i = $index) {
+        <div class="pl-step" [formGroup]="step">
+          <input class="ui-input" formControlName="label" aria-label="Name" placeholder="Name" maxlength="100">
+          <input class="ui-input" formControlName="amount" type="number" min="0.01" step="0.01" aria-label="Amount" placeholder="Amount (₹)">
+          <input class="ui-input" formControlName="dueDate" type="date" aria-label="Due date">
+          <button type="button" class="ui-btn ui-btn-sm ui-btn-ghost" (click)="removeStep(i)" aria-label="Remove instalment">Remove</button>
+        </div>
+      }
+    </div>
+    <div class="pl-plan-foot">
+      <button type="button" class="ui-btn ui-btn-sm" (click)="addStep()">+ Add instalment</button>
+      <span class="ui-small" [class.pl-bad]="ledger && ledger.billed > 0 && plannedTotal > ledger.billed">
+        Planned ₹{{ plannedTotal | number:'1.2-2' }}@if (ledger && ledger.billed > 0) { of ₹{{ ledger.billed | number:'1.2-2' }} owed }
+      </span>
+    </div>
+  </div>
+  <div class="ui-modal-foot">
+    <button type="button" class="ui-btn" (click)="modal.dismiss('cancel')">Cancel</button>
+    <button type="button" class="ui-btn ui-btn-primary" (click)="savePlan()" [disabled]="saving">{{ saving ? 'Saving…' : 'Save plan' }}</button>
+  </div>
+</ng-template>

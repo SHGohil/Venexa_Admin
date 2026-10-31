@@ -1,0 +1,207 @@
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
+import { FormArray, FormBuilder, FormGroup, Validators } from '@angular/forms';
+import { ActivatedRoute } from '@angular/router';
+import { BillingService, InvoiceRow } from 'src/app/shared/services/billing.service';
+import { ModalService } from 'src/app/shared/services/modal.service';
+import { EventLedger, PaymentKind, PaymentMode, PaymentRow, PaymentsService } from 'src/app/shared/services/payments.service';
+import { PermissionService } from 'src/app/shared/services/permission.service';
+import { ToastService } from 'src/app/shared/services/toast.service';
+import Swal from 'sweetalert2';
+
+const KIND_LABELS: Record<PaymentKind, string> = {
+  Payment: 'Payment received',
+  Deposit: 'Security deposit received',
+  Refund: 'Refund given',
+  DepositRefund: 'Security deposit returned',
+};
+
+/** Money for one event: what is owed, what came in, the instalment plan, and every entry with its receipt. */
+@Component({
+  selector: 'app-payment-ledger',
+  templateUrl: './payment-ledger.component.html',
+  styleUrls: ['./payment-ledger.component.scss'],
+  standalone: false,
+  changeDetection: ChangeDetectionStrategy.Eager,
+})
+export class PaymentLedgerComponent implements OnInit {
+  ledger: EventLedger | null = null;
+  modes: PaymentMode[] = [];
+  invoices: InvoiceRow[] = [];
+  loading = true;
+  failed = false;
+  saving = false;
+
+  private readonly fb = inject(FormBuilder);
+  private eventId = 0;
+
+  readonly form = this.fb.group({
+    kind: ['Payment' as PaymentKind, Validators.required],
+    amount: [null as number | null, [Validators.required, Validators.min(0.01)]],
+    receivedOn: [''],
+    paymentModeId: [null as number | null, Validators.required],
+    invoiceId: [null as number | null],
+    reference: ['', Validators.maxLength(100)],
+    notes: ['', Validators.maxLength(500)],
+  });
+
+  readonly steps = new FormArray<FormGroup>([]);
+
+  constructor(
+    private route: ActivatedRoute,
+    private payments: PaymentsService,
+    private billing: BillingService,
+    private modal: ModalService,
+    private toast: ToastService,
+    private cdr: ChangeDetectorRef,
+    public perm: PermissionService,
+  ) {}
+
+  ngOnInit(): void {
+    this.eventId = Number(this.route.snapshot.paramMap.get('id'));
+    if (this.perm.has('payments.record')) {
+      this.payments.modes().subscribe({ next: m => { this.modes = m; this.cdr.markForCheck(); } });
+    }
+    if (this.perm.has('invoices.view')) {
+      this.billing.invoicesForEvent(this.eventId).subscribe({ next: i => { this.invoices = i.filter(x => x.status === 'Issued'); this.cdr.markForCheck(); } });
+    }
+    this.load();
+  }
+
+  private load(): void {
+    this.payments.ledger(this.eventId).subscribe({
+      next: ledger => { this.ledger = ledger; this.loading = false; this.cdr.markForCheck(); },
+      error: () => { this.failed = true; this.loading = false; this.cdr.markForCheck(); },
+    });
+  }
+
+  kindLabel(kind: PaymentKind): string {
+    return KIND_LABELS[kind];
+  }
+
+  get kinds(): { value: PaymentKind; label: string }[] {
+    const list: { value: PaymentKind; label: string }[] = [
+      { value: 'Payment', label: KIND_LABELS.Payment }, { value: 'Deposit', label: KIND_LABELS.Deposit },
+    ];
+    if (this.perm.has('payments.refund')) {
+      list.push({ value: 'Refund', label: KIND_LABELS.Refund }, { value: 'DepositRefund', label: KIND_LABELS.DepositRefund });
+    }
+    return list;
+  }
+
+  /** Money going out is shown with a minus sign. */
+  signed(row: PaymentRow): number {
+    return row.kind === 'Refund' || row.kind === 'DepositRefund' ? -row.amount : row.amount;
+  }
+
+  tagClass(status: string): string {
+    return status === 'Overdue' ? 'pl-bad' : status === 'Paid' ? 'pl-good' : 'pl-mid';
+  }
+
+  // ---- record -----------------------------------------------------------------------------------
+
+  openRecord(dialog, kind: PaymentKind = 'Payment'): void {
+    this.form.reset({
+      kind, amount: kind === 'Payment' && this.ledger && this.ledger.balance > 0 ? this.ledger.balance : null,
+      receivedOn: '', paymentModeId: null, invoiceId: null, reference: '', notes: '',
+    });
+    this.modal.open(dialog, { size: 'md' });
+  }
+
+  saveRecord(): void {
+    if (this.form.invalid) {
+      this.form.markAllAsTouched();
+      return;
+    }
+    const v = this.form.getRawValue();
+    this.saving = true;
+    this.payments.record({
+      eventsId: this.eventId, kind: v.kind!, amount: Number(v.amount), paymentModeId: Number(v.paymentModeId),
+      invoiceId: v.kind === 'Payment' && v.invoiceId ? Number(v.invoiceId) : null,
+      receivedOn: v.receivedOn || null, reference: v.reference || null, notes: v.notes || null,
+    }).subscribe({
+      next: row => {
+        this.saving = false;
+        this.modal.dismissAll();
+        this.toast.success('Recorded', row.receiptNumber ? `Receipt ${row.receiptNumber}` : 'Entry saved.');
+        this.load();
+      },
+      error: error => { this.saving = false; this.showError(error); },
+    });
+  }
+
+  // ---- reverse ----------------------------------------------------------------------------------
+
+  reverse(row: PaymentRow): void {
+    Swal.fire({
+      icon: 'warning',
+      title: 'Reverse this entry?',
+      text: `${this.kindLabel(row.kind)} of ₹${row.amount.toFixed(2)}. It stays on record, marked reversed, and stops counting.`,
+      input: 'text',
+      inputPlaceholder: 'Reason',
+      inputAttributes: { maxlength: '500' },
+      showCancelButton: true,
+      confirmButtonText: 'Reverse entry',
+      inputValidator: value => (value && value.trim() ? null : 'A reason is required.'),
+    }).then(answer => {
+      if (!answer.isConfirmed) { return; }
+      this.payments.reverse(row.paymentId, String(answer.value).trim()).subscribe({
+        next: () => { this.toast.success('Reversed', 'The entry no longer counts.'); this.load(); },
+        error: error => this.showError(error),
+      });
+    });
+  }
+
+  // ---- instalment plan --------------------------------------------------------------------------
+
+  newStep(label = '', amount: number | null = null, dueDate = ''): FormGroup {
+    return this.fb.group({
+      label: [label, [Validators.required, Validators.maxLength(100)]],
+      amount: [amount, [Validators.required, Validators.min(0.01)]],
+      dueDate: [dueDate, Validators.required],
+    });
+  }
+
+  get plannedTotal(): number {
+    return this.steps.controls.reduce((sum, c) => sum + (Number(c.value.amount) || 0), 0);
+  }
+
+  openPlan(dialog): void {
+    this.steps.clear();
+    for (const step of this.ledger?.plan ?? []) {
+      this.steps.push(this.newStep(step.label, step.amount, step.dueDate.slice(0, 10)));
+    }
+    if (!this.steps.length) {
+      this.steps.push(this.newStep('Advance'));
+      this.steps.push(this.newStep('Final payment'));
+    }
+    this.modal.open(dialog, { size: 'lg' });
+  }
+
+  addStep(): void {
+    this.steps.push(this.newStep());
+  }
+
+  removeStep(index: number): void {
+    this.steps.removeAt(index);
+  }
+
+  savePlan(): void {
+    if (this.steps.invalid) {
+      this.steps.markAllAsTouched();
+      return;
+    }
+    this.saving = true;
+    this.payments.savePlan(this.eventId, this.steps.controls.map(c => ({
+      label: String(c.value.label).trim(), amount: Number(c.value.amount), dueDate: c.value.dueDate,
+    }))).subscribe({
+      next: ledger => { this.saving = false; this.ledger = ledger; this.modal.dismissAll(); this.toast.success('Saved', 'Instalment plan updated.'); this.cdr.markForCheck(); },
+      error: error => { this.saving = false; this.showError(error); },
+    });
+  }
+
+  private showError(error: any): void {
+    const text = typeof error?.error === 'string' ? error.error : error?.error?.errors ? Object.values(error.error.errors).flat().join(' ') : 'Please check the details.';
+    Swal.fire({ icon: 'error', title: 'Could not save', text: String(text) });
+    this.cdr.markForCheck();
+  }
+}

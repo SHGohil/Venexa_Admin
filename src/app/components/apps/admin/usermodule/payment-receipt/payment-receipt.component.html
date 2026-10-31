@@ -1,0 +1,66 @@
+@if (loading) {
+  <div class="ui-skeleton" style="height: 320px; border-radius: var(--r-lg);"></div>
+} @else if (failed || !receipt || !business) {
+  <div class="ui-card ui-empty"><strong>This receipt could not be opened.</strong></div>
+} @else {
+  <div class="qp-actions no-print">
+    <button type="button" class="ui-btn ui-btn-primary" (click)="print()">Print / Save as PDF</button>
+    <a class="ui-btn ui-btn-ghost" [routerLink]="['/admin/payments/event', receipt.eventsId]">Back to payments</a>
+    @if (receipt.status === 'Reversed') { <span class="ui-small pr-note">Reversed: {{ receipt.reverseReason }}</span> }
+  </div>
+
+  <article class="qp-sheet" [class.pr-void]="receipt.status === 'Reversed'">
+    @if (receipt.status === 'Reversed') { <div class="pr-stamp" aria-hidden="true">REVERSED</div> }
+
+    <header class="qp-head">
+      <div>
+        <h1>{{ business.tradeName || business.legalName || 'Your business' }}</h1>
+        <div>{{ business.addressLine1 }}{{ business.addressLine2 ? ', ' + business.addressLine2 : '' }}</div>
+        <div>{{ placeLine }}{{ business.stateName ? ', ' + business.stateName : '' }}</div>
+        @if (business.phone || business.email) { <div>{{ business.phone }} @if (business.phone && business.email) { · } {{ business.email }}</div> }
+        @if (business.gstin) { <div><b>GSTIN:</b> {{ business.gstin }}</div> }
+      </div>
+      <div class="qp-title">
+        <h2>{{ title }}</h2>
+        <div><b>{{ receipt.receiptNumber }}</b></div>
+        <div>Date: {{ receipt.receivedOn | date:'dd MMM yyyy' }}</div>
+      </div>
+    </header>
+
+    <section class="qp-parties">
+      <div>
+        <h3>Received from</h3>
+        <div><b>{{ receipt.customerName }}</b></div>
+        @if (receipt.customerAddress) { <div>{{ receipt.customerAddress }}</div> }
+        @if (receipt.phonenumber) { <div>{{ receipt.phonenumber }}</div> }
+        @if (receipt.customerGstin) { <div><b>GSTIN:</b> {{ receipt.customerGstin }}</div> }
+      </div>
+      <div>
+        <h3>For</h3>
+        <div>{{ receipt.kind === 'Deposit' ? 'Refundable security deposit' : receipt.invoiceNumber ? 'Invoice ' + receipt.invoiceNumber : 'Booking payment' }}</div>
+        <div>Event: {{ receipt.eventDate ? (receipt.eventDate | date:'dd MMM yyyy') : 'date to be confirmed' }}</div>
+      </div>
+    </section>
+
+    <dl class="qp-totals pr-amount">
+      <div class="qp-grand"><dt>Amount received (₹)</dt><dd>{{ receipt.amount | number:'1.2-2' }}</dd></div>
+    </dl>
+
+    <section class="qp-text">
+      <h3>Paid by</h3>
+      <p>{{ receipt.modeName }}{{ receipt.reference ? ' · ' + receipt.reference : '' }}</p>
+    </section>
+    @if (receipt.notes) { <section class="qp-text"><h3>Notes</h3><p>{{ receipt.notes }}</p></section> }
+
+    @if (receipt.kind === 'Payment' && receipt.billed > 0) {
+      <section class="qp-text">
+        <h3>Account so far</h3>
+        <p>Owed ₹{{ receipt.billed | number:'1.2-2' }} · received ₹{{ receipt.received | number:'1.2-2' }} · balance ₹{{ receipt.balance | number:'1.2-2' }}</p>
+      </section>
+    }
+
+    <footer class="qp-sign">
+      <div>For {{ business.tradeName || business.legalName }}<br><br><br>Received by{{ receipt.recordedByName ? ': ' + receipt.recordedByName : '' }}</div>
+    </footer>
+  </article>
+}

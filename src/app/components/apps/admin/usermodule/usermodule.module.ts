@@ -22,6 +22,9 @@ import { QuotesComponent } from './quotes/quotes.component';
 import { QuotePrintComponent } from './quote-print/quote-print.component';
 import { InvoicesComponent } from './invoices/invoices.component';
 import { InvoiceViewComponent } from './invoice-view/invoice-view.component';
+import { PaymentsComponent } from './payments/payments.component';
+import { PaymentLedgerComponent } from './payment-ledger/payment-ledger.component';
+import { PaymentReceiptComponent } from './payment-receipt/payment-receipt.component';
 import { CdkMenuModule } from '@angular/cdk/menu';
 import { UsersService } from 'src/app/shared/services/users.service';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
@@ -52,7 +55,10 @@ import { SharedModule } from 'src/app/shared/shared.module';
     QuotesComponent,
     QuotePrintComponent,
     InvoicesComponent,
-    InvoiceViewComponent
+    InvoiceViewComponent,
+    PaymentsComponent,
+    PaymentLedgerComponent,
+    PaymentReceiptComponent
   ],
   imports: [
     CommonModule,ReactiveFormsModule,CdkMenuModule,NgSelectModule,NgApexchartsModule,
@@ -72,7 +78,10 @@ import { SharedModule } from 'src/app/shared/shared.module';
     QuotesComponent,
     QuotePrintComponent,
     InvoicesComponent,
-    InvoiceViewComponent
+    InvoiceViewComponent,
+    PaymentsComponent,
+    PaymentLedgerComponent,
+    PaymentReceiptComponent
   ],
   providers:[
  UsersService,

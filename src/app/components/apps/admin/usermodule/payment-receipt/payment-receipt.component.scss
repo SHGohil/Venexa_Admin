@@ -1,0 +1,112 @@
+:host { display: block; }
+
+// The sheet is always black on white, as a printed document should be, in light and dark mode alike.
+.qp-sheet {
+  max-width: 820px;
+  margin: 0 auto;
+  padding: 2rem;
+  background: #fff;
+  color: #111;
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.qp-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  max-width: 820px;
+  margin: 0 auto 1rem;
+}
+
+.qp-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 1.5rem;
+  padding-bottom: 1rem;
+  border-bottom: 2px solid #111;
+
+  h1 { font-size: 1.25rem; margin: 0 0 0.25rem; color: #111; }
+  h2 { font-size: 1.25rem; margin: 0 0 0.25rem; letter-spacing: 0.08em; color: #111; }
+}
+
+.qp-title { text-align: right; }
+
+.qp-parties {
+  display: flex;
+  justify-content: space-between;
+  gap: 1.5rem;
+  margin: 1rem 0;
+
+  h3 { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em; color: #555; margin: 0 0 0.25rem; }
+}
+
+.qp-table {
+  width: 100%;
+  border-collapse: collapse;
+
+  th, td { padding: 0.4rem 0.5rem; border-bottom: 1px solid #ccc; text-align: left; vertical-align: top; color: #111; }
+  th { background: #f2f2f2; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.04em; }
+}
+
+.qp-num { text-align: right !important; white-space: nowrap; }
+.qp-sac { color: #666; font-size: 0.75rem; }
+
+.qp-totals {
+  margin: 1rem 0 0 auto;
+  max-width: 18rem;
+
+  div { display: flex; justify-content: space-between; padding: 0.15rem 0; }
+  dt { color: #444; }
+  dd { margin: 0; font-variant-numeric: tabular-nums; }
+}
+
+.qp-grand {
+  margin-top: 0.3rem;
+  padding-top: 0.4rem !important;
+  border-top: 2px solid #111;
+  font-weight: 700;
+  font-size: 1rem;
+
+  dt { color: #111; }
+}
+
+.qp-text {
+  margin-top: 1rem;
+
+  h3 { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em; color: #555; margin: 0 0 0.25rem; }
+  p { margin: 0; white-space: pre-line; }
+}
+
+.qp-sign {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 2.5rem;
+  text-align: center;
+}
+
+@media print {
+  .qp-sheet { border: 0; padding: 0; max-width: none; }
+}
+
+.pr-note { color: var(--lost); }
+.qp-sheet { position: relative; overflow: hidden; }
+.pr-amount { margin-left: 0; max-width: none; }
+.pr-void .qp-totals { opacity: 0.55; }
+
+.pr-stamp {
+  position: absolute;
+  top: 38%;
+  left: 50%;
+  transform: translate(-50%, -50%) rotate(-18deg);
+  font-size: clamp(1.8rem, 9vw, 4rem);
+  font-weight: 800;
+  letter-spacing: 0.15em;
+  color: rgba(200, 30, 30, 0.35);
+  border: 0.4rem solid rgba(200, 30, 30, 0.35);
+  padding: 0.25rem 1.5rem;
+  pointer-events: none;
+}

@@ -26,6 +26,7 @@ export interface BusinessProfile {
   holdDays: number;
   quotePrefix: string;
   invoicePrefix: string;
+  receiptPrefix: string;
   isReadyForQuotes: boolean;
 }
 
@@ -289,6 +290,10 @@ export class BillingService {
     return this.http.get<InvoiceRow[]>(`${this.api}/Invoices`, { params, observe: 'response' }).pipe(
       map(res => ({ items: res.body ?? [], total: Number(res.headers.get('X-Total-Count') ?? 0) }))
     );
+  }
+
+  invoicesForEvent(eventId: number): Observable<InvoiceRow[]> {
+    return this.http.get<InvoiceRow[]>(`${this.api}/Invoices`, { params: new HttpParams().set('eventId', eventId).set('pageSize', 100) });
   }
 
   invoice(id: number): Observable<InvoiceDetail> {

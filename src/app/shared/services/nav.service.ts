@@ -119,6 +119,7 @@ export class NavService implements OnDestroy {
     { path: "/admin/calendar", title: "Calendar", icon: "calender", type: "link", permission: "calendar.view" },
     { path: "/admin/quotes", title: "Quotes", icon: "file", type: "link", permission: "quotes.view" },
     { path: "/admin/invoices", title: "Invoices", icon: "file", type: "link", permission: "invoices.view" },
+    { path: "/admin/payments", title: "Payments", icon: "file", type: "link", permission: "payments.view" },
     { path: "/admin/follow-ups", title: "Follow-ups", icon: "clock", type: "link", permission: "followups.view" },
     { path: "/admin/customers", title: "Customers", icon: "user", type: "link", permission: "customers.view" },
     { headTitle1: "Admin" },

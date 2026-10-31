@@ -1,0 +1,29 @@
+:host { display: block; }
+
+.pay-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: 1rem; }
+.pay-card { padding: 1rem 1.25rem; display: flex; flex-direction: column; gap: 0.25rem; strong { font-size: 1.35rem; font-variant-numeric: tabular-nums; } }
+.pay-card-bad strong { color: var(--lost); }
+
+.pay-search { max-width: 26rem; }
+.pay-num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.pay-row { cursor: pointer; }
+.pay-overdue { color: var(--lost); }
+.pay-paid { color: var(--confirmed); }
+.pay-part { color: var(--tentative); }
+
+.pay-choices { list-style: none; margin: 0; padding: 0 1.25rem 0.75rem; display: flex; flex-direction: column; gap: 0.25rem; }
+.pay-choice {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  color: inherit;
+  cursor: pointer;
+  text-align: left;
+
+  &:hover { background: var(--surface-2); }
+}

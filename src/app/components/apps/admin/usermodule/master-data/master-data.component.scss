@@ -1,0 +1,14 @@
+:host { display: block; }
+
+.md-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+.md-wide { grid-column: 1 / -1; }
+.md-req { color: var(--lost); margin-left: 2px; }
+.md-off { opacity: 0.6; }
+.md-on { color: var(--confirmed); }
+
+.md-actions {
+  display: flex;
+  gap: 0.35rem;
+  justify-content: flex-end;
+  white-space: nowrap;
+}

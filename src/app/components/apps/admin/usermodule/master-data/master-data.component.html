@@ -1,0 +1,78 @@
+<div class="ui-stack-lg">
+  <app-page-header title="Master data" subtitle="The lists the booking forms draw on"></app-page-header>
+
+  <div class="ui-tabs" role="tablist">
+    @for (list of lists; track list.key) {
+      <button type="button" role="tab" class="ui-tab" [class.ui-active]="list === active" (click)="select(list)">{{ list.label }}</button>
+    }
+  </div>
+
+  <div class="ui-card">
+    <div class="ui-card-head md-head">
+      <span class="ui-small ui-faint">{{ active.hint }}</span>
+      @if (perm.has('lookups.manage')) {
+        <button class="ui-btn ui-btn-primary" (click)="openNew(dialog)">+ Add {{ active.singular }}</button>
+      }
+    </div>
+
+    @if (loading) {
+      <div class="ui-skeleton" style="height: 140px; border-radius: var(--r-lg);"></div>
+    } @else if (!rows.length) {
+      <div class="ui-empty"><strong>No {{ active.label.toLowerCase() }} yet</strong></div>
+    } @else {
+      <div class="ui-table-wrap">
+        <table class="ui-table">
+          <thead><tr><th>Name</th>@if (active.fields.length) { <th>Details</th> }<th>Status</th><th></th></tr></thead>
+          <tbody>
+            @for (row of rows; track idOf(row)) {
+              <tr [class.md-off]="row.isActive === false">
+                <td data-label="Name"><b>{{ nameOf(row) }}</b></td>
+                @if (active.fields.length) { <td data-label="Details">{{ extras(row) || '—' }}</td> }
+                <td data-label="Status">
+                  @if (row.isActive === false) { <span class="ui-tag">Retired</span> } @else { <span class="ui-tag md-on">In use</span> }
+                </td>
+                <td class="md-actions">
+                  @if (perm.has('lookups.manage')) {
+                    <button type="button" class="ui-btn ui-btn-sm" (click)="openEdit(row, dialog)">Edit</button>
+                    <button type="button" class="ui-btn ui-btn-sm" (click)="toggle(row)">{{ row.isActive === false ? 'Bring back' : 'Retire' }}</button>
+                    <button type="button" class="ui-btn ui-btn-sm ui-btn-ghost" (click)="remove(row)">Delete</button>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+</div>
+
+<ng-template #dialog let-modal>
+  <div class="ui-modal-head">
+    <h6 class="ui-modal-title">{{ editing ? 'Edit' : 'New' }} {{ active.singular }}</h6>
+    <button type="button" class="ui-modal-x" aria-label="Close" (click)="modal.dismiss('Cross click')"></button>
+  </div>
+  <div class="ui-modal-body">
+    <form [formGroup]="form" class="ui-formgrid">
+      <div class="ui-field md-wide">
+        <label for="mdName">Name <span class="md-req">*</span></label>
+        <input id="mdName" class="ui-input" formControlName="name" maxlength="100">
+        @if (form.controls['name'].invalid && form.controls['name'].touched) { <span class="ui-err">A name is required.</span> }
+      </div>
+      @for (f of active.fields; track f.key) {
+        <div class="ui-field">
+          <label [for]="'md_' + f.key">{{ f.label }}</label>
+          <input [id]="'md_' + f.key" class="ui-input" [formControlName]="f.key" [attr.placeholder]="f.placeholder">
+        </div>
+      }
+      <div class="ui-check md-wide">
+        <input class="ui-check-input" type="checkbox" id="mdActive" formControlName="isActive">
+        <label class="ui-check-label" for="mdActive">In use (untick to retire it from new bookings)</label>
+      </div>
+    </form>
+  </div>
+  <div class="ui-modal-foot">
+    <button type="button" class="ui-btn" (click)="modal.dismiss('cancel')">Cancel</button>
+    <button type="button" class="ui-btn ui-btn-primary" (click)="save()" [disabled]="saving">{{ saving ? 'Saving…' : 'Save' }}</button>
+  </div>
+</ng-template>

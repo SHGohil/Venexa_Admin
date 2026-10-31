@@ -123,6 +123,7 @@ export class NavService implements OnDestroy {
     { headTitle1: "Admin" },
     { path: "/settings/users", title: "Users", icon: "user", type: "link", permission: "users.view" },
     { path: "/settings/roles", title: "Roles", icon: "shield", type: "link", permission: "roles.manage" },
+    { path: "/settings/master-data", title: "Master Data", icon: "file", type: "link", permission: "lookups.manage" },
     { path: "/settings/rate-card", title: "Rate Card", icon: "file", type: "link", permission: "quotes.view" },
     { path: "/settings/business", title: "Business Profile", icon: "shield", type: "link", permission: "settings.manage" },
     { path: "/settings/audit", title: "Access Log", icon: "file", type: "link", permission: "audit.view" },

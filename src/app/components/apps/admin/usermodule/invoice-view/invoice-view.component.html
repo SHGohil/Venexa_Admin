@@ -5,6 +5,7 @@
 } @else {
   <div class="qp-actions no-print">
     <button type="button" class="ui-btn ui-btn-primary" (click)="print()">Print / Save as PDF</button>
+    <app-document-actions kind="invoice" [id]="invoice.invoiceId" label="invoice"></app-document-actions>
     @if (invoice.status === 'Issued' && perm.has('invoices.cancel')) {
       <button type="button" class="ui-btn ui-btn-danger" (click)="cancel()" [disabled]="working">Cancel invoice</button>
     }

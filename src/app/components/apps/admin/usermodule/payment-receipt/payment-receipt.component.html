@@ -5,6 +5,7 @@
 } @else {
   <div class="qp-actions no-print">
     <button type="button" class="ui-btn ui-btn-primary" (click)="print()">Print / Save as PDF</button>
+    @if (receipt.receiptNumber) { <app-document-actions kind="receipt" [id]="receipt.paymentId" label="receipt"></app-document-actions> }
     <a class="ui-btn ui-btn-ghost" [routerLink]="['/admin/payments/event', receipt.eventsId]">Back to payments</a>
     @if (receipt.status === 'Reversed') { <span class="ui-small pr-note">Reversed: {{ receipt.reverseReason }}</span> }
   </div>

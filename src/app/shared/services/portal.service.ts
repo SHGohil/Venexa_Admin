@@ -35,11 +35,11 @@ export interface PortalView {
   email: string | null;
   event: { guestName: string | null; eventDate: string | null; eventEndDate: string | null; venues: string[]; slots: string[]; guestCount: number | null; status: string | null; eventType: string | null };
   quote: PortalQuote | null;
-  invoices: { number: string; invoiceDate: string; dueDate: string | null; total: number }[];
+  invoices: { invoiceId: number; number: string; invoiceDate: string; dueDate: string | null; total: number }[];
   money: {
     billed: number; received: number; balance: number; overdue: number; status: string;
     plan: { label: string; amount: number; dueDate: string; state: string }[];
-    payments: { receivedOn: string; kind: string; amount: number; mode: string; receiptNumber: string | null }[];
+    payments: { paymentId: number; receivedOn: string; kind: string; amount: number; mode: string; receiptNumber: string | null }[];
   };
   functionSheet: { version: number; issuedAt: string; content: SheetContent; booking: SheetBooking } | null;
   canPay: boolean;
@@ -47,6 +47,19 @@ export interface PortalView {
   suggestedAmount: number;
   advancePercent: number;
   linkExpiresAt: string;
+  agreement: PortalAgreement | null;
+}
+
+export interface PortalAgreement {
+  agreementId: number;
+  version: number;
+  title: string;
+  body: string;
+  status: 'Sent' | 'Signed';
+  sentAt: string | null;
+  signedAt: string | null;
+  signedName: string | null;
+  fingerprint: string | null;
 }
 
 export interface PortalOrder {
@@ -90,6 +103,15 @@ export class PortalService {
 
   accept(token: string, quoteId: number, name: string): Observable<void> {
     return this.http.post<void>(`${this.api}/portal/${token}/quote/accept`, { quoteId, name, agree: true }, { context: skipGlobalErrorDialog() });
+  }
+
+  sign(token: string, agreementId: number, name: string): Observable<void> {
+    return this.http.post<void>(`${this.api}/portal/${token}/agreement/${agreementId}/sign`, { name, agree: true }, { context: skipGlobalErrorDialog() });
+  }
+
+  /** A plain link: the secret in the address is the only credential, so the browser can open or save the file itself. */
+  pdfUrl(token: string, kind: 'quote' | 'invoice' | 'receipt' | 'agreement', id: number): string {
+    return `${this.api}/portal/${token}/pdf/${kind}/${id}`;
   }
 
   pay(token: string, amount: number): Observable<PortalOrder> {

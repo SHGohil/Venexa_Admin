@@ -33,6 +33,11 @@ export class PortalComponent implements OnInit, OnDestroy {
   accepting = false;
   acceptError: string | null = null;
 
+  signName = '';
+  signAgree = false;
+  signing = false;
+  signError: string | null = null;
+
   amount: number | null = null;
   paying = false;
   payError: string | null = null;
@@ -83,6 +88,25 @@ export class PortalComponent implements OnInit, OnDestroy {
     this.api.accept(this.token, this.view.quote.quoteId, this.acceptName.trim()).subscribe({
       next: () => { this.accepting = false; this.load(); },
       error: e => { this.accepting = false; this.acceptError = errorText(e, 'We could not record your acceptance. Please try again.'); this.cdr.markForCheck(); },
+    });
+  }
+
+  get canSignNow(): boolean {
+    return this.signName.trim().length >= 2 && this.signAgree && !this.signing;
+  }
+
+  pdf(kind: 'quote' | 'invoice' | 'receipt' | 'agreement', id: number): string {
+    return this.api.pdfUrl(this.token, kind, id);
+  }
+
+  sign(): void {
+    const agreement = this.view?.agreement;
+    if (!agreement || agreement.status !== 'Sent' || !this.canSignNow) { return; }
+    this.signing = true;
+    this.signError = null;
+    this.api.sign(this.token, agreement.agreementId, this.signName.trim()).subscribe({
+      next: () => { this.signing = false; this.load(); },
+      error: e => { this.signing = false; this.signError = errorText(e, 'We could not record your signature. Please try again.'); this.cdr.markForCheck(); },
     });
   }
 

@@ -5,6 +5,7 @@
 } @else {
   <div class="qp-actions no-print">
     <button type="button" class="ui-btn ui-btn-primary" (click)="print()">Print / Save as PDF</button>
+    <app-document-actions kind="quote" [id]="quote.quoteId" label="quote"></app-document-actions>
     <span class="ui-small ui-faint">In the print dialog choose "Save as PDF" to keep a copy.</span>
   </div>
 

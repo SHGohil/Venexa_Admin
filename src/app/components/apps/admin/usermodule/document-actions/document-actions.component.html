@@ -1,0 +1,60 @@
+<span class="da-bar no-print">
+  <button type="button" class="ui-btn" (click)="download()" [disabled]="downloading">{{ downloading ? 'Preparing…' : 'Download PDF' }}</button>
+  @if (perm.has('documents.send')) {
+    <button type="button" class="ui-btn" (click)="openEmail()">Email to customer</button>
+  }
+</span>
+
+<ng-template #mailDialog let-modal>
+  <div class="ui-modal-head">
+    <h6 class="ui-modal-title">Email the {{ label }}</h6>
+    <button type="button" class="ui-modal-x" aria-label="Close" (click)="modal.dismiss('Cross click')"></button>
+  </div>
+  <div class="ui-modal-body">
+    @if (loadingDraft) {
+      <div class="ui-skeleton" style="height: 180px;"></div>
+    } @else if (draft) {
+      @if (!draft.emailEnabled) {
+        <div class="da-warn" role="alert">Email is switched off. The owner can switch it on in Documents and email settings.</div>
+      } @else if (!draft.emailReady) {
+        <div class="da-warn" role="alert">Email is not set up on this server, so nothing can be sent.</div>
+      } @else if (draft.problem) {
+        <div class="da-warn" role="alert">{{ draft.problem }}</div>
+      }
+      @if (draft.provider.startsWith('Log')) {
+        <div class="da-note">Test mode: the email is only written to the server log, nothing is really sent.</div>
+      }
+      @if (draft.lastSent) {
+        <div class="da-note">Already emailed to {{ draft.lastSent.to }} on {{ draft.lastSent.at | date:'dd MMM yyyy, h:mm a' }} ({{ draft.lastSent.status }}).</div>
+      }
+
+      <div class="ui-field">
+        <label for="daTo">To</label>
+        <input id="daTo" class="ui-input" type="email" [(ngModel)]="form.to" placeholder="customer@example.com" [disabled]="!!result" autocomplete="off">
+        @if (!draft.to && !result) { <span class="ui-small ui-faint">No email address is saved for this customer; type it here.</span> }
+      </div>
+      <div class="ui-field">
+        <label for="daSubject">Subject</label>
+        <input id="daSubject" class="ui-input" [(ngModel)]="form.subject" maxlength="300" [disabled]="!!result">
+      </div>
+      <div class="ui-field">
+        <label for="daMessage">Message</label>
+        <textarea id="daMessage" class="ui-textarea" rows="8" [(ngModel)]="form.message" maxlength="4000" [disabled]="!!result"></textarea>
+        <span class="ui-small ui-faint">The {{ label }} is attached as a PDF.</span>
+      </div>
+
+      @if (result) {
+        @if (result.status === 'Sent') {
+          <div class="da-ok" role="status">Sent.</div>
+        } @else {
+          <div class="da-warn" role="status">It could not be delivered just now ({{ result.error }}). It stays queued and will be tried again automatically.</div>
+        }
+      }
+    }
+    @if (error) { <div class="da-warn" role="alert">{{ error }}</div> }
+  </div>
+  <div class="ui-modal-foot">
+    <button type="button" class="ui-btn" (click)="modal.dismiss('close')">{{ result ? 'Close' : 'Cancel' }}</button>
+    @if (!result) { <button type="button" class="ui-btn ui-btn-primary" (click)="send()" [disabled]="!canSend">{{ sending ? 'Sending…' : 'Send email' }}</button> }
+  </div>
+</ng-template>

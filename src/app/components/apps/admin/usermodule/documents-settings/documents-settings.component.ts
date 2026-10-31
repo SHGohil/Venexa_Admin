@@ -1,0 +1,71 @@
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
+import { FormBuilder, Validators } from '@angular/forms';
+import { DocumentSettings, DocumentsService } from 'src/app/shared/services/documents.service';
+import { ToastService } from 'src/app/shared/services/toast.service';
+import Swal from 'sweetalert2';
+
+/** Email for documents, and the owner's own wording for the booking agreement. */
+@Component({
+  selector: 'app-documents-settings',
+  templateUrl: './documents-settings.component.html',
+  styleUrls: ['./documents-settings.component.scss'],
+  standalone: false,
+  changeDetection: ChangeDetectionStrategy.Eager,
+})
+export class DocumentsSettingsComponent implements OnInit {
+  info: DocumentSettings | null = null;
+  loading = true;
+  saving = false;
+
+  private readonly fb = inject(FormBuilder);
+  readonly form = this.fb.group({
+    emailEnabled: [false],
+    emailFromName: ['', Validators.maxLength(100)],
+    emailReplyTo: ['', [Validators.email, Validators.maxLength(200)]],
+    requireAgreement: [true],
+    agreementTemplate: ['', Validators.maxLength(8000)],
+  });
+
+  constructor(private docs: DocumentsService, private toast: ToastService, private cdr: ChangeDetectorRef) {}
+
+  ngOnInit(): void {
+    this.docs.settings().subscribe({
+      next: s => {
+        this.info = s;
+        this.form.reset({
+          emailEnabled: s.emailEnabled, emailFromName: s.emailFromName ?? '', emailReplyTo: s.emailReplyTo ?? '',
+          requireAgreement: s.requireAgreement, agreementTemplate: s.agreementTemplate ?? s.defaultAgreementTemplate,
+        });
+        this.loading = false;
+        this.cdr.markForCheck();
+      },
+      error: () => { this.loading = false; this.cdr.markForCheck(); },
+    });
+  }
+
+  useSample(): void {
+    if (this.info) { this.form.patchValue({ agreementTemplate: this.info.defaultAgreementTemplate }); this.form.markAsDirty(); }
+  }
+
+  get usingSample(): boolean {
+    return !!this.info && (this.form.value.agreementTemplate ?? '').trim() === this.info.defaultAgreementTemplate.trim();
+  }
+
+  save(): void {
+    if (this.form.invalid) { this.form.markAllAsTouched(); return; }
+    const v = this.form.getRawValue();
+    this.saving = true;
+    this.docs.saveSettings({
+      emailEnabled: !!v.emailEnabled, emailFromName: v.emailFromName ?? '', emailReplyTo: v.emailReplyTo ?? '', requireAgreement: !!v.requireAgreement,
+      // the built-in sample is stored as "no template" so improvements to it reach everyone who never changed it
+      agreementTemplate: this.usingSample ? '' : (v.agreementTemplate ?? ''),
+    }).subscribe({
+      next: () => { this.saving = false; this.toast.success('Saved', 'New agreements use this wording.'); this.cdr.markForCheck(); },
+      error: e => {
+        this.saving = false;
+        Swal.fire({ icon: 'error', title: 'Could not save', text: typeof e?.error === 'string' ? e.error : 'Please check the details.' });
+        this.cdr.markForCheck();
+      },
+    });
+  }
+}

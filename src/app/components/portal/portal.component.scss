@@ -17,3 +17,11 @@
 .pt-pay { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: flex-end; }
 .pt-sheet { display: grid; gap: 0.35rem; p { margin: 0; } }
 .pt-foot { text-align: center; color: var(--text-3); font-size: 0.8rem; }
+.pt-pdf { font-size: 0.8rem; font-weight: 400; margin-left: 0.6rem; }
+.pt-agreement { white-space: pre-wrap; line-height: 1.5; padding: 0.9rem 1rem; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--surface-2); max-height: 28rem; overflow: auto; }
+.pt-card h2 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.2rem 0.6rem; }
+.pt-card h2 .pt-pdf { margin-left: 0; }
+@media (max-width: 520px) {
+  .pt-table th, .pt-table td { padding: 0.35rem 0.25rem; font-size: 0.78rem; }
+  .pt-table .pt-num { white-space: normal; }
+}

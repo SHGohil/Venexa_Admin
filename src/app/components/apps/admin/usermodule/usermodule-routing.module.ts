@@ -10,6 +10,7 @@ import { AuditComponent } from './audit/audit.component';
 import { BusinessSettingsComponent } from './business-settings/business-settings.component';
 import { RoomsComponent } from './rooms/rooms.component';
 import { AccountingSettingsComponent } from './accounting-settings/accounting-settings.component';
+import { DocumentsSettingsComponent } from './documents-settings/documents-settings.component';
 import { AssistantSettingsComponent } from './assistant-settings/assistant-settings.component';
 import { ChecklistSettingsComponent } from './checklist-settings/checklist-settings.component';
 import { PortalSettingsComponent } from './portal-settings/portal-settings.component';
@@ -42,6 +43,7 @@ const routes: Routes = [
   { path: 'rate-card', title: 'Rate card · Venexa', component: RateCardComponent, canActivate: [PermissionGuard], data: { permission: 'quotes.view' } },
   { path: 'master-data', title: 'Master data · Venexa', component: MasterDataComponent, canActivate: [PermissionGuard], data: { permission: 'lookups.manage' } },
   { path: 'accounting', title: 'Accounting and calendar · Venexa', component: AccountingSettingsComponent, canActivate: [PermissionGuard], data: { permission: 'settings.manage' } },
+  { path: 'documents', title: 'Documents and email · Venexa', component: DocumentsSettingsComponent, canActivate: [PermissionGuard], data: { permission: 'settings.manage' } },
   { path: 'assistant', title: 'Assistant settings · Venexa', component: AssistantSettingsComponent, canActivate: [PermissionGuard], data: { permission: 'settings.manage' } },
   { path: 'checklist', title: 'Standard checklist · Venexa', component: ChecklistSettingsComponent, canActivate: [PermissionGuard], data: { permission: 'operations.view' } },
   { path: 'portal', title: 'Customer portal · Venexa', component: PortalSettingsComponent, canActivate: [PermissionGuard], data: { permission: 'settings.manage' } },

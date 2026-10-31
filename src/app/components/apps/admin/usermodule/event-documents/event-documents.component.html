@@ -1,0 +1,79 @@
+@if (perm.has('agreements.view')) {
+  <div class="ui-card ed-card">
+    <div class="ui-card-head ed-head">
+      <strong>Booking agreement</strong>
+      @if (canManage && !hasOpen) { <button type="button" class="ui-btn ui-btn-sm" (click)="create()" [disabled]="busy">Write the agreement</button> }
+    </div>
+    @if (error) { <div class="ed-error" role="alert">{{ error }}</div> }
+    @if (!loading && !agreements.length) {
+      <div class="ui-empty ui-small">No agreement yet. Once the customer has accepted a quote, write one from your template, send it, and the customer signs it on their booking page.</div>
+    }
+    @for (a of agreements; track a.agreementId) {
+      <div class="ed-row" [class.ed-void]="a.status === 'Void'">
+        <div class="ed-main">
+          <b>{{ a.title }}</b>&nbsp; <span class="ui-small ui-faint">version {{ a.version }}</span>
+          <span class="ed-status" [class]="statusClass(a.status)">{{ a.status }}</span>
+          <div class="ui-small ui-faint">
+            Written {{ a.createdDate | date:'dd MMM yyyy' }}@if (a.sentAt) { · sent {{ a.sentAt | date:'dd MMM yyyy' }} }
+            @if (a.signedAt) { · signed by {{ a.signedName }} on {{ a.signedAt | date:'dd MMM yyyy, h:mm a' }} ({{ a.signedVia === 'Staff' ? 'paper copy recorded by staff' : 'on their booking page' }}) }
+            @if (a.voidedAt) { · voided {{ a.voidedAt | date:'dd MMM yyyy' }}: {{ a.voidReason }} }
+          </div>
+        </div>
+        <div class="ed-actions">
+          @if (a.status === 'Draft' && canManage) {
+            <button type="button" class="ui-btn ui-btn-sm" (click)="edit(a)">Edit</button>
+            <button type="button" class="ui-btn ui-btn-sm ui-btn-primary" (click)="send(a)">Send to customer</button>
+          }
+          @if (a.status === 'Sent' && canManage) { <button type="button" class="ui-btn ui-btn-sm" (click)="recordSigned(a)">Paper copy signed</button> }
+          <app-document-actions kind="agreement" [id]="a.agreementId" label="agreement"></app-document-actions>
+          @if (a.status !== 'Void' && canManage) { <button type="button" class="ui-btn ui-btn-sm ui-btn-ghost" (click)="voidIt(a)">Void</button> }
+        </div>
+      </div>
+    }
+  </div>
+}
+
+@if (perm.has('documents.send') && log.length) {
+  <div class="ui-card ed-card">
+    <div class="ui-card-head"><strong>Emailed to the customer</strong></div>
+    <div class="ui-table-wrap">
+      <table class="ui-table">
+        <thead><tr><th>Document</th><th>To</th><th>When</th><th>By</th><th>Result</th></tr></thead>
+        <tbody>
+          @for (m of log; track m.messageId) {
+            <tr>
+              <td data-label="Document">{{ kindLabel(m.kind) }}<br><span class="ui-small ui-faint">{{ m.subject }}</span></td>
+              <td data-label="To">{{ m.to }}</td>
+              <td data-label="When">{{ (m.sentAt || m.createdDate) | date:'dd MMM yyyy, h:mm a' }}</td>
+              <td data-label="By">{{ m.sentBy }}</td>
+              <td data-label="Result"><span class="ed-status" [class]="statusClass(m.status)">{{ m.status }}</span>@if (m.error) { <br><span class="ui-small ui-faint">{{ m.error }}</span> }</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+}
+
+<ng-template #editDialog let-modal>
+  <div class="ui-modal-head">
+    <h6 class="ui-modal-title">Edit the agreement</h6>
+    <button type="button" class="ui-modal-x" aria-label="Close" (click)="modal.dismiss('Cross click')"></button>
+  </div>
+  <div class="ui-modal-body">
+    <div class="ui-field">
+      <label for="edTitle">Title</label>
+      <input id="edTitle" class="ui-input" [(ngModel)]="form.title" maxlength="150">
+    </div>
+    <div class="ui-field">
+      <label for="edBody">Wording</label>
+      <textarea id="edBody" class="ui-textarea ed-body" rows="18" [(ngModel)]="form.body" maxlength="8000"></textarea>
+      <span class="ui-small ui-faint">Paragraphs are separated by a blank line. The date, venue, price and names were filled in from the booking; check them before sending.</span>
+    </div>
+    @if (error) { <div class="ed-error" role="alert">{{ error }}</div> }
+  </div>
+  <div class="ui-modal-foot">
+    <button type="button" class="ui-btn" (click)="modal.dismiss('cancel')">Cancel</button>
+    <button type="button" class="ui-btn ui-btn-primary" (click)="save()" [disabled]="saving">{{ saving ? 'Saving…' : 'Save' }}</button>
+  </div>
+</ng-template>

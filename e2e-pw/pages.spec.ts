@@ -8,7 +8,7 @@ const ROUTES = [
   '/admin/operations', '/admin/function-sheets', '/admin/follow-ups', '/admin/customers', '/admin/assistant', '/admin/messages', '/admin/quotes',
   '/admin/invoices', '/admin/payments', '/admin/accounting', '/admin/notification',
   '/settings/rate-card', '/settings/master-data', '/settings/assistant', '/settings/checklist', '/settings/accounting', '/settings/portal',
-  '/settings/public-enquiry', '/settings/rooms', '/settings/business', '/settings/specials', '/settings/users', '/settings/roles', '/settings/approvals', '/settings/audit',
+  '/settings/documents', '/settings/public-enquiry', '/settings/rooms', '/settings/business', '/settings/specials', '/settings/users', '/settings/roles', '/settings/approvals', '/settings/audit',
 ];
 
 const SIZES = [{ name: 'desktop', width: 1366, height: 800 }, { name: 'phone', width: 390, height: 844 }];

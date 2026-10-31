@@ -1,0 +1,53 @@
+<div class="ui-stack-lg">
+  <app-page-header title="Documents and email" subtitle="Email quotes and invoices to customers, and the wording of your booking agreement"></app-page-header>
+
+  @if (loading) {
+    <div class="ui-skeleton" style="height: 320px; border-radius: var(--r-lg);"></div>
+  } @else {
+    <form class="ds-stack" [formGroup]="form" (ngSubmit)="save()">
+      <div class="ui-card ds-card">
+        <h2 class="ds-title">Email</h2>
+        <div class="ui-check">
+          <input class="ui-check-input" type="checkbox" id="dsEmailOn" formControlName="emailEnabled">
+          <label class="ui-check-label" for="dsEmailOn"><b>Staff can email documents to customers</b>. Each email is written and sent by a person, with the document attached as a PDF.</label>
+        </div>
+        <div class="ds-status">
+          @if (info?.emailReady) {
+            Ready: {{ info?.emailProvider }}.
+            @if (info?.emailProvider?.startsWith('Log')) { <span class="ui-faint">Test mode: emails are only written to the server log, nothing is really sent. Ask your developer to connect a mail service.</span> }
+          } @else {
+            <span class="ui-faint">Not set up on the server (no mail service is configured), so it cannot be switched on yet.</span>
+          }
+        </div>
+        <div class="ui-formgrid">
+          <div class="ui-field"><label for="dsFrom">Sender name customers see</label><input id="dsFrom" class="ui-input" formControlName="emailFromName" maxlength="100" placeholder="Your business name if left blank"></div>
+          <div class="ui-field"><label for="dsReply">Replies go to</label><input id="dsReply" class="ui-input" type="email" formControlName="emailReplyTo" maxlength="200" placeholder="sales@yourvenue.com"></div>
+        </div>
+      </div>
+
+      <div class="ui-card ds-card">
+        <h2 class="ds-title">Booking agreement</h2>
+        <p class="ui-small ui-faint">Staff write an agreement for a booking from this wording after the customer accepts a quote. The customer reads it and signs on their booking page; their name, the time and their address are recorded with a fingerprint of the exact text.</p>
+        <div class="ui-check">
+          <input class="ui-check-input" type="checkbox" id="dsRequire" formControlName="requireAgreement">
+          <label class="ui-check-label" for="dsRequire">An online advance does not confirm the booking while a sent agreement is unsigned</label>
+        </div>
+        <div class="ui-field">
+          <label for="dsTemplate">Wording</label>
+          <textarea id="dsTemplate" class="ui-textarea ds-template" rows="20" formControlName="agreementTemplate" maxlength="8000"></textarea>
+          <span class="ui-small ui-faint">
+            The app fills in these as it writes each agreement:
+            @for (p of info?.placeholders; track p) { <code>{{ '{' + p + '}' }}</code> }
+          </span>
+        </div>
+        <div class="ds-note">
+          @if (usingSample) { This is the built-in sample, a plain starting point and not legal advice. }
+          @else { <button type="button" class="ui-btn ui-btn-sm" (click)="useSample()">Go back to the built-in sample</button> }
+          Have your own wording checked by a lawyer before customers sign it.
+        </div>
+      </div>
+
+      <div><button type="submit" class="ui-btn ui-btn-primary" [disabled]="saving">{{ saving ? 'Saving…' : 'Save' }}</button></div>
+    </form>
+  }
+</div>

@@ -1,0 +1,12 @@
+:host { display: block; }
+
+.ed-card { margin-bottom: 1rem; }
+.ed-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.ed-row { display: flex; flex-wrap: wrap; gap: 0.8rem; justify-content: space-between; align-items: flex-start; padding: 0.9rem 1.25rem; border-top: 1px solid var(--border); }
+.ed-void { opacity: 0.6; }
+.ed-main { flex: 1 1 18rem; min-width: 0; }
+.ed-actions { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; }
+.ed-status { margin-left: 0.5rem; font-size: 0.75rem; font-weight: 700; }
+.ed-good { color: var(--confirmed); } .ed-mid { color: var(--tentative); } .ed-bad { color: var(--lost); } .ed-faint { color: var(--text-3); }
+.ed-error { margin: 0.6rem 1.25rem; padding: 0.6rem 0.8rem; border: 1px solid var(--lost); border-radius: var(--r-md); color: var(--lost); }
+.ed-body { font-family: inherit; line-height: 1.45; }

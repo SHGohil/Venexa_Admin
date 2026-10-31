@@ -15,5 +15,7 @@ import { Component, EventEmitter, Input, Output, ChangeDetectionStrategy } from 
 })
 export class EventCardCompactComponent {
   @Input() item: any;
+  /** Cards show the year only when it is not this one, so older and future events are not mistaken for current ones. */
+  readonly currentYear = String(new Date().getFullYear());
   @Output() cardClick = new EventEmitter<void>();
 }

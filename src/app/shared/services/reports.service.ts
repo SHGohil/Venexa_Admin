@@ -1,6 +1,6 @@
 import { readAuthToken } from './auth-token';
 import { skipGlobalErrorDialog } from '../interceptors/http-error.context';
-import { HttpClient, HttpHeaders } from '@angular/common/http';
+import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { map } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
@@ -15,14 +15,20 @@ export class ReportsService {
   constructor(public http : HttpClient) 
   {  }
 
-  getDailyquery(id) {
-    
+  /**
+   * Events with the given status (0 = Open). `when` limits them to upcoming or past events and
+   * `from`/`to` (yyyy-mm-dd) to a date range, so the report asks for what it shows instead of
+   * downloading every event and filtering in the browser.
+   */
+  getDailyquery(id, filters: { when?: 'upcoming' | 'past'; from?: string; to?: string } = {}) {
     const headers = new HttpHeaders().set('Authorization', `Bearer ${this.token}`);
-    const date = new Date().toISOString().split('.')[0];
-    var url = environment.backendAPIURL+`/Events/${id}/status`
-    // var url = environment.backendAPIURL+`/Events/0/status`
+    let params = new HttpParams().set('exact', 'true');
+    if (filters.when) { params = params.set('when', filters.when); }
+    if (filters.from) { params = params.set('from', filters.from); }
+    if (filters.to) { params = params.set('to', filters.to); }
+    const url = environment.backendAPIURL + `/Events/${id}/status`;
 
-    return this.http.get(url, { headers, responseType: 'json' });
+    return this.http.get(url, { headers, params, responseType: 'json' });
  }
   /**
    * One page of the events with a status (0 = every status), newest first. The API keeps the

@@ -1,0 +1,16 @@
+:host { display: block; }
+
+.cu-search { max-width: 420px; }
+
+.cu-row { cursor: pointer; }
+
+.cu-body {
+  max-height: 70vh;
+  overflow-y: auto;
+}
+
+.cu-wide { grid-column: 1 / -1; }
+
+.cu-req { color: var(--lost); margin-left: 2px; }
+
+.cu-heading { margin: 1.25rem 0 0.5rem; }

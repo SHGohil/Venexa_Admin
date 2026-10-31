@@ -125,6 +125,9 @@
       @if (userForm.get('password').touched && userForm.get('password').hasError('required')) {
         <span class="ui-err">Password is required</span>
       }
+      @if (userForm.get('password').touched && userForm.get('password').hasError('minlength')) {
+        <span class="ui-err">At least 8 characters.</span>
+      }
     </div>
   </form>
 

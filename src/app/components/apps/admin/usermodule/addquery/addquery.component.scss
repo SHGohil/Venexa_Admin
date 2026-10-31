@@ -50,6 +50,9 @@
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
   gap: 1rem 1.25rem;
+  // Keep each field at the top of its cell: a note under one field (the returning-customer message)
+  // makes that row taller and must not push its neighbours' inputs down.
+  align-items: start;
 }
 
 .aq-venue {
@@ -116,4 +119,18 @@
 
 .aq-toggle-label {
   font-weight: 600;
+}
+
+// Shown under the phone field when the number belongs to an existing customer.
+.aq-known {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  margin-top: 0.35rem;
+  padding: 0.4rem 0.6rem;
+  font-size: 0.8125rem;
+  color: var(--text);
+  background: var(--primary-soft);
+  border-radius: var(--r-sm);
 }

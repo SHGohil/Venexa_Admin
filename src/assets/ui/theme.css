@@ -317,3 +317,11 @@ td.ui-empty{display:table-cell;text-align:center;padding:2rem}
 .ui-err{display:block}
 .ui-pw{display:flex;gap:.4rem;align-items:center}
 .ui-pw .ui-input{flex:1}
+
+/* Year under the month on an event card, shown only for events outside the current year */
+.ui-date-tile .ui-tile-year{display:block;margin-top:-2px;color:var(--text-2)}
+
+/* Chart text follows the theme: ApexCharts draws its legend and labels with fixed dark colours,
+   which almost vanish on the dark background. */
+.apexcharts-legend-text{color:var(--text)!important}
+.apexcharts-text,.apexcharts-title-text,.apexcharts-subtitle-text,.apexcharts-datalabel{fill:var(--text-2)!important}

@@ -15,6 +15,8 @@ import { Component, EventEmitter, Input, Output, ChangeDetectionStrategy } from 
 })
 export class EventCardDetailedComponent {
   @Input() item: any;
+  /** Cards show the year only when it is not this one, so older and future events are not mistaken for current ones. */
+  readonly currentYear = String(new Date().getFullYear());
   /** Days since the query was logged; shown as a chip when set (open and tentative queries). */
   @Input() daysOpen: number | null = null;
   @Output() cardClick = new EventEmitter<void>();

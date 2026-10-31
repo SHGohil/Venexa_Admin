@@ -35,6 +35,15 @@
               <span class="ui-err">Invalid phone number.</span>
             }
           }
+          @if (knownCustomer) {
+            <span class="aq-known" role="status">
+              Returning customer: <b>{{ knownCustomer.name }}</b>
+              &middot; {{ knownCustomer.eventCount }} earlier {{ knownCustomer.eventCount === 1 ? 'event' : 'events' }}
+              @if (form.controls.guestName.value !== knownCustomer.name) {
+                <button type="button" class="ui-btn ui-btn-ghost ui-btn-sm" (click)="useKnownCustomer()">Use this name</button>
+              }
+            </span>
+          }
         </div>
       </div>
     </section>
@@ -65,6 +74,32 @@
           <ng-select id="eventTimeIds" formControlName="eventTimeIds" [items]="timedata"
             bindLabel="eventTimeName" bindValue="eventTimeId"
             [multiple]="true" placeholder="Select" (change)="onSelectTime($event)"></ng-select>
+        </div>
+
+        <div class="ui-field">
+          <label for="guestCount">Expected guests</label>
+          <input id="guestCount" class="ui-input" formControlName="guestCount" type="number" min="1" max="100000" inputmode="numeric">
+          @if (form.controls.guestCount.invalid && form.controls.guestCount.touched) {
+            <span class="ui-err">Enter a number of guests, 1 or more.</span>
+          }
+        </div>
+
+        <div class="ui-field">
+          <label for="budget">Budget (₹)</label>
+          <input id="budget" class="ui-input" formControlName="budget" type="number" min="0" inputmode="decimal">
+          @if (form.controls.budget.invalid && form.controls.budget.touched) {
+            <span class="ui-err">Enter an amount of 0 or more.</span>
+          }
+        </div>
+
+        <div class="ui-field">
+          <label for="leadSourceId">How did they hear of us?</label>
+          <select class="ui-select" formControlName="leadSourceId" id="leadSourceId">
+            <option value="">Not recorded</option>
+            @for (source of leadSources; track source.leadSourceId) {
+              <option [value]="source.leadSourceId">{{ source.name }}</option>
+            }
+          </select>
         </div>
       </div>
     </section>

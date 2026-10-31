@@ -27,11 +27,11 @@ import { AuditComponent } from './audit/audit.component';
  */
 const routes: Routes = [
   // Each screen names the permission it needs; PermissionGuard sends anyone without it to the dashboard.
-  { path: 'users', component: UsersComponent, canActivate: [PermissionGuard], data: { permission: 'users.view' } },
-  { path: 'roles', component: RolesComponent, canActivate: [PermissionGuard], data: { permission: 'roles.manage' } },
-  { path: 'audit', component: AuditComponent, canActivate: [PermissionGuard], data: { permission: 'audit.view' } },
-  { path: 'approvals', component: ChangerequestComponent, canActivate: [PermissionGuard], data: { permission: 'changerequests.view' } },
-  { path: 'specials', component: SpecialdatesComponent, canActivate: [PermissionGuard], data: { permission: 'specialdates.view' } },
+  { path: 'users', title: 'Users · Venexa', component: UsersComponent, canActivate: [PermissionGuard], data: { permission: 'users.view' } },
+  { path: 'roles', title: 'Roles · Venexa', component: RolesComponent, canActivate: [PermissionGuard], data: { permission: 'roles.manage' } },
+  { path: 'audit', title: 'Access log · Venexa', component: AuditComponent, canActivate: [PermissionGuard], data: { permission: 'audit.view' } },
+  { path: 'approvals', title: 'Change requests · Venexa', component: ChangerequestComponent, canActivate: [PermissionGuard], data: { permission: 'changerequests.view' } },
+  { path: 'specials', title: 'Special dates · Venexa', component: SpecialdatesComponent, canActivate: [PermissionGuard], data: { permission: 'specialdates.view' } },
 ];
 
 @NgModule({

@@ -70,7 +70,9 @@
 
   <div class="ui-card ui-empty" *ngIf="reportdata==null||reportdata.length === 0">
     <strong>Nothing here</strong>
-    <p class="ui-small">No events match this view.</p>
+    <p class="ui-small" *ngIf="searched">No events in that date range.</p>
+    <p class="ui-small" *ngIf="!searched && activeTab !== 'history'">No upcoming events in this view. Earlier ones are under History, or search a date range above.</p>
+    <p class="ui-small" *ngIf="!searched && activeTab === 'history'">No past events in this view.</p>
   </div>
 
   <div *ngIf="reportdata">
@@ -140,6 +142,21 @@
         <span class="ui-err" *ngIf="eventform.controls.venueIds.errors?.required">Venue is required</span>
       </div>
 
+      <div class="ui-field">
+        <label for="guestCount">Expected guests</label>
+        <input id="guestCount" class="ui-input" type="number" min="1" max="100000" inputmode="numeric" formControlName="guestCount">
+      </div>
+      <div class="ui-field">
+        <label for="budget">Budget (₹)</label>
+        <input id="budget" class="ui-input" type="number" min="0" inputmode="decimal" formControlName="budget">
+      </div>
+      <div class="ui-field dr-wide">
+        <label for="leadSourceId">How did they hear of us?</label>
+        <select id="leadSourceId" class="ui-select" formControlName="leadSourceId">
+          <option value="">Not recorded</option>
+          <option *ngFor="let source of leadSources" [value]="source.leadSourceId">{{ source.name }}</option>
+        </select>
+      </div>
       <div class="ui-field dr-wide">
         <label for="eventTimeIds">Event time <span class="dr-req">*</span></label>
         <ng-select id="eventTimeIds" formControlName="eventTimeIds" [items]="eventTimeData"
@@ -154,18 +171,6 @@
           <option *ngFor="let item of eventFoodtypedata" [value]="item.eventFoodtypeId">{{item.eventFoodtypeName}}</option>
         </select>
         <span *ngIf="eventform.controls.eventFoodtypeId?.invalid && eventform.controls.eventFoodtypeId?.touched" class="ui-err">Event food type is required.</span>
-      </div>
-
-      <div *ngIf="status == 2" class="ui-field">
-        <label for="bumpIN">Bump in</label>
-        <input id="bumpIN" type="datetime-local" formControlName="bumpIN" class="ui-input">
-        <span *ngIf="eventform.get('bumpIN')?.invalid && eventform.get('bumpIN')?.touched" class="ui-err">Bump In time is required.</span>
-      </div>
-
-      <div *ngIf="status == 2" class="ui-field">
-        <label for="bumpOUT">Bump out</label>
-        <input id="bumpOUT" type="datetime-local" formControlName="bumpOUT" class="ui-input">
-        <span *ngIf="eventform.get('bumpOUT')?.invalid && eventform.get('bumpOUT')?.touched" class="ui-err">Bump Out time is required.</span>
       </div>
 
       <div class="ui-field dr-wide">

@@ -10,6 +10,7 @@ import Swal from 'sweetalert2';
 import * as XLSX from 'xlsx';
 import * as FileSaver from 'file-saver';
 import { PermissionService } from 'src/app/shared/services/permission.service';
+import { LeadSource, LeadSourcesService } from 'src/app/shared/services/lead-sources.service';
 @Component({
     selector: 'app-dailyreport',
     templateUrl: './dailyreport.component.html',
@@ -20,6 +21,9 @@ import { PermissionService } from 'src/app/shared/services/permission.service';
 export class DailyreportComponent  implements OnInit {
   /** What the signed-in user may do. Drives which buttons and forms are shown. */
   public perm = inject(PermissionService);
+  private leadSourcesService = inject(LeadSourcesService);
+  /** Lead sources for the edit dialog's "How did they hear of us?" list. */
+  leadSources: LeadSource[] = [];
 
   activeTab: string = 'all';
   reportdata: any[]=[];
@@ -31,7 +35,7 @@ export class DailyreportComponent  implements OnInit {
   myForm: FormGroup<{ fname: FormControl<string>; }>;
   /** Row version of the event open in the edit form (see the API's optimistic concurrency). */
   editRowVersion: string | null = null;
-  eventform: FormGroup<{ eventsId: FormControl<string>; eventDate: FormControl<string>;  personName: FormControl<string>; guestName: FormControl<string>; phonenumber: FormControl<string>; venueIds: FormControl<number[]>; eventTypeId: FormControl<string>; eventTimeIds: FormControl<string>; eventStatusId: FormControl<string>; eventFoodtypeId: FormControl<string>; comment: FormControl<string>; createdBy: FormControl<string>; createdDate: FormControl<string>; modifiedBy: FormControl<string>; modifiedDate: FormControl<string>; isStatusgivenbyuser: FormControl<string>; bumpIN: FormControl<string>; bumpOUT: FormControl<string>; bumpINstring: FormControl<string>; bumpOUTstring: FormControl<string>; }>;
+  eventform: FormGroup<{ eventsId: FormControl<string>; eventDate: FormControl<string>;  personName: FormControl<string>; guestName: FormControl<string>; phonenumber: FormControl<string>; venueIds: FormControl<number[]>; eventTypeId: FormControl<string>; eventTimeIds: FormControl<string>; eventStatusId: FormControl<string>; eventFoodtypeId: FormControl<string>; comment: FormControl<string>; guestCount: FormControl<string>; budget: FormControl<string>; leadSourceId: FormControl<string>; createdBy: FormControl<string>; createdDate: FormControl<string>; modifiedBy: FormControl<string>; modifiedDate: FormControl<string>; isStatusgivenbyuser: FormControl<string>; bumpIN: FormControl<string>; bumpOUT: FormControl<string>; bumpINstring: FormControl<string>; bumpOUTstring: FormControl<string>; }>;
   specialdates: any[];
   venuedata: Object;
   loginid: any;
@@ -52,8 +56,11 @@ export class DailyreportComponent  implements OnInit {
   eventendtime: any;
   uniqueNames: string[];
   filtered_data: any[]=[];
+  /** True once a date-range search has run on this tab, so the empty message can say so. */
+  searched = false;
   setActiveTab(tab: string) {
     this.activeTab = tab;
+    this.searched = false;
     if (this.activeTab == "all") {
       this.statusid = 0;
       this.getreport(this.statusid)
@@ -99,6 +106,9 @@ seleted_value: string = '';
 
  ngOnInit()
  {
+  if (this.perm.has('lookups.view')) {
+    this.leadSourcesService.list().subscribe(sources => this.leadSources = sources);
+  }
 
   const currentyear = new Date().getFullYear()
   this.year = currentyear;
@@ -127,6 +137,9 @@ seleted_value: string = '';
     eventStatusId: [''],
     eventFoodtypeId: [''],
     comment: [''],
+    guestCount: [''],
+    budget: [''],
+    leadSourceId: [''],
     createdBy: [''],
     createdDate: [''],
     modifiedBy: [''],
@@ -693,19 +706,13 @@ updateEventStatus(newStatusId: any) {
     }
    
   
-    this.eventform.get('bumpIN')?.setValidators(Validators.required);
-    this.eventform.get('bumpOUT')?.setValidators(Validators.required);
     this.eventform.get('eventFoodtypeId')?.setValidators(Validators.required);
    }
     else {
    
-    this.eventform.get('bumpIN')?.clearValidators();
-    this.eventform.get('bumpOUT')?.clearValidators();
     this.eventform.get('eventFoodtypeId')?.clearValidators();
   }
   
-  this.eventform.get('bumpIN')?.updateValueAndValidity();
-  this.eventform.get('bumpOUT')?.updateValueAndValidity();
   this.eventform.get('eventFoodtypeId')?.updateValueAndValidity();
   // Add your update logic here, e.g., make an API call to update the event status
 }
@@ -732,96 +739,55 @@ noofdays(val: string): number {
   return days;
 }
 
- getreport(id){
-  this.currentstate =id;
-  this.service.getDailyquery(id).subscribe((apidata:[])=>{
-   this.filtered_data = apidata;
-    if(id ==0){
-      this.reportdata = apidata.filter((c:any)=>c.eventStatusId ==0 ||c.eventStatusId ==null );
-      // this.reportdata = this.reportdata.sort((a, b) => {
-      //   return new Date(b.eventDate).getTime() - new Date(a.eventDate).getTime();
-      // });
-     this.dateFilter();
-      const uniqueMap = new Map<string, string>();
-      this.reportdata.forEach(name => {
-        const key = name?.personName.toLowerCase(); // Normalize for comparison
-        if (!uniqueMap.has(key)) {
-          uniqueMap.set(key, name?.personName); // Store original casing of first appearance
-        }
-      });
-      this.uniqueNames = Array.from(uniqueMap.values());
+  /** The distinct sales-executive names in the rows (first spelling wins), for the filter dropdown. */
+  private uniqueExecutives(rows: any[]): string[] {
+    const seen = new Map<string, string>();
+    for (const row of rows) {
+      const name = row?.personName;
+      if (!name) { continue; }
+      const key = name.toLowerCase();
+      if (!seen.has(key)) { seen.set(key, name); }
     }
-    else {
-      this.reportdata = apidata;
-       this.dateFilter();
-        const uniqueMap = new Map<string, string>();
-      this.reportdata.forEach(name => {
-        const key = name?.personName.toLowerCase(); // Normalize for comparison
-        if (!uniqueMap.has(key)) {
-          uniqueMap.set(key, name?.personName); // Store original casing of first appearance
-        }
-      });
-      this.uniqueNames = Array.from(uniqueMap.values());
-    }
-    console.log("reportdata" , this.reportdata)
-},
-error => {
-   
-   console.error('Error during login:', error);
+    return Array.from(seen.values());
+  }
 
-})
-}
+  /** An upcoming-events tab. The API returns only this status (0 = Open) and only today onwards. */
+  getreport(id){
+    this.currentstate = id;
+    this.service.getDailyquery(id, { when: 'upcoming' }).subscribe({
+      next: (apidata: any[]) => {
+        this.filtered_data = apidata;
+        this.reportdata = apidata;
+        this.dateFilter();
+        this.uniqueNames = this.uniqueExecutives(this.reportdata);
+      },
+      error: (error) => {
+        console.error('Could not load the report:', error);
+      },
+    });
+  }
   onNameChange(value) {
     this.seleted_value=value;
     this.reportdata = this.filtered_data.filter((report) => report.personName ===  this.seleted_value);
   }
+  /** The History tab: events before today, newest first. */
   fullhistory(id) {
     this.currentstate = id;
-    this.service.getDailyquery(id).subscribe((apidata: []) => {
-      this.filtered_data = apidata;
-      if (id == 0) {
-        this.reportdata = apidata.filter((c: any) => c.eventStatusId == 0 || c.eventStatusId == null);
+    this.service.getDailyquery(id, { when: 'past' }).subscribe({
+      next: (apidata: any[]) => {
+        this.filtered_data = apidata;
         const today = new Date();
-        today.setHours(0, 0, 0, 0); // Set time to start of today
+        today.setHours(0, 0, 0, 0); // start of today
 
-        this.reportdata = this.reportdata
+        this.reportdata = apidata
           .filter(item => new Date(item.eventDate).getTime() < today.getTime())
           .sort((a, b) => new Date(b.eventDate).getTime() - new Date(a.eventDate).getTime());
-
-        const uniqueMap = new Map<string, string>();
-        this.reportdata.forEach(name => {
-          const key = name?.personName.toLowerCase(); // Normalize for comparison
-          if (!uniqueMap.has(key)) {
-            uniqueMap.set(key, name?.personName); // Store original casing of first appearance
-          }
-        });
-        this.uniqueNames = Array.from(uniqueMap.values());
-      }
-      else {
-        this.reportdata = apidata;
-        const today = new Date();
-        today.setHours(0, 0, 0, 0); // Set time to start of today
-
-        this.reportdata = this.reportdata
-          .filter(item => new Date(item.eventDate).getTime() < today.getTime())
-          .sort((a, b) => new Date(b.eventDate).getTime() - new Date(a.eventDate).getTime());
-
-        const uniqueMap = new Map<string, string>();
-        this.reportdata.forEach(name => {
-          const key = name?.personName.toLowerCase(); // Normalize for comparison
-          if (!uniqueMap.has(key)) {
-            uniqueMap.set(key, name?.personName); // Store original casing of first appearance
-          }
-        });
-        this.uniqueNames = Array.from(uniqueMap.values());
-      }
-      console.log("reportdata", this.reportdata)
-    },
-      error => {
-
-        console.error('Error during login:', error);
-
-      })
+        this.uniqueNames = this.uniqueExecutives(this.reportdata);
+      },
+      error: (error) => {
+        console.error('Could not load the report:', error);
+      },
+    });
   }
 
   filterData() {
@@ -855,24 +821,33 @@ error => {
     const today = new Date();
     today.setHours(0, 0, 0, 0); // Remove time part for accurate comparison
 
-    this.reportdata = this.filtered_data
-      .filter(item => {
-        const itemDate = new Date(item.eventDate);
-        itemDate.setHours(0, 0, 0, 0);
-        return itemDate >= start && itemDate <= end;
-      })
-      .sort((a, b) => {
-        const dateA = new Date(a.eventDate);
-        const dateB = new Date(b.eventDate);
-        dateA.setHours(0, 0, 0, 0);
-        dateB.setHours(0, 0, 0, 0);
-        const isTodayA = dateA.getTime() === today.getTime();
-        const isTodayB = dateB.getTime() === today.getTime();
-        if (isTodayA && !isTodayB) return -1;
-        if (!isTodayA && isTodayB) return 1;
-        return dateA.getTime() - dateB.getTime();
-      });
-
+    // The server finds the events in the range for this tab's status. The History tab keeps to past
+    // events; the other tabs search every date, as the range search always has.
+    const day = (value: any) => String(value).slice(0, 10);
+    this.service.getDailyquery(this.statusid ?? 0, {
+      from: day(this.startDate),
+      to: day(this.endDate),
+      when: this.activeTab == 'history' ? 'past' : undefined,
+    }).subscribe({
+      next: (apidata: any[]) => {
+        this.filtered_data = apidata;
+        this.searched = true;
+        this.reportdata = [...apidata].sort((a, b) => {
+          const dateA = new Date(a.eventDate);
+          const dateB = new Date(b.eventDate);
+          dateA.setHours(0, 0, 0, 0);
+          dateB.setHours(0, 0, 0, 0);
+          const isTodayA = dateA.getTime() === today.getTime();
+          const isTodayB = dateB.getTime() === today.getTime();
+          if (isTodayA && !isTodayB) return -1;
+          if (!isTodayA && isTodayB) return 1;
+          return dateA.getTime() - dateB.getTime();
+        });
+      },
+      error: (error) => {
+        console.error('Could not search the report:', error);
+      },
+    });
   }
   clearFilter() {
     this.startDate = '';
@@ -885,11 +860,10 @@ getStatus(){
 
     this.statusdata =apidata;
     
-    console.log("status" , this.statusdata)
 },
 error => {
    
-   console.error('Error during login:', error);
+   console.error('Could not load the report:', error);
 
 })
 }
@@ -901,7 +875,6 @@ onviewdeails(item,content)
   this.test=item.guestName
   this.currentStatus =parseInt(item.eventStatusId) ;
   this.status =parseInt(item.eventStatusId) ;
-  console.log(this.status)
   this.eventStatusId = item.eventStatusId;
   this.showedit =true ;
   const datePart = item.eventDate.split('T')[0]; 
@@ -912,7 +885,10 @@ onviewdeails(item,content)
   this.eventform.controls.eventDate.setValue(datePart)
   this.eventform.controls.personName.setValue(item.personName) 
   this.eventform.controls.guestName.setValue(item?.guestName) 
-  this.eventform.controls.phonenumber.setValue(item.phonenumber) 
+  this.eventform.controls.phonenumber.setValue(item.phonenumber);
+  this.eventform.get('guestCount')?.setValue(item?.guestCount != null ? String(item.guestCount) : '');
+  this.eventform.get('budget')?.setValue(item?.budget != null ? String(item.budget) : '');
+  this.eventform.get('leadSourceId')?.setValue(item?.leadSourceId != null ? String(item.leadSourceId) : ''); 
   this.eventform.controls.eventTypeId.setValue(item.eventType.eventTypeId) 
   const venueIdsString = item.venueIds // This is an example input; replace it with actual data.
 
@@ -977,8 +953,6 @@ async updatetime(id: any) {
     this.eventstarttime = apidata.starttime;
     this.eventendtime = apidata.endtime;
   
-    console.log("Start Time:", this.eventform.controls.bumpIN.setValue(this.eventstarttime) );
-    console.log("End Time:", this.eventform.controls.bumpOUT.setValue(this.eventendtime) );
 
     // Call other functions here that need to be executed after receiving the response
   } catch (error) {
@@ -989,7 +963,6 @@ async updatetime(id: any) {
 geteventdetails(id: number) {
   this.service.getEventdetails(id).subscribe((apidata: any) => {
     this.viewdails = apidata;
-    console.log("viewdetails", this.viewdails);
   });
  }
  
@@ -1012,8 +985,6 @@ const currentDateTimeISO = currentDateTime.toISOString();
     return;
   }
 
-console.log(this.status)
-console.log(typeof(this.status))
 
   let payload = {
     eventsId: this.eventform.controls.eventsId.value,
@@ -1029,6 +1000,10 @@ console.log(typeof(this.status))
     eventStatusId: parseInt(this.eventform.controls.eventStatusId.value),
     eventFoodtypeId: this.eventform.controls.eventFoodtypeId.value ,
     comment: this.eventform.controls.comment.value?.length>0 ? this.eventform.controls.comment.value : ' ' ,
+    // Left blank means "unchanged": the API keeps the saved value.
+    guestCount: this.eventform.get('guestCount')?.value ? parseInt(this.eventform.get('guestCount').value) : null,
+    budget: this.eventform.get('budget')?.value !== '' && this.eventform.get('budget')?.value != null ? Number(this.eventform.get('budget').value) : null,
+    leadSourceId: this.eventform.get('leadSourceId')?.value ? parseInt(this.eventform.get('leadSourceId').value) : null,
     createdBy: this.eventform.controls.createdBy.value == null ? 0: this.eventform.controls.createdBy.value ,
     createdDate: this.eventform.controls.createdDate.value ,
     modifiedBy: this.loginid ,
@@ -1043,7 +1018,6 @@ console.log(typeof(this.status))
       bumpINstring: this.status == 2 ? this.eventform.controls.bumpIN.value : null,
       bumpOUTstring: this.status == 2 ? this.eventform.controls.bumpOUT.value : null,
 };
-console.log(payload,"---------------payload-------")
 if(parseInt(this.currentStatus) != 2 && parseInt(this.currentStatus) != 3  ) {
       
     this.calendarService.updateEvent(payload).subscribe(data => {

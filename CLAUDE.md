@@ -72,8 +72,21 @@ guard.** Ask `PermissionService` (`shared/services/permission.service.ts`) inste
   request. The built-in Admin role is shown read-only.
 - **Every `/admin/*` and `/settings/*` route is guarded**, and a denied or unknown landing goes to `PermissionService.homePath()` (dashboard if allowed, else the first screen the role may use). A screen must be guarded by the permission of the endpoints it actually calls (Today's Events reads `/Reports`, so it needs `reports.view`, not `events.view`). Hide action buttons with `perm.has(...)` and skip API calls the role cannot make, or the global error dialog says "Not allowed".
 - **Per-user access** (Users screen, Options > "Access…", needs `users.manage`): each permission shows what the role gives and lets an admin choose Use role / Allow / Allow own / Deny for that one person (`UserAccessService`). Not offered for Admin users.
+- **Customers** (`/admin/customers`, `customers.view`; add and edit need `customers.manage`): searchable list and a dialog with the customer's details and every event they booked. The Daily Query form looks the phone number up while it is typed (`CustomersService.byPhone`) and offers "Use this name"; guests, budget and lead source are on that form and in the Calendar and Daily Report edit dialogs (blank on an edit means unchanged).
 - **Access Log** (`/settings/audit`, `audit.view`): who changed which role, permission or user.
 - Adding a permission is an API change first (`Authorization/Permissions.cs`); the UI then just names it.
+
+### UI conventions found in the 2026-10-31 test pass
+
+- Event cards (`event-card-compact`, `event-card-detailed`) show the year under the month only when it is not the current year.
+- Chart text colours come from `theme.css` (`.apexcharts-*` rules), not from the chart options, so dark mode stays readable. Do not hard-code a dark legend colour in a component.
+- Every route has a `title` (`Page · Venexa`); `@for` loops over days/venues/items track by a real key (`day.date`, `venue.venueId`), never the object itself (NG0956).
+- After a successful save, reset the form in place and show the toast; do not `window.location.reload()` (it discards the toast). Show API errors with the text the API sends (`error.error`, or the first `errors` entry of a validation response).
+- Login loads permissions before navigating (`PermissionService.load()` then `homePath()`).
+
+- Daily Report tabs ask the API for what they show (`ReportsService.getDailyquery(status, {when, from, to})`): the status tabs load upcoming events, History loads past ones, and the date-range Search is a server query, so no tab downloads the whole table.
+- The API keeps no bump-in/bump-out times (the model fields are commented out), so the event dialogs have no such inputs. If they are wanted back it needs a column and DTO fields first.
+- Calendar: today's column is marked (`cal-th-today`) and scrolled into view for the current month; other months start at day 1.
 
 ### Session renewal and paging
 

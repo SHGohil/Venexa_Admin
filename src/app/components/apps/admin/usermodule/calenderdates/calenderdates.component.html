@@ -32,23 +32,23 @@
         <table class="cal-grid">
           <tr>
             <th class="cal-th cal-th-corner">Day &amp; date</th>
-            @for (day of onecalendarData.days; track day) {
-              <th class="cal-th" [class.cal-th-special]="isSpecialDate(day.date)" [title]="isSpecialDate(day.date) ? 'Special date' : null">
+            @for (day of onecalendarData.days; track day.date) {
+              <th class="cal-th" [class.cal-th-today]="isToday(day.date)" [class.cal-th-special]="isSpecialDate(day.date)" [title]="isSpecialDate(day.date) ? 'Special date' : null">
                 <div class="cal-date-num">{{ getFormattedDate(day.date) }}</div>
               </th>
             }
           </tr>
           <tr>
             <th class="cal-th cal-th-corner">Venue</th>
-            @for (day of onecalendarData.days; track day) {
+            @for (day of onecalendarData.days; track day.date) {
               <th class="cal-th cal-th-weekday">{{ day.weekDay | slice:0:3 }}</th>
             }
           </tr>
-          @for (venue of onecalendarData.venuedata; track venue) {
+          @for (venue of onecalendarData.venuedata; track venue.venueId) {
             <tr>
               <th class="cal-th cal-th-venue" [title]="venue.venueName">{{ venue.venueName.length > 10 ? (venue.venueName | slice:0:10) + '...' : venue.venueName }}</th>
-              @for (day of onecalendarData.days; track day) {
-                <td class="cal-cell" (click)="onclickdata(day, onecalendarData.month)" [title]="day.events.length > 0 ? day.events.length + ' event(s)' : null">
+              @for (day of onecalendarData.days; track day.date) {
+                <td class="cal-cell" tabindex="0" (click)="onclickdata(day, onecalendarData.month)" (keydown.enter)="onclickdata(day, onecalendarData.month)" [title]="day.events.length > 0 ? day.events.length + ' event(s)' : null">
                   @if (day.events.length > 0) {
                     <span class="cal-cell-dot" [ngStyle]="getCellStyle(day,venue)"></span>
                   }
@@ -170,6 +170,23 @@
             <span class="ui-err">Venue is required.</span>
           }
         </div>
+        <div class="ui-field">
+          <label for="guestCount">Expected guests</label>
+          <input id="guestCount" class="ui-input" type="number" min="1" max="100000" inputmode="numeric" formControlName="guestCount">
+        </div>
+        <div class="ui-field">
+          <label for="budget">Budget (₹)</label>
+          <input id="budget" class="ui-input" type="number" min="0" inputmode="decimal" formControlName="budget">
+        </div>
+        <div class="ui-field cal-wide">
+          <label for="leadSourceId">How did they hear of us?</label>
+          <select id="leadSourceId" class="ui-select" formControlName="leadSourceId">
+            <option value="">Not recorded</option>
+            @for (source of leadSources; track source.leadSourceId) {
+              <option [value]="source.leadSourceId">{{ source.name }}</option>
+            }
+          </select>
+        </div>
         <div class="ui-field cal-wide">
           <label for="eventTimeIds">Event time <span class="cal-req">*</span></label>
           <ng-select id="eventTimeIds" formControlName="eventTimeIds" [items]="eventTimeData" [(ngModel)]="multipleSelectedEventTime"
@@ -188,20 +205,6 @@
             </select>
             @if (eventform.get('eventFoodtypeId')?.invalid && eventform.get('eventFoodtypeId')?.touched) {
               <span class="ui-err">Event food type is required.</span>
-            }
-          </div>
-          <div class="ui-field">
-            <label for="bumpIN">Bump in <span class="cal-req">*</span></label>
-            <input id="bumpIN" type="datetime-local" formControlName="bumpIN" class="ui-input">
-            @if (eventform.get('bumpIN')?.invalid && eventform.get('bumpIN')?.touched) {
-              <span class="ui-err">Bump In time is required.</span>
-            }
-          </div>
-          <div class="ui-field">
-            <label for="bumpOUT">Bump out <span class="cal-req">*</span></label>
-            <input id="bumpOUT" type="datetime-local" formControlName="bumpOUT" class="ui-input">
-            @if (eventform.get('bumpOUT')?.invalid && eventform.get('bumpOUT')?.touched) {
-              <span class="ui-err">Bump Out time is required.</span>
             }
           </div>
         }

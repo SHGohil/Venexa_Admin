@@ -1,0 +1,116 @@
+<div class="ui-stack-lg">
+  <app-page-header title="Customers" subtitle="{{ loading ? '' : total + ' customer' + (total === 1 ? '' : 's') }}">
+    @if (perm.has('customers.manage')) {
+      <button class="ui-btn ui-btn-primary" (click)="openNew(dialog)">+ Add customer</button>
+    }
+  </app-page-header>
+
+  <div class="ui-card">
+    <div class="ui-card-head">
+      <input type="search" class="ui-input cu-search" aria-label="Search customers" placeholder="Search by name, phone, company or email"
+             [ngModel]="search" (ngModelChange)="onSearchInput($event)">
+    </div>
+
+    <div class="ui-table-wrap">
+      <table class="ui-table">
+        <thead>
+          <tr><th>Customer</th><th>Phone</th><th>Company</th><th>Events</th><th>Latest event</th></tr>
+        </thead>
+        @if (loading) {
+          <tbody><tr><td colspan="5"><div class="ui-skeleton" style="height: 120px;"></div></td></tr></tbody>
+        }
+        @if (!loading && !rows.length) {
+          <tbody><tr><td colspan="5" class="ui-empty">{{ search ? 'No customers match "' + search + '".' : 'No customers yet. They are added automatically when an enquiry is logged.' }}</td></tr></tbody>
+        }
+        @if (!loading && rows.length) {
+          <tbody>
+            @for (row of rows; track row.customerId) {
+              <tr class="cu-row" tabindex="0" (click)="openCustomer(row, dialog)" (keydown.enter)="openCustomer(row, dialog)">
+                <td data-label="Customer"><div class="ui-row"><span class="ui-avatar">{{ (row.name || '?').slice(0,2).toUpperCase() }}</span><b>{{ row.name }}</b></div></td>
+                <td data-label="Phone">{{ row.phone || '—' }}</td>
+                <td data-label="Company">{{ row.company || '—' }}</td>
+                <td data-label="Events">{{ row.eventCount }}</td>
+                <td data-label="Latest event">{{ row.lastEventDate ? (row.lastEventDate | date:'dd MMM yyyy') : '—' }}</td>
+              </tr>
+            }
+          </tbody>
+        }
+      </table>
+    </div>
+
+    @if (pageCount > 1) {
+      <div class="ui-card-head">
+        <div class="ui-row">
+          <button type="button" class="ui-btn ui-btn-sm" [disabled]="page <= 1" (click)="load(page - 1)">Previous</button>
+          <span class="ui-small">Page {{ page }} of {{ pageCount }}</span>
+          <button type="button" class="ui-btn ui-btn-sm" [disabled]="page >= pageCount" (click)="load(page + 1)">Next</button>
+        </div>
+      </div>
+    }
+  </div>
+</div>
+
+<ng-template #dialog let-modal>
+  <div class="ui-modal-head">
+    <h6 class="ui-modal-title">{{ detail ? detail.name : 'New customer' }}</h6>
+    <button type="button" class="ui-modal-x" aria-label="Close" (click)="modal.dismiss('Cross click')"></button>
+  </div>
+
+  <div class="ui-modal-body cu-body">
+    <form [formGroup]="form" class="ui-formgrid">
+      <div class="ui-field">
+        <label for="cuName">Name <span class="cu-req">*</span></label>
+        <input id="cuName" class="ui-input" formControlName="name" maxlength="200" autocomplete="off" [readonly]="!perm.has('customers.manage')">
+        @if (form.controls.name.invalid && form.controls.name.touched) { <span class="ui-err">Name is required.</span> }
+      </div>
+      <div class="ui-field">
+        <label for="cuPhone">Phone</label>
+        <input id="cuPhone" class="ui-input" formControlName="phone" maxlength="40" inputmode="tel" autocomplete="off" [readonly]="!perm.has('customers.manage')">
+      </div>
+      <div class="ui-field">
+        <label for="cuEmail">Email</label>
+        <input id="cuEmail" class="ui-input" formControlName="email" type="email" maxlength="200" autocomplete="off" [readonly]="!perm.has('customers.manage')">
+        @if (form.controls.email.invalid && form.controls.email.touched) { <span class="ui-err">Enter a valid email address.</span> }
+      </div>
+      <div class="ui-field">
+        <label for="cuCompany">Company</label>
+        <input id="cuCompany" class="ui-input" formControlName="company" maxlength="200" autocomplete="off" [readonly]="!perm.has('customers.manage')">
+      </div>
+      <div class="ui-field cu-wide">
+        <label for="cuNotes">Notes</label>
+        <textarea id="cuNotes" class="ui-textarea" formControlName="notes" rows="3" maxlength="2000" [readonly]="!perm.has('customers.manage')"></textarea>
+      </div>
+    </form>
+
+    @if (detail) {
+      <h6 class="cu-heading">Events booked ({{ detail.events.length }})</h6>
+      @if (!detail.events.length) {
+        <p class="ui-small ui-faint">No events to show.</p>
+      } @else {
+        <div class="ui-table-wrap">
+          <table class="ui-table">
+            <thead><tr><th>Date</th><th>Status</th><th>Venue</th><th>Guests</th><th>Budget</th></tr></thead>
+            <tbody>
+              @for (event of detail.events; track event.eventsId) {
+                <tr>
+                  <td data-label="Date">{{ event.eventDate ? (event.eventDate | date:'dd MMM yyyy') : '—' }}</td>
+                  <td data-label="Status"><app-status-badge [eventStatusId]="event.eventStatusId"></app-status-badge></td>
+                  <td data-label="Venue">{{ event.venues || '—' }}</td>
+                  <td data-label="Guests">{{ event.guestCount ?? '—' }}</td>
+                  <td data-label="Budget">{{ event.budget != null ? ('₹' + (event.budget | number:'1.0-0')) : '—' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    }
+  </div>
+
+  <div class="ui-modal-foot">
+    <button type="button" class="ui-btn" (click)="modal.dismiss('cancel')">{{ perm.has('customers.manage') ? 'Cancel' : 'Close' }}</button>
+    @if (perm.has('customers.manage')) {
+      <button type="button" class="ui-btn ui-btn-primary" (click)="save()" [disabled]="saving">{{ saving ? 'Saving…' : 'Save' }}</button>
+    }
+  </div>
+</ng-template>

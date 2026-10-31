@@ -14,6 +14,7 @@ import { TodayseventsComponent } from './usermodule/todaysevents/todaysevents.co
 import { DailyreportComponent } from './usermodule/dailyreport/dailyreport.component';
 import { ConfirmedeventsComponent } from './usermodule/confirmedevents/confirmedevents.component';
 import { CalenderdatesComponent } from './usermodule/calenderdates/calenderdates.component';
+import { CustomersComponent } from './usermodule/customers/customers.component';
 
 // daily-query/todays-events/daily-report/confirmed-events/calendar were
 // previously only reachable embedded inside the dashboard's tab-switcher
@@ -24,14 +25,15 @@ import { CalenderdatesComponent } from './usermodule/calenderdates/calenderdates
 // are needed here, just routes pointing at them.
 const routes: Routes = [
     // Each screen names the permission it needs; the password page is open to everyone signed in.
-    {path:'dashboard', component:DashboardComponent, canActivate:[PermissionGuard], data:{permission:'dashboard.view'}},
-    {path:'notification', component:UsernotificationComponent, canActivate:[PermissionGuard], data:{permission:'notifications.view'}},
-    {path:'resetpassword', component:ResetpasswordComponent},
-    {path:'daily-query', component:AddqueryComponent, canActivate:[PermissionGuard], data:{permission:'events.create'}},
-    {path:'todays-events', component:TodayseventsComponent, canActivate:[PermissionGuard], data:{permission:'reports.view'}},
-    {path:'daily-report', component:DailyreportComponent, canActivate:[PermissionGuard], data:{permission:'reports.view'}},
-    {path:'confirmed-events', component:ConfirmedeventsComponent, canActivate:[PermissionGuard], data:{permission:'events.view'}},
-    {path:'calendar', component:CalenderdatesComponent, canActivate:[PermissionGuard], data:{permission:'calendar.view'}},
+    {path:'dashboard', title:'Dashboard · Venexa', component:DashboardComponent, canActivate:[PermissionGuard], data:{permission:'dashboard.view'}},
+    {path:'notification', title:'Notifications · Venexa', component:UsernotificationComponent, canActivate:[PermissionGuard], data:{permission:'notifications.view'}},
+    {path:'resetpassword', title:'Change password · Venexa', component:ResetpasswordComponent},
+    {path:'daily-query', title:'Daily query · Venexa', component:AddqueryComponent, canActivate:[PermissionGuard], data:{permission:'events.create'}},
+    {path:'todays-events', title:"Today's events · Venexa", component:TodayseventsComponent, canActivate:[PermissionGuard], data:{permission:'reports.view'}},
+    {path:'daily-report', title:'Daily report · Venexa', component:DailyreportComponent, canActivate:[PermissionGuard], data:{permission:'reports.view'}},
+    {path:'confirmed-events', title:'Confirmed events · Venexa', component:ConfirmedeventsComponent, canActivate:[PermissionGuard], data:{permission:'events.view'}},
+    {path:'calendar', title:'Calendar · Venexa', component:CalenderdatesComponent, canActivate:[PermissionGuard], data:{permission:'calendar.view'}},
+    {path:'customers', title:'Customers · Venexa', component:CustomersComponent, canActivate:[PermissionGuard], data:{permission:'customers.view'}},
 ];
 
 @NgModule({

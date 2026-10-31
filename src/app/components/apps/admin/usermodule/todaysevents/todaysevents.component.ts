@@ -39,7 +39,7 @@ export class TodayseventsComponent implements OnInit {
     },
       error => {
 
-         console.error('Error during login:', error);
+         console.error('Could not load the events for today:', error);
          this.todaysLoading = false;
 
       })

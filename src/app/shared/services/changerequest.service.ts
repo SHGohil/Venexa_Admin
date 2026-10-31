@@ -19,7 +19,7 @@ export class ChangerequestService {
   getchangerequest(){
     const headers = new HttpHeaders().set('Authorization', `Bearer ${this.token}`);
     const date = new Date().toISOString().split('.')[0];
-    var url = environment.backendAPIURL+`/EventChangeRequests`
+    var url = environment.backendAPIURL+`/EventChangeRequests?status=pending`
 
     return this.http.get(url, { headers, responseType: 'json' });
   }

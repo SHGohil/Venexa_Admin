@@ -8,6 +8,7 @@ import Swal from 'sweetalert2';
 import { ReportsService } from '../../../../../shared/services/reports.service';
 import { ToastService } from 'src/app/shared/services/toast.service';
 import { PermissionService } from 'src/app/shared/services/permission.service';
+import { LeadSource, LeadSourcesService } from 'src/app/shared/services/lead-sources.service';
 
 @Component({
     selector: 'app-calenderdates',
@@ -19,6 +20,9 @@ import { PermissionService } from 'src/app/shared/services/permission.service';
 export class CalenderdatesComponent implements OnInit {
   /** What the signed-in user may do. Drives which buttons and forms are shown. */
   public perm = inject(PermissionService);
+  private leadSourcesService = inject(LeadSourcesService);
+  /** Lead sources for the edit dialog's "How did they hear of us?" list. */
+  leadSources: LeadSource[] = [];
 
   showedit =false;
   months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -138,6 +142,9 @@ this.selectedIndex = this.months.indexOf(this.months[currentMonth]);
   }
 
   ngOnInit(): void {
+    if (this.perm.has('lookups.view')) {
+      this.leadSourcesService.list().subscribe(sources => this.leadSources = sources);
+    }
 
     let user;
     if (typeof window !== 'undefined' && window.localStorage) {
@@ -164,6 +171,9 @@ this.selectedIndex = this.months.indexOf(this.months[currentMonth]);
       eventStatusId:[''],
       eventFoodtypeId:[''],
       comment:[''],
+      guestCount:[''],
+      budget:[''],
+      leadSourceId:[''],
       createdBy:[''],
       createdDate:[''],
       modifiedBy:[''],
@@ -221,6 +231,16 @@ getonecaledetdata(month){
   this.calendarService.onecalenderdates(this.currentYear,month).subscribe(data => {
     this.onecalendarData = data;
     this.showedit=true;
+    // On a narrow screen the grid scrolls sideways: bring today into view when this is the current
+    // month, and start from the first day for any other month.
+    setTimeout(() => {
+      const today = document.querySelector('.cal-th-today');
+      if (today) {
+        today.scrollIntoView({ inline: 'center', block: 'nearest' });
+      } else {
+        document.querySelector('.cal-grid-wrap')?.scrollTo({ left: 0 });
+      }
+    });
   });
 }
  nextMonth() {
@@ -312,6 +332,13 @@ getonecaledetdata(month){
   adjustContainerHeight(newHeight: number) {
     this.containerHeight = newHeight;
   }
+  /** True for today's column, so it can be marked and scrolled into view. */
+  isToday(date: string): boolean {
+    const d = new Date(date);
+    const now = new Date();
+    return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth() && d.getDate() === now.getDate();
+  }
+
   isSpecialDate(date: string): boolean {
     
     if (this.specialdates) {
@@ -419,7 +446,10 @@ getonecaledetdata(month){
     this.eventform.controls.eventEndDate.setValue(item.eventEndDate) 
     this.eventform.controls.personName.setValue(item.personName) 
     this.eventform.controls.guestName.setValue(item?.guestName) 
-    this.eventform.controls.phonenumber.setValue(item.phonenumber) 
+    this.eventform.controls.phonenumber.setValue(item.phonenumber);
+    this.eventform.get('guestCount')?.setValue(item?.guestCount != null ? String(item.guestCount) : '');
+    this.eventform.get('budget')?.setValue(item?.budget != null ? String(item.budget) : '');
+    this.eventform.get('leadSourceId')?.setValue(item?.leadSourceId != null ? String(item.leadSourceId) : ''); 
     this.eventform.controls.eventTypeId.setValue(item.eventType?.eventTypeId) 
     const venueIdsString = item.venueIds // This is an example input; replace it with actual data.
   
@@ -485,8 +515,6 @@ getonecaledetdata(month){
       this.eventstarttime = apidata.starttime;
       this.eventendtime = apidata.endtime;
     
-      console.log("Start Time:", this.eventform.controls.bumpIN.setValue(this.eventstarttime) );
-      console.log("End Time:", this.eventform.controls.bumpOUT.setValue(this.eventendtime) );
   
       // Call other functions here that need to be executed after receiving the response
     } catch (error) {
@@ -500,8 +528,6 @@ getonecaledetdata(month){
       this.eventstarttime = apidata.starttime;
       this.eventendtime = apidata.endtime;
     
-      console.log("Start Time:", this.eventform.controls.bumpIN.setValue(this.eventstarttime) );
-      console.log("End Time:", this.eventform.controls.bumpOUT.setValue(this.eventendtime) );
   
       // Call other functions here that need to be executed after receiving the response
     } catch (error) {
@@ -520,13 +546,11 @@ getonecaledetdata(month){
     const target = eventIds.join(',');
     var date= this.eventform.controls.eventDate.value;  
     this.updatetimeonselecttime(target,date);  
-    console.log(target); 
 }
 
   geteventdetails(id: number) {
     this.service.getEventdetails(id).subscribe((apidata: any) => {
       this.viewdails = apidata;
-      console.log("viewdetails", this.viewdails);
     });
    }
   convertToIST(val: string): string {
@@ -577,15 +601,15 @@ getonecaledetdata(month){
       eventStatusId: parseInt(this.eventform.controls.eventStatusId.value),
       eventFoodtypeId: this.eventform.controls.eventFoodtypeId.value ,
       comment: this.eventform.controls.comment.value?.length>0 ? this.eventform.controls.comment.value : ' ' ,
+      // Left blank means "unchanged": the API keeps the saved value.
+      guestCount: this.eventform.get('guestCount')?.value ? parseInt(this.eventform.get('guestCount').value) : null,
+      budget: this.eventform.get('budget')?.value !== '' && this.eventform.get('budget')?.value != null ? Number(this.eventform.get('budget').value) : null,
+      leadSourceId: this.eventform.get('leadSourceId')?.value ? parseInt(this.eventform.get('leadSourceId').value) : null,
       createdBy: this.eventform.controls.createdBy.value == null ? 0: this.eventform.controls.createdBy.value ,
       createdDate: this.eventform.controls.createdDate.value ,
       modifiedBy: this.loginid ,
       modifiedDate: this.currentDateTime() ,
       isStatusgivenbyuser: this.status == 1 ? false : true ,
-      bumpIN:  this.status==1?null:new Date(this.eventform.controls.bumpIN.value).toISOString() ,
-      bumpOUT: this.status==1?null:new Date(this.eventform.controls.bumpOUT.value).toISOString(),
-      bumpINstring:  this.status==1?null:new Date(this.eventform.controls.bumpIN.value).toISOString() ,
-      bumpOUTstring: this.status==1?null:new Date(this.eventform.controls.bumpOUT.value).toISOString(),
   };
 
   if(parseInt(this.currentStatus) != 2 && parseInt(this.currentStatus) != 3  ) {
@@ -672,19 +696,13 @@ const currentDateTimeISO = currentDateTime.toISOString();
     }
    
   
-    this.eventform.get('bumpIN')?.setValidators(Validators.required);
-    this.eventform.get('bumpOUT')?.setValidators(Validators.required);
     this.eventform.get('eventFoodtypeId')?.setValidators(Validators.required);
    }
     else {
    
-    this.eventform.get('bumpIN')?.clearValidators();
-    this.eventform.get('bumpOUT')?.clearValidators();
     this.eventform.get('eventFoodtypeId')?.clearValidators();
   }
   
-  this.eventform.get('bumpIN')?.updateValueAndValidity();
-  this.eventform.get('bumpOUT')?.updateValueAndValidity();
   this.eventform.get('eventFoodtypeId')?.updateValueAndValidity();
   // Add your update logic here, e.g., make an API call to update the event status
 }
@@ -714,15 +732,12 @@ const currentDateTimeISO = currentDateTime.toISOString();
     this.calendarService.currentdateevents(date).subscribe((apidata=[])=>{
       this.eventdatedata = apidata;
       // if(this.eventdatedata.previousDateEvents[0]?.eventDate)
-        console.log(this.eventdatedata)
         this.eventdatedata.currentDateEvents = this.sortEventsByStatus(this.eventdatedata.currentDateEvents, this.customOrder); 
         this.eventdatedata.nextDateEvents = this.sortEventsByStatus(this.eventdatedata.nextDateEvents, this.customOrder); 
         this.eventdatedata.previousDateEvents = this.sortEventsByStatus(this.eventdatedata.previousDateEvents, this.customOrder); 
         this.previousdate=this.eventdatedata.previousdate;
-      console.log(this.previousdate)
       this.currentdate=this.eventdatedata.currentdate;
       this.nextDate=this.eventdatedata.nextdate;
-      console.log(apidata, "--currentdateevents--")
       if (this.eventdatedata.previousDateEvents[0]?.eventDate) { 
     
         const date = new Date(this.eventdatedata.previousDateEvents[0]?.eventDate);
@@ -770,7 +785,6 @@ const currentDateTimeISO = currentDateTime.toISOString();
       
       
     })
-    console.log(this.eventdatedata,"eventdatedata================")
   }
   trackByEventsId(index: number, item: any): number {
     return item.eventsId;

@@ -1,4 +1,9 @@
-import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy, DestroyRef, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Subject, debounceTime, distinctUntilChanged, of, switchMap } from 'rxjs';
+import { CustomerRow, CustomersService } from 'src/app/shared/services/customers.service';
+import { LeadSource, LeadSourcesService } from 'src/app/shared/services/lead-sources.service';
+import { PermissionService } from 'src/app/shared/services/permission.service';
 import { FormBuilder, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { Observable } from 'rxjs';
@@ -26,6 +31,17 @@ export class AddqueryComponent implements OnInit {
   selectedTimeIds:  number[] = [];
   loginid: any;
 
+  /** Lead sources for the "How did they hear of us?" list. */
+  leadSources: LeadSource[] = [];
+  /** The existing customer whose phone number is typed in, once found. */
+  knownCustomer: CustomerRow | null = null;
+
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly customers = inject(CustomersService);
+  private readonly leadSourcesService = inject(LeadSourcesService);
+  public readonly perm = inject(PermissionService);
+  private readonly phoneTyped$ = new Subject<string>();
+
 
   constructor(public router :Router ,private fb:FormBuilder, private service: EventDataService, private toast: ToastService)
   {
@@ -51,12 +67,34 @@ export class AddqueryComponent implements OnInit {
       "createdBy":[''],
       "createdDate":[''],
       "comment":[''],
+      "guestCount":['', [Validators.min(1), Validators.max(100000)]],
+      "budget":['', [Validators.min(0)]],
+      "leadSourceId":[''],
     })
     this.gettype();
     this.getvenues();
     this.geteventtime();
-    
 
+    if (this.perm.has('lookups.view')) {
+      this.leadSourcesService.list().subscribe(sources => this.leadSources = sources);
+    }
+
+    // Recognise a returning customer while the phone number is typed (once it looks complete).
+    if (this.perm.has('customers.view')) {
+      this.phoneTyped$.pipe(
+        debounceTime(400),
+        distinctUntilChanged(),
+        switchMap(phone => phone.length >= 7 ? this.customers.byPhone(phone) : of(null)),
+        takeUntilDestroyed(this.destroyRef),
+      ).subscribe(customer => this.knownCustomer = customer);
+    }
+  }
+
+  /** Fills the guest name from the customer found by phone. */
+  useKnownCustomer() {
+    if (this.knownCustomer) {
+      this.form.controls.guestName.setValue(this.knownCustomer.name);
+    }
   }
 
   getValue(value:any){
@@ -99,6 +137,7 @@ export class AddqueryComponent implements OnInit {
     input.value = value;
     // Update the form control value
     this.form.get('phonenumber').setValue(value, { emitEvent: false });
+    this.phoneTyped$.next(value);
 }
 
 getvenues(){
@@ -118,7 +157,6 @@ gettype(){
 geteventtime(){
   this.service.geteventtype().subscribe(apidata=>{
     this.timedata= apidata;
-    console.log( this.timedata,"---my list timedata--" )
   })
 }
 
@@ -175,119 +213,86 @@ onSelectTime(event: any) {
   });
 
   this.timeIdesString = this.selectedTimeIds.join(',');
-  console.log('Selected venue IDs as string:', this.selectedTimeIds);
 }
   onclickcancel(){
-    
-    window.location.reload();  
+    this.resetForm();
   }
 
-//   post(val){
-//     debugger
-//     if((!this.isAllVenueSelected && this.form.controls.venueIds.value.length==0) && this.form.invalid){
-//       this.form.markAllAsTouched();
-//       return;
-//     }
-//     let allVenueId=["1","2","3","4","5","6","7","8"]
-//   if(this.form.controls.guestName.value && this.form.controls.personName.value && this.form.controls.phonenumber.value && this.form.controls.eventDate.value &&this.form.controls.eventTypeId.value && this.form.controls.eventTimeIds.value && (this.isAllVenueSelected || this.form.controls.venueIds.value)){
-//     let obj={
-//       "eventDate":new Date(val.eventDate),
-//       "eventEndDate":new Date(val.eventDate),
-//       "personName":val.personName,
-//       "guestName":val.guestName,
-//       "phonenumber":val.phonenumber,
-//       "venueIds":this.isAllVenueSelected ? allVenueId.toString(): this.venueIdsString,
-//       "eventTypeId": parseInt(val.eventTypeId) ,
-//       "eventTimeIds":this.timeIdesString,
-//       "eventFoodtypeId":val.eventFoodtypeId,
-//       "createdBy":this.loginid,
-//       "createdDate":new Date(),
-//     }
-     
-//     this.service.postevents(obj).subscribe(apidata=>{
-//       this.form.reset();
-//       Swal.fire({
-//         icon: 'success',
-//         title: 'Success',
-//         text: 'Event Added Successfully',
-//       });
-//       window.location.reload();
-//       this.isAllVenueSelected = false;
-      
-// },
+  /** Clears the form and everything the venue and time pickers remembered, without reloading the page. */
+  private resetForm() {
+    this.form.reset();
+    this.knownCustomer = null;
+    this.selectedVenueIds = [];
+    this.venueIdsString = '';
+    this.selectedTimeIds = [];
+    this.timeIdesString = '';
+    this.isAllVenueSelected = false;
+  }
 
-// error => {
-//         Swal.fire({
-//           icon: 'error',
-//           title: 'Oops...',
-//           text: error.error,
-//         });
-// })
-//   }
-//   else{
-//     this.form.markAllAsTouched();
-//     console.log(this.form.controls)
-//     Swal.fire({
-//       icon: 'error',
-//       title: 'Oops...',
-//       text: "Please Fill all the details correctly",
-//     });
-//   }
-              
-//   }
-
-
-
+  /** The most useful sentence in an API error: plain text, or the first validation message. */
+  private errorText(err: any): string {
+    const body = err?.error;
+    if (typeof body === 'string' && body) {
+      return body;
+    }
+    const first = body?.errors ? Object.values(body.errors)[0] : null;
+    if (Array.isArray(first) && first[0]) {
+      return String(first[0]);
+    }
+    return body?.title || 'The query could not be saved. Please try again.';
+  }
 
   post(val){
-    // if((!this.isAllVenueSelected && this.form.controls.venueIds.value.length==0) && this.form.invalid){
-    //   this.form.markAllAsTouched();
-    //   return;
-    // }
-    if (this.form.valid || ( this.form.controls.venueIds.value.length > 0)) {
-    let obj={
-      "eventDate":new Date(val.eventDate),
-      "eventEndDate":new Date(val.eventDate),
-      "personName":val.personName,
-      "guestName":val.guestName,
-      "phonenumber":val.phonenumber,
-      "venueIds":this.venueIdsString,
-      "eventTypeId": parseInt(val.eventTypeId) ,
-      "eventTimeIds":this.timeIdesString,
-      "eventFoodtypeId":val.eventFoodtypeId,
-      "createdBy":this.loginid,
-      "createdDate":new Date(),
-      "comment":val.comment,
-    }
-     
-    this.service.postevents(obj).subscribe(apidata=>{
-      this.form.reset();
-      this.toast.success('Success', 'Event Added Successfully');
-      window.location.reload();
-      this.isAllVenueSelected = false;
-      
-},
+    // The same rules the API enforces: who follows it up, the guest, a phone number and a venue.
+    const missing: string[] = [];
+    if (this.form.controls.guestCount.invalid) { missing.push('a guest count of at least 1'); }
+    if (this.form.controls.budget.invalid) { missing.push('a budget of 0 or more'); }
+    if (this.form.controls.personName.invalid) { missing.push('attending sales executive'); }
+    if (this.form.controls.guestName.invalid) { missing.push('guest name'); }
+    if (this.form.controls.phonenumber.invalid) { missing.push('phone number'); }
+    if (!this.venueIdsString) { missing.push('at least one venue'); }
 
-error => {
+    if (missing.length) {
+      this.form.markAllAsTouched();
+      Swal.fire({
+        icon: 'error',
+        title: 'Some details are missing',
+        text: `Please add: ${missing.join(', ')}.`,
+      });
+      return;
+    }
+
+    const obj = {
+      "eventDate": val.eventDate ? new Date(val.eventDate) : null,
+      "eventEndDate": val.eventDate ? new Date(val.eventDate) : null,
+      "personName": val.personName,
+      "guestName": val.guestName,
+      "phonenumber": val.phonenumber,
+      "venueIds": this.venueIdsString,
+      "eventTypeId": val.eventTypeId ? parseInt(val.eventTypeId) : null,
+      "eventTimeIds": this.timeIdesString,
+      "guestCount": val.guestCount ? parseInt(val.guestCount) : null,
+      "budget": val.budget !== '' && val.budget != null ? Number(val.budget) : null,
+      "leadSourceId": val.leadSourceId ? parseInt(val.leadSourceId) : null,
+      "createdBy": this.loginid,
+      "createdDate": new Date(),
+      "comment": val.comment,
+    };
+
+    this.service.postevents(obj).subscribe({
+      next: () => {
+        // Stay on the page: reloading it threw the success message away before it could be read.
+        this.resetForm();
+        this.toast.success('Success', 'Event Added Successfully');
+      },
+      error: (error) => {
         Swal.fire({
           icon: 'error',
           title: 'Oops...',
-          text: error.error,
+          text: this.errorText(error),
         });
-})
-  }
-  else{
-    this.form.markAllAsTouched();
-    console.log(this.form.controls)
-    Swal.fire({
-      icon: 'error',
-      title: 'Oops...',
-      text: "Please Fill all the details correctly",
+      },
     });
-  }
-              
   }
 
 }
-
-

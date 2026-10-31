@@ -176,7 +176,7 @@ add(content){
   this.flag=1;
   this.userForm.reset();
   // A new user must have a password.
-  this.userForm.controls.password.setValidators(Validators.required);
+  this.userForm.controls.password.setValidators([Validators.required, Validators.minLength(8)]);
   this.userForm.controls.password.updateValueAndValidity();
   this.modalService.open(content, { size: 'lg'})
 }
@@ -184,7 +184,8 @@ edit(item,content){
 this.flag=2;
   // The list never carries a password, so editing must not demand one. Leaving it
   // blank keeps the current password; typing one sets a new password.
-  this.userForm.controls.password.clearValidators();
+  // A password typed while editing must still be long enough.
+  this.userForm.controls.password.setValidators(Validators.minLength(8));
   this.userForm.controls.password.updateValueAndValidity();
   this.modalService.open(content, { size: 'lg'})
   this.userForm.controls.userId.setValue(item.userId)

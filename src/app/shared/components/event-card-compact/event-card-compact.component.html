@@ -1,8 +1,11 @@
 <article class="ui-card ui-ecard" (click)="cardClick.emit()" tabindex="0" (keydown.enter)="cardClick.emit()">
   <div class="ui-ecard-top">
-    <div class="ui-date-tile">
+    <div class="ui-date-tile" [attr.title]="item.eventDate | date:'fullDate'">
       <b>{{ item.eventDate | date:'dd' }}</b>
       <small>{{ item.eventDate | date:'MMM' }}</small>
+      @if ((item.eventDate | date:'yyyy') !== currentYear) {
+        <small class="ui-tile-year">{{ item.eventDate | date:'yyyy' }}</small>
+      }
     </div>
     <div class="ui-ecard-title">
       <strong>{{ item.guestName || item.createdByName }}</strong>
@@ -13,6 +16,6 @@
   <dl class="ui-ecard-facts">
     <div><dt>Venue</dt><dd>{{ item.venuelist?.[0]?.venueName }}@if (item.venuelist?.length > 1) { +{{ item.venuelist.length - 1 }}}</dd></div>
     <div><dt>Time</dt><dd>{{ item.eventTimeIdslist?.[0]?.eventTimeName || '-' }}</dd></div>
-    <div><dt>Requested by</dt><dd>{{ item.createdByName || '-' }}</dd></div>
+    <div><dt>Requested by</dt><dd>{{ item.requestedByName || item.createdByName || '-' }}</dd></div>
   </dl>
 </article>

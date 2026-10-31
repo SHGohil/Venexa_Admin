@@ -11,6 +11,7 @@ import * as XLSX from 'xlsx';
 import * as FileSaver from 'file-saver';
 import { PermissionService } from 'src/app/shared/services/permission.service';
 import { LeadSource, LeadSourcesService } from 'src/app/shared/services/lead-sources.service';
+import { LostReason, LostReasonsService } from 'src/app/shared/services/lost-reasons.service';
 @Component({
     selector: 'app-dailyreport',
     templateUrl: './dailyreport.component.html',
@@ -24,6 +25,9 @@ export class DailyreportComponent  implements OnInit {
   private leadSourcesService = inject(LeadSourcesService);
   /** Lead sources for the edit dialog's "How did they hear of us?" list. */
   leadSources: LeadSource[] = [];
+  private lostReasonsService = inject(LostReasonsService);
+  /** Reasons offered when an enquiry is marked as lost. */
+  lostReasons: LostReason[] = [];
 
   activeTab: string = 'all';
   reportdata: any[]=[];
@@ -35,7 +39,7 @@ export class DailyreportComponent  implements OnInit {
   myForm: FormGroup<{ fname: FormControl<string>; }>;
   /** Row version of the event open in the edit form (see the API's optimistic concurrency). */
   editRowVersion: string | null = null;
-  eventform: FormGroup<{ eventsId: FormControl<string>; eventDate: FormControl<string>;  personName: FormControl<string>; guestName: FormControl<string>; phonenumber: FormControl<string>; venueIds: FormControl<number[]>; eventTypeId: FormControl<string>; eventTimeIds: FormControl<string>; eventStatusId: FormControl<string>; eventFoodtypeId: FormControl<string>; comment: FormControl<string>; guestCount: FormControl<string>; budget: FormControl<string>; leadSourceId: FormControl<string>; createdBy: FormControl<string>; createdDate: FormControl<string>; modifiedBy: FormControl<string>; modifiedDate: FormControl<string>; isStatusgivenbyuser: FormControl<string>; bumpIN: FormControl<string>; bumpOUT: FormControl<string>; bumpINstring: FormControl<string>; bumpOUTstring: FormControl<string>; }>;
+  eventform: FormGroup<{ eventsId: FormControl<string>; eventDate: FormControl<string>;  personName: FormControl<string>; guestName: FormControl<string>; phonenumber: FormControl<string>; venueIds: FormControl<number[]>; eventTypeId: FormControl<string>; eventTimeIds: FormControl<string>; eventStatusId: FormControl<string>; eventFoodtypeId: FormControl<string>; comment: FormControl<string>; guestCount: FormControl<string>; budget: FormControl<string>; leadSourceId: FormControl<string>; lostReasonId: FormControl<string>; createdBy: FormControl<string>; createdDate: FormControl<string>; modifiedBy: FormControl<string>; modifiedDate: FormControl<string>; isStatusgivenbyuser: FormControl<string>; bumpIN: FormControl<string>; bumpOUT: FormControl<string>; bumpINstring: FormControl<string>; bumpOUTstring: FormControl<string>; }>;
   specialdates: any[];
   venuedata: Object;
   loginid: any;
@@ -108,6 +112,7 @@ seleted_value: string = '';
  {
   if (this.perm.has('lookups.view')) {
     this.leadSourcesService.list().subscribe(sources => this.leadSources = sources);
+    this.lostReasonsService.list().subscribe(reasons => this.lostReasons = reasons);
   }
 
   const currentyear = new Date().getFullYear()
@@ -140,6 +145,7 @@ seleted_value: string = '';
     guestCount: [''],
     budget: [''],
     leadSourceId: [''],
+    lostReasonId: [''],
     createdBy: [''],
     createdDate: [''],
     modifiedBy: [''],
@@ -888,7 +894,8 @@ onviewdeails(item,content)
   this.eventform.controls.phonenumber.setValue(item.phonenumber);
   this.eventform.get('guestCount')?.setValue(item?.guestCount != null ? String(item.guestCount) : '');
   this.eventform.get('budget')?.setValue(item?.budget != null ? String(item.budget) : '');
-  this.eventform.get('leadSourceId')?.setValue(item?.leadSourceId != null ? String(item.leadSourceId) : ''); 
+  this.eventform.get('leadSourceId')?.setValue(item?.leadSourceId != null ? String(item.leadSourceId) : '');
+  this.eventform.get('lostReasonId')?.setValue(item?.lostReasonId != null ? String(item.lostReasonId) : ''); 
   this.eventform.controls.eventTypeId.setValue(item.eventType.eventTypeId) 
   const venueIdsString = item.venueIds // This is an example input; replace it with actual data.
 
@@ -1004,6 +1011,7 @@ const currentDateTimeISO = currentDateTime.toISOString();
     guestCount: this.eventform.get('guestCount')?.value ? parseInt(this.eventform.get('guestCount').value) : null,
     budget: this.eventform.get('budget')?.value !== '' && this.eventform.get('budget')?.value != null ? Number(this.eventform.get('budget').value) : null,
     leadSourceId: this.eventform.get('leadSourceId')?.value ? parseInt(this.eventform.get('leadSourceId').value) : null,
+    lostReasonId: this.eventform.get('lostReasonId')?.value ? parseInt(this.eventform.get('lostReasonId').value) : null,
     createdBy: this.eventform.controls.createdBy.value == null ? 0: this.eventform.controls.createdBy.value ,
     createdDate: this.eventform.controls.createdDate.value ,
     modifiedBy: this.loginid ,

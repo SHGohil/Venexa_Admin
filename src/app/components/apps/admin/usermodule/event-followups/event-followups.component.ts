@@ -1,0 +1,108 @@
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, Input, OnChanges, SimpleChanges, inject } from '@angular/core';
+import { FormBuilder, Validators } from '@angular/forms';
+import {
+  FOLLOW_UP_TYPES, FollowUpRow, FollowUpsService, followUpTypeLabel,
+} from 'src/app/shared/services/follow-ups.service';
+import { PermissionService } from 'src/app/shared/services/permission.service';
+import { ToastService } from 'src/app/shared/services/toast.service';
+import Swal from 'sweetalert2';
+
+/** The follow-ups of one event, with a small form to plan another. Shown inside the event edit dialogs. */
+@Component({
+  selector: 'app-event-followups',
+  templateUrl: './event-followups.component.html',
+  styleUrls: ['./event-followups.component.scss'],
+  standalone: false,
+  changeDetection: ChangeDetectionStrategy.Eager,
+})
+export class EventFollowupsComponent implements OnChanges {
+  /** The event whose follow-ups are shown. Nothing is shown until it is known. */
+  @Input() eventId: number | string | null = null;
+  /** False for Confirmed and Lost events, which no longer need chasing. */
+  @Input() canAdd = true;
+
+  readonly types = FOLLOW_UP_TYPES;
+  readonly typeLabel = followUpTypeLabel;
+
+  rows: FollowUpRow[] = [];
+  loading = false;
+  saving = false;
+
+  private readonly fb = inject(FormBuilder);
+  readonly form = this.fb.group({
+    dueDate: ['', Validators.required],
+    type: ['call', Validators.required],
+    note: ['', [Validators.maxLength(500)]],
+  });
+
+  constructor(
+    private followUps: FollowUpsService,
+    private toast: ToastService,
+    private cdr: ChangeDetectorRef,
+    public perm: PermissionService,
+  ) {}
+
+  ngOnChanges(changes: SimpleChanges): void {
+    if (changes['eventId']) {
+      this.load();
+    }
+  }
+
+  get id(): number | null {
+    const n = Number(this.eventId);
+    return Number.isInteger(n) && n > 0 ? n : null;
+  }
+
+  get todayIso(): string {
+    const now = new Date();
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  }
+
+  load(): void {
+    const id = this.id;
+    if (id === null || !this.perm.has('followups.view')) {
+      this.rows = [];
+      return;
+    }
+    this.loading = true;
+    this.followUps.forEvent(id).subscribe({
+      next: rows => { this.rows = rows; this.loading = false; this.cdr.markForCheck(); },
+      error: () => { this.rows = []; this.loading = false; this.cdr.markForCheck(); },
+    });
+  }
+
+  add(): void {
+    const id = this.id;
+    if (id === null || this.form.invalid) {
+      this.form.markAllAsTouched();
+      return;
+    }
+    const v = this.form.getRawValue();
+    this.saving = true;
+    this.followUps.create({ eventsId: id, dueDate: v.dueDate!, type: v.type as any, note: v.note }).subscribe({
+      next: () => {
+        this.saving = false;
+        this.form.reset({ dueDate: '', type: 'call', note: '' });
+        this.toast.success('Planned', 'Follow-up added.');
+        this.load();
+      },
+      error: error => this.failed(error),
+    });
+  }
+
+  markDone(row: FollowUpRow): void {
+    this.followUps.done(row.followUpId, {}).subscribe({
+      next: () => { this.toast.success('Done', 'Follow-up completed.'); this.load(); },
+      error: error => this.failed(error),
+    });
+  }
+
+  private failed(error: any): void {
+    this.saving = false;
+    Swal.fire({
+      icon: 'error',
+      title: 'Could not save',
+      text: typeof error?.error === 'string' ? error.error : 'Please try again.',
+    });
+  }
+}

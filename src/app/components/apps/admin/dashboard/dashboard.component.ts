@@ -1,6 +1,7 @@
-import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy, inject } from '@angular/core';
 import { NavService } from 'src/app/shared/services/nav.service';
 import { PermissionService } from 'src/app/shared/services/permission.service';
+import { FollowUpSummary, FollowUpsService } from 'src/app/shared/services/follow-ups.service';
 import { TodaysqueryService } from 'src/app/shared/services/todaysquery.service';
 
 @Component({
@@ -23,12 +24,18 @@ export class DashboardComponent implements OnInit {
   // state, so the KPI row and activity feed just rendered blank until
   // the request resolved instead of showing a loading indicator.
   analyticsLoading = true;
+  /** What is due to be followed up; only loaded for people who may see follow-ups. */
+  followUpSummary: FollowUpSummary | null = null;
+  private followUps = inject(FollowUpsService);
   activityLoading = true;
 
   constructor(public navServices: NavService, private todaysservice: TodaysqueryService, public perm: PermissionService) {}
 
   ngOnInit() {
     this.loadAnalytics();
+    if (this.perm.has('followups.view')) {
+      this.followUps.summary().subscribe({ next: s => this.followUpSummary = s, error: () => {} });
+    }
     // Today's activity comes from the reports endpoint; a role without reports.view just gets no feed.
     if (this.perm.has('reports.view')) {
       this.loadTodaysActivity();

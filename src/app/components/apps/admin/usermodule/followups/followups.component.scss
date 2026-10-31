@@ -1,0 +1,39 @@
+:host { display: block; }
+
+.fu-tabs { padding: 0 1rem; }
+
+.fu-count {
+  display: inline-block;
+  min-width: 1.4rem;
+  margin-left: 0.35rem;
+  padding: 0 0.4rem;
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--text-2);
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.fu-count-late {
+  background: var(--lost);
+  color: #fff;
+}
+
+.fu-late td:first-child { box-shadow: inset 3px 0 0 var(--lost); }
+
+.fu-badge-late {
+  margin-left: 0.4rem;
+  color: var(--lost);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.fu-actions {
+  display: flex;
+  gap: 0.35rem;
+  justify-content: flex-end;
+  white-space: nowrap;
+}
+
+.fu-wide { grid-column: 1 / -1; }

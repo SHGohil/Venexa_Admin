@@ -1,0 +1,37 @@
+@if (perm.has('followups.view') && id !== null) {
+  <section class="ef-box" aria-label="Follow-ups">
+    <h6 class="ef-title">Follow-ups</h6>
+
+    @if (loading) {
+      <div class="ui-skeleton" style="height: 40px;"></div>
+    } @else if (!rows.length) {
+      <p class="ui-small ui-faint ef-none">Nothing planned yet.</p>
+    } @else {
+      <ul class="ef-list">
+        @for (row of rows; track row.followUpId) {
+          <li class="ef-item" [class.ef-done]="row.doneAt" [class.ef-late]="row.isOverdue">
+            <span class="ui-tag">{{ typeLabel(row.type) }}</span>
+            <span class="ef-when">
+              @if (row.doneAt) { Done {{ row.doneAt | date:'dd MMM' }} } @else { Due {{ row.dueDate | date:'dd MMM yyyy' }} @if (row.isOverdue) { (overdue) } }
+            </span>
+            <span class="ef-note">{{ row.doneAt ? (row.doneNote || row.note) : row.note }}</span>
+            @if (!row.doneAt && perm.has('followups.manage')) {
+              <button type="button" class="ui-btn ui-btn-sm" (click)="markDone(row)">Done</button>
+            }
+          </li>
+        }
+      </ul>
+    }
+
+    @if (canAdd && perm.has('followups.manage')) {
+      <form class="ef-form" [formGroup]="form" (ngSubmit)="add()">
+        <input class="ui-input" type="date" formControlName="dueDate" [min]="todayIso" aria-label="Follow-up day">
+        <select class="ui-select" formControlName="type" aria-label="Contact by">
+          @for (t of types; track t.value) { <option [value]="t.value">{{ t.label }}</option> }
+        </select>
+        <input class="ui-input ef-note-input" formControlName="note" maxlength="500" placeholder="What to do (optional)" aria-label="What to do">
+        <button type="submit" class="ui-btn ui-btn-primary ui-btn-sm" [disabled]="saving || form.invalid">Add</button>
+      </form>
+    }
+  </section>
+}

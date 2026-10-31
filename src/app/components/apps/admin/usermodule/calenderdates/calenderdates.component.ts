@@ -9,6 +9,7 @@ import { ReportsService } from '../../../../../shared/services/reports.service';
 import { ToastService } from 'src/app/shared/services/toast.service';
 import { PermissionService } from 'src/app/shared/services/permission.service';
 import { LeadSource, LeadSourcesService } from 'src/app/shared/services/lead-sources.service';
+import { LostReason, LostReasonsService } from 'src/app/shared/services/lost-reasons.service';
 
 @Component({
     selector: 'app-calenderdates',
@@ -23,6 +24,9 @@ export class CalenderdatesComponent implements OnInit {
   private leadSourcesService = inject(LeadSourcesService);
   /** Lead sources for the edit dialog's "How did they hear of us?" list. */
   leadSources: LeadSource[] = [];
+  private lostReasonsService = inject(LostReasonsService);
+  /** Reasons offered when an enquiry is marked as lost. */
+  lostReasons: LostReason[] = [];
 
   showedit =false;
   months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -144,6 +148,7 @@ this.selectedIndex = this.months.indexOf(this.months[currentMonth]);
   ngOnInit(): void {
     if (this.perm.has('lookups.view')) {
       this.leadSourcesService.list().subscribe(sources => this.leadSources = sources);
+      this.lostReasonsService.list().subscribe(reasons => this.lostReasons = reasons);
     }
 
     let user;
@@ -174,6 +179,7 @@ this.selectedIndex = this.months.indexOf(this.months[currentMonth]);
       guestCount:[''],
       budget:[''],
       leadSourceId:[''],
+      lostReasonId:[''],
       createdBy:[''],
       createdDate:[''],
       modifiedBy:[''],
@@ -449,7 +455,8 @@ getonecaledetdata(month){
     this.eventform.controls.phonenumber.setValue(item.phonenumber);
     this.eventform.get('guestCount')?.setValue(item?.guestCount != null ? String(item.guestCount) : '');
     this.eventform.get('budget')?.setValue(item?.budget != null ? String(item.budget) : '');
-    this.eventform.get('leadSourceId')?.setValue(item?.leadSourceId != null ? String(item.leadSourceId) : ''); 
+    this.eventform.get('leadSourceId')?.setValue(item?.leadSourceId != null ? String(item.leadSourceId) : '');
+    this.eventform.get('lostReasonId')?.setValue(item?.lostReasonId != null ? String(item.lostReasonId) : ''); 
     this.eventform.controls.eventTypeId.setValue(item.eventType?.eventTypeId) 
     const venueIdsString = item.venueIds // This is an example input; replace it with actual data.
   
@@ -605,6 +612,7 @@ getonecaledetdata(month){
       guestCount: this.eventform.get('guestCount')?.value ? parseInt(this.eventform.get('guestCount').value) : null,
       budget: this.eventform.get('budget')?.value !== '' && this.eventform.get('budget')?.value != null ? Number(this.eventform.get('budget').value) : null,
       leadSourceId: this.eventform.get('leadSourceId')?.value ? parseInt(this.eventform.get('leadSourceId').value) : null,
+      lostReasonId: this.eventform.get('lostReasonId')?.value ? parseInt(this.eventform.get('lostReasonId').value) : null,
       createdBy: this.eventform.controls.createdBy.value == null ? 0: this.eventform.controls.createdBy.value ,
       createdDate: this.eventform.controls.createdDate.value ,
       modifiedBy: this.loginid ,

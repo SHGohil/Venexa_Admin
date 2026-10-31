@@ -101,6 +101,22 @@
             }
           </select>
         </div>
+
+        @if (perm.has('followups.manage')) {
+          <div class="ui-field">
+            <label for="followUpDate">Follow up on</label>
+            <input id="followUpDate" class="ui-input" formControlName="followUpDate" type="date" [min]="todayIso">
+          </div>
+
+          <div class="ui-field">
+            <label for="followUpType">Contact by</label>
+            <select id="followUpType" class="ui-select" formControlName="followUpType">
+              @for (t of followUpTypes; track t.value) {
+                <option [value]="t.value">{{ t.label }}</option>
+              }
+            </select>
+          </div>
+        }
       </div>
     </section>
 

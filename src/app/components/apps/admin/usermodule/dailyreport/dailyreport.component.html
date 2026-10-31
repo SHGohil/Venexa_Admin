@@ -173,6 +173,17 @@
         <span *ngIf="eventform.controls.eventFoodtypeId?.invalid && eventform.controls.eventFoodtypeId?.touched" class="ui-err">Event food type is required.</span>
       </div>
 
+      <div *ngIf="status == 3" class="ui-field dr-wide">
+        <label for="lostReasonId">Why was it lost? <span class="dr-req">*</span></label>
+        <select id="lostReasonId" class="ui-select" formControlName="lostReasonId">
+          <option value="">Choose a reason</option>
+          <option *ngFor="let reason of lostReasons" [value]="reason.lostReasonId">{{ reason.name }}</option>
+        </select>
+        <span class="ui-small ui-faint">Needed when an enquiry is marked as lost.</span>
+      </div>
+
+      <app-event-followups [eventId]="eventform.get('eventsId')?.value" [canAdd]="status != 2 && status != 3"></app-event-followups>
+
       <div class="ui-field dr-wide">
         <label for="comment">Comment</label>
         <textarea id="comment" class="ui-textarea" formControlName="comment" rows="3"></textarea>

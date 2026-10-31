@@ -4,6 +4,7 @@ import { Subject, debounceTime, distinctUntilChanged, of, switchMap } from 'rxjs
 import { CustomerRow, CustomersService } from 'src/app/shared/services/customers.service';
 import { LeadSource, LeadSourcesService } from 'src/app/shared/services/lead-sources.service';
 import { PermissionService } from 'src/app/shared/services/permission.service';
+import { FOLLOW_UP_TYPES, FollowUpsService } from 'src/app/shared/services/follow-ups.service';
 import { FormBuilder, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { Observable } from 'rxjs';
@@ -38,6 +39,11 @@ export class AddqueryComponent implements OnInit {
 
   private readonly destroyRef = inject(DestroyRef);
   private readonly customers = inject(CustomersService);
+  private readonly followUps = inject(FollowUpsService);
+  /** The kinds of contact offered for the first follow-up. */
+  readonly followUpTypes = FOLLOW_UP_TYPES;
+  /** Today as yyyy-mm-dd, the earliest day a follow-up can be planned for. */
+  readonly todayIso = (() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; })();
   private readonly leadSourcesService = inject(LeadSourcesService);
   public readonly perm = inject(PermissionService);
   private readonly phoneTyped$ = new Subject<string>();
@@ -70,6 +76,8 @@ export class AddqueryComponent implements OnInit {
       "guestCount":['', [Validators.min(1), Validators.max(100000)]],
       "budget":['', [Validators.min(0)]],
       "leadSourceId":[''],
+      "followUpDate":[''],
+      "followUpType":['call'],
     })
     this.gettype();
     this.getvenues();
@@ -220,7 +228,7 @@ onSelectTime(event: any) {
 
   /** Clears the form and everything the venue and time pickers remembered, without reloading the page. */
   private resetForm() {
-    this.form.reset();
+    this.form.reset({ followUpType: 'call' });
     this.knownCustomer = null;
     this.selectedVenueIds = [];
     this.venueIdsString = '';
@@ -280,10 +288,25 @@ onSelectTime(event: any) {
     };
 
     this.service.postevents(obj).subscribe({
-      next: () => {
+      next: (created: any) => {
+        const followUpDate = val.followUpDate;
+        const followUpType = val.followUpType || 'call';
         // Stay on the page: reloading it threw the success message away before it could be read.
         this.resetForm();
         this.toast.success('Success', 'Event Added Successfully');
+
+        // The first follow-up, if one was asked for. The enquiry is already saved, so a problem here is
+        // reported on its own instead of undoing the enquiry.
+        if (followUpDate && created?.eventsId && this.perm.has('followups.manage')) {
+          this.followUps.create({ eventsId: created.eventsId, dueDate: followUpDate, type: followUpType }).subscribe({
+            next: () => this.toast.success('Planned', 'Follow-up added.'),
+            error: (error) => Swal.fire({
+              icon: 'warning',
+              title: 'The enquiry was saved, but not the follow-up',
+              text: this.errorText(error),
+            }),
+          });
+        }
       },
       error: (error) => {
         Swal.fire({

@@ -208,6 +208,19 @@
             }
           </div>
         }
+        @if (status == 3) {
+          <div class="ui-field cal-wide">
+            <label for="lostReasonId">Why was it lost? <span class="cal-req">*</span></label>
+            <select id="lostReasonId" class="ui-select" formControlName="lostReasonId">
+              <option value="">Choose a reason</option>
+              @for (reason of lostReasons; track reason.lostReasonId) {
+                <option [value]="reason.lostReasonId">{{ reason.name }}</option>
+              }
+            </select>
+            <span class="ui-small ui-faint">Needed when an enquiry is marked as lost.</span>
+          </div>
+        }
+        <app-event-followups [eventId]="eventform.get('eventsId')?.value" [canAdd]="status != 2 && status != 3"></app-event-followups>
         @if (status == 2 || status == 3) {
           <div class="ui-field cal-wide">
             <label for="comment">Comment</label>

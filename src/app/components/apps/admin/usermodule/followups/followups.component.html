@@ -1,0 +1,159 @@
+<div class="ui-stack-lg">
+  <app-page-header title="Follow-ups" subtitle="Who to contact, and when"></app-page-header>
+
+  <div class="ui-card">
+    <div class="ui-tabs fu-tabs" role="tablist">
+      <button type="button" role="tab" class="ui-tab" [class.ui-active]="view === 'today'" (click)="setView('today')">
+        Today @if (summary) { <span class="fu-count">{{ summary.dueToday }}</span> }
+      </button>
+      <button type="button" role="tab" class="ui-tab" [class.ui-active]="view === 'overdue'" (click)="setView('overdue')">
+        Overdue @if (summary && summary.overdue) { <span class="fu-count fu-count-late">{{ summary.overdue }}</span> }
+      </button>
+      <button type="button" role="tab" class="ui-tab" [class.ui-active]="view === 'upcoming'" (click)="setView('upcoming')">
+        Upcoming @if (summary) { <span class="fu-count">{{ summary.upcoming }}</span> }
+      </button>
+      <button type="button" role="tab" class="ui-tab" [class.ui-active]="view === 'done'" (click)="setView('done')">Done</button>
+    </div>
+
+    <div class="ui-table-wrap">
+      <table class="ui-table">
+        <thead>
+          <tr>
+            <th>Guest</th>
+            <th>Contact by</th>
+            <th>{{ view === 'done' ? 'Outcome' : 'What to do' }}</th>
+            <th>Event date</th>
+            <th>{{ view === 'done' ? 'Done' : 'Due' }}</th>
+            <th>Assigned to</th>
+            <th></th>
+          </tr>
+        </thead>
+
+        @if (loading) {
+          <tbody><tr><td colspan="7"><div class="ui-skeleton" style="height: 120px;"></div></td></tr></tbody>
+        }
+        @if (!loading && !rows.length) {
+          <tbody>
+            <tr><td colspan="7" class="ui-empty">
+              @switch (view) {
+                @case ('today') { Nothing is due today. }
+                @case ('overdue') { Nothing is overdue. }
+                @case ('upcoming') { Nothing is planned yet. Add a follow-up from an enquiry. }
+                @default { Nothing has been completed yet. }
+              }
+            </td></tr>
+          </tbody>
+        }
+        @if (!loading && rows.length) {
+          <tbody>
+            @for (row of rows; track row.followUpId) {
+              <tr [class.fu-late]="row.isOverdue">
+                <td data-label="Guest">
+                  <b>{{ row.guestName || '—' }}</b>
+                  <div class="ui-small ui-faint">{{ row.phonenumber || '' }}</div>
+                </td>
+                <td data-label="Contact by"><span class="ui-tag">{{ typeLabel(row.type) }}</span></td>
+                <td data-label="What to do">{{ (view === 'done' ? row.doneNote : row.note) || '—' }}</td>
+                <td data-label="Event date">{{ row.eventDate ? (row.eventDate | date:'dd MMM yyyy') : '—' }}</td>
+                <td data-label="Due">
+                  @if (view === 'done') { {{ row.doneAt | date:'dd MMM yyyy' }} }
+                  @else { {{ row.dueDate | date:'dd MMM yyyy' }} @if (row.isOverdue) { <span class="fu-badge-late">Overdue</span> } }
+                </td>
+                <td data-label="Assigned to">{{ row.assignedToName || '—' }}</td>
+                <td class="fu-actions">
+                  @if (view !== 'done' && perm.has('followups.manage')) {
+                    <button type="button" class="ui-btn ui-btn-sm ui-btn-primary" (click)="openDone(row, doneDialog)">Done</button>
+                    <button type="button" class="ui-btn ui-btn-sm" (click)="openReschedule(row, rescheduleDialog)">Reschedule</button>
+                    <button type="button" class="ui-btn ui-btn-sm ui-btn-ghost" aria-label="Delete follow-up" (click)="remove(row)">Delete</button>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        }
+      </table>
+    </div>
+
+    @if (pageCount > 1) {
+      <div class="ui-card-head">
+        <div class="ui-row">
+          <button type="button" class="ui-btn ui-btn-sm" [disabled]="page <= 1" (click)="load(page - 1)">Previous</button>
+          <span class="ui-small">Page {{ page }} of {{ pageCount }}</span>
+          <button type="button" class="ui-btn ui-btn-sm" [disabled]="page >= pageCount" (click)="load(page + 1)">Next</button>
+        </div>
+      </div>
+    }
+  </div>
+</div>
+
+<ng-template #doneDialog let-modal>
+  <div class="ui-modal-head">
+    <h6 class="ui-modal-title">Mark as done: {{ current?.guestName }}</h6>
+    <button type="button" class="ui-modal-x" aria-label="Close" (click)="modal.dismiss('Cross click')"></button>
+  </div>
+  <div class="ui-modal-body">
+    <form [formGroup]="doneForm" class="ui-stack">
+      <div class="ui-field">
+        <label for="fuDoneNote">What came of it?</label>
+        <textarea id="fuDoneNote" class="ui-textarea" formControlName="note" rows="3" maxlength="500" placeholder="For example: wants a quote for 200 guests"></textarea>
+      </div>
+
+      <div class="ui-check">
+        <input class="ui-check-input" type="checkbox" id="fuPlanNext" formControlName="planNext">
+        <label class="ui-check-label" for="fuPlanNext">Plan the next follow-up</label>
+      </div>
+
+      @if (doneForm.value.planNext) {
+        <div class="ui-formgrid">
+          <div class="ui-field">
+            <label for="fuNextDate">Next day</label>
+            <input id="fuNextDate" class="ui-input" type="date" formControlName="nextDueDate" [min]="todayIso">
+          </div>
+          <div class="ui-field">
+            <label for="fuNextType">Contact by</label>
+            <select id="fuNextType" class="ui-select" formControlName="nextType">
+              @for (t of types; track t.value) { <option [value]="t.value">{{ t.label }}</option> }
+            </select>
+          </div>
+          <div class="ui-field fu-wide">
+            <label for="fuNextNote">What to do</label>
+            <input id="fuNextNote" class="ui-input" formControlName="nextNote" maxlength="500">
+          </div>
+        </div>
+      }
+    </form>
+  </div>
+  <div class="ui-modal-foot">
+    <button type="button" class="ui-btn" (click)="modal.dismiss('cancel')">Cancel</button>
+    <button type="button" class="ui-btn ui-btn-primary" (click)="saveDone()" [disabled]="saving">{{ saving ? 'Saving…' : 'Save' }}</button>
+  </div>
+</ng-template>
+
+<ng-template #rescheduleDialog let-modal>
+  <div class="ui-modal-head">
+    <h6 class="ui-modal-title">Reschedule: {{ current?.guestName }}</h6>
+    <button type="button" class="ui-modal-x" aria-label="Close" (click)="modal.dismiss('Cross click')"></button>
+  </div>
+  <div class="ui-modal-body">
+    <form [formGroup]="rescheduleForm" class="ui-formgrid">
+      <div class="ui-field">
+        <label for="fuDueDate">Due day</label>
+        <input id="fuDueDate" class="ui-input" type="date" formControlName="dueDate" [min]="todayIso">
+      </div>
+      <div class="ui-field">
+        <label for="fuType">Contact by</label>
+        <select id="fuType" class="ui-select" formControlName="type">
+          @for (t of types; track t.value) { <option [value]="t.value">{{ t.label }}</option> }
+        </select>
+      </div>
+      <div class="ui-field fu-wide">
+        <label for="fuNote">What to do</label>
+        <input id="fuNote" class="ui-input" formControlName="note" maxlength="500">
+      </div>
+    </form>
+  </div>
+  <div class="ui-modal-foot">
+    <button type="button" class="ui-btn" (click)="modal.dismiss('cancel')">Cancel</button>
+    <button type="button" class="ui-btn ui-btn-primary" (click)="saveReschedule()" [disabled]="saving">{{ saving ? 'Saving…' : 'Save' }}</button>
+  </div>
+</ng-template>

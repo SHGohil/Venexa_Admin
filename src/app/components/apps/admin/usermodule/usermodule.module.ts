@@ -12,6 +12,8 @@ import {UsersComponent} from './users/users.component'
 import { RolesComponent } from './roles/roles.component';
 import { AuditComponent } from './audit/audit.component';
 import { CustomersComponent } from './customers/customers.component';
+import { FollowupsComponent } from './followups/followups.component';
+import { EventFollowupsComponent } from './event-followups/event-followups.component';
 import { CdkMenuModule } from '@angular/cdk/menu';
 import { UsersService } from 'src/app/shared/services/users.service';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
@@ -32,7 +34,9 @@ import { SharedModule } from 'src/app/shared/shared.module';
     UsersComponent,
     RolesComponent,
     AuditComponent,
-    CustomersComponent
+    CustomersComponent,
+    FollowupsComponent,
+    EventFollowupsComponent
   ],
   imports: [
     CommonModule,ReactiveFormsModule,CdkMenuModule,NgSelectModule,NgApexchartsModule,
@@ -47,7 +51,8 @@ import { SharedModule } from 'src/app/shared/shared.module';
     EditeventComponent,
     SpecialdatesComponent,
     TodayseventsComponent,
-    CustomersComponent
+    CustomersComponent,
+    FollowupsComponent
   ],
   providers:[
  UsersService,

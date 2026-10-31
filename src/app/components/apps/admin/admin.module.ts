@@ -15,6 +15,7 @@ import { DailyreportComponent } from './usermodule/dailyreport/dailyreport.compo
 import { ConfirmedeventsComponent } from './usermodule/confirmedevents/confirmedevents.component';
 import { CalenderdatesComponent } from './usermodule/calenderdates/calenderdates.component';
 import { CustomersComponent } from './usermodule/customers/customers.component';
+import { FollowupsComponent } from './usermodule/followups/followups.component';
 
 // daily-query/todays-events/daily-report/confirmed-events/calendar were
 // previously only reachable embedded inside the dashboard's tab-switcher
@@ -33,6 +34,7 @@ const routes: Routes = [
     {path:'daily-report', title:'Daily report · Venexa', component:DailyreportComponent, canActivate:[PermissionGuard], data:{permission:'reports.view'}},
     {path:'confirmed-events', title:'Confirmed events · Venexa', component:ConfirmedeventsComponent, canActivate:[PermissionGuard], data:{permission:'events.view'}},
     {path:'calendar', title:'Calendar · Venexa', component:CalenderdatesComponent, canActivate:[PermissionGuard], data:{permission:'calendar.view'}},
+    {path:'follow-ups', title:'Follow-ups · Venexa', component:FollowupsComponent, canActivate:[PermissionGuard], data:{permission:'followups.view'}},
     {path:'customers', title:'Customers · Venexa', component:CustomersComponent, canActivate:[PermissionGuard], data:{permission:'customers.view'}},
 ];
 

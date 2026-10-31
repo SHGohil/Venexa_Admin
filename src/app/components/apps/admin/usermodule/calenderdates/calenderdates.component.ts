@@ -376,6 +376,13 @@ getonecaledetdata(month){
   }
   
   
+  /** What the venue is held for on this day besides events: setup before and clearing up after (empty when nothing). */
+  bufferNote(day: any, venue: any): string | null {
+    const held = (day.buffers ?? []).filter((b: any) => b.venueId === venue.venueId);
+    if (!held.length) { return null; }
+    return held.map((b: any) => `${b.kind === 'setup' ? 'Setup' : 'Clearing up'} at ${b.eventTimeName}`).join('; ');
+  }
+
   getCellStyle(day: any, venue: any): any {
     if (!day.events || day.events.length === 0) {
       return null;          

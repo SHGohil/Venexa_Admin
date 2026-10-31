@@ -119,6 +119,22 @@
   border-radius: 5px;
 }
 
+// Time a venue is held for setup or clearing up: a hatched marker beside the event dot.
+.cal-cell-buffer {
+  display: inline-block;
+  width: 10px;
+  height: 16px;
+  margin-left: 2px;
+  border: 1px dashed var(--text-3);
+  border-radius: 3px;
+  background: repeating-linear-gradient(45deg, transparent 0 3px, color-mix(in srgb, var(--text-3) 45%, transparent) 3px 5px);
+}
+
+.cal-dot-buffer {
+  border: 1px dashed var(--text-3);
+  background: repeating-linear-gradient(45deg, transparent 0 3px, color-mix(in srgb, var(--text-3) 45%, transparent) 3px 5px);
+}
+
 // On narrow screens the grid is wider than the viewport. Pin the venue column so
 // you always know which row you are looking at while swiping to later days.
 @media (max-width: 991.98px) {

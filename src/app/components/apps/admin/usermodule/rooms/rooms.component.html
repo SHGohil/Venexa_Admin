@@ -1,0 +1,84 @@
+<div class="ui-stack-lg">
+  <app-page-header title="Rooms and setup time" subtitle="Halls sold in parts, and time held around events">
+    <button type="button" class="ui-btn" (click)="checkAll()">Check upcoming bookings</button>
+  </app-page-header>
+
+  @if (conflicts) {
+    <div class="ui-card rm-result" [class.rm-bad]="conflicts.length" role="status">
+      @if (!conflicts.length) { <b>All upcoming confirmed bookings fit together.</b> }
+      @else { <b>{{ conflicts.length }} clash{{ conflicts.length === 1 ? '' : 'es' }} found:</b><ul>@for (c of conflicts; track c) { <li>{{ c }}</li> }</ul> }
+    </div>
+  }
+
+  <div class="ui-card rm-help">
+    <p><b>Made of parts:</b> if the Grand Hall is also sold as the East Hall and the West Hall, tick them as its parts. Booking the whole then blocks both halves, and booking a half blocks the whole, while the two halves can still be booked on their own.</p>
+    <p><b>Setup and clearing up:</b> the number of time slots a venue keeps free before and after an event. Those slots cannot be sold to another event and show on the calendar. Slots run in this order: {{ slots.join(', ') }}.</p>
+  </div>
+
+  <div class="ui-card">
+    <div class="ui-table-wrap">
+      <table class="ui-table">
+        <thead><tr><th>Venue</th><th>Rules</th><th></th></tr></thead>
+        @if (loading) { <tbody><tr><td colspan="3"><div class="ui-skeleton" style="height: 120px;"></div></td></tr></tbody> }
+        @if (!loading) {
+          <tbody>
+            @for (room of rooms; track room.venueId) {
+              <tr [class.rm-off]="!room.isActive">
+                <td data-label="Venue"><b>{{ room.name }}</b>@if (!room.isActive) { <span class="ui-tag"> Retired</span> }</td>
+                <td data-label="Rules">{{ summary(room) || 'A single space with no setup time.' }}</td>
+                <td class="rm-actions">@if (canChange) { <button type="button" class="ui-btn ui-btn-sm" (click)="open(room, dialog)">Edit</button> }</td>
+              </tr>
+            }
+          </tbody>
+        }
+      </table>
+    </div>
+  </div>
+</div>
+
+<ng-template #dialog let-modal>
+  <div class="ui-modal-head">
+    <h6 class="ui-modal-title">{{ editing?.name }}</h6>
+    <button type="button" class="ui-modal-x" aria-label="Close" (click)="modal.dismiss('Cross click')"></button>
+  </div>
+  <div class="ui-modal-body">
+    <div class="ui-formgrid">
+      <div class="ui-field">
+        <label for="rmBefore">Setup time before an event</label>
+        <select id="rmBefore" class="ui-select" [(ngModel)]="before" (ngModelChange)="checked = false">
+          @for (n of bufferChoices; track n) { <option [ngValue]="n">{{ n === 0 ? 'None' : n + ' time slot' + (n > 1 ? 's' : '') }}</option> }
+        </select>
+      </div>
+      <div class="ui-field">
+        <label for="rmAfter">Clearing up after an event</label>
+        <select id="rmAfter" class="ui-select" [(ngModel)]="after" (ngModelChange)="checked = false">
+          @for (n of bufferChoices; track n) { <option [ngValue]="n">{{ n === 0 ? 'None' : n + ' time slot' + (n > 1 ? 's' : '') }}</option> }
+        </select>
+      </div>
+      <div class="ui-field rm-wide">
+        <span class="rm-label">This venue is made of</span>
+        <div class="rm-parts">
+          @for (c of candidates; track c.venueId) {
+            <label class="rm-part"><input type="checkbox" [checked]="parts.has(c.venueId)" (change)="togglePart(c.venueId)"> {{ c.name }}</label>
+          }
+        </div>
+        <span class="ui-small ui-faint">Leave all unticked for a venue that is sold as one space.</span>
+      </div>
+    </div>
+
+    @if (problems.length) {
+      <div class="rm-problems" role="alert">
+        <b>This change would double-sell {{ problemCount }} booking{{ problemCount === 1 ? '' : 's' }}, so it was not saved:</b>
+        <ul>@for (p of problems; track p) { <li>{{ p }}</li> }</ul>
+        @if (problemCount > problems.length) { <p class="ui-small">…and {{ problemCount - problems.length }} more.</p> }
+        <p class="ui-small">Move or change those bookings first, then try again.</p>
+      </div>
+    }
+    @if (checked && !problems.length) { <p class="rm-ok">Every upcoming booking still fits with these rules.</p> }
+  </div>
+  <div class="ui-modal-foot">
+    <button type="button" class="ui-btn" (click)="modal.dismiss('cancel')">Cancel</button>
+    <button type="button" class="ui-btn" (click)="run(true)" [disabled]="saving">Check only</button>
+    <button type="button" class="ui-btn ui-btn-primary" (click)="run(false)" [disabled]="saving">{{ saving ? 'Checking…' : 'Save' }}</button>
+  </div>
+</ng-template>

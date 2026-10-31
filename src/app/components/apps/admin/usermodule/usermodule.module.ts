@@ -26,6 +26,7 @@ import { PaymentsComponent } from './payments/payments.component';
 import { PaymentLedgerComponent } from './payment-ledger/payment-ledger.component';
 import { PaymentReceiptComponent } from './payment-receipt/payment-receipt.component';
 import { MessagesComponent } from './messages/messages.component';
+import { RoomsComponent } from './rooms/rooms.component';
 import { PublicEnquirySettingsComponent } from './public-enquiry-settings/public-enquiry-settings.component';
 import { FunctionSheetsComponent } from './function-sheets/function-sheets.component';
 import { FunctionSheetEditorComponent } from './function-sheet-editor/function-sheet-editor.component';
@@ -65,6 +66,7 @@ import { SharedModule } from 'src/app/shared/shared.module';
     PaymentLedgerComponent,
     PaymentReceiptComponent,
     MessagesComponent,
+    RoomsComponent,
     PublicEnquirySettingsComponent,
     FunctionSheetsComponent,
     FunctionSheetEditorComponent,

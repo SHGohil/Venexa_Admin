@@ -1,0 +1,13 @@
+:host { display: block; }
+
+.rm-help { padding: 1rem 1.25rem; p { margin: 0 0 0.5rem; } p:last-child { margin: 0; } }
+.rm-result { padding: 0.9rem 1.25rem; ul { margin: 0.35rem 0 0; padding-left: 1.2rem; } }
+.rm-bad { border-color: var(--lost); }
+.rm-off { opacity: 0.6; }
+.rm-wide { grid-column: 1 / -1; }
+.rm-label { font-weight: 600; font-size: 0.875rem; }
+.rm-actions { text-align: right; white-space: nowrap; }
+.rm-parts { display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: 0.4rem; margin: 0.35rem 0; }
+.rm-part { display: flex; align-items: center; gap: 0.5rem; padding: 0.4rem 0.6rem; border: 1px solid var(--border); border-radius: var(--r-md); cursor: pointer; }
+.rm-problems { margin-top: 0.75rem; padding: 0.75rem 0.9rem; border: 1px solid var(--lost); border-radius: var(--r-md); ul { margin: 0.35rem 0 0; padding-left: 1.2rem; } }
+.rm-ok { margin: 0.75rem 0 0; color: var(--confirmed); font-weight: 600; }

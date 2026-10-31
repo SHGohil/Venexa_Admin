@@ -172,6 +172,12 @@
             <option value="">Add from the rate card…</option>
             @for (item of rateItems; track item.rateItemId) { <option [value]="item.rateItemId">{{ item.name }} — ₹{{ item.unitPrice | number:'1.0-2' }} / {{ item.unit }}</option> }
           </select>
+          @if (packages.length) {
+            <select class="ui-select" aria-label="Add a package" #pickPackage (change)="addPackage(pickPackage.value); pickPackage.value = ''">
+              <option value="">Add a package…</option>
+              @for (pack of packages; track pack.salesPackageId) { <option [value]="pack.salesPackageId">{{ pack.name }}</option> }
+            </select>
+          }
           <button type="button" class="ui-btn ui-btn-sm" (click)="addCustomLine()">+ Custom line</button>
         </div>
       }

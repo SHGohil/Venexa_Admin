@@ -16,6 +16,7 @@ import { ChecklistSettingsComponent } from './checklist-settings/checklist-setti
 import { PortalSettingsComponent } from './portal-settings/portal-settings.component';
 import { PublicEnquirySettingsComponent } from './public-enquiry-settings/public-enquiry-settings.component';
 import { RateCardComponent } from './rate-card/rate-card.component';
+import { PricingComponent } from './pricing/pricing.component';
 import { MasterDataComponent } from './master-data/master-data.component';
 
 /**
@@ -41,6 +42,7 @@ const routes: Routes = [
   { path: 'roles', title: 'Roles · Venexa', component: RolesComponent, canActivate: [PermissionGuard], data: { permission: 'roles.manage' } },
   { path: 'business', title: 'Business profile · Venexa', component: BusinessSettingsComponent, canActivate: [PermissionGuard], data: { permission: 'settings.manage' } },
   { path: 'rate-card', title: 'Rate card · Venexa', component: RateCardComponent, canActivate: [PermissionGuard], data: { permission: 'quotes.view' } },
+  { path: 'pricing', title: 'Packages and seasons · Venexa', component: PricingComponent, canActivate: [PermissionGuard], data: { permission: 'quotes.view' } },
   { path: 'master-data', title: 'Master data · Venexa', component: MasterDataComponent, canActivate: [PermissionGuard], data: { permission: 'lookups.manage' } },
   { path: 'accounting', title: 'Accounting and calendar · Venexa', component: AccountingSettingsComponent, canActivate: [PermissionGuard], data: { permission: 'settings.manage' } },
   { path: 'documents', title: 'Documents and email · Venexa', component: DocumentsSettingsComponent, canActivate: [PermissionGuard], data: { permission: 'settings.manage' } },

@@ -17,6 +17,7 @@ import { EventFollowupsComponent } from './event-followups/event-followups.compo
 import { HoldInfoComponent } from './hold-info/hold-info.component';
 import { BusinessSettingsComponent } from './business-settings/business-settings.component';
 import { RateCardComponent } from './rate-card/rate-card.component';
+import { PricingComponent } from './pricing/pricing.component';
 import { MasterDataComponent } from './master-data/master-data.component';
 import { QuotesComponent } from './quotes/quotes.component';
 import { QuotePrintComponent } from './quote-print/quote-print.component';
@@ -81,6 +82,7 @@ import { SharedModule } from 'src/app/shared/shared.module';
     HoldInfoComponent,
     BusinessSettingsComponent,
     RateCardComponent,
+    PricingComponent,
     MasterDataComponent,
     QuotesComponent,
     QuotePrintComponent,

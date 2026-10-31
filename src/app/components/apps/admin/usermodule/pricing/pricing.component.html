@@ -1,0 +1,209 @@
+<div class="ui-stack-lg">
+  <app-page-header title="Packages and seasons" subtitle="Ready-made bundles and seasonal price changes for new quote lines">
+    @if (canManage) {
+      @if (tab === 'seasons') {
+        <button class="ui-btn ui-btn-primary" (click)="openRule(ruleDialog)">+ Add seasonal price</button>
+      } @else {
+        <button class="ui-btn ui-btn-primary" (click)="openPackage(packageDialog)">+ Add package</button>
+      }
+    }
+  </app-page-header>
+
+  <div class="ui-tabs" role="tablist">
+    <button type="button" role="tab" class="ui-tab" [class.ui-active]="tab === 'seasons'" (click)="tab = 'seasons'">Seasonal prices ({{ rules.length }})</button>
+    <button type="button" role="tab" class="ui-tab" [class.ui-active]="tab === 'packages'" (click)="tab = 'packages'">Packages ({{ packages.length }})</button>
+  </div>
+
+  @if (loading) {
+    <div class="ui-skeleton" style="height: 160px; border-radius: var(--r-lg);"></div>
+  } @else if (tab === 'seasons') {
+    <p class="ui-small pr-note">A seasonal price changes the rate card price a quote line starts with, for events on those days. Where more than one applies, the most specific one is used (one item, then a category, then everything) and they never add together. Quotes already made are never changed.</p>
+    @if (!rules.length) {
+      <app-empty-state icon="tag" title="No seasonal prices yet" text="For example: +20% on hall rent for the wedding season, or 10% off on weekdays in the monsoon."></app-empty-state>
+    } @else {
+      <div class="ui-card">
+        <div class="ui-table-wrap">
+          <table class="ui-table">
+            <thead><tr><th>Name</th><th>From</th><th>To</th><th>Days</th><th>Applies to</th><th class="pr-num">Change</th><th></th><th></th></tr></thead>
+            <tbody>
+              @for (rule of rules; track rule.priceRuleId) {
+                <tr [class.pr-off]="!rule.isActive">
+                  <td data-label="Name"><b>{{ rule.name }}</b></td>
+                  <td data-label="From">{{ rule.startDate | date:'d MMM y' }}</td>
+                  <td data-label="To">{{ rule.endDate | date:'d MMM y' }}</td>
+                  <td data-label="Days">{{ daysOf(rule) }}</td>
+                  <td data-label="Applies to">{{ appliesTo(rule) }}</td>
+                  <td data-label="Change" class="pr-num"><b>{{ change(rule) }}</b></td>
+                  <td>@if (!rule.isActive) { <span class="ui-tag">Off</span> }</td>
+                  <td class="pr-actions">
+                    @if (canManage) {
+                      <button type="button" class="ui-btn ui-btn-sm" (click)="openRule(ruleDialog, rule)">Edit</button>
+                      <button type="button" class="ui-btn ui-btn-sm ui-btn-ghost" (click)="removeRule(rule)">Delete</button>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    }
+  } @else {
+    <p class="ui-small pr-note">A package puts several lines on a quote at once. A line tied to a rate card item follows that item's price (and any seasonal price); a line without one keeps its own price. "Per guest" lines use the booking's guest count.</p>
+    @if (!packages.length) {
+      <app-empty-state icon="tag" title="No packages yet" text="For example: Wedding Gold, with the hall, a per-plate dinner and stage decor."></app-empty-state>
+    } @else {
+      @for (pack of packages; track pack.salesPackageId) {
+        <div class="ui-card" [class.pr-off]="!pack.isActive">
+          <div class="ui-card-head">
+            <strong>{{ pack.name }}</strong>
+            @if (!pack.isActive) { <span class="ui-tag">Not offered</span> }
+            <span class="pr-spacer"></span>
+            @if (canManage) {
+              <button type="button" class="ui-btn ui-btn-sm" (click)="openPackage(packageDialog, pack)">Edit</button>
+              <button type="button" class="ui-btn ui-btn-sm ui-btn-ghost" (click)="removePackage(pack)">Delete</button>
+            }
+          </div>
+          @if (pack.description) { <p class="ui-small pr-desc">{{ pack.description }}</p> }
+          <ul class="pr-lines">
+            @for (line of pack.lines; track $index) {
+              <li>{{ line.description }} — {{ line.perGuest ? 'per guest' : '× ' + line.quantity }}, ₹{{ line.unitPrice | number:'1.0-2' }} / {{ line.unit }}@if (line.rateItemId != null) { <span class="ui-small"> (follows the rate card)</span> }</li>
+            }
+          </ul>
+        </div>
+      }
+    }
+  }
+</div>
+
+<ng-template #ruleDialog let-modal>
+  <div class="ui-modal-head">
+    <h6 class="ui-modal-title">{{ editingRule ? 'Edit seasonal price' : 'New seasonal price' }}</h6>
+    <button type="button" class="ui-modal-x" aria-label="Close" (click)="modal.dismiss('Cross click')"></button>
+  </div>
+  <div class="ui-modal-body">
+    <form [formGroup]="ruleForm" class="ui-formgrid">
+      <div class="ui-field pr-wide">
+        <label for="prName">Name <span class="pr-req">*</span></label>
+        <input id="prName" class="ui-input" formControlName="name" maxlength="100" placeholder="For example: Wedding season">
+        @if (ruleForm.controls.name.invalid && ruleForm.controls.name.touched) { <span class="ui-err">A name is required.</span> }
+      </div>
+      <div class="ui-field">
+        <label for="prFrom">First event day <span class="pr-req">*</span></label>
+        <input id="prFrom" class="ui-input" type="date" formControlName="startDate">
+      </div>
+      <div class="ui-field">
+        <label for="prTo">Last event day <span class="pr-req">*</span></label>
+        <input id="prTo" class="ui-input" type="date" formControlName="endDate">
+      </div>
+      <div class="ui-field pr-wide">
+        <label>Only on these days (none ticked means every day)</label>
+        <div class="pr-days">
+          @for (day of weekdays; track day) {
+            <button type="button" class="ui-btn ui-btn-sm" [class.ui-btn-primary]="dayOn(day)" [attr.aria-pressed]="dayOn(day)" (click)="toggleDay(day)">{{ day }}</button>
+          }
+        </div>
+      </div>
+      <div class="ui-field">
+        <label for="prApplies">Applies to</label>
+        <select id="prApplies" class="ui-select" formControlName="appliesTo">
+          <option value="all">Everything on the rate card</option>
+          <option value="category">One category</option>
+          <option value="item">One item</option>
+        </select>
+      </div>
+      @if (ruleForm.controls.appliesTo.value === 'category') {
+        <div class="ui-field">
+          <label for="prCategory">Category</label>
+          <select id="prCategory" class="ui-select" formControlName="category">
+            <option value="">Choose…</option>
+            @for (c of categories; track c) { <option [value]="c">{{ c }}</option> }
+          </select>
+        </div>
+      } @else if (ruleForm.controls.appliesTo.value === 'item') {
+        <div class="ui-field">
+          <label for="prItem">Item</label>
+          <select id="prItem" class="ui-select" formControlName="rateItemId">
+            <option [ngValue]="null">Choose…</option>
+            @for (item of items; track item.rateItemId) { <option [ngValue]="item.rateItemId">{{ item.name }}</option> }
+          </select>
+        </div>
+      }
+      <div class="ui-field">
+        <label for="prPercent">Change in price (%) <span class="pr-req">*</span></label>
+        <input id="prPercent" class="ui-input" type="number" step="0.5" formControlName="percent">
+        <span class="ui-small">+20 raises prices by a fifth; -10 takes a tenth off.</span>
+        @if (ruleForm.controls.percent.invalid && ruleForm.controls.percent.touched) { <span class="ui-err">Enter a change between -90 and 500.</span> }
+      </div>
+      <div class="ui-check pr-wide">
+        <input class="ui-check-input" type="checkbox" id="prActive" formControlName="isActive">
+        <label class="ui-check-label" for="prActive">In use (untick to switch it off without deleting)</label>
+      </div>
+    </form>
+  </div>
+  <div class="ui-modal-foot">
+    <button type="button" class="ui-btn" (click)="modal.dismiss('cancel')">Cancel</button>
+    <button type="button" class="ui-btn ui-btn-primary" (click)="saveRule()" [disabled]="saving">{{ saving ? 'Saving…' : 'Save' }}</button>
+  </div>
+</ng-template>
+
+<ng-template #packageDialog let-modal>
+  <div class="ui-modal-head">
+    <h6 class="ui-modal-title">{{ editingPackage ? 'Edit package' : 'New package' }}</h6>
+    <button type="button" class="ui-modal-x" aria-label="Close" (click)="modal.dismiss('Cross click')"></button>
+  </div>
+  <div class="ui-modal-body">
+    <form [formGroup]="packageForm" class="ui-stack">
+      <div class="ui-formgrid">
+        <div class="ui-field">
+          <label for="pkName">Name <span class="pr-req">*</span></label>
+          <input id="pkName" class="ui-input" formControlName="name" maxlength="100" placeholder="For example: Wedding Gold">
+          @if (packageForm.controls.name.invalid && packageForm.controls.name.touched) { <span class="ui-err">A name is required.</span> }
+        </div>
+        <div class="ui-field">
+          <label for="pkDesc">Short description</label>
+          <input id="pkDesc" class="ui-input" formControlName="description" maxlength="500">
+        </div>
+        <div class="ui-check pr-wide">
+          <input class="ui-check-input" type="checkbox" id="pkActive" formControlName="isActive">
+          <label class="ui-check-label" for="pkActive">Offered now (untick to hide it from new quotes)</label>
+        </div>
+      </div>
+
+      <div class="ui-table-wrap">
+        <table class="ui-table pr-linetable" formArrayName="lines">
+          <thead><tr><th>Rate card item</th><th>Description</th><th>Qty</th><th>Per guest</th><th>Price (₹)</th><th>Disc %</th><th>GST</th><th></th></tr></thead>
+          <tbody>
+            @for (line of lineArray.controls; track line; let i = $index) {
+              <tr [formGroupName]="i">
+                <td data-label="Rate card item">
+                  <select class="ui-select" [attr.aria-label]="'Rate card item of line ' + (i + 1)" [value]="line.value.rateItemId ?? ''" (change)="linkItem(i, $any($event.target).value)">
+                    <option value="">None (own price)</option>
+                    @for (item of items; track item.rateItemId) { <option [value]="item.rateItemId">{{ item.name }}</option> }
+                  </select>
+                </td>
+                <td data-label="Description"><input class="ui-input" formControlName="description" maxlength="300" [attr.aria-label]="'Description of line ' + (i + 1)"></td>
+                <td data-label="Qty"><input class="ui-input pr-small" type="number" min="0" step="any" formControlName="quantity" [attr.aria-label]="'Quantity of line ' + (i + 1)"></td>
+                <td data-label="Per guest"><input type="checkbox" formControlName="perGuest" [attr.aria-label]="'Per guest, line ' + (i + 1)"></td>
+                <td data-label="Price"><input class="ui-input pr-small" type="number" min="0" step="0.01" formControlName="unitPrice" [attr.aria-label]="'Price of line ' + (i + 1)"></td>
+                <td data-label="Disc %"><input class="ui-input pr-small" type="number" min="0" max="100" step="any" formControlName="discountPercent" [attr.aria-label]="'Discount of line ' + (i + 1)"></td>
+                <td data-label="GST">
+                  <select class="ui-select" formControlName="gstRate" [attr.aria-label]="'GST of line ' + (i + 1)">
+                    @for (r of gstRates; track r) { <option [ngValue]="r">{{ r }}%</option> }
+                  </select>
+                </td>
+                <td><button type="button" class="ui-btn ui-btn-sm ui-btn-ghost" [attr.aria-label]="'Remove line ' + (i + 1)" (click)="removeLine(i)" [disabled]="lineArray.length < 2">Remove</button></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <div><button type="button" class="ui-btn ui-btn-sm" (click)="addLine()">+ Add a line</button></div>
+      <p class="ui-small">With a rate card item chosen, the price here is only a fallback: the item's current price (with any seasonal change) is used when the package goes on a quote.</p>
+    </form>
+  </div>
+  <div class="ui-modal-foot">
+    <button type="button" class="ui-btn" (click)="modal.dismiss('cancel')">Cancel</button>
+    <button type="button" class="ui-btn ui-btn-primary" (click)="savePackage()" [disabled]="saving">{{ saving ? 'Saving…' : 'Save' }}</button>
+  </div>
+</ng-template>

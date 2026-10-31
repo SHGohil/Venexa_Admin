@@ -8,6 +8,7 @@ import {
 } from 'src/app/shared/services/billing.service';
 import { ModalService } from 'src/app/shared/services/modal.service';
 import { PermissionService } from 'src/app/shared/services/permission.service';
+import { PricingService, SalesPackage } from 'src/app/shared/services/pricing.service';
 import { ToastService } from 'src/app/shared/services/toast.service';
 import Swal from 'sweetalert2';
 
@@ -37,6 +38,7 @@ export class QuotesComponent implements OnInit {
   business: BusinessProfile | null = null;
   states: StateRow[] = [];
   rateItems: RateItem[] = [];
+  packages: SalesPackage[] = [];
 
   /** The quote open in the editor. */
   quote: QuoteDetail | null = null;
@@ -66,6 +68,7 @@ export class QuotesComponent implements OnInit {
 
   constructor(
     private billing: BillingService,
+    private pricing: PricingService,
     private modal: ModalService,
     private toast: ToastService,
     private cdr: ChangeDetectorRef,
@@ -82,6 +85,7 @@ export class QuotesComponent implements OnInit {
     this.billing.business().subscribe({ next: b => { this.business = b; this.cdr.markForCheck(); }, error: () => {} });
     this.billing.states().subscribe({ next: s => { this.states = s; this.cdr.markForCheck(); }, error: () => {} });
     this.billing.rateItems(true).subscribe({ next: r => { this.rateItems = r; this.cdr.markForCheck(); }, error: () => {} });
+    this.pricing.packages(true).subscribe({ next: p => { this.packages = p; this.cdr.markForCheck(); }, error: () => {} });
     this.load(1);
   }
 
@@ -185,12 +189,25 @@ export class QuotesComponent implements OnInit {
     this.cdr.markForCheck();
   }
 
+  /** The server prices what is added: the rate card on the booking's day with any seasonal change, and per-guest quantities for a package. */
   addFromRateCard(id: string): void {
-    const item = this.rateItems.find(r => r.rateItemId === Number(id));
-    if (item) {
-      this.lines = [...this.lines, { description: item.name, sacCode: item.sacCode, unit: item.unit, quantity: 1, unitPrice: item.unitPrice, discountPercent: 0, gstRate: item.gstRate }];
-      this.previewNeeded$.next();
-    }
+    if (id) { this.addPriced({ rateItemId: Number(id) }); }
+  }
+
+  addPackage(id: string): void {
+    if (id) { this.addPriced({ packageId: Number(id) }); }
+  }
+
+  private addPriced(pick: { rateItemId?: number; packageId?: number }): void {
+    this.pricing.lines(this.quote!.eventsId, pick).subscribe({
+      next: result => {
+        this.lines = [...this.lines, ...result.lines];
+        for (const note of result.notes) { this.toast.success('Seasonal price', note); }
+        this.previewNeeded$.next();
+        this.cdr.markForCheck();
+      },
+      error: error => this.failed(error),
+    });
   }
 
   addCustomLine(): void {

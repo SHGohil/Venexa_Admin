@@ -1,0 +1,35 @@
+@if (isTentative) {
+  <section class="hi-box" aria-label="Tentative hold">
+    <div class="hi-line">
+      @if (alreadyHeld && holdExpiresAt) {
+        <span>
+          <b>Hold expires</b> {{ holdExpiresAt | date:'dd MMM, h:mm a' }}
+          @if (hoursLeft !== null && hoursLeft < 24 && hoursLeft > 0) { <span class="hi-soon">(within a day)</span> }
+        </span>
+        @if (perm.has('holds.manage') && id !== null) {
+          <button type="button" class="ui-btn ui-btn-sm" (click)="extend()" [disabled]="extending">{{ extending ? 'Extending…' : 'Extend hold' }}</button>
+        }
+      } @else if (alreadyHeld) {
+        <span class="ui-small ui-faint">This hold was made before expiry dates existed, so it does not lapse.</span>
+      } @else {
+        <span class="ui-small">A hold starts when you save. If it is not confirmed in time, the enquiry goes back to Open.</span>
+      }
+    </div>
+
+    @if (others.length) {
+      <div class="hi-warn" role="alert">
+        <b>Also on hold for this venue, slot and day:</b>
+        <ul>
+          @for (hold of others; track hold.eventsId) {
+            <li>
+              {{ hold.guestName || 'Guest' }}
+              @if (hold.personName) { <span class="ui-faint">({{ hold.personName }})</span> }
+              @if (hold.holdExpiresAt) { until {{ hold.holdExpiresAt | date:'dd MMM' }} }
+            </li>
+          }
+        </ul>
+        <span class="ui-small">You can still hold it too; the first to confirm gets the slot.</span>
+      </div>
+    }
+  </section>
+}

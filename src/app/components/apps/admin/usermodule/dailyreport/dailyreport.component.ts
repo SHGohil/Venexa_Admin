@@ -28,6 +28,9 @@ export class DailyreportComponent  implements OnInit {
   private lostReasonsService = inject(LostReasonsService);
   /** Reasons offered when an enquiry is marked as lost. */
   lostReasons: LostReason[] = [];
+  /** For a tentative event: when its hold lapses, and the status it had when the dialog opened. */
+  holdExpiresAt: string | null = null;
+  savedStatus: number | null = null;
 
   activeTab: string = 'all';
   reportdata: any[]=[];
@@ -895,7 +898,9 @@ onviewdeails(item,content)
   this.eventform.get('guestCount')?.setValue(item?.guestCount != null ? String(item.guestCount) : '');
   this.eventform.get('budget')?.setValue(item?.budget != null ? String(item.budget) : '');
   this.eventform.get('leadSourceId')?.setValue(item?.leadSourceId != null ? String(item.leadSourceId) : '');
-  this.eventform.get('lostReasonId')?.setValue(item?.lostReasonId != null ? String(item.lostReasonId) : ''); 
+  this.eventform.get('lostReasonId')?.setValue(item?.lostReasonId != null ? String(item.lostReasonId) : '');
+    this.holdExpiresAt = item?.holdExpiresAt ?? null;
+    this.savedStatus = item?.eventStatusId ?? null; 
   this.eventform.controls.eventTypeId.setValue(item.eventType.eventTypeId) 
   const venueIdsString = item.venueIds // This is an example input; replace it with actual data.
 

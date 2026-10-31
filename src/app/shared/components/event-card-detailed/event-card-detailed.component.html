@@ -19,6 +19,9 @@
         <span class="ui-chip">{{ daysOpen }} days</span>
       }
       <app-status-badge [eventStatusId]="item.eventStatusId"></app-status-badge>
+      @if (item.eventStatusId === 1 && item.holdExpiresAt) {
+        <span class="ui-chip" title="The hold lapses and the enquiry goes back to Open">Held until {{ item.holdExpiresAt | date:'dd MMM' }}</span>
+      }
     </div>
   </div>
   <dl class="ui-ecard-facts">

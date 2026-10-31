@@ -1,0 +1,29 @@
+:host { display: block; grid-column: 1 / -1; }
+
+.hi-box {
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--tentative);
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+}
+
+.hi-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.hi-soon { color: var(--lost); font-weight: 600; }
+
+.hi-warn {
+  margin-top: 0.6rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--r-sm);
+  background: var(--primary-soft);
+  font-size: 0.875rem;
+
+  ul { margin: 0.25rem 0; padding-left: 1.1rem; }
+}

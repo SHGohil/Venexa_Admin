@@ -220,6 +220,8 @@
             <span class="ui-small ui-faint">Needed when an enquiry is marked as lost.</span>
           </div>
         }
+        <app-hold-info [status]="status" [savedStatus]="savedStatus" [eventId]="eventform.get('eventsId')?.value" [holdExpiresAt]="holdExpiresAt"
+          [venueIds]="multipleSelectedVenue" [timeIds]="multipleSelectedEventTime" [date]="eventform.get('eventDate')?.value"></app-hold-info>
         <app-event-followups [eventId]="eventform.get('eventsId')?.value" [canAdd]="status != 2 && status != 3"></app-event-followups>
         @if (status == 2 || status == 3) {
           <div class="ui-field cal-wide">

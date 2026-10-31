@@ -14,6 +14,7 @@ import { AuditComponent } from './audit/audit.component';
 import { CustomersComponent } from './customers/customers.component';
 import { FollowupsComponent } from './followups/followups.component';
 import { EventFollowupsComponent } from './event-followups/event-followups.component';
+import { HoldInfoComponent } from './hold-info/hold-info.component';
 import { CdkMenuModule } from '@angular/cdk/menu';
 import { UsersService } from 'src/app/shared/services/users.service';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
@@ -36,7 +37,8 @@ import { SharedModule } from 'src/app/shared/shared.module';
     AuditComponent,
     CustomersComponent,
     FollowupsComponent,
-    EventFollowupsComponent
+    EventFollowupsComponent,
+    HoldInfoComponent
   ],
   imports: [
     CommonModule,ReactiveFormsModule,CdkMenuModule,NgSelectModule,NgApexchartsModule,

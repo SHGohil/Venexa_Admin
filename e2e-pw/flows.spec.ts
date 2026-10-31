@@ -1,0 +1,227 @@
+import { test, expect, Browser } from '@playwright/test';
+import { PASSWORD, adminToken, api, iso, signIn, signInQuick, watch } from './helpers';
+
+// The main journeys, driven through the screens the way a person would, with the API only used to prepare data and to check the result.
+// Every record these make carries "E2E" in its name so it is easy to find and remove.
+
+const a = api();
+let counter = 0;
+const unique = (): number => Date.now() % 100000 * 10 + (counter++ % 10);
+
+const BUSINESS = { legalName: 'E2E Venue', stateCode: '36', gstin: '36ABCDE1234F1Z5' };
+
+async function newEvent(opts: { guest: string; day: number; status?: number; slot?: string; venue?: string }): Promise<number> {
+  const n = unique();
+  const e = await a.post('/Events', {
+    eventDate: `${iso(opts.day)}T00:00:00`, eventEndDate: `${iso(opts.day)}T00:00:00`, personName: 'E2E Exec', guestName: opts.guest, phonenumber: `95${String(n).padStart(8, '0')}`,
+    venueIds: opts.venue ?? '1', eventTypeId: 1, eventTimeIds: opts.slot ?? '4', eventStatusId: opts.status ?? 0, eventFoodtypeId: 1, comment: 'e2e', guestCount: 120,
+  });
+  return e.eventsId;
+}
+
+/** A quote of 118,000 (100,000 + 18% GST) on the event; returns the quote id. */
+async function quoteFor(eventId: number, upTo: 'sent' | 'accepted' | 'invoiced' = 'sent'): Promise<{ quoteId: number; invoiceId?: number }> {
+  await a.post('/Settings/business', BUSINESS);
+  const q = await a.post('/Quotes', { eventsId: eventId, lines: [{ description: 'Hall rent', quantity: 1, unitPrice: 100000, gstRate: 18, discountPercent: 0, unit: 'event', sacCode: '997212' }] });
+  await a.post(`/Quotes/${q.quoteId}/send`);
+  if (upTo === 'sent') return { quoteId: q.quoteId };
+  await a.post(`/Quotes/${q.quoteId}/accept`);
+  if (upTo === 'accepted') return { quoteId: q.quoteId };
+  const inv = await a.post('/Invoices', { quoteId: q.quoteId });
+  return { quoteId: q.quoteId, invoiceId: inv.invoiceId };
+}
+
+test.describe('signing in', () => {
+  test('a wrong password is refused with a message, the right one opens the app', async ({ page }) => {
+    await page.goto('/#/auth/login');
+    await page.locator('#email').fill('e2e_admin');
+    await page.locator('#password').fill('not-the-password');
+    await page.locator('button[type=submit]').click();
+    await expect(page.locator('.swal2-popup')).toBeVisible();
+    await expect(page).toHaveURL(/auth\/login/);
+    await page.locator('.swal2-confirm').click();
+
+    await signIn(page, 'e2e_admin');
+    await expect(page.locator('body')).toContainText(/Dashboard/i);
+  });
+
+  test('someone limited to the calendar sees only that, and a typed address cannot take them further', async ({ page }) => {
+    await signIn(page, 'e2e_viewer');
+    const menu = (await page.locator('body').innerText()).replace(/\s+/g, ' ');
+    expect(menu).toMatch(/Calendar/i);
+    for (const hidden of ['Payments', 'Invoices', 'Customers', 'Roles', 'Accounts Export', 'Assistant']) expect(menu, `${hidden} is hidden`).not.toContain(hidden);
+
+    for (const blocked of [/admin\/payments/, /settings\/roles/]) {
+      await page.goto(`/#/${blocked === undefined ? '' : blocked.source.replace('\\/', '/')}`);
+      await expect(page).not.toHaveURL(blocked, { timeout: 10_000 });   // sent back to what they may use
+    }
+    await page.waitForLoadState('networkidle');
+    await expect(page.locator('.swal2-popup'), 'no "Not allowed" pop-up on their own home page').toHaveCount(0);
+  });
+});
+
+test.describe('a new enquiry', () => {
+  test('is saved from the Daily Query form and can be found again', async ({ page }) => {
+    await signInQuick(page);
+    // the form looks the phone number up as it is typed; "no such customer yet" is a normal 404 there
+    const problems = watch(page, [/404 .*\/Customers\/by-phone\//]);
+    await page.goto('/#/admin/daily-query');
+    const guest = `E2E Form Guest ${unique()}`;
+
+    await page.locator('#personName').fill('E2E Exec');
+    await page.locator('#guestName').fill(guest);
+    await page.locator('#phonenumber').fill(`9555${String(unique()).padStart(6, '0').slice(-6)}`);
+    await page.locator('#eventDate').fill(iso(220));
+    await page.locator('#eventTypeId').selectOption({ index: 1 });
+    for (const id of ['#eventTimeIds', '#venueIds']) {
+      await page.locator(id).click();
+      await page.locator('.ng-option').first().click();
+      await page.keyboard.press('Escape');
+    }
+    await page.getByRole('button', { name: 'Save query' }).click();
+
+    await expect.poll(async () => (await a.get(`/Assist/find?term=${encodeURIComponent(guest)}`)).length, { timeout: 15_000 }).toBeGreaterThan(0);
+    expect(problems.failed).toEqual([]);
+  });
+});
+
+test.describe('money', () => {
+  test('a payment is recorded through the dialog and the ledger moves', async ({ page }) => {
+    const id = await newEvent({ guest: `E2E Pay Guest ${unique()}`, day: 230, slot: '1' });
+    await quoteFor(id, 'invoiced');
+
+    await signInQuick(page);
+    const problems = watch(page);
+    await page.goto(`/#/admin/payments/event/${id}`);
+    await expect(page.locator('body')).toContainText('118,000.00');
+
+    await page.getByRole('button', { name: '+ Record payment' }).click();
+    await page.locator('input[formControlName=amount]').fill('12000');
+    await page.locator('select[formControlName=paymentModeId]').selectOption({ index: 1 });
+    await page.locator('.ui-modal-foot').getByRole('button', { name: 'Save' }).click();
+
+    await expect(page.locator('body')).toContainText('12,000.00');
+    const ledger = await a.get(`/Payments/event/${id}`);
+    expect(ledger.received).toBe(12000);
+    expect(ledger.balance).toBe(106000);
+    expect(problems.failed).toEqual([]);
+  });
+
+  test('the customer opens the private link on their own, accepts the quote and pays; the booking confirms itself', async ({ page, browser }: { page: any; browser: Browser }) => {
+    await a.post('/Settings/portal', { enabled: true, advancePercent: 25 });
+    const id = await newEvent({ guest: `E2E Portal Guest ${unique()}`, day: 240, slot: '2' });
+    await quoteFor(id, 'sent');
+
+    // staff make the link on the payments screen
+    await signInQuick(page);
+    await page.goto(`/#/admin/payments/event/${id}`);
+    await page.getByRole('button', { name: 'New link' }).click();
+    const link: string = await page.locator('input[aria-label="Customer link"]').inputValue();
+    expect(link).toContain('#/portal/');
+
+    // the customer: a brand-new browser with nothing stored
+    const customerContext = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    const customer = await customerContext.newPage();
+    const problems = watch(customer);
+    await customer.goto(link);
+    await expect(customer.locator('body')).toContainText('118,000.00');
+
+    await customer.locator('input[name=acceptName]').fill('E2E Customer');
+    await customer.locator('input[name=acceptAgree]').check();
+    await customer.getByRole('button', { name: 'Accept quote' }).click();
+    await expect(customer.locator('body')).toContainText('Accepted by E2E Customer');
+
+    await customer.getByRole('button', { name: 'Pay now' }).click();
+    await expect(customer.locator('body')).toContainText('your payment has been received', { timeout: 20_000 });
+    await expect(customer.locator('body')).toContainText('29,500.00');
+
+    const ledger = await a.get(`/Payments/event/${id}`);
+    expect(ledger.received).toBe(29500);
+    const event = await a.get(`/Events/${id}`);
+    expect(event.eventStatusId, 'confirmed by the advance').toBe(2);
+    expect(problems.failed).toEqual([]);
+    await customerContext.close();
+
+    // a switched-off link stops working for the customer
+    const links = await a.get(`/PortalLinks?eventId=${id}`);
+    await a.post(`/PortalLinks/${links[0].portalLinkId}/revoke`);
+    const again = await (await browser.newContext()).newPage();
+    await again.goto(link);
+    await expect(again.locator('body')).toContainText('This page is not available');
+  });
+});
+
+test.describe('the floor team', () => {
+  test('ticks a task on the day view and it stays ticked', async ({ page }) => {
+    const id = await newEvent({ guest: `E2E Floor Guest ${unique()}`, day: 0, slot: '3', status: 2 });
+    const title = `E2E task ${unique()}`;
+    await a.post(`/Operations/event/${id}/tasks`, { title, dueDate: iso(0), assigneeUserId: Number(process.env.E2E_ADMIN_ID ?? 29) });
+
+    await signInQuick(page);
+    await page.goto('/#/admin/operations');
+    const row = page.locator('.od-tasks li', { hasText: title });
+    await expect(row).toBeVisible();
+    await row.locator('.od-box').click();
+    await expect(page.locator('.od-done', { hasText: title })).toBeVisible();
+
+    const pack = await a.get(`/Operations/event/${id}`);
+    expect(pack.tasks.find((t: any) => t.title === title).done).toBe(true);
+    await page.reload();
+    await expect(page.locator('.od-done', { hasText: title })).toBeVisible();
+  });
+});
+
+test.describe('the assistant', () => {
+  test('summarises an enquiry and turns a next step into a follow-up', async ({ page }) => {
+    await a.post('/Settings/assist', { enabled: true });
+    const guest = `E2E Assist ${unique()}`;
+    const id = await newEvent({ guest, day: 20, slot: '4' });
+
+    await signInQuick(page);
+    const problems = watch(page);
+    await page.goto('/#/admin/assistant');
+    await page.locator('#asFind').fill(guest);
+    await page.locator('.as-choice', { hasText: guest }).click();
+    await page.getByRole('button', { name: 'Summarise and suggest' }).click();
+    await expect(page.locator('.as-summary')).toBeVisible();
+    await page.getByRole('button', { name: 'Add as follow-up' }).first().click();
+    await expect(page.getByRole('button', { name: 'Added' })).toBeVisible();
+
+    const followUps = await a.get(`/FollowUps/event/${id}`);
+    const history = await a.get(`/Assist/event/${id}/suggestions`);
+    expect(history[0].status).toBe('Pending');
+    expect(followUps.length).toBeGreaterThan(0);
+    expect(problems.failed).toEqual([]);
+  });
+});
+
+test.describe('the public enquiry page', () => {
+  test('a visitor picks a venue, a free day and a time and sends an enquiry', async ({ browser }) => {
+    const venues: { venueId: number }[] = await a.get('/Venues');
+    await a.post('/Settings/public', { enabled: true, venueIds: venues.map(v => v.venueId), intro: 'E2E intro', alertPhones: '' });
+
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    const page = await context.newPage();
+    const problems = watch(page);
+    await page.goto('/#/enquire');
+    await expect(page.locator('body')).toContainText('E2E intro');
+
+    if (await page.locator('.pe-venue').count()) await page.locator('.pe-venue').first().click();
+    // look forward until a free day shows up
+    for (let i = 0; i < 6 && !(await page.locator('.pe-day.pe-free').count()); i++) await page.getByRole('button', { name: 'Next month' }).click();
+    await page.locator('.pe-day.pe-free').first().click();
+    await page.locator('.pe-slot:not([disabled])').first().click();
+
+    const guest = `E2E Visitor ${unique()}`;
+    await page.locator('input[formControlName=name]').fill(guest);
+    await page.locator('input[formControlName=phone]').fill('9444012345');
+    await page.locator('#peConsent').check();
+    await page.waitForTimeout(3000);   // the form ignores anything sent faster than a person could type (anti-bot)
+    await page.getByRole('button', { name: 'Send enquiry' }).click();
+    await expect(page.locator('body')).toContainText('we have your enquiry');
+
+    expect((await a.get(`/Assist/find?term=${encodeURIComponent(guest)}`)).length).toBeGreaterThan(0);
+    expect(problems.failed).toEqual([]);
+    await context.close();
+  });
+});

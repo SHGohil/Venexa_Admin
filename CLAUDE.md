@@ -33,6 +33,8 @@ DevOps (`CODE-FACTS/Anvaya Admin App`, branch `master`). It is abandoned. Do not
 
 ## Commands
 
+`powershell -File e2e-pwun-e2e.ps1` runs the Playwright end-to-end suite (every page at desktop and phone width, plus the main journeys) against a throwaway copy of the local database; see `e2e-pw/README.md`. Run it before handing over a change that touches screens. There are still no unit tests for the components.
+
 ```bash
 npm install
 npm start                        # ng serve, http://localhost:4200

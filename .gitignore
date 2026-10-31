@@ -37,3 +37,7 @@ Thumbs.db
 # ever carry credentials. environment.ts / environment.prod.ts are tracked
 # on purpose: they hold only the backend URL.
 /src/environments/environment.local.ts
+
+# Playwright end-to-end output
+/test-results/
+/playwright-report/

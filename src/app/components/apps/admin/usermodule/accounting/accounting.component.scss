@@ -1,0 +1,13 @@
+:host { display: block; }
+
+.acc-card { padding: 1.25rem; }
+.acc-range { display: flex; flex-wrap: wrap; gap: 1rem; align-items: flex-end; }
+.acc-quick { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.acc-error { margin-top: 0.8rem; padding: 0.6rem 0.8rem; border: 1px solid var(--lost); border-radius: var(--r-md); color: var(--lost); }
+.acc-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: 1rem; }
+.acc-stat { padding: 1rem 1.25rem; display: flex; flex-direction: column; gap: 0.25rem; strong { font-size: 1.5rem; font-variant-numeric: tabular-nums; } }
+.acc-warn { padding: 0.9rem 1.25rem; border-color: var(--tentative); }
+.acc-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+.acc-note { margin: 1rem 0 0.4rem; }
+.acc-chips { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 0.6rem; }
+.acc-chip { padding: 0.2rem 0.6rem; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); font-size: 0.85rem; }

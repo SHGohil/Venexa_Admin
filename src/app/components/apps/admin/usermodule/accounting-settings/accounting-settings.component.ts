@@ -1,0 +1,102 @@
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
+import { FormBuilder, Validators } from '@angular/forms';
+import { AccountingMode, AccountingService, AccountingSettings } from 'src/app/shared/services/accounting.service';
+import { ToastService } from 'src/app/shared/services/toast.service';
+import Swal from 'sweetalert2';
+
+/** The names of the accounts in the accountant's books, which account each payment mode lands in, and the team calendar link. */
+@Component({
+  selector: 'app-accounting-settings',
+  templateUrl: './accounting-settings.component.html',
+  styleUrls: ['./accounting-settings.component.scss'],
+  standalone: false,
+  changeDetection: ChangeDetectionStrategy.Eager,
+})
+export class AccountingSettingsComponent implements OnInit {
+  info: AccountingSettings | null = null;
+  modes: (AccountingMode & { ledger: string })[] = [];
+  loading = true;
+  saving = false;
+  feedUrl: string | null = null;
+  feedBusy = false;
+
+  private readonly fb = inject(FormBuilder);
+  private readonly required = [Validators.required, Validators.maxLength(200)];
+  readonly form = this.fb.group({
+    tallyCompany: ['', Validators.maxLength(200)],
+    tallySalesLedger: ['', this.required],
+    tallyCgstLedger: ['', this.required],
+    tallySgstLedger: ['', this.required],
+    tallyIgstLedger: ['', this.required],
+    tallyRoundOffLedger: ['', this.required],
+    tallyDefaultReceiptLedger: ['', this.required],
+    tallyDepositLedger: ['', this.required],
+    tallyDebtorsGroup: ['', this.required],
+  });
+
+  constructor(private api: AccountingService, private toast: ToastService, private cdr: ChangeDetectorRef) {}
+
+  ngOnInit(): void { this.load(); }
+
+  private load(): void {
+    this.api.settings().subscribe({
+      next: s => {
+        this.info = s;
+        this.form.reset({
+          tallyCompany: s.tallyCompany ?? '', tallySalesLedger: s.tallySalesLedger, tallyCgstLedger: s.tallyCgstLedger, tallySgstLedger: s.tallySgstLedger,
+          tallyIgstLedger: s.tallyIgstLedger, tallyRoundOffLedger: s.tallyRoundOffLedger, tallyDefaultReceiptLedger: s.tallyDefaultReceiptLedger,
+          tallyDepositLedger: s.tallyDepositLedger, tallyDebtorsGroup: s.tallyDebtorsGroup,
+        });
+        this.modes = s.modes.map(m => ({ ...m, ledger: m.tallyLedger ?? '' }));
+        this.loading = false;
+        this.cdr.markForCheck();
+      },
+      error: () => { this.loading = false; this.cdr.markForCheck(); },
+    });
+  }
+
+  save(): void {
+    if (this.form.invalid) { this.form.markAllAsTouched(); return; }
+    this.saving = true;
+    const v = this.form.getRawValue();
+    this.api.saveSettings({
+      tallyCompany: v.tallyCompany ?? '', tallySalesLedger: v.tallySalesLedger!, tallyCgstLedger: v.tallyCgstLedger!, tallySgstLedger: v.tallySgstLedger!,
+      tallyIgstLedger: v.tallyIgstLedger!, tallyRoundOffLedger: v.tallyRoundOffLedger!, tallyDefaultReceiptLedger: v.tallyDefaultReceiptLedger!,
+      tallyDepositLedger: v.tallyDepositLedger!, tallyDebtorsGroup: v.tallyDebtorsGroup!,
+      modes: this.modes.map(m => ({ paymentModeId: m.paymentModeId, tallyLedger: m.ledger.trim() || null })),
+    }).subscribe({
+      next: () => { this.saving = false; this.toast.success('Saved', 'The next export uses these names.'); this.cdr.markForCheck(); },
+      error: e => {
+        this.saving = false;
+        Swal.fire({ icon: 'error', title: 'Could not save', text: typeof e?.error === 'string' ? e.error : 'Please check the names.' });
+        this.cdr.markForCheck();
+      },
+    });
+  }
+
+  // ---- calendar link ----------------------------------------------------------------------------
+
+  newFeed(): void {
+    const make = () => {
+      this.feedBusy = true;
+      this.api.newCalendarFeed().subscribe({
+        next: r => { this.feedBusy = false; this.feedUrl = this.api.feedUrl(r.token); this.load(); },
+        error: () => { this.feedBusy = false; this.cdr.markForCheck(); },
+      });
+    };
+    if (!this.info?.calendarFeedOn) { make(); return; }
+    Swal.fire({ title: 'Make a new link?', text: 'The old link stops working. Anyone subscribed to it has to subscribe again.', icon: 'warning', showCancelButton: true, confirmButtonText: 'Make a new link' })
+      .then(r => { if (r.isConfirmed) { make(); } });
+  }
+
+  feedOff(): void {
+    Swal.fire({ title: 'Switch the calendar link off?', text: 'Subscribed calendars stop updating.', icon: 'warning', showCancelButton: true, confirmButtonText: 'Switch off' }).then(r => {
+      if (!r.isConfirmed) { return; }
+      this.api.calendarFeedOff().subscribe({ next: () => { this.feedUrl = null; this.toast.success('Done', 'The calendar link is off.'); this.load(); } });
+    });
+  }
+
+  copyFeed(): void {
+    if (this.feedUrl) { navigator.clipboard?.writeText(this.feedUrl).then(() => this.toast.success('Copied', 'Paste it into your calendar app.'), () => {}); }
+  }
+}

@@ -1,0 +1,96 @@
+<div class="ui-stack-lg">
+  <app-page-header title="Accounts export" subtitle="Invoices and receipts for the accountant, without retyping">
+    @if (perm.has('settings.manage')) {
+      <a class="ui-btn ui-btn-ghost" routerLink="/settings/accounting">Account names</a>
+    }
+  </app-page-header>
+
+  <div class="ui-card acc-card">
+    <div class="acc-range">
+      <div class="ui-field">
+        <label for="accFrom">From</label>
+        <input id="accFrom" class="ui-input" type="date" [(ngModel)]="from" (ngModelChange)="check()">
+      </div>
+      <div class="ui-field">
+        <label for="accTo">To</label>
+        <input id="accTo" class="ui-input" type="date" [(ngModel)]="to" (ngModelChange)="check()">
+      </div>
+      <div class="acc-quick">
+        <button type="button" class="ui-btn ui-btn-sm" (click)="lastMonth()">Last month</button>
+        <button type="button" class="ui-btn ui-btn-sm" (click)="thisMonth()">This month</button>
+        <button type="button" class="ui-btn ui-btn-sm" (click)="thisYear()">This financial year</button>
+      </div>
+    </div>
+    @if (error) { <div class="acc-error" role="alert">{{ error }}</div> }
+  </div>
+
+  @if (loading && !preview) {
+    <div class="ui-skeleton" style="height: 160px; border-radius: var(--r-lg);"></div>
+  }
+
+  @if (preview) {
+    <div class="acc-cards">
+      <div class="ui-card acc-stat"><span class="ui-small ui-faint">Invoices</span><strong>{{ preview.invoices }}</strong><span class="ui-small">₹ {{ preview.invoiced | number:'1.2-2' }}@if (preview.cancelledInvoices) { · {{ preview.cancelledInvoices }} cancelled }</span></div>
+      <div class="ui-card acc-stat"><span class="ui-small ui-faint">Receipts</span><strong>{{ preview.receipts }}</strong><span class="ui-small">₹ {{ preview.received | number:'1.2-2' }} in</span></div>
+      <div class="ui-card acc-stat"><span class="ui-small ui-faint">Refunds and returns</span><strong>{{ preview.payouts }}</strong><span class="ui-small">₹ {{ preview.paidOut | number:'1.2-2' }} out</span></div>
+      <div class="ui-card acc-stat"><span class="ui-small ui-faint">Customers</span><strong>{{ preview.customers }}</strong><span class="ui-small">sent as accounts too</span></div>
+    </div>
+
+    @for (w of preview.warnings; track $index) {
+      <div class="ui-card acc-warn" role="alert">{{ w }}</div>
+    }
+
+    @if (preview.alreadyExported.length) {
+      <div class="ui-card acc-warn" role="status">
+        <b>Some of these days were already exported.</b> Importing them again would book them twice.
+        @for (h of preview.alreadyExported; track h.accountingExportId) {
+          <div class="ui-small">{{ h.fromDate | date:'dd MMM yyyy' }} to {{ h.toDate | date:'dd MMM yyyy' }} ({{ formatName(h.format) }}), downloaded {{ h.exportedAt | date:'dd MMM yyyy, h:mm a' }}</div>
+        }
+      </div>
+    }
+
+    @if (empty) {
+      <div class="ui-card"><app-empty-state icon="search" title="Nothing to export in these days" text="Issued invoices and recorded payments appear here, by the day they were issued or received."></app-empty-state></div>
+    } @else {
+      <div class="ui-card acc-card">
+        <div class="acc-actions">
+          <button type="button" class="ui-btn ui-btn-primary" (click)="download('tally')" [disabled]="!!downloading">{{ downloading === 'tally' ? 'Preparing…' : 'Download Tally file' }}</button>
+          <button type="button" class="ui-btn" (click)="download('csv')" [disabled]="!!downloading">{{ downloading === 'csv' ? 'Preparing…' : 'Download spreadsheet' }}</button>
+        </div>
+        @if (preview.ledgersNeeded.length) {
+          <p class="ui-small acc-note">In Tally these accounts must already exist before you import (customers are created for you):</p>
+          <div class="acc-chips">
+            @for (l of preview.ledgersNeeded; track l) { <span class="acc-chip">{{ l }}</span> }
+          </div>
+          <p class="ui-small ui-faint">If your accounts are named differently, change the names in Account names first. In Tally choose Import, then Vouchers, and select the file.</p>
+        }
+      </div>
+    }
+  }
+
+  <div class="ui-card">
+    <div class="ui-card-head"><strong>Earlier downloads</strong></div>
+    @if (!history.length) {
+      <app-empty-state icon="receipt" title="Nothing downloaded yet" text="Each download is listed here, so the same days are not sent twice."></app-empty-state>
+    } @else {
+      <div class="ui-table-wrap">
+        <table class="ui-table">
+          <thead><tr><th>Days</th><th>File</th><th>Invoices</th><th>Receipts</th><th>Out</th><th>By</th><th>When</th></tr></thead>
+          <tbody>
+            @for (h of history; track h.accountingExportId) {
+              <tr>
+                <td data-label="Days">{{ h.fromDate | date:'dd MMM yyyy' }} to {{ h.toDate | date:'dd MMM yyyy' }}</td>
+                <td data-label="File">{{ formatName(h.format) }}</td>
+                <td data-label="Invoices">{{ h.invoices }}</td>
+                <td data-label="Receipts">{{ h.receipts }}</td>
+                <td data-label="Out">{{ h.payouts }}</td>
+                <td data-label="By">{{ h.exportedByName }}</td>
+                <td data-label="When">{{ h.exportedAt | date:'dd MMM yyyy, h:mm a' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+</div>

@@ -21,6 +21,7 @@ import { QuotePrintComponent } from './usermodule/quote-print/quote-print.compon
 import { InvoicesComponent } from './usermodule/invoices/invoices.component';
 import { InvoiceViewComponent } from './usermodule/invoice-view/invoice-view.component';
 import { PaymentsComponent } from './usermodule/payments/payments.component';
+import { AccountingComponent } from './usermodule/accounting/accounting.component';
 import { PaymentLedgerComponent } from './usermodule/payment-ledger/payment-ledger.component';
 import { PaymentReceiptComponent } from './usermodule/payment-receipt/payment-receipt.component';
 import { MessagesComponent } from './usermodule/messages/messages.component';
@@ -52,6 +53,7 @@ const routes: Routes = [
     {path:'function-sheets/event/:id/print', title:'Function sheet · Venexa', component:FunctionSheetPrintComponent, canActivate:[PermissionGuard], data:{permission:'functionsheets.view'}},
     {path:'insights', title:'Business reports · Venexa', component:InsightsComponent, canActivate:[PermissionGuard], data:{permission:'reports.view'}},
     {path:'messages', title:'Messages · Venexa', component:MessagesComponent, canActivate:[PermissionGuard], data:{permission:'messages.view'}},
+    {path:'accounting', title:'Accounts export · Venexa', component:AccountingComponent, canActivate:[PermissionGuard], data:{permission:'accounting.export'}},
     {path:'payments', title:'Payments · Venexa', component:PaymentsComponent, canActivate:[PermissionGuard], data:{permission:'payments.view'}},
     {path:'payments/event/:id', title:'Event payments · Venexa', component:PaymentLedgerComponent, canActivate:[PermissionGuard], data:{permission:'payments.view'}},
     {path:'payments/:id/receipt', title:'Receipt · Venexa', component:PaymentReceiptComponent, canActivate:[PermissionGuard], data:{permission:'payments.view'}},

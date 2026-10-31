@@ -1,0 +1,97 @@
+import { Injectable } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { Observable } from 'rxjs';
+import { environment } from '../../../environments/environment';
+import { skipGlobalErrorDialog } from '../interceptors/http-error.context';
+
+export interface AccountingHistoryRow {
+  accountingExportId: number;
+  fromDate: string;
+  toDate: string;
+  format: string;
+  invoices: number;
+  receipts: number;
+  payouts: number;
+  exportedByName: string | null;
+  exportedAt: string;
+}
+
+export interface AccountingPreview {
+  from: string;
+  to: string;
+  invoices: number;
+  cancelledInvoices: number;
+  receipts: number;
+  payouts: number;
+  invoiced: number;
+  received: number;
+  paidOut: number;
+  ledgersNeeded: string[];
+  customers: number;
+  warnings: string[];
+  alreadyExported: AccountingHistoryRow[];
+}
+
+export interface AccountingMode { paymentModeId: number; name: string; isActive: boolean; tallyLedger: string | null; }
+
+export interface AccountingSettings {
+  tallyCompany: string | null;
+  tallySalesLedger: string;
+  tallyCgstLedger: string;
+  tallySgstLedger: string;
+  tallyIgstLedger: string;
+  tallyRoundOffLedger: string;
+  tallyDefaultReceiptLedger: string;
+  tallyDepositLedger: string;
+  tallyDebtorsGroup: string;
+  modes: AccountingMode[];
+  calendarFeedOn: boolean;
+  calendarFeedCreatedAt: string | null;
+}
+
+export type AccountingSettingsWrite = Partial<Omit<AccountingSettings, 'modes' | 'calendarFeedOn' | 'calendarFeedCreatedAt'>> & {
+  modes?: { paymentModeId: number; tallyLedger: string | null }[];
+};
+
+/** Files for the accountant (Tally or spreadsheet), the ledger names behind them, and the team calendar link. */
+@Injectable({ providedIn: 'root' })
+export class AccountingService {
+  private readonly api = environment.backendAPIURL;
+
+  constructor(private http: HttpClient) {}
+
+  // The pages show the API's own message, so the global pop-up is skipped.
+  preview(from: string, to: string): Observable<AccountingPreview> {
+    return this.http.get<AccountingPreview>(`${this.api}/Accounting/preview`, { params: { from, to }, context: skipGlobalErrorDialog() });
+  }
+
+  /** The file itself; the caller saves it. */
+  download(from: string, to: string, format: 'tally' | 'csv'): Observable<Blob> {
+    return this.http.get(`${this.api}/Accounting/export`, { params: { from, to, format }, responseType: 'blob', context: skipGlobalErrorDialog() });
+  }
+
+  history(): Observable<AccountingHistoryRow[]> {
+    return this.http.get<AccountingHistoryRow[]>(`${this.api}/Accounting/history`);
+  }
+
+  settings(): Observable<AccountingSettings> {
+    return this.http.get<AccountingSettings>(`${this.api}/Settings/accounting`);
+  }
+
+  saveSettings(body: AccountingSettingsWrite): Observable<void> {
+    return this.http.post<void>(`${this.api}/Settings/accounting`, body, { context: skipGlobalErrorDialog() });
+  }
+
+  newCalendarFeed(): Observable<{ token: string }> {
+    return this.http.post<{ token: string }>(`${this.api}/Settings/calendar-feed`, {});
+  }
+
+  calendarFeedOff(): Observable<void> {
+    return this.http.post<void>(`${this.api}/Settings/calendar-feed/off`, {});
+  }
+
+  /** The address a calendar app subscribes to. */
+  feedUrl(token: string): string {
+    return `${this.api}/calendar-feed/${token}.ics`;
+  }
+}

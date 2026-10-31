@@ -1,0 +1,11 @@
+:host { display: block; }
+
+.as-card { padding: 1.25rem; }
+.as-title { margin: 0 0 0.4rem; font-size: 1.05rem; }
+.as-sub { margin: 1.4rem 0 0.6rem; font-size: 0.95rem; }
+.as-wide { grid-column: 1 / -1; }
+.as-off { opacity: 0.6; }
+.as-foot { margin-top: 1rem; }
+.as-box { margin: 0.8rem 0; padding: 0.8rem 1rem; border: 1px solid var(--confirmed); border-radius: var(--r-md); }
+.as-link { display: flex; gap: 0.5rem; input { flex: 1; min-width: 0; } }
+.as-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; }

@@ -86,6 +86,10 @@
         <label for="cuNotes">Notes</label>
         <textarea id="cuNotes" class="ui-textarea" formControlName="notes" rows="3" maxlength="2000" [readonly]="!perm.has('customers.manage')"></textarea>
       </div>
+      <div class="ui-check cu-wide">
+        <input class="ui-check-input" type="checkbox" id="cuOptIn" formControlName="messageOptIn">
+        <label class="ui-check-label" for="cuOptIn">Agrees to receive WhatsApp messages (booking confirmations and payment reminders)</label>
+      </div>
     </form>
 
     @if (detail) {

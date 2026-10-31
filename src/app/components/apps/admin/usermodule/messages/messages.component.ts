@@ -1,0 +1,201 @@
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
+import { FormBuilder, Validators } from '@angular/forms';
+import { MessageRow, MessageSettings, MessageSummary, MessageTemplate, MessagesService } from 'src/app/shared/services/messages.service';
+import { ModalService } from 'src/app/shared/services/modal.service';
+import { PermissionService } from 'src/app/shared/services/permission.service';
+import { ToastService } from 'src/app/shared/services/toast.service';
+import Swal from 'sweetalert2';
+
+type Tab = 'outbox' | 'templates' | 'settings';
+
+/** Messages to customers, staff and the owner: what was sent (and why not), what each message says, and the switches. */
+@Component({
+  selector: 'app-messages',
+  templateUrl: './messages.component.html',
+  styleUrls: ['./messages.component.scss'],
+  standalone: false,
+  changeDetection: ChangeDetectionStrategy.Eager,
+})
+export class MessagesComponent implements OnInit {
+  readonly statusTabs = [
+    { value: '', label: 'All' }, { value: 'Pending', label: 'Waiting' }, { value: 'Sent', label: 'Sent' },
+    { value: 'Failed', label: 'Failed' }, { value: 'Skipped', label: 'Not sent' },
+  ];
+  readonly pageSize = 50;
+  readonly hours = Array.from({ length: 24 }, (_, i) => i);
+
+  tab: Tab = 'outbox';
+  status = '';
+  rows: MessageRow[] = [];
+  total = 0;
+  page = 1;
+  loading = true;
+  summary: MessageSummary | null = null;
+
+  templates: MessageTemplate[] = [];
+  editing: MessageTemplate | null = null;
+  settings: MessageSettings | null = null;
+  saving = false;
+  testPhone = '';
+  testKey = 'booking_confirmed';
+
+  private readonly fb = inject(FormBuilder);
+  readonly templateForm = this.fb.group({
+    body: ['', [Validators.required, Validators.maxLength(1000)]],
+    providerTemplateName: ['', Validators.maxLength(100)],
+    isEnabled: [false],
+  });
+  readonly settingsForm = this.fb.group({
+    messagesEnabled: [false],
+    ownerPhone: ['', Validators.maxLength(40)],
+    quietStartHour: [21],
+    quietEndHour: [8],
+  });
+
+  constructor(
+    private api: MessagesService,
+    private modal: ModalService,
+    private toast: ToastService,
+    private cdr: ChangeDetectorRef,
+    public perm: PermissionService,
+  ) {}
+
+  ngOnInit(): void {
+    this.loadOutbox(1);
+    this.api.templates().subscribe({ next: t => { this.templates = t; this.cdr.markForCheck(); } });
+    this.api.settings().subscribe({
+      next: s => {
+        this.settings = s;
+        this.settingsForm.reset({ messagesEnabled: s.messagesEnabled, ownerPhone: s.ownerPhone ?? '', quietStartHour: s.quietStartHour, quietEndHour: s.quietEndHour });
+        this.cdr.markForCheck();
+      },
+    });
+  }
+
+  get pageCount(): number {
+    return Math.max(1, Math.ceil(this.total / this.pageSize));
+  }
+
+  get canChange(): boolean {
+    return this.perm.has('messages.settings');
+  }
+
+  setTab(tab: Tab): void {
+    this.tab = tab;
+  }
+
+  setStatus(status: string): void {
+    this.status = status;
+    this.loadOutbox(1);
+  }
+
+  loadOutbox(page: number): void {
+    this.loading = true;
+    this.page = page;
+    this.api.outbox(this.status, page, this.pageSize).subscribe({
+      next: ({ items, total }) => { this.rows = items; this.total = total; this.loading = false; this.cdr.markForCheck(); },
+      error: () => { this.rows = []; this.loading = false; this.cdr.markForCheck(); },
+    });
+    this.api.summary().subscribe({ next: s => { this.summary = s; this.cdr.markForCheck(); } });
+  }
+
+  templateName(key: string): string {
+    return this.templates.find(t => t.key === key)?.name ?? key;
+  }
+
+  statusLabel(status: string): string {
+    return status === 'Pending' ? 'Waiting' : status === 'Skipped' ? 'Not sent' : status;
+  }
+
+  tagClass(status: string): string {
+    return status === 'Sent' ? 'ms-good' : status === 'Failed' ? 'ms-bad' : status === 'Pending' ? 'ms-mid' : 'ms-off';
+  }
+
+  retry(row: MessageRow): void {
+    this.api.retry(row.messageId).subscribe({
+      next: () => { this.toast.success('Queued again', 'It will be sent within a minute.'); this.loadOutbox(this.page); },
+    });
+  }
+
+  // ---- templates --------------------------------------------------------------------------------
+
+  openTemplate(template: MessageTemplate, dialog): void {
+    this.editing = template;
+    this.templateForm.reset({ body: template.body, providerTemplateName: template.providerTemplateName ?? '', isEnabled: template.isEnabled });
+    this.modal.open(dialog, { size: 'lg' });
+  }
+
+  insert(placeholder: string): void {
+    const current = this.templateForm.controls.body.value ?? '';
+    this.templateForm.controls.body.setValue(`${current}{${placeholder}}`);
+  }
+
+  saveTemplate(): void {
+    if (this.templateForm.invalid || !this.editing) {
+      this.templateForm.markAllAsTouched();
+      return;
+    }
+    const v = this.templateForm.getRawValue();
+    this.saving = true;
+    this.api.saveTemplate(this.editing.messageTemplateId, { body: v.body!, providerTemplateName: v.providerTemplateName || null, isEnabled: !!v.isEnabled }).subscribe({
+      next: () => {
+        this.saving = false;
+        this.modal.dismissAll();
+        this.toast.success('Saved', 'Message updated.');
+        this.api.templates().subscribe({ next: t => { this.templates = t; this.cdr.markForCheck(); } });
+      },
+      error: error => { this.saving = false; this.showError(error); },
+    });
+  }
+
+  toggleTemplate(template: MessageTemplate): void {
+    this.api.saveTemplate(template.messageTemplateId, { body: template.body, providerTemplateName: template.providerTemplateName, isEnabled: !template.isEnabled }).subscribe({
+      next: () => { template.isEnabled = !template.isEnabled; this.cdr.markForCheck(); },
+      error: error => this.showError(error),
+    });
+  }
+
+  // ---- settings and test ------------------------------------------------------------------------
+
+  saveSettings(): void {
+    if (this.settingsForm.invalid) {
+      this.settingsForm.markAllAsTouched();
+      return;
+    }
+    const v = this.settingsForm.getRawValue();
+    this.saving = true;
+    this.api.saveSettings({
+      messagesEnabled: !!v.messagesEnabled, ownerPhone: v.ownerPhone || null,
+      quietStartHour: Number(v.quietStartHour), quietEndHour: Number(v.quietEndHour),
+    }).subscribe({
+      next: () => { this.saving = false; this.toast.success('Saved', 'Messaging settings updated.'); this.cdr.markForCheck(); },
+      error: error => { this.saving = false; this.showError(error); },
+    });
+  }
+
+  sendTest(): void {
+    if (!this.testPhone.trim()) {
+      Swal.fire({ icon: 'info', title: 'Enter a phone number', text: 'The test message is sent to this number straight away.' });
+      return;
+    }
+    this.saving = true;
+    this.api.test(this.testPhone, this.testKey).subscribe({
+      next: row => {
+        this.saving = false;
+        if (row.status === 'Sent') {
+          this.toast.success('Sent', `Test message sent via ${this.settings?.provider ?? 'the provider'}.`);
+        } else {
+          Swal.fire({ icon: 'error', title: 'The test message failed', text: row.error ?? 'The provider refused it.' });
+        }
+        this.loadOutbox(1);
+      },
+      error: error => { this.saving = false; this.showError(error); },
+    });
+  }
+
+  private showError(error: any): void {
+    const text = typeof error?.error === 'string' ? error.error : 'Please check the details.';
+    Swal.fire({ icon: 'error', title: 'Could not save', text });
+    this.cdr.markForCheck();
+  }
+}

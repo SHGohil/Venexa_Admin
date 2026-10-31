@@ -33,6 +33,7 @@ export interface CustomerDetail {
   notes: string | null;
   createdDate: string | null;
   events: CustomerEvent[];
+  messageOptIn: boolean;
 }
 
 export interface CustomerWrite {
@@ -41,6 +42,8 @@ export interface CustomerWrite {
   email?: string | null;
   company?: string | null;
   notes?: string | null;
+  /** Leave out on an edit to keep the current choice. */
+  messageOptIn?: boolean;
 }
 
 /** Customers: the people and companies that book events. */

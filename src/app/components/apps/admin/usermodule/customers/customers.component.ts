@@ -35,6 +35,7 @@ export class CustomersComponent implements OnInit {
     email: ['', [Validators.maxLength(200), Validators.email]],
     company: ['', [Validators.maxLength(200)]],
     notes: ['', [Validators.maxLength(2000)]],
+    messageOptIn: [false],
   });
 
   private readonly searchTyped$ = new Subject<string>();
@@ -89,6 +90,7 @@ export class CustomersComponent implements OnInit {
         email: detail.email ?? '',
         company: detail.company ?? '',
         notes: detail.notes ?? '',
+        messageOptIn: detail.messageOptIn,
       });
       this.modal.open(dialog, { size: 'lg' });
     });
@@ -96,7 +98,7 @@ export class CustomersComponent implements OnInit {
 
   openNew(dialog): void {
     this.detail = null;
-    this.form.reset({ name: '', phone: '', email: '', company: '', notes: '' });
+    this.form.reset({ name: '', phone: '', email: '', company: '', notes: '', messageOptIn: false });
     this.modal.open(dialog, { size: 'lg' });
   }
 
@@ -107,7 +109,7 @@ export class CustomersComponent implements OnInit {
     }
 
     const value = this.form.getRawValue();
-    const body = { name: value.name!, phone: value.phone, email: value.email, company: value.company, notes: value.notes };
+    const body = { name: value.name!, phone: value.phone, email: value.email, company: value.company, notes: value.notes, messageOptIn: !!value.messageOptIn };
     this.saving = true;
 
     const request = this.detail ? this.customers.update(this.detail.customerId, body) : this.customers.create(body);

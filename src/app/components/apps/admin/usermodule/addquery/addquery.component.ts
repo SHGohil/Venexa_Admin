@@ -78,6 +78,7 @@ export class AddqueryComponent implements OnInit {
       "leadSourceId":[''],
       "followUpDate":[''],
       "followUpType":['call'],
+      "messageOptIn":[false],
     })
     this.gettype();
     this.getvenues();
@@ -282,6 +283,7 @@ onSelectTime(event: any) {
       "guestCount": val.guestCount ? parseInt(val.guestCount) : null,
       "budget": val.budget !== '' && val.budget != null ? Number(val.budget) : null,
       "leadSourceId": val.leadSourceId ? parseInt(val.leadSourceId) : null,
+      "messageOptIn": !!val.messageOptIn,
       "createdBy": this.loginid,
       "createdDate": new Date(),
       "comment": val.comment,

@@ -23,6 +23,7 @@ import { InvoiceViewComponent } from './usermodule/invoice-view/invoice-view.com
 import { PaymentsComponent } from './usermodule/payments/payments.component';
 import { PaymentLedgerComponent } from './usermodule/payment-ledger/payment-ledger.component';
 import { PaymentReceiptComponent } from './usermodule/payment-receipt/payment-receipt.component';
+import { MessagesComponent } from './usermodule/messages/messages.component';
 
 // daily-query/todays-events/daily-report/confirmed-events/calendar were
 // previously only reachable embedded inside the dashboard's tab-switcher
@@ -42,6 +43,7 @@ const routes: Routes = [
     {path:'confirmed-events', title:'Confirmed events · Venexa', component:ConfirmedeventsComponent, canActivate:[PermissionGuard], data:{permission:'events.view'}},
     {path:'calendar', title:'Calendar · Venexa', component:CalenderdatesComponent, canActivate:[PermissionGuard], data:{permission:'calendar.view'}},
     {path:'quotes', title:'Quotes · Venexa', component:QuotesComponent, canActivate:[PermissionGuard], data:{permission:'quotes.view'}},
+    {path:'messages', title:'Messages · Venexa', component:MessagesComponent, canActivate:[PermissionGuard], data:{permission:'messages.view'}},
     {path:'payments', title:'Payments · Venexa', component:PaymentsComponent, canActivate:[PermissionGuard], data:{permission:'payments.view'}},
     {path:'payments/event/:id', title:'Event payments · Venexa', component:PaymentLedgerComponent, canActivate:[PermissionGuard], data:{permission:'payments.view'}},
     {path:'payments/:id/receipt', title:'Receipt · Venexa', component:PaymentReceiptComponent, canActivate:[PermissionGuard], data:{permission:'payments.view'}},

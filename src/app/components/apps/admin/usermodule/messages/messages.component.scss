@@ -1,0 +1,33 @@
+:host { display: block; }
+
+.ms-note { padding: 0.8rem 1.25rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+
+.ms-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: 1rem; }
+.ms-card { padding: 0.9rem 1.25rem; display: flex; flex-direction: column; gap: 0.2rem; strong { font-size: 1.4rem; font-variant-numeric: tabular-nums; } }
+.ms-card-bad strong { color: var(--lost); }
+
+.ms-sub { border-bottom: 1px solid var(--border); }
+.ms-good { color: var(--confirmed); }
+.ms-bad { color: var(--lost); }
+.ms-mid { color: var(--tentative); }
+.ms-off { color: var(--text-3); }
+.ms-wide { grid-column: 1 / -1; }
+.ms-says { max-width: 34rem; color: var(--text-2); }
+.ms-actions { text-align: right; white-space: nowrap; }
+
+.ms-settings { padding: 1.25rem; }
+.ms-foot { margin-top: 1rem; }
+.ms-h { margin: 0 0 0.25rem; font-size: 1rem; }
+.ms-test { display: grid; grid-template-columns: 1fr 1fr auto; gap: 0.5rem; margin-top: 0.5rem; @media (max-width: 640px) { grid-template-columns: 1fr; } }
+
+.ms-chip {
+  margin: 0.15rem 0.25rem 0 0;
+  padding: 0.1rem 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: var(--r-pill);
+  background: var(--primary-soft);
+  color: var(--primary);
+  font: inherit;
+  font-size: 0.75rem;
+  cursor: pointer;
+}

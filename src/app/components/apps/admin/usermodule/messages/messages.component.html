@@ -1,0 +1,190 @@
+<div class="ui-stack-lg">
+  <app-page-header title="Messages" subtitle="WhatsApp messages to customers, staff and the owner"></app-page-header>
+
+  @if (settings && !settings.messagesEnabled) {
+    <div class="ui-card ms-note" role="status">
+      <span>Messaging is switched <b>off</b>, so nothing is queued or sent.</span>
+      @if (canChange) { <button type="button" class="ui-btn ui-btn-sm" (click)="setTab('settings')">Open settings</button> }
+    </div>
+  }
+  @if (settings && settings.provider.startsWith('Log')) {
+    <div class="ui-card ms-note" role="status"><span>This server is set to <b>log only</b>: messages are marked sent but nothing reaches WhatsApp until a provider is configured.</span></div>
+  }
+
+  @if (summary) {
+    <div class="ms-cards">
+      <div class="ui-card ms-card"><span class="ui-small ui-faint">Waiting</span><strong>{{ summary.pending }}</strong></div>
+      <div class="ui-card ms-card"><span class="ui-small ui-faint">Sent</span><strong>{{ summary.sent }}</strong></div>
+      <div class="ui-card ms-card" [class.ms-card-bad]="summary.failed > 0"><span class="ui-small ui-faint">Failed</span><strong>{{ summary.failed }}</strong></div>
+      <div class="ui-card ms-card"><span class="ui-small ui-faint">Not sent</span><strong>{{ summary.skipped }}</strong></div>
+    </div>
+  }
+
+  <div class="ui-tabs" role="tablist">
+    <button type="button" role="tab" class="ui-tab" [class.ui-active]="tab === 'outbox'" (click)="setTab('outbox')">Sent and waiting</button>
+    <button type="button" role="tab" class="ui-tab" [class.ui-active]="tab === 'templates'" (click)="setTab('templates')">What we say</button>
+    <button type="button" role="tab" class="ui-tab" [class.ui-active]="tab === 'settings'" (click)="setTab('settings')">Settings</button>
+  </div>
+
+  @if (tab === 'outbox') {
+    <div class="ui-card">
+      <div class="ui-tabs ms-sub" role="tablist">
+        @for (s of statusTabs; track s.value) {
+          <button type="button" role="tab" class="ui-tab" [class.ui-active]="status === s.value" (click)="setStatus(s.value)">{{ s.label }}</button>
+        }
+      </div>
+      <div class="ui-table-wrap">
+        <table class="ui-table">
+          <thead><tr><th>When</th><th>To</th><th>Message</th><th>Status</th><th></th></tr></thead>
+          @if (loading) {
+            <tbody><tr><td colspan="5"><div class="ui-skeleton" style="height: 120px;"></div></td></tr></tbody>
+          }
+          @if (!loading && !rows.length) {
+            <tbody><tr><td colspan="5">
+              <app-empty-state icon="inbox" title="No messages here" text="Messages appear when a booking is confirmed, a payment is received or a reminder is due."></app-empty-state>
+            </td></tr></tbody>
+          }
+          @if (!loading && rows.length) {
+            <tbody>
+              @for (row of rows; track row.messageId) {
+                <tr>
+                  <td data-label="When">{{ row.createdDate | date:'dd MMM, HH:mm' }}</td>
+                  <td data-label="To"><b>{{ row.toName || '—' }}</b><br><span class="ui-small ui-faint">{{ row.toPhone }}</span></td>
+                  <td data-label="Message">
+                    <span class="ui-small ui-faint">{{ templateName(row.templateKey) }}</span><br>
+                    {{ row.body }}
+                    @if (row.error) { <br><span class="ui-small ms-bad">{{ row.error }}</span> }
+                  </td>
+                  <td data-label="Status">
+                    <span class="ui-tag {{ tagClass(row.status) }}">{{ statusLabel(row.status) }}</span>
+                    @if (row.status === 'Pending' && row.attempts) { <br><span class="ui-small ui-faint">try {{ row.attempts + 1 }}</span> }
+                  </td>
+                  <td class="ms-actions">
+                    @if (row.status === 'Failed' && perm.has('messages.send')) {
+                      <button type="button" class="ui-btn ui-btn-sm" (click)="retry(row)">Retry</button>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          }
+        </table>
+      </div>
+      @if (pageCount > 1) {
+        <div class="ui-card-head">
+          <div class="ui-row">
+            <button type="button" class="ui-btn ui-btn-sm" [disabled]="page <= 1" (click)="loadOutbox(page - 1)">Previous</button>
+            <span class="ui-small">Page {{ page }} of {{ pageCount }}</span>
+            <button type="button" class="ui-btn ui-btn-sm" [disabled]="page >= pageCount" (click)="loadOutbox(page + 1)">Next</button>
+          </div>
+        </div>
+      }
+    </div>
+  }
+
+  @if (tab === 'templates') {
+    <div class="ui-card">
+      <div class="ui-card-head"><span class="ui-small ui-faint">Each kind of message can be switched on or off and reworded. A customer only gets a message if they agreed to be messaged.</span></div>
+      <div class="ui-table-wrap">
+        <table class="ui-table">
+          <thead><tr><th>Message</th><th>To</th><th>Says</th><th>On</th><th></th></tr></thead>
+          <tbody>
+            @for (t of templates; track t.messageTemplateId) {
+              <tr>
+                <td data-label="Message"><b>{{ t.name }}</b></td>
+                <td data-label="To">{{ t.audience }}</td>
+                <td data-label="Says" class="ms-says">{{ t.body }}</td>
+                <td data-label="On">
+                  <input type="checkbox" class="ui-check-input" [checked]="t.isEnabled" [disabled]="!canChange" (change)="toggleTemplate(t)" [attr.aria-label]="'Send ' + t.name">
+                </td>
+                <td class="ms-actions">
+                  @if (canChange) { <button type="button" class="ui-btn ui-btn-sm" (click)="openTemplate(t, templateDialog)">Edit</button> }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  }
+
+  @if (tab === 'settings' && settings) {
+    <div class="ui-card ms-settings">
+      <form [formGroup]="settingsForm" class="ui-formgrid">
+        <div class="ui-check ms-wide">
+          <input class="ui-check-input" type="checkbox" id="msOn" formControlName="messagesEnabled" [attr.disabled]="canChange ? null : true">
+          <label class="ui-check-label" for="msOn"><b>Send messages</b>: the master switch. While it is off nothing is queued or sent.</label>
+        </div>
+        <div class="ui-field">
+          <label for="msOwner">Owner's phone (for the daily summary)</label>
+          <input id="msOwner" class="ui-input" formControlName="ownerPhone" maxlength="40" placeholder="98765 43210" [readonly]="!canChange">
+        </div>
+        <div class="ui-field">
+          <label for="msQuietStart">No customer messages from</label>
+          <select id="msQuietStart" class="ui-select" formControlName="quietStartHour">
+            @for (h of hours; track h) { <option [ngValue]="h">{{ h }}:00</option> }
+          </select>
+        </div>
+        <div class="ui-field">
+          <label for="msQuietEnd">until</label>
+          <select id="msQuietEnd" class="ui-select" formControlName="quietEndHour">
+            @for (h of hours; track h) { <option [ngValue]="h">{{ h }}:00</option> }
+          </select>
+          <span class="ui-small ui-faint">India time. Messages queued in these hours go out when they end.</span>
+        </div>
+        <div class="ui-field ms-wide"><span class="ui-small ui-faint">Delivery: {{ settings.provider }}. The WhatsApp account itself is set on the server, not here.</span></div>
+      </form>
+      @if (canChange) {
+        <div class="ms-foot"><button type="button" class="ui-btn ui-btn-primary" (click)="saveSettings()" [disabled]="saving">{{ saving ? 'Saving…' : 'Save settings' }}</button></div>
+      }
+    </div>
+
+    @if (perm.has('messages.send')) {
+      <div class="ui-card ms-settings">
+        <h3 class="ms-h">Send a test message</h3>
+        <p class="ui-small ui-faint">Goes out straight away to this number, even while messaging is off, so you can check the connection.</p>
+        <div class="ms-test">
+          <input class="ui-input" [(ngModel)]="testPhone" placeholder="Phone number" aria-label="Phone number" maxlength="40">
+          <select class="ui-select" [(ngModel)]="testKey" aria-label="Which message">
+            @for (t of templates; track t.key) { <option [value]="t.key">{{ t.name }}</option> }
+          </select>
+          <button type="button" class="ui-btn" (click)="sendTest()" [disabled]="saving">Send test</button>
+        </div>
+      </div>
+    }
+  }
+</div>
+
+<ng-template #templateDialog let-modal>
+  <div class="ui-modal-head">
+    <h6 class="ui-modal-title">{{ editing?.name }}</h6>
+    <button type="button" class="ui-modal-x" aria-label="Close" (click)="modal.dismiss('Cross click')"></button>
+  </div>
+  <div class="ui-modal-body">
+    @if (editing) {
+      <form [formGroup]="templateForm" class="ui-formgrid">
+        <div class="ui-field ms-wide">
+          <label for="tplBody">Message</label>
+          <textarea id="tplBody" class="ui-textarea" formControlName="body" rows="4" maxlength="1000"></textarea>
+          @if (templateForm.controls.body.invalid && templateForm.controls.body.touched) { <span class="ui-err">The message cannot be empty.</span> }
+          <span class="ui-small ui-faint">Click to add a detail:
+            @for (p of editing.placeholders; track p) { <button type="button" class="ms-chip" (click)="insert(p)">{{ '{' + p + '}' }}</button> }
+          </span>
+        </div>
+        <div class="ui-field ms-wide">
+          <label for="tplName">Approved WhatsApp template name</label>
+          <input id="tplName" class="ui-input" formControlName="providerTemplateName" maxlength="100" placeholder="{{ editing.key }}">
+          <span class="ui-small ui-faint">WhatsApp only delivers templates approved in your provider account. Its numbered parameters follow the order of the details above.</span>
+        </div>
+        <div class="ui-check ms-wide">
+          <input class="ui-check-input" type="checkbox" id="tplOn" formControlName="isEnabled">
+          <label class="ui-check-label" for="tplOn">Send this message</label>
+        </div>
+      </form>
+    }
+  </div>
+  <div class="ui-modal-foot">
+    <button type="button" class="ui-btn" (click)="modal.dismiss('cancel')">Cancel</button>
+    <button type="button" class="ui-btn ui-btn-primary" (click)="saveTemplate()" [disabled]="saving">{{ saving ? 'Saving…' : 'Save' }}</button>
+  </div>
+</ng-template>

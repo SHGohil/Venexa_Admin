@@ -102,6 +102,11 @@
           </select>
         </div>
 
+        <div class="ui-check aq-wide">
+          <input class="ui-check-input" type="checkbox" id="messageOptIn" formControlName="messageOptIn">
+          <label class="ui-check-label" for="messageOptIn">The guest agrees to WhatsApp messages about this booking</label>
+        </div>
+
         @if (perm.has('followups.manage')) {
           <div class="ui-field">
             <label for="followUpDate">Follow up on</label>

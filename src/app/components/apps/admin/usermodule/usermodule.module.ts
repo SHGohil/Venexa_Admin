@@ -25,6 +25,7 @@ import { InvoiceViewComponent } from './invoice-view/invoice-view.component';
 import { PaymentsComponent } from './payments/payments.component';
 import { PaymentLedgerComponent } from './payment-ledger/payment-ledger.component';
 import { PaymentReceiptComponent } from './payment-receipt/payment-receipt.component';
+import { MessagesComponent } from './messages/messages.component';
 import { CdkMenuModule } from '@angular/cdk/menu';
 import { UsersService } from 'src/app/shared/services/users.service';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
@@ -58,7 +59,8 @@ import { SharedModule } from 'src/app/shared/shared.module';
     InvoiceViewComponent,
     PaymentsComponent,
     PaymentLedgerComponent,
-    PaymentReceiptComponent
+    PaymentReceiptComponent,
+    MessagesComponent
   ],
   imports: [
     CommonModule,ReactiveFormsModule,CdkMenuModule,NgSelectModule,NgApexchartsModule,
@@ -81,7 +83,8 @@ import { SharedModule } from 'src/app/shared/shared.module';
     InvoiceViewComponent,
     PaymentsComponent,
     PaymentLedgerComponent,
-    PaymentReceiptComponent
+    PaymentReceiptComponent,
+    MessagesComponent
   ],
   providers:[
  UsersService,

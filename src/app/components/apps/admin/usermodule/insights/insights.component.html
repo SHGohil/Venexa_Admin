@@ -1,0 +1,186 @@
+<div class="ui-stack-lg">
+  <app-page-header title="Business reports" subtitle="Where enquiries come from, what turns into money, and what is booked next">
+    <span class="no-print in-actions">
+      <button type="button" class="ui-btn" (click)="print()" [disabled]="!report">Print</button>
+      <button type="button" class="ui-btn ui-btn-primary" (click)="exportExcel()" [disabled]="!report">Export to Excel</button>
+    </span>
+  </app-page-header>
+
+  <div class="ui-card in-filters no-print">
+    <div class="ui-field"><label for="inFrom">From</label><input id="inFrom" class="ui-input" type="date" [(ngModel)]="from" (change)="load()"></div>
+    <div class="ui-field"><label for="inTo">To</label><input id="inTo" class="ui-input" type="date" [(ngModel)]="to" (change)="load()"></div>
+    <div class="ui-field">
+      <label for="inVenue">Venue</label>
+      <select id="inVenue" class="ui-select" [(ngModel)]="venueId" (change)="load()">
+        <option [ngValue]="null">All venues</option>
+        @for (v of filters.venues; track v.venueId) { <option [ngValue]="v.venueId">{{ v.name }}</option> }
+      </select>
+    </div>
+    <div class="ui-field">
+      <label for="inExec">Executive</label>
+      <select id="inExec" class="ui-select" [(ngModel)]="executive" (change)="load()">
+        <option value="">Everyone</option>
+        @for (e of filters.executives; track e) { <option [value]="e">{{ e }}</option> }
+      </select>
+    </div>
+    <div class="in-ranges">
+      <button type="button" class="ui-chip" (click)="range('month')">This month</button>
+      <button type="button" class="ui-chip" (click)="range('last30')">Last 30 days</button>
+      <button type="button" class="ui-chip" (click)="range('quarter')">This quarter</button>
+      <button type="button" class="ui-chip" (click)="range('year')">This year</button>
+    </div>
+  </div>
+
+  @if (error) {
+    <div class="ui-card in-error" role="alert">{{ error }}</div>
+  } @else if (loading && !report) {
+    <div class="ui-skeleton" style="height: 220px; border-radius: var(--r-lg);"></div>
+  } @else if (report) {
+    <p class="in-period">{{ report.from | date:'dd MMM yyyy' }} to {{ report.to | date:'dd MMM yyyy' }}{{ venueId ? ' · one venue' : '' }}{{ executive ? ' · ' + executive : '' }}</p>
+
+    <div class="in-cards">
+      <div class="ui-card in-card"><span class="ui-small ui-faint">Enquiries</span><strong>{{ report.funnel.enquiries }}</strong></div>
+      <div class="ui-card in-card"><span class="ui-small ui-faint">Confirmed</span><strong>{{ report.funnel.confirmed }}</strong></div>
+      <div class="ui-card in-card"><span class="ui-small ui-faint">Conversion</span><strong>{{ report.funnel.conversionPercent }}%</strong></div>
+      <div class="ui-card in-card"><span class="ui-small ui-faint">Billed</span><strong>₹ {{ report.totalBilled | number:'1.0-0' }}</strong></div>
+      <div class="ui-card in-card"><span class="ui-small ui-faint">Collected</span><strong>₹ {{ report.totalReceived | number:'1.0-0' }}</strong></div>
+      <div class="ui-card in-card" [class.in-card-bad]="report.overdueNow > 0"><span class="ui-small ui-faint">Overdue now</span><strong>₹ {{ report.overdueNow | number:'1.0-0' }}</strong></div>
+    </div>
+
+    <section class="ui-card in-section">
+      <h3>What became of the enquiries</h3>
+      @if (!report.funnel.enquiries) {
+        <p class="ui-small ui-faint">No enquiries arrived in this period.</p>
+      } @else {
+        <div class="in-funnel">
+          @for (step of [
+            { label: 'Open', n: report.funnel.open, c: 'in-open' }, { label: 'Tentative', n: report.funnel.tentative, c: 'in-tentative' },
+            { label: 'Confirmed', n: report.funnel.confirmed, c: 'in-confirmed' }, { label: 'Lost', n: report.funnel.lost, c: 'in-lost' }
+          ]; track step.label) {
+            <div class="in-funnel-row">
+              <span class="in-funnel-label">{{ step.label }}</span>
+              <span class="in-bar-track"><span class="in-bar {{ step.c }}" [style.width.%]="width(step.n, report.funnel.enquiries)"></span></span>
+              <span class="in-funnel-n">{{ step.n }} <span class="ui-small ui-faint">({{ report.funnel.enquiries ? (step.n * 100 / report.funnel.enquiries | number:'1.0-0') : 0 }}%)</span></span>
+            </div>
+          }
+        </div>
+      }
+    </section>
+
+    <div class="ui-tabs no-print" role="tablist">
+      @for (t of tabs; track t.id) { <button type="button" role="tab" class="ui-tab" [class.ui-active]="tab === t.id" (click)="tab = t.id">{{ t.label }}</button> }
+    </div>
+
+    @if (tab === 'sources' || tab === 'team') {
+      <section class="ui-card in-section">
+        <h3>{{ tab === 'sources' ? 'Which source brings the best customers' : 'How each person is doing' }}</h3>
+        <div class="ui-table-wrap">
+          <table class="ui-table">
+            <thead><tr><th>{{ tab === 'sources' ? 'Source' : 'Executive' }}</th><th class="in-num">Enquiries</th><th class="in-num">Confirmed</th><th class="in-num">Lost</th><th class="in-num">Conversion</th><th class="in-num">Revenue (₹)</th><th class="in-num">Per booking (₹)</th></tr></thead>
+            <tbody>
+              @for (s of (tab === 'sources' ? report.bySource : report.byExecutive); track s.key) {
+                <tr>
+                  <td data-label="Name"><b>{{ s.name }}</b></td>
+                  <td data-label="Enquiries" class="in-num">{{ s.enquiries }}</td>
+                  <td data-label="Confirmed" class="in-num">{{ s.confirmed }}</td>
+                  <td data-label="Lost" class="in-num">{{ s.lost }}</td>
+                  <td data-label="Conversion" class="in-num">{{ s.conversionPercent }}%</td>
+                  <td data-label="Revenue" class="in-num"><b>{{ s.revenue | number:'1.0-0' }}</b></td>
+                  <td data-label="Per booking" class="in-num">{{ s.averageValue | number:'1.0-0' }}</td>
+                </tr>
+              } @empty { <tr><td colspan="7"><app-empty-state icon="bar-chart" title="Nothing in this period" text="Try a longer period or another filter."></app-empty-state></td></tr> }
+            </tbody>
+          </table>
+        </div>
+        <p class="ui-small ui-faint">Revenue is what confirmed bookings are worth: their invoices, or the accepted quote before an invoice is issued.</p>
+      </section>
+    }
+
+    @if (tab === 'lost') {
+      <section class="ui-card in-section">
+        <h3>Why enquiries were lost</h3>
+        @for (l of report.lostReasons; track l.reason) {
+          <div class="in-funnel-row">
+            <span class="in-funnel-label">{{ l.reason }}</span>
+            <span class="in-bar-track"><span class="in-bar in-lost" [style.width.%]="width(l.count, maxOf([report.lostReasons[0].count]))"></span></span>
+            <span class="in-funnel-n">{{ l.count }}</span>
+          </div>
+        } @empty { <app-empty-state icon="check-circle" title="Nothing was lost in this period"></app-empty-state> }
+      </section>
+    }
+
+    @if (tab === 'venues') {
+      <section class="ui-card in-section">
+        <h3>How much of each venue was used</h3>
+        @for (v of report.venueUse; track v.id) {
+          <div class="in-funnel-row">
+            <span class="in-funnel-label">{{ v.name }}</span>
+            <span class="in-bar-track"><span class="in-bar in-confirmed" [style.width.%]="v.percent"></span></span>
+            <span class="in-funnel-n">{{ v.percent }}% <span class="ui-small ui-faint">({{ v.used }} of {{ v.capacity }} slots)</span></span>
+          </div>
+        }
+      </section>
+      <section class="ui-card in-section">
+        <h3>Which times of day are busiest</h3>
+        @for (v of report.slotUse; track v.id) {
+          <div class="in-funnel-row">
+            <span class="in-funnel-label">{{ v.name }}</span>
+            <span class="in-bar-track"><span class="in-bar in-open" [style.width.%]="v.percent"></span></span>
+            <span class="in-funnel-n">{{ v.percent }}%</span>
+          </div>
+        }
+        <p class="ui-small ui-faint">Counts every confirmed booking in the period, whoever made it.</p>
+      </section>
+    }
+
+    @if (tab === 'money') {
+      <section class="ui-card in-section">
+        <h3>Billed and collected, by month</h3>
+        <div class="ui-table-wrap">
+          <table class="ui-table">
+            <thead><tr><th>Month</th><th class="in-num">Billed (₹)</th><th class="in-num">Collected (₹)</th></tr></thead>
+            <tbody>
+              @for (m of report.months; track m.month) {
+                <tr><td data-label="Month"><b>{{ m.label }}</b></td><td data-label="Billed" class="in-num">{{ m.billed | number:'1.0-0' }}</td><td data-label="Collected" class="in-num">{{ m.received | number:'1.0-0' }}</td></tr>
+              }
+              <tr class="in-total"><td><b>Total</b></td><td class="in-num"><b>{{ report.totalBilled | number:'1.0-0' }}</b></td><td class="in-num"><b>{{ report.totalReceived | number:'1.0-0' }}</b></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <div class="ui-grid ui-two ui-even">
+        <section class="ui-card in-section">
+          <h3>Booked for the next 90 days</h3>
+          <div class="ui-table-wrap">
+            <table class="ui-table">
+              <thead><tr><th>Month</th><th class="in-num">Bookings</th><th class="in-num">Guests</th><th class="in-num">Value (₹)</th></tr></thead>
+              <tbody>
+                @for (q of report.nextQuarter; track q.month) {
+                  <tr><td data-label="Month"><b>{{ q.label }}</b></td><td data-label="Bookings" class="in-num">{{ q.events }}</td><td data-label="Guests" class="in-num">{{ q.guests }}</td><td data-label="Value" class="in-num">{{ q.value | number:'1.0-0' }}</td></tr>
+                } @empty { <tr><td colspan="4" class="ui-faint">No confirmed bookings in the next 90 days.</td></tr> }
+              </tbody>
+            </table>
+          </div>
+          @if (report.nextQuarter.length) { <p class="ui-small">Worth <b>₹ {{ totalNextQuarterValue | number:'1.0-0' }}</b> in total.</p> }
+        </section>
+
+        <section class="ui-card in-section">
+          <h3>Money expected in</h3>
+          <div class="ui-table-wrap">
+            <table class="ui-table">
+              <thead><tr><th>When</th><th class="in-num">Expected (₹)</th></tr></thead>
+              <tbody>
+                @if (report.overdueNow > 0) { <tr class="in-late"><td><b>Overdue now</b></td><td class="in-num"><b>{{ report.overdueNow | number:'1.0-0' }}</b></td></tr> }
+                @for (e of report.expectedCollections; track e.month) {
+                  <tr><td data-label="When"><b>{{ e.label }}</b></td><td data-label="Expected" class="in-num">{{ e.amount | number:'1.0-0' }}</td></tr>
+                } @empty { @if (!report.overdueNow) { <tr><td colspan="2" class="ui-faint">Nothing is waiting to be collected.</td></tr> } }
+              </tbody>
+            </table>
+          </div>
+          <p class="ui-small ui-faint">From each booking's instalment plan; what is not planned is placed in the month of the event.</p>
+        </section>
+      </div>
+    }
+  }
+</div>

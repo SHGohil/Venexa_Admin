@@ -1,0 +1,35 @@
+<div class="ui-stack-lg">
+  <app-page-header title="Customer portal" subtitle="A private link where customers view, accept and pay"></app-page-header>
+
+  @if (loading) {
+    <div class="ui-skeleton" style="height: 220px; border-radius: var(--r-lg);"></div>
+  } @else {
+    <div class="ui-card ps-card">
+      <form [formGroup]="form" class="ui-formgrid" (ngSubmit)="save()">
+        <div class="ui-check ps-wide">
+          <input class="ui-check-input" type="checkbox" id="psOn" formControlName="enabled">
+          <label class="ui-check-label" for="psOn"><b>Customer portal is on</b>. While off, existing links stop working and new ones cannot be made.</label>
+        </div>
+
+        <div class="ui-field">
+          <label for="psAdv">Advance that confirms a booking (%)</label>
+          <input id="psAdv" class="ui-input" type="number" formControlName="advancePercent" min="0" max="100">
+          <span class="ui-small ui-faint">When a customer has accepted the quote and paid this share online, the booking confirms itself. 0 means you confirm by hand.</span>
+        </div>
+
+        <div class="ui-field">
+          <label>Online payment</label>
+          @if (info?.onlinePaymentReady) {
+            <span>Ready (gateway: {{ info?.gateway }}).</span>
+          } @else {
+            <span class="ui-faint">Not set up on the server. Customers can view and accept quotes, but cannot pay online.</span>
+          }
+        </div>
+
+        <div class="ps-wide ps-foot">
+          <button type="submit" class="ui-btn ui-btn-primary" [disabled]="saving">{{ saving ? 'Saving…' : 'Save' }}</button>
+        </div>
+      </form>
+    </div>
+  }
+</div>

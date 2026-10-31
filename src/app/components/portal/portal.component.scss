@@ -1,0 +1,19 @@
+:host { display: block; min-height: 100vh; background: var(--bg); }
+
+.pt { max-width: 48rem; margin: 0 auto; padding: 1.5rem 1rem 3rem; display: flex; flex-direction: column; gap: 1rem; }
+.pt-head { text-align: center; padding: 0.5rem 0; h1 { margin: 0 0 0.35rem; font-size: 1.6rem; } p { margin: 0; color: var(--text-2); } }
+.pt-card { padding: 1.1rem 1.25rem; h2 { margin: 0 0 0.8rem; font-size: 1.05rem; } }
+.pt-center { text-align: center; padding: 2.5rem 1.25rem; display: flex; flex-direction: column; align-items: center; gap: 0.35rem; }
+.pt-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: 0.8rem; margin: 0; dt { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-3); } dd { margin: 0.1rem 0 0; font-weight: 600; } }
+.pt-scroll { overflow-x: auto; }
+.pt-table { width: 100%; border-collapse: collapse; margin-bottom: 0.6rem; th, td { padding: 0.45rem 0.5rem; border-bottom: 1px solid var(--border); text-align: left; } th { font-size: 0.75rem; text-transform: uppercase; color: var(--text-3); } .pt-num { text-align: right; white-space: nowrap; } }
+.pt-total td { font-weight: 700; border-bottom: none; }
+.pt-money { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: 0.6rem; margin-bottom: 0.8rem; }
+.pt-stat { padding: 0.7rem 0.9rem; border: 1px solid var(--border); border-radius: var(--r-md); b { display: block; font-size: 1.15rem; } span { font-size: 0.8rem; color: var(--text-2); } &.pt-due b { color: var(--lost); } }
+.pt-accept { display: flex; flex-direction: column; gap: 0.7rem; margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--border); }
+.pt-check { display: flex; gap: 0.5rem; align-items: flex-start; }
+.pt-error { padding: 0.6rem 0.8rem; border: 1px solid var(--lost); border-radius: var(--r-md); color: var(--lost); }
+.pt-ok { padding: 0.6rem 0.8rem; border: 1px solid var(--confirmed); border-radius: var(--r-md); color: var(--confirmed); }
+.pt-pay { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: flex-end; }
+.pt-sheet { display: grid; gap: 0.35rem; p { margin: 0; } }
+.pt-foot { text-align: center; color: var(--text-3); font-size: 0.8rem; }

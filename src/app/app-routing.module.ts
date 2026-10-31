@@ -1,6 +1,7 @@
 import { NgModule } from '@angular/core';
 import { RouterModule, Routes } from '@angular/router';
 import { LoginComponent } from './auth/login/login.component';
+import { PortalComponent } from './components/portal/portal.component';
 import { PublicEnquiryComponent } from './components/public-enquiry/public-enquiry.component';
 import { ContentComponent } from "./shared/components/layout/content/content.component";
 import { content } from "./shared/routes/routes";
@@ -16,6 +17,12 @@ const routes: Routes = [
   {
     path: 'auth/login',
     component: LoginComponent
+  },
+  {
+    // The customer's private page: reached by its link only, no sign-in.
+    path: 'portal/:token',
+    title: 'Your booking',
+    component: PortalComponent
   },
   {
     // The public enquiry page: no sign-in and none of the admin screens around it.

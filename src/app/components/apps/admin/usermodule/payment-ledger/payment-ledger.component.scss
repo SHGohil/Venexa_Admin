@@ -4,6 +4,7 @@
 .pl-card { padding: 1rem 1.25rem; display: flex; flex-direction: column; gap: 0.25rem; strong { font-size: 1.25rem; font-variant-numeric: tabular-nums; } }
 .pl-card-bad strong { color: var(--lost); }
 .pl-note { padding: 0.9rem 1.25rem; }
+.pl-linkbox { display: flex; gap: 0.5rem; input { flex: 1; min-width: 0; } }
 
 .pl-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
 .pl-num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }

@@ -9,6 +9,7 @@ import { RolesComponent } from './roles/roles.component';
 import { AuditComponent } from './audit/audit.component';
 import { BusinessSettingsComponent } from './business-settings/business-settings.component';
 import { RoomsComponent } from './rooms/rooms.component';
+import { PortalSettingsComponent } from './portal-settings/portal-settings.component';
 import { PublicEnquirySettingsComponent } from './public-enquiry-settings/public-enquiry-settings.component';
 import { RateCardComponent } from './rate-card/rate-card.component';
 import { MasterDataComponent } from './master-data/master-data.component';
@@ -37,6 +38,7 @@ const routes: Routes = [
   { path: 'business', title: 'Business profile · Venexa', component: BusinessSettingsComponent, canActivate: [PermissionGuard], data: { permission: 'settings.manage' } },
   { path: 'rate-card', title: 'Rate card · Venexa', component: RateCardComponent, canActivate: [PermissionGuard], data: { permission: 'quotes.view' } },
   { path: 'master-data', title: 'Master data · Venexa', component: MasterDataComponent, canActivate: [PermissionGuard], data: { permission: 'lookups.manage' } },
+  { path: 'portal', title: 'Customer portal · Venexa', component: PortalSettingsComponent, canActivate: [PermissionGuard], data: { permission: 'settings.manage' } },
   { path: 'public-enquiry', title: 'Website enquiries · Venexa', component: PublicEnquirySettingsComponent, canActivate: [PermissionGuard], data: { permission: 'settings.manage' } },
   { path: 'rooms', title: 'Rooms · Venexa', component: RoomsComponent, canActivate: [PermissionGuard], data: { permission: 'lookups.manage' } },
   { path: 'audit', title: 'Access log · Venexa', component: AuditComponent, canActivate: [PermissionGuard], data: { permission: 'audit.view' } },

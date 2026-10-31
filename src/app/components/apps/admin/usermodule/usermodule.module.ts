@@ -28,6 +28,7 @@ import { PaymentReceiptComponent } from './payment-receipt/payment-receipt.compo
 import { MessagesComponent } from './messages/messages.component';
 import { InsightsComponent } from './insights/insights.component';
 import { RoomsComponent } from './rooms/rooms.component';
+import { PortalSettingsComponent } from './portal-settings/portal-settings.component';
 import { PublicEnquirySettingsComponent } from './public-enquiry-settings/public-enquiry-settings.component';
 import { FunctionSheetsComponent } from './function-sheets/function-sheets.component';
 import { FunctionSheetEditorComponent } from './function-sheet-editor/function-sheet-editor.component';
@@ -70,6 +71,7 @@ import { SharedModule } from 'src/app/shared/shared.module';
     InsightsComponent,
     RoomsComponent,
     PublicEnquirySettingsComponent,
+    PortalSettingsComponent,
     FunctionSheetsComponent,
     FunctionSheetEditorComponent,
     FunctionSheetPrintComponent

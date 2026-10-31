@@ -1,0 +1,177 @@
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnDestroy, OnInit } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
+import { PortalOrder, PortalService, PortalView } from 'src/app/shared/services/portal.service';
+
+declare const Razorpay: any;
+
+function errorText(e: any, fallback: string): string {
+  const body = e?.error;
+  if (typeof body === 'string' && body.trim()) { return body; }
+  return body?.title || fallback;
+}
+
+/**
+ * The customer's own page, reached only by its private link (no sign-in). Shows the booking, the quote (with acceptance),
+ * what has been paid, the issued function sheet, and a Pay box. Money is only counted once the gateway confirms it to the
+ * server; this page just starts a payment and then waits for the server to say it arrived.
+ */
+@Component({
+  selector: 'app-portal',
+  templateUrl: './portal.component.html',
+  styleUrls: ['./portal.component.scss'],
+  standalone: false,
+  changeDetection: ChangeDetectionStrategy.Eager,
+})
+export class PortalComponent implements OnInit, OnDestroy {
+  token = '';
+  view: PortalView | null = null;
+  loading = true;
+  unavailable = false;
+
+  acceptName = '';
+  acceptAgree = false;
+  accepting = false;
+  acceptError: string | null = null;
+
+  amount: number | null = null;
+  paying = false;
+  payError: string | null = null;
+  payMessage: string | null = null;
+  private poll: any = null;
+
+  constructor(private route: ActivatedRoute, private api: PortalService, private cdr: ChangeDetectorRef) {}
+
+  ngOnInit(): void {
+    this.token = this.route.snapshot.paramMap.get('token') ?? '';
+    this.load();
+  }
+
+  ngOnDestroy(): void { this.stopPolling(); }
+
+  load(): void {
+    this.api.view(this.token).subscribe({
+      next: v => {
+        this.view = v;
+        this.loading = false;
+        this.amount = v.suggestedAmount;
+        this.cdr.markForCheck();
+      },
+      error: () => { this.unavailable = true; this.loading = false; this.cdr.markForCheck(); },
+    });
+  }
+
+  get canAcceptNow(): boolean {
+    return this.acceptName.trim().length >= 2 && this.acceptAgree && !this.accepting;
+  }
+
+  get dateText(): string {
+    const e = this.view?.event;
+    if (!e?.eventDate) { return ''; }
+    const fmt = (d: string) => new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+    if (!e.eventEndDate || e.eventEndDate.slice(0, 10) === e.eventDate.slice(0, 10)) { return fmt(e.eventDate); }
+    return `${fmt(e.eventDate)} to ${fmt(e.eventEndDate)}`;
+  }
+
+  get canStartPayment(): boolean {
+    return !!this.view && this.amount != null && this.amount > 0 && this.amount <= this.view.money.balance && !this.paying;
+  }
+
+  accept(): void {
+    if (!this.view?.quote || !this.canAcceptNow) { return; }
+    this.accepting = true;
+    this.acceptError = null;
+    this.api.accept(this.token, this.view.quote.quoteId, this.acceptName.trim()).subscribe({
+      next: () => { this.accepting = false; this.load(); },
+      error: e => { this.accepting = false; this.acceptError = errorText(e, 'We could not record your acceptance. Please try again.'); this.cdr.markForCheck(); },
+    });
+  }
+
+  pay(): void {
+    if (!this.canStartPayment) { return; }
+    this.paying = true;
+    this.payError = null;
+    this.payMessage = null;
+    this.api.pay(this.token, this.amount!).subscribe({
+      next: order => this.checkout(order),
+      error: e => { this.paying = false; this.payError = errorText(e, 'We could not start the payment. Please try again.'); this.cdr.markForCheck(); },
+    });
+  }
+
+  private checkout(order: PortalOrder): void {
+    if (order.gateway === 'simulated') {
+      // Development only: no money moves. Behaves like the gateway telling the server the payment arrived.
+      this.api.simulate(this.token, order.attemptId).subscribe({
+        next: () => this.waitForPayment(order.attemptId),
+        error: e => { this.paying = false; this.payError = errorText(e, 'The test payment failed.'); this.cdr.markForCheck(); },
+      });
+      return;
+    }
+    this.loadRazorpay().then(() => {
+      const box = new Razorpay({
+        key: order.keyId,
+        order_id: order.orderId,
+        amount: order.amountPaise,
+        currency: order.currency,
+        name: order.business,
+        prefill: { name: order.customerName ?? '', contact: order.customerPhone ?? '' },
+        handler: () => this.waitForPayment(order.attemptId),
+        modal: { ondismiss: () => { this.paying = false; this.cdr.markForCheck(); } },
+      });
+      box.open();
+    }).catch(() => {
+      this.paying = false;
+      this.payError = 'The payment window could not be opened. Please check your connection and try again.';
+      this.cdr.markForCheck();
+    });
+  }
+
+  private loadRazorpay(): Promise<void> {
+    if (typeof Razorpay !== 'undefined') { return Promise.resolve(); }
+    return new Promise((resolve, reject) => {
+      const s = document.createElement('script');
+      s.src = 'https://checkout.razorpay.com/v1/checkout.js';
+      s.onload = () => resolve();
+      s.onerror = () => reject();
+      document.body.appendChild(s);
+    });
+  }
+
+  /** The gateway tells our server, not this page, that money arrived; so ask the server until it has heard (about a minute). */
+  private waitForPayment(attemptId: number): void {
+    this.payMessage = 'Confirming your payment…';
+    this.cdr.markForCheck();
+    let tries = 0;
+    this.stopPolling();
+    const check = () => {
+      tries++;
+      this.api.attempt(this.token, attemptId).subscribe({
+        next: a => {
+          if (a.status === 'Paid') {
+            this.stopPolling();
+            this.paying = false;
+            this.payMessage = 'Thank you, your payment has been received.';
+            this.load();
+          } else if (a.status === 'Failed') {
+            this.stopPolling();
+            this.paying = false;
+            this.payMessage = null;
+            this.payError = 'The payment did not go through. You have not been charged; please try again.';
+            this.cdr.markForCheck();
+          } else if (tries >= 20) {
+            this.stopPolling();
+            this.paying = false;
+            this.payMessage = 'We have not heard back from the bank yet. If money was taken it will show here shortly; no need to pay again.';
+            this.cdr.markForCheck();
+          }
+        },
+        error: () => { if (tries >= 20) { this.stopPolling(); this.paying = false; this.cdr.markForCheck(); } },
+      });
+    };
+    this.poll = setInterval(check, 3000);
+    check();
+  }
+
+  private stopPolling(): void {
+    if (this.poll) { clearInterval(this.poll); this.poll = null; }
+  }
+}

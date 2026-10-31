@@ -1,0 +1,161 @@
+<main class="pt">
+  @if (loading) {
+    <div class="ui-skeleton" style="height: 320px; border-radius: var(--r-lg);"></div>
+  } @else if (unavailable || !view) {
+    <div class="ui-card pt-card pt-center">
+      <strong>This page is not available.</strong>
+      <p class="ui-small ui-faint">The link may have expired or been switched off. Please contact the venue for a new one.</p>
+    </div>
+  } @else {
+    <header class="pt-head">
+      <h1>{{ view.business }}</h1>
+      <p>
+        Your booking
+        @if (view.phone) { · {{ view.phone }} }
+        @if (view.email) { · {{ view.email }} }
+      </p>
+    </header>
+
+    <section class="ui-card pt-card">
+      <h2>Your event</h2>
+      <dl class="pt-facts">
+        @if (view.event.guestName) { <div><dt>Name</dt><dd>{{ view.event.guestName }}</dd></div> }
+        @if (dateText) { <div><dt>Date</dt><dd>{{ dateText }}</dd></div> }
+        @if (view.event.venues.length) { <div><dt>Venue</dt><dd>{{ view.event.venues.join(', ') }}</dd></div> }
+        @if (view.event.slots.length) { <div><dt>Time</dt><dd>{{ view.event.slots.join(', ') }}</dd></div> }
+        @if (view.event.guestCount) { <div><dt>Guests</dt><dd>{{ view.event.guestCount }}</dd></div> }
+        @if (view.event.eventType) { <div><dt>Occasion</dt><dd>{{ view.event.eventType }}</dd></div> }
+        @if (view.event.status) { <div><dt>Status</dt><dd>{{ view.event.status }}</dd></div> }
+      </dl>
+    </section>
+
+    @if (view.quote; as q) {
+      <section class="ui-card pt-card">
+        <h2>Quote {{ q.number }} <span class="ui-small ui-faint">version {{ q.version }}</span></h2>
+        <div class="pt-scroll">
+          <table class="pt-table">
+            <thead><tr><th>Item</th><th class="pt-num">Qty</th><th class="pt-num">Rate</th><th class="pt-num">GST</th><th class="pt-num">Amount</th></tr></thead>
+            <tbody>
+              @for (l of q.lines; track $index) {
+                <tr>
+                  <td>{{ l.description }}</td>
+                  <td class="pt-num">{{ l.quantity }} {{ l.unit }}</td>
+                  <td class="pt-num">{{ l.unitPrice | number:'1.2-2' }}</td>
+                  <td class="pt-num">{{ l.gstRate }}%</td>
+                  <td class="pt-num">{{ l.amount | number:'1.2-2' }}</td>
+                </tr>
+              }
+              <tr><td colspan="4" class="pt-num">Subtotal</td><td class="pt-num">{{ q.subtotal | number:'1.2-2' }}</td></tr>
+              @if (q.cgst) { <tr><td colspan="4" class="pt-num">CGST</td><td class="pt-num">{{ q.cgst | number:'1.2-2' }}</td></tr> }
+              @if (q.sgst) { <tr><td colspan="4" class="pt-num">SGST</td><td class="pt-num">{{ q.sgst | number:'1.2-2' }}</td></tr> }
+              @if (q.igst) { <tr><td colspan="4" class="pt-num">IGST</td><td class="pt-num">{{ q.igst | number:'1.2-2' }}</td></tr> }
+              @if (q.roundOff) { <tr><td colspan="4" class="pt-num">Round off</td><td class="pt-num">{{ q.roundOff | number:'1.2-2' }}</td></tr> }
+              <tr class="pt-total"><td colspan="4" class="pt-num">Total (₹)</td><td class="pt-num">{{ q.total | number:'1.2-2' }}</td></tr>
+            </tbody>
+          </table>
+        </div>
+        @if (q.terms) { <p class="ui-small ui-faint">{{ q.terms }}</p> }
+        @if (q.notes) { <p class="ui-small">{{ q.notes }}</p> }
+
+        @if (q.acceptedAt) {
+          <p class="pt-ok" role="status">Accepted by {{ q.acceptedName }} on {{ q.acceptedAt | date:'d MMM y, h:mm a' }}.</p>
+        } @else if (q.canAccept) {
+          <p class="ui-small ui-faint">Valid until {{ q.validUntil | date:'d MMM y' }}.</p>
+          <form class="pt-accept" (ngSubmit)="accept()">
+            <label class="ui-label">Type your full name to accept
+              <input class="ui-input" name="acceptName" [(ngModel)]="acceptName" maxlength="100" autocomplete="name">
+            </label>
+            <label class="pt-check">
+              <input type="checkbox" name="acceptAgree" [(ngModel)]="acceptAgree">
+              <span>I have read this quote and its terms and I accept it.</span>
+            </label>
+            @if (acceptError) { <div class="pt-error" role="alert">{{ acceptError }}</div> }
+            <button type="submit" class="ui-btn ui-btn-primary" [disabled]="!canAcceptNow">{{ accepting ? 'Saving…' : 'Accept quote' }}</button>
+          </form>
+        } @else {
+          <p class="ui-small ui-faint">This quote can no longer be accepted online. Please contact us.</p>
+        }
+      </section>
+    }
+
+    @if (view.money.billed > 0 || view.money.payments.length) {
+      <section class="ui-card pt-card">
+        <h2>Payments</h2>
+        <div class="pt-money">
+          <div class="pt-stat"><b>₹{{ view.money.billed | number:'1.2-2' }}</b><span>Total</span></div>
+          <div class="pt-stat"><b>₹{{ view.money.received | number:'1.2-2' }}</b><span>Paid</span></div>
+          <div class="pt-stat" [class.pt-due]="view.money.balance > 0"><b>₹{{ view.money.balance | number:'1.2-2' }}</b><span>Still to pay</span></div>
+        </div>
+
+        @if (view.money.plan.length) {
+          <div class="pt-scroll">
+            <table class="pt-table">
+              <thead><tr><th>Instalment</th><th>Due</th><th class="pt-num">Amount</th><th>State</th></tr></thead>
+              <tbody>
+                @for (s of view.money.plan; track $index) {
+                  <tr><td>{{ s.label }}</td><td>{{ s.dueDate | date:'d MMM y' }}</td><td class="pt-num">{{ s.amount | number:'1.2-2' }}</td><td>{{ s.state }}</td></tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+
+        @if (view.money.payments.length) {
+          <div class="pt-scroll">
+            <table class="pt-table">
+              <thead><tr><th>Date</th><th>For</th><th>Mode</th><th>Receipt</th><th class="pt-num">Amount</th></tr></thead>
+              <tbody>
+                @for (p of view.money.payments; track $index) {
+                  <tr><td>{{ p.receivedOn | date:'d MMM y' }}</td><td>{{ p.kind }}</td><td>{{ p.mode }}</td><td>{{ p.receiptNumber }}</td><td class="pt-num">{{ p.amount | number:'1.2-2' }}</td></tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+
+        @if (view.canPay) {
+          <div class="pt-accept">
+            <div class="pt-pay">
+              <label class="ui-label">Amount to pay (₹)
+                <input class="ui-input" type="number" name="amount" [(ngModel)]="amount" min="1" [max]="view.money.balance" step="0.01">
+              </label>
+              <button type="button" class="ui-btn ui-btn-primary" (click)="pay()" [disabled]="!canStartPayment">{{ paying ? 'Please wait…' : 'Pay now' }}</button>
+            </div>
+            <span class="ui-small ui-faint">UPI, cards and net banking. Your card or bank details never reach us.</span>
+            @if (view.gateway === 'simulated') { <span class="ui-small ui-faint">Test mode: no real money moves.</span> }
+            @if (payMessage) { <div class="pt-ok" role="status">{{ payMessage }}</div> }
+            @if (payError) { <div class="pt-error" role="alert">{{ payError }}</div> }
+          </div>
+        } @else if (payMessage) {
+          <div class="pt-ok" role="status">{{ payMessage }}</div>
+        }
+      </section>
+    }
+
+    @if (view.functionSheet; as fs) {
+      <section class="ui-card pt-card">
+        <h2>Function sheet <span class="ui-small ui-faint">version {{ fs.version }}, issued {{ fs.issuedAt | date:'d MMM y' }}</span></h2>
+        <div class="pt-sheet">
+          @if (fs.content.setupStyle) { <p><b>Setup:</b> {{ fs.content.setupStyle }}</p> }
+          @if (fs.content.layoutNotes) { <p><b>Layout:</b> {{ fs.content.layoutNotes }}</p> }
+          @if (fs.content.timings.length) {
+            <p><b>Timings</b></p>
+            @for (t of fs.content.timings; track $index) { <p>{{ t.time }} · {{ t.label }}</p> }
+          }
+          @if (fs.content.menu.length) {
+            <p><b>Menu</b></p>
+            @for (m of fs.content.menu; track $index) { <p>{{ m.section }}: {{ m.item }} @if (m.notes) { <span class="ui-faint">({{ m.notes }})</span> }</p> }
+          }
+          @if (fs.content.counts.length) {
+            <p><b>Guest counts</b></p>
+            @for (c of fs.content.counts; track $index) { <p>{{ c.meal }} {{ c.foodType }}: {{ c.guests }}</p> }
+          }
+          @if (fs.content.specialRequests) { <p><b>Special requests:</b> {{ fs.content.specialRequests }}</p> }
+          @if (fs.content.onDayContactName) { <p><b>On the day:</b> {{ fs.content.onDayContactName }} {{ fs.content.onDayContactPhone }}</p> }
+        </div>
+      </section>
+    }
+
+    <p class="pt-foot">This private link works until {{ view.linkExpiresAt | date:'d MMM y' }}. Please do not share it.</p>
+  }
+</main>

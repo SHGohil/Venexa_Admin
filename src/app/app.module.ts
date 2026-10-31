@@ -20,6 +20,7 @@ import { PermissionService } from './shared/services/permission.service';
 
 import { AppComponent } from './app.component';
 import { LoginComponent } from './auth/login/login.component';
+import { PortalComponent } from './components/portal/portal.component';
 import { PublicEnquiryComponent } from './components/public-enquiry/public-enquiry.component';
 
 import { OverlayModule } from '@angular/cdk/overlay';
@@ -28,6 +29,7 @@ import { OverlayModule } from '@angular/cdk/overlay';
         AppComponent,
         LoginComponent,
         PublicEnquiryComponent,
+        PortalComponent,
     ],
     bootstrap: [AppComponent], imports: [BrowserModule,
         FormsModule,

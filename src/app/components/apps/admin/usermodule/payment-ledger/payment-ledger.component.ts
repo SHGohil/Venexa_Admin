@@ -4,6 +4,7 @@ import { ActivatedRoute } from '@angular/router';
 import { BillingService, InvoiceRow } from 'src/app/shared/services/billing.service';
 import { ModalService } from 'src/app/shared/services/modal.service';
 import { EventLedger, PaymentKind, PaymentMode, PaymentRow, PaymentsService } from 'src/app/shared/services/payments.service';
+import { PortalLinkRow, PortalService } from 'src/app/shared/services/portal.service';
 import { PermissionService } from 'src/app/shared/services/permission.service';
 import { ToastService } from 'src/app/shared/services/toast.service';
 import Swal from 'sweetalert2';
@@ -30,6 +31,9 @@ export class PaymentLedgerComponent implements OnInit {
   loading = true;
   failed = false;
   saving = false;
+  links: PortalLinkRow[] = [];
+  newLink: { url: string; expiresAt: string } | null = null;
+  linkBusy = false;
 
   private readonly fb = inject(FormBuilder);
   private eventId = 0;
@@ -49,6 +53,7 @@ export class PaymentLedgerComponent implements OnInit {
   constructor(
     private route: ActivatedRoute,
     private payments: PaymentsService,
+    private portal: PortalService,
     private billing: BillingService,
     private modal: ModalService,
     private toast: ToastService,
@@ -64,7 +69,40 @@ export class PaymentLedgerComponent implements OnInit {
     if (this.perm.has('invoices.view')) {
       this.billing.invoicesForEvent(this.eventId).subscribe({ next: i => { this.invoices = i.filter(x => x.status === 'Issued'); this.cdr.markForCheck(); } });
     }
+    this.loadLinks();
     this.load();
+  }
+
+  // ---- customer link ----------------------------------------------------------------------------
+
+  private loadLinks(): void {
+    if (!this.perm.has('portal.manage')) { return; }
+    this.portal.links(this.eventId).subscribe({ next: l => { this.links = l; this.cdr.markForCheck(); } });
+  }
+
+  createLink(): void {
+    this.linkBusy = true;
+    this.portal.createLink(this.eventId, 30).subscribe({
+      next: r => {
+        this.linkBusy = false;
+        // The secret is shown once; only its hash is kept on the server.
+        this.newLink = { url: `${window.location.origin}${window.location.pathname}#/portal/${r.token}`, expiresAt: r.expiresAt };
+        this.loadLinks();
+        this.cdr.markForCheck();
+      },
+      error: error => { this.linkBusy = false; this.showError(error); },
+    });
+  }
+
+  revokeLink(id: number): void {
+    Swal.fire({ title: 'Switch this link off?', text: 'The customer will no longer be able to open it.', icon: 'warning', showCancelButton: true, confirmButtonText: 'Switch off' }).then(r => {
+      if (!r.isConfirmed) { return; }
+      this.portal.revoke(id).subscribe({ next: () => { this.toast.success('Done', 'The link is switched off.'); this.loadLinks(); }, error: e => this.showError(e) });
+    });
+  }
+
+  copyLink(): void {
+    if (this.newLink) { navigator.clipboard?.writeText(this.newLink.url).then(() => this.toast.success('Copied', 'Send it to the customer.'), () => {}); }
   }
 
   private load(): void {

@@ -24,6 +24,38 @@
       <div class="ui-card pl-note" role="status">Nothing is owed yet: this event has no accepted quote or issued invoice. Payments recorded now count as an advance.</div>
     }
 
+    @if (perm.has('portal.manage')) {
+      <div class="ui-card">
+        <div class="ui-card-head pl-head">
+          <strong>Customer link</strong>
+          <button type="button" class="ui-btn ui-btn-sm" (click)="createLink()" [disabled]="linkBusy">New link</button>
+        </div>
+        @if (newLink) {
+          <div class="pl-note" role="status">
+            <p class="ui-small">Copy this now; it is not shown again. It lets the customer see the quote, accept it and pay, until {{ newLink.expiresAt | date:'dd MMM yyyy' }}.</p>
+            <div class="pl-linkbox"><input class="ui-input" readonly [value]="newLink.url" aria-label="Customer link"><button type="button" class="ui-btn ui-btn-primary" (click)="copyLink()">Copy</button></div>
+          </div>
+        }
+        @if (!links.length) {
+          <div class="ui-empty ui-small">No link yet. Make one to let the customer view, accept and pay online (the portal must be switched on in Settings).</div>
+        } @else {
+          <div class="ui-table-wrap"><table class="ui-table">
+            <thead><tr><th>Made</th><th>By</th><th>Expires</th><th>Opened</th><th>State</th><th></th></tr></thead>
+            <tbody>
+              @for (l of links; track l.portalLinkId) {
+                <tr [class.pl-off]="!l.active">
+                  <td>{{ l.createdDate | date:'dd MMM yyyy' }}</td><td>{{ l.createdByName }}</td><td>{{ l.expiresAt | date:'dd MMM yyyy' }}</td>
+                  <td>{{ l.viewCount }}@if (l.lastViewedAt) { · last {{ l.lastViewedAt | date:'dd MMM, h:mm a' }} }</td>
+                  <td>{{ l.revokedAt ? 'Switched off' : l.active ? 'Active' : 'Expired' }}</td>
+                  <td>@if (l.active) { <button type="button" class="ui-btn ui-btn-sm ui-btn-ghost" (click)="revokeLink(l.portalLinkId)">Switch off</button> }</td>
+                </tr>
+              }
+            </tbody>
+          </table></div>
+        }
+      </div>
+    }
+
     <div class="ui-card">
       <div class="ui-card-head pl-head">
         <strong>Instalment plan</strong>

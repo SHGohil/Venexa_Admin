@@ -1,0 +1,9 @@
+:host { display: block; }
+
+.fs-filter { display: flex; gap: 1rem; flex-wrap: wrap; }
+.fs-num { text-align: right; white-space: nowrap; }
+.fs-row { cursor: pointer; }
+.fs-good { color: var(--confirmed); }
+.fs-bad { color: var(--lost); }
+.fs-mid { color: var(--tentative); }
+.fs-off { color: var(--text-3); }

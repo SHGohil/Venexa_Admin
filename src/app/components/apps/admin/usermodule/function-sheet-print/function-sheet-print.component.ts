@@ -1,0 +1,84 @@
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
+import { forkJoin, of } from 'rxjs';
+import { BillingService, BusinessProfile } from 'src/app/shared/services/billing.service';
+import { FunctionSheetsService, IssuedSheet, SheetBooking, SheetContent, SheetDetail } from 'src/app/shared/services/function-sheets.service';
+
+interface MenuSection {
+  name: string;
+  items: { item: string | null; notes: string | null }[];
+}
+
+/**
+ * The function sheet laid out for one printed page. It shows the issued version (the latest, or the one asked for
+ * with ?version=), and with nothing issued yet shows the working copy stamped as a draft.
+ */
+@Component({
+  selector: 'app-function-sheet-print',
+  templateUrl: './function-sheet-print.component.html',
+  styleUrls: ['./function-sheet-print.component.scss'],
+  standalone: false,
+  changeDetection: ChangeDetectionStrategy.Eager,
+})
+export class FunctionSheetPrintComponent implements OnInit {
+  business: BusinessProfile | null = null;
+  detail: SheetDetail | null = null;
+  content: SheetContent | null = null;
+  booking: SheetBooking | null = null;
+  issued: IssuedSheet | null = null;
+  loading = true;
+  failed = false;
+  eventId = 0;
+
+  constructor(private route: ActivatedRoute, private sheets: FunctionSheetsService, private billing: BillingService, private cdr: ChangeDetectorRef) {}
+
+  ngOnInit(): void {
+    this.eventId = Number(this.route.snapshot.paramMap.get('id'));
+    const wanted = Number(this.route.snapshot.queryParamMap.get('version')) || 0;
+    forkJoin({
+      detail: this.sheets.get(this.eventId),
+      business: this.billing.business(),
+      old: wanted ? this.sheets.version(this.eventId, wanted) : of(null),
+    }).subscribe({
+      next: ({ detail, business, old }) => {
+        this.detail = detail;
+        this.business = business;
+        this.issued = old ?? detail.issued;
+        this.content = this.issued ? this.issued.content : detail.draft;
+        // An issued sheet shows the booking as it was issued, so the paper never disagrees with its own version number.
+        this.booking = this.issued ? this.issued.booking : detail.booking;
+        this.loading = false;
+        this.cdr.markForCheck();
+      },
+      error: () => { this.failed = true; this.loading = false; this.cdr.markForCheck(); },
+    });
+  }
+
+  get placeLine(): string {
+    return [this.business?.city, this.business?.pincode].filter(part => !!part).join(' ');
+  }
+
+  /** True when this is the latest issued version but the booking or working copy has moved on since. */
+  get outOfDate(): boolean {
+    return !!this.detail && !!this.issued && this.issued.version === this.detail.issuedVersion && this.detail.changes.length > 0;
+  }
+
+  get menuSections(): MenuSection[] {
+    const sections: MenuSection[] = [];
+    for (const line of this.content?.menu ?? []) {
+      const name = line.section || 'Menu';
+      let group = sections.find(s => s.name === name);
+      if (!group) { group = { name, items: [] }; sections.push(group); }
+      group.items.push({ item: line.item, notes: line.notes });
+    }
+    return sections;
+  }
+
+  get totalGuests(): number {
+    return (this.content?.counts ?? []).reduce((sum, c) => sum + (c.guests || 0), 0);
+  }
+
+  print(): void {
+    window.print();
+  }
+}

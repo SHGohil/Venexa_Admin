@@ -68,6 +68,7 @@ export class PermissionService {
       ['invoices.view', '/admin/invoices'],
       ['payments.view', '/admin/payments'],
       ['messages.view', '/admin/messages'],
+      ['functionsheets.view', '/admin/function-sheets'],
       ['followups.view', '/admin/follow-ups'],
       ['customers.view', '/admin/customers'],
       ['reports.view', '/admin/daily-report'],

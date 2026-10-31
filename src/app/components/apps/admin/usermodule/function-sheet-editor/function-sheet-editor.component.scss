@@ -1,0 +1,20 @@
+:host { display: block; }
+
+.fe-booking { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: 1rem; padding: 1rem 1.25rem; div { display: flex; flex-direction: column; gap: 0.15rem; } }
+.fe-warn { padding: 0.9rem 1.25rem; border-color: var(--lost); ul { margin: 0.35rem 0 0; padding-left: 1.2rem; } }
+.fe-note { padding: 0.8rem 1.25rem; }
+.fe-section { padding: 1.1rem 1.25rem; h3 { margin: 0 0 0.6rem; font-size: 1rem; } }
+.fe-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; h3 { margin: 0 0 0.6rem; } }
+.fe-wide { grid-column: 1 / -1; }
+
+.fe-row { display: grid; gap: 0.5rem; align-items: center; margin-bottom: 0.5rem; }
+.fe-row-2 { grid-template-columns: 2fr 1fr auto; }
+.fe-row-3 { grid-template-columns: 1fr 2fr 2fr auto; @media (max-width: 760px) { grid-template-columns: 1fr 1fr; } }
+.fe-row-2 { @media (max-width: 760px) { grid-template-columns: 1fr 1fr; } }
+
+.fe-good { color: var(--confirmed); }
+.fe-bad { color: var(--lost); }
+.fe-mid { color: var(--tentative); }
+.fe-off { color: var(--text-3); }
+
+.fe-versions { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.4rem; a { margin-left: 0.5rem; } }

@@ -46,6 +46,7 @@ export interface MessageSettings {
   quietStartHour: number;
   quietEndHour: number;
   provider: string;
+  functionSheetPhones: string | null;
 }
 
 /** The message outbox, the templates and the messaging switches. */

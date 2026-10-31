@@ -26,6 +26,9 @@ import { PaymentsComponent } from './payments/payments.component';
 import { PaymentLedgerComponent } from './payment-ledger/payment-ledger.component';
 import { PaymentReceiptComponent } from './payment-receipt/payment-receipt.component';
 import { MessagesComponent } from './messages/messages.component';
+import { FunctionSheetsComponent } from './function-sheets/function-sheets.component';
+import { FunctionSheetEditorComponent } from './function-sheet-editor/function-sheet-editor.component';
+import { FunctionSheetPrintComponent } from './function-sheet-print/function-sheet-print.component';
 import { CdkMenuModule } from '@angular/cdk/menu';
 import { UsersService } from 'src/app/shared/services/users.service';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
@@ -60,7 +63,10 @@ import { SharedModule } from 'src/app/shared/shared.module';
     PaymentsComponent,
     PaymentLedgerComponent,
     PaymentReceiptComponent,
-    MessagesComponent
+    MessagesComponent,
+    FunctionSheetsComponent,
+    FunctionSheetEditorComponent,
+    FunctionSheetPrintComponent
   ],
   imports: [
     CommonModule,ReactiveFormsModule,CdkMenuModule,NgSelectModule,NgApexchartsModule,

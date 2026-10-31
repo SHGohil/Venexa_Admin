@@ -55,6 +55,11 @@ export const MASTER_LISTS: MasterList[] = [
     fields: [], hint: 'How money can be received (cash, UPI, bank transfer, cheque, card…). Offered when recording a payment.',
   },
   {
+    key: 'dishes', label: 'Dishes', singular: 'dish', endpoint: 'MenuItems', idField: 'menuItemId', nameField: 'name',
+    fields: [{ key: 'category', label: 'Course', placeholder: 'Starter, Main course, Dessert' }],
+    hint: 'Dishes and packages to pick from when writing a function sheet. Sheets keep the dish name, so changing this list never alters one.',
+  },
+  {
     key: 'sources', label: 'Lead sources', singular: 'lead source', endpoint: 'LeadSources', idField: 'leadSourceId', nameField: 'name',
     fields: [], hint: 'Where enquiries come from. Used for the source report.',
   },

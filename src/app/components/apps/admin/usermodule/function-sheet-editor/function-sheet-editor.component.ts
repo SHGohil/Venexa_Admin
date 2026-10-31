@@ -1,0 +1,168 @@
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
+import { FormArray, FormBuilder, FormGroup, Validators } from '@angular/forms';
+import { ActivatedRoute } from '@angular/router';
+import { FunctionSheetsService, MenuItem, SheetContent, SheetDetail } from 'src/app/shared/services/function-sheets.service';
+import { PermissionService } from 'src/app/shared/services/permission.service';
+import { ToastService } from 'src/app/shared/services/toast.service';
+import Swal from 'sweetalert2';
+
+/** Writes an event's function sheet, issues it to the team, and shows what has been issued before. */
+@Component({
+  selector: 'app-function-sheet-editor',
+  templateUrl: './function-sheet-editor.component.html',
+  styleUrls: ['./function-sheet-editor.component.scss'],
+  standalone: false,
+  changeDetection: ChangeDetectionStrategy.Eager,
+})
+export class FunctionSheetEditorComponent implements OnInit {
+  readonly setupStyles = ['Banquet', 'Round tables', 'Theatre', 'Classroom', 'U-shape', 'Cocktail', 'Boardroom'];
+
+  detail: SheetDetail | null = null;
+  dishes: MenuItem[] = [];
+  loading = true;
+  failed = false;
+  saving = false;
+  dirty = false;
+  eventId = 0;
+
+  private readonly fb = inject(FormBuilder);
+  readonly timings = new FormArray<FormGroup>([]);
+  readonly menu = new FormArray<FormGroup>([]);
+  readonly counts = new FormArray<FormGroup>([]);
+  readonly form = this.fb.group({
+    setupStyle: ['', Validators.maxLength(100)],
+    layoutNotes: ['', Validators.maxLength(2000)],
+    kitchenNotes: ['', Validators.maxLength(2000)],
+    decorNotes: ['', Validators.maxLength(2000)],
+    specialRequests: ['', Validators.maxLength(2000)],
+    onDayContactName: ['', Validators.maxLength(100)],
+    onDayContactPhone: ['', Validators.maxLength(40)],
+  });
+
+  constructor(
+    private route: ActivatedRoute,
+    private sheets: FunctionSheetsService,
+    private toast: ToastService,
+    private cdr: ChangeDetectorRef,
+    public perm: PermissionService,
+  ) {}
+
+  ngOnInit(): void {
+    this.eventId = Number(this.route.snapshot.paramMap.get('id'));
+    this.sheets.dishes().subscribe({ next: d => { this.dishes = d; this.cdr.markForCheck(); }, error: () => {} });
+    this.load();
+    this.form.valueChanges.subscribe(() => { this.dirty = true; });
+  }
+
+  get canEdit(): boolean {
+    return this.perm.has('functionsheets.manage');
+  }
+
+  get sections(): string[] {
+    return [...new Set(this.dishes.map(d => d.category).filter((c): c is string => !!c))];
+  }
+
+  get totalGuests(): number {
+    return this.counts.controls.reduce((sum, c) => sum + (Number(c.value.guests) || 0), 0);
+  }
+
+  private load(): void {
+    this.sheets.get(this.eventId).subscribe({
+      next: detail => { this.show(detail); this.loading = false; this.cdr.markForCheck(); },
+      error: () => { this.failed = true; this.loading = false; this.cdr.markForCheck(); },
+    });
+  }
+
+  private show(detail: SheetDetail): void {
+    this.detail = detail;
+    const c = detail.draft;
+    this.form.reset({
+      setupStyle: c.setupStyle ?? '', layoutNotes: c.layoutNotes ?? '', kitchenNotes: c.kitchenNotes ?? '', decorNotes: c.decorNotes ?? '',
+      specialRequests: c.specialRequests ?? '', onDayContactName: c.onDayContactName ?? '', onDayContactPhone: c.onDayContactPhone ?? '',
+    }, { emitEvent: false });
+    this.timings.clear(); this.menu.clear(); this.counts.clear();
+    c.timings.forEach(t => this.timings.push(this.timingRow(t.label ?? '', t.time ?? '')));
+    c.menu.forEach(m => this.menu.push(this.menuRow(m.section ?? '', m.item ?? '', m.notes ?? '')));
+    c.counts.forEach(n => this.counts.push(this.countRow(n.meal ?? '', n.foodType ?? '', n.guests)));
+    this.dirty = false;
+  }
+
+  timingRow(label = '', time = ''): FormGroup { return this.fb.group({ label: [label, Validators.maxLength(100)], time: [time, Validators.maxLength(50)] }); }
+  menuRow(section = '', item = '', notes = ''): FormGroup { return this.fb.group({ section: [section, Validators.maxLength(100)], item: [item, Validators.maxLength(200)], notes: [notes, Validators.maxLength(300)] }); }
+  countRow(meal = '', foodType = '', guests = 0): FormGroup { return this.fb.group({ meal: [meal, Validators.maxLength(100)], foodType: [foodType, Validators.maxLength(100)], guests: [guests, [Validators.min(0), Validators.max(100000)]] }); }
+
+  add(list: FormArray<FormGroup>, row: FormGroup): void {
+    list.push(row);
+    this.dirty = true;
+  }
+
+  remove(list: FormArray<FormGroup>, index: number): void {
+    list.removeAt(index);
+    this.dirty = true;
+  }
+
+  private content(): SheetContent {
+    const v = this.form.getRawValue();
+    return {
+      setupStyle: v.setupStyle || null, layoutNotes: v.layoutNotes || null, kitchenNotes: v.kitchenNotes || null, decorNotes: v.decorNotes || null,
+      specialRequests: v.specialRequests || null, onDayContactName: v.onDayContactName || null, onDayContactPhone: v.onDayContactPhone || null,
+      timings: this.timings.controls.map(c => ({ label: c.value.label || null, time: c.value.time || null })),
+      menu: this.menu.controls.map(c => ({ section: c.value.section || null, item: c.value.item || null, notes: c.value.notes || null })),
+      counts: this.counts.controls.map(c => ({ meal: c.value.meal || null, foodType: c.value.foodType || null, guests: Number(c.value.guests) || 0 })),
+    };
+  }
+
+  save(after?: () => void): void {
+    if (this.form.invalid || this.timings.invalid || this.menu.invalid || this.counts.invalid) {
+      this.form.markAllAsTouched();
+      Swal.fire({ icon: 'warning', title: 'Check the sheet', text: 'Some entries are too long, or a guest count is out of range.' });
+      return;
+    }
+    this.saving = true;
+    this.sheets.save(this.eventId, this.content()).subscribe({
+      next: detail => {
+        this.saving = false;
+        this.show(detail);
+        this.toast.success('Saved', 'The working copy is saved. Issue it when the team should start from it.');
+        this.cdr.markForCheck();
+        after?.();
+      },
+      error: error => { this.saving = false; this.showError(error); },
+    });
+  }
+
+  issue(): void {
+    if (!this.detail) { return; }
+    const first = this.detail.issuedVersion === 0;
+    const run = () => Swal.fire({
+      icon: 'question',
+      title: first ? 'Issue this sheet to the team?' : `Issue version ${this.detail!.issuedVersion + 1}?`,
+      text: first ? 'The team is told, and this version is kept exactly as it is now.' : 'Say what changed since the last version, so the team knows what to look for.',
+      input: first ? undefined : 'text',
+      inputPlaceholder: 'For example: main course changed, 40 more guests',
+      inputAttributes: { maxlength: '500' },
+      showCancelButton: true,
+      confirmButtonText: 'Issue',
+      inputValidator: value => (first || (value && value.trim()) ? null : 'Please say what changed.'),
+    }).then(answer => {
+      if (!answer.isConfirmed) { return; }
+      this.saving = true;
+      this.sheets.issue(this.eventId, first ? null : String(answer.value).trim()).subscribe({
+        next: detail => { this.saving = false; this.show(detail); this.toast.success('Issued', `Version ${detail.issuedVersion} is out.`); this.cdr.markForCheck(); },
+        error: error => { this.saving = false; this.showError(error); },
+      });
+    });
+    // Whatever is on screen is saved first, so what is issued is what the person sees.
+    if (this.dirty) { this.save(run); } else { run(); }
+  }
+
+  private showError(error: any): void {
+    const text = typeof error?.error === 'string' ? error.error : 'Please check the details.';
+    Swal.fire({ icon: 'error', title: 'Could not do that', text });
+    this.cdr.markForCheck();
+  }
+
+  stateClass(state: string): string {
+    return state === 'Issued' ? 'fe-good' : state === 'Needs reissue' ? 'fe-bad' : state === 'Draft' ? 'fe-mid' : 'fe-off';
+  }
+}

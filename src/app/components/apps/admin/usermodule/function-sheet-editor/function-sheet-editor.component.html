@@ -1,0 +1,117 @@
+@if (loading) {
+  <div class="ui-skeleton" style="height: 360px; border-radius: var(--r-lg);"></div>
+} @else if (failed || !detail) {
+  <div class="ui-card ui-empty"><strong>This function sheet could not be opened.</strong></div>
+} @else {
+  <div class="ui-stack-lg">
+    <app-page-header title="{{ detail.booking.guestName || 'Function sheet' }}" subtitle="{{ detail.booking.eventDate ? (detail.booking.eventDate | date:'EEEE, dd MMMM yyyy') : 'Date to be confirmed' }}">
+      <a class="ui-btn ui-btn-ghost" routerLink="/admin/function-sheets">All sheets</a>
+      <a class="ui-btn" [routerLink]="['/admin/function-sheets/event', eventId, 'print']" target="_blank">{{ detail.issuedVersion ? 'Print issued sheet' : 'Print preview' }}</a>
+      @if (canEdit) {
+        <button type="button" class="ui-btn" (click)="save()" [disabled]="saving">Save draft</button>
+        <button type="button" class="ui-btn ui-btn-primary" (click)="issue()" [disabled]="saving || !detail.canIssue" [attr.title]="detail.canIssue ? null : 'Only a confirmed booking can be issued'">
+          {{ detail.issuedVersion ? 'Issue version ' + (detail.issuedVersion + 1) : 'Issue to the team' }}
+        </button>
+      }
+    </app-page-header>
+
+    <div class="ui-card fe-booking">
+      <div><span class="ui-small ui-faint">Status</span><b><span class="{{ stateClass(detail.state) }}">{{ detail.state }}</span>@if (detail.issuedVersion) { <span class="ui-small ui-faint"> · v{{ detail.issuedVersion }} issued</span> }</b></div>
+      <div><span class="ui-small ui-faint">Venue</span><b>{{ detail.booking.venues.join(', ') || '—' }}</b></div>
+      <div><span class="ui-small ui-faint">Time</span><b>{{ detail.booking.slots.join(', ') || '—' }}</b></div>
+      <div><span class="ui-small ui-faint">Guests expected</span><b>{{ detail.booking.guestCount ?? '—' }}</b></div>
+      <div><span class="ui-small ui-faint">Booking</span><b>{{ detail.booking.status }}{{ detail.booking.eventType ? ' · ' + detail.booking.eventType : '' }}</b></div>
+    </div>
+
+    @if (detail.changes.length) {
+      <div class="ui-card fe-warn" role="alert">
+        <b>This sheet needs to be issued again.</b>
+        <ul>@for (c of detail.changes; track c) { <li>{{ c }}</li> }</ul>
+      </div>
+    }
+    @if (!detail.canIssue) {
+      <div class="ui-card fe-note" role="status">This booking is not confirmed yet. You can prepare the sheet now; it can be issued once the booking is confirmed.</div>
+    }
+
+    <form [formGroup]="form" class="ui-stack-lg">
+      <section class="ui-card fe-section">
+        <h3>Set-up</h3>
+        <div class="ui-formgrid">
+          <div class="ui-field">
+            <label for="feSetup">Set-up style</label>
+            <input id="feSetup" class="ui-input" formControlName="setupStyle" list="feStyles" maxlength="100" [readonly]="!canEdit">
+            <datalist id="feStyles">@for (s of setupStyles; track s) { <option [value]="s"></option> }</datalist>
+          </div>
+          <div class="ui-field fe-wide">
+            <label for="feLayout">Layout notes</label>
+            <textarea id="feLayout" class="ui-textarea" formControlName="layoutNotes" rows="2" maxlength="2000" [readonly]="!canEdit" placeholder="Stage, buffet counters, entrance, seating plan…"></textarea>
+          </div>
+        </div>
+      </section>
+
+      <section class="ui-card fe-section">
+        <div class="fe-head"><h3>Timings</h3>@if (canEdit) { <button type="button" class="ui-btn ui-btn-sm" (click)="add(timings, timingRow())">+ Add timing</button> }</div>
+        @for (row of timings.controls; track row; let i = $index) {
+          <div class="fe-row fe-row-2" [formGroup]="row">
+            <input class="ui-input" formControlName="label" placeholder="What (guests arrive, dinner served…)" aria-label="What" [readonly]="!canEdit">
+            <input class="ui-input" formControlName="time" placeholder="When (7:00 pm)" aria-label="When" [readonly]="!canEdit">
+            @if (canEdit) { <button type="button" class="ui-btn ui-btn-sm ui-btn-ghost" (click)="remove(timings, i)" aria-label="Remove timing">Remove</button> }
+          </div>
+        } @empty { <p class="ui-small ui-faint">No timings yet.</p> }
+      </section>
+
+      <section class="ui-card fe-section">
+        <div class="fe-head"><h3>Menu</h3>@if (canEdit) { <button type="button" class="ui-btn ui-btn-sm" (click)="add(menu, menuRow())">+ Add dish</button> }</div>
+        <datalist id="feDishes">@for (d of dishes; track d.menuItemId) { <option [value]="d.name"></option> }</datalist>
+        <datalist id="feSections">@for (s of sections; track s) { <option [value]="s"></option> }</datalist>
+        @for (row of menu.controls; track row; let i = $index) {
+          <div class="fe-row fe-row-3" [formGroup]="row">
+            <input class="ui-input" formControlName="section" list="feSections" placeholder="Course (Starter, Main…)" aria-label="Course" [readonly]="!canEdit">
+            <input class="ui-input" formControlName="item" list="feDishes" placeholder="Dish" aria-label="Dish" [readonly]="!canEdit">
+            <input class="ui-input" formControlName="notes" placeholder="Notes (no onion…)" aria-label="Notes" [readonly]="!canEdit">
+            @if (canEdit) { <button type="button" class="ui-btn ui-btn-sm ui-btn-ghost" (click)="remove(menu, i)" aria-label="Remove dish">Remove</button> }
+          </div>
+        } @empty { <p class="ui-small ui-faint">No dishes yet.</p> }
+      </section>
+
+      <section class="ui-card fe-section">
+        <div class="fe-head"><h3>Guest counts</h3>@if (canEdit) { <button type="button" class="ui-btn ui-btn-sm" (click)="add(counts, countRow())">+ Add row</button> }</div>
+        @for (row of counts.controls; track row; let i = $index) {
+          <div class="fe-row fe-row-3" [formGroup]="row">
+            <input class="ui-input" formControlName="meal" placeholder="Meal (Lunch, Dinner…)" aria-label="Meal" [readonly]="!canEdit">
+            <input class="ui-input" formControlName="foodType" placeholder="Food type (Veg, Non-veg, Jain…)" aria-label="Food type" [readonly]="!canEdit">
+            <input class="ui-input" formControlName="guests" type="number" min="0" max="100000" placeholder="Guests" aria-label="Guests" [readonly]="!canEdit">
+            @if (canEdit) { <button type="button" class="ui-btn ui-btn-sm ui-btn-ghost" (click)="remove(counts, i)" aria-label="Remove row">Remove</button> }
+          </div>
+        } @empty { <p class="ui-small ui-faint">No guest counts yet.</p> }
+        @if (counts.length) { <p class="ui-small">Total: <b>{{ totalGuests }}</b> guests@if (detail.booking.guestCount && totalGuests !== detail.booking.guestCount) { <span class="fe-bad"> (the booking says {{ detail.booking.guestCount }})</span> }</p> }
+      </section>
+
+      <section class="ui-card fe-section">
+        <h3>Notes for each team</h3>
+        <div class="ui-formgrid">
+          <div class="ui-field fe-wide"><label for="feKitchen">Kitchen</label><textarea id="feKitchen" class="ui-textarea" formControlName="kitchenNotes" rows="2" maxlength="2000" [readonly]="!canEdit"></textarea></div>
+          <div class="ui-field fe-wide"><label for="feDecor">Decor and set-up</label><textarea id="feDecor" class="ui-textarea" formControlName="decorNotes" rows="2" maxlength="2000" [readonly]="!canEdit"></textarea></div>
+          <div class="ui-field fe-wide"><label for="feSpecial">Special requests</label><textarea id="feSpecial" class="ui-textarea" formControlName="specialRequests" rows="2" maxlength="2000" [readonly]="!canEdit"></textarea></div>
+          <div class="ui-field"><label for="feContact">On the day, contact</label><input id="feContact" class="ui-input" formControlName="onDayContactName" maxlength="100" [readonly]="!canEdit"></div>
+          <div class="ui-field"><label for="fePhone">Their phone</label><input id="fePhone" class="ui-input" formControlName="onDayContactPhone" maxlength="40" [readonly]="!canEdit"></div>
+        </div>
+      </section>
+    </form>
+
+    @if (detail.versions.length) {
+      <section class="ui-card fe-section">
+        <h3>Issued versions</h3>
+        <ul class="fe-versions">
+          @for (v of detail.versions; track v.version) {
+            <li>
+              <b>v{{ v.version }}</b> · {{ v.issuedAt | date:'dd MMM yyyy, HH:mm' }}@if (v.issuedByName) { · {{ v.issuedByName }} }
+              @if (v.note) { <span class="ui-small ui-faint"> — {{ v.note }}</span> }
+              <a [routerLink]="['/admin/function-sheets/event', eventId, 'print']" [queryParams]="{ version: v.version }" target="_blank">Print</a>
+            </li>
+          }
+        </ul>
+      </section>
+    }
+  </div>
+}

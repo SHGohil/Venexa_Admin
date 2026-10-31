@@ -1,0 +1,90 @@
+@if (loading) {
+  <div class="ui-skeleton" style="height: 400px; border-radius: var(--r-lg);"></div>
+} @else if (failed || !detail || !content || !booking) {
+  <div class="ui-card ui-empty"><strong>This function sheet could not be opened.</strong></div>
+} @else {
+  <div class="qp-actions no-print">
+    <button type="button" class="ui-btn ui-btn-primary" (click)="print()">Print / Save as PDF</button>
+    <a class="ui-btn ui-btn-ghost" [routerLink]="['/admin/function-sheets/event', eventId]">Back to the sheet</a>
+    @if (!issued) { <span class="ui-small fs-warn">Draft: nothing has been issued to the team yet.</span> }
+    @if (outOfDate) { <span class="ui-small fs-warn">The booking or the working copy has changed since this version. Issue it again before printing for the team.</span> }
+  </div>
+
+  <article class="qp-sheet fs-sheet">
+    @if (!issued) { <div class="fs-stamp" aria-hidden="true">DRAFT</div> }
+
+    <header class="qp-head">
+      <div>
+        <h1>{{ business?.tradeName || business?.legalName || 'Function sheet' }}</h1>
+        @if (business?.phone) { <div>{{ business?.phone }}</div> }
+      </div>
+      <div class="qp-title">
+        <h2>FUNCTION SHEET</h2>
+        @if (issued) {
+          <div><b>Version {{ issued.version }}</b> · issued {{ issued.issuedAt | date:'dd MMM yyyy, HH:mm' }}</div>
+          @if (issued.issuedByName) { <div>by {{ issued.issuedByName }}</div> }
+        } @else { <div><b>Working copy</b></div> }
+      </div>
+    </header>
+
+    @if (issued?.note) { <div class="fs-change"><b>What changed:</b> {{ issued?.note }}</div> }
+
+    <section class="fs-grid">
+      <div><span class="fs-label">Event</span><b>{{ booking.guestName }}</b>@if (booking.eventType) { <span> · {{ booking.eventType }}</span> }</div>
+      <div><span class="fs-label">Date</span><b>{{ booking.eventDate | date:'EEEE, dd MMMM yyyy' }}</b>@if (booking.eventEndDate && (booking.eventEndDate | date:'yyyyMMdd') !== (booking.eventDate | date:'yyyyMMdd')) { <span> to {{ booking.eventEndDate | date:'dd MMM yyyy' }}</span> }</div>
+      <div><span class="fs-label">Venue</span><b>{{ booking.venues.join(', ') }}</b></div>
+      <div><span class="fs-label">Time</span><b>{{ booking.slots.join(', ') }}</b></div>
+      <div><span class="fs-label">Guests expected</span><b>{{ booking.guestCount ?? '—' }}</b>@if (booking.foodType) { <span> · {{ booking.foodType }}</span> }</div>
+      <div><span class="fs-label">Booking contact</span><b>{{ booking.guestName }}</b>@if (booking.phone) { <span> · {{ booking.phone }}</span> }</div>
+      @if (content.setupStyle) { <div><span class="fs-label">Set-up</span><b>{{ content.setupStyle }}</b></div> }
+      @if (content.onDayContactName) { <div><span class="fs-label">On the day</span><b>{{ content.onDayContactName }}</b>@if (content.onDayContactPhone) { <span> · {{ content.onDayContactPhone }}</span> }</div> }
+    </section>
+
+    @if (content.layoutNotes) { <section class="qp-text"><h3>Layout</h3><p>{{ content.layoutNotes }}</p></section> }
+
+    <section class="fs-cols">
+      @if (content.timings.length) {
+        <div>
+          <h3 class="fs-h">Timings</h3>
+          <table class="qp-table"><tbody>
+            @for (t of content.timings; track $index) { <tr><td>{{ t.label }}</td><td class="qp-num"><b>{{ t.time }}</b></td></tr> }
+          </tbody></table>
+        </div>
+      }
+      @if (content.counts.length) {
+        <div>
+          <h3 class="fs-h">Guest counts</h3>
+          <table class="qp-table">
+            <thead><tr><th>Meal</th><th>Food type</th><th class="qp-num">Guests</th></tr></thead>
+            <tbody>
+              @for (c of content.counts; track $index) { <tr><td>{{ c.meal }}</td><td>{{ c.foodType }}</td><td class="qp-num"><b>{{ c.guests }}</b></td></tr> }
+              <tr><td colspan="2"><b>Total</b></td><td class="qp-num"><b>{{ totalGuests }}</b></td></tr>
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+
+    @if (menuSections.length) {
+      <section>
+        <h3 class="fs-h">Menu</h3>
+        <div class="fs-menu">
+          @for (section of menuSections; track section.name) {
+            <div>
+              <div class="fs-course">{{ section.name }}</div>
+              <ul>@for (m of section.items; track $index) { <li>{{ m.item }}@if (m.notes) { <span class="fs-note"> ({{ m.notes }})</span> }</li> }</ul>
+            </div>
+          }
+        </div>
+      </section>
+    }
+
+    @if (content.kitchenNotes) { <section class="qp-text"><h3>Kitchen</h3><p>{{ content.kitchenNotes }}</p></section> }
+    @if (content.decorNotes) { <section class="qp-text"><h3>Decor and set-up</h3><p>{{ content.decorNotes }}</p></section> }
+    @if (content.specialRequests) { <section class="qp-text"><h3>Special requests</h3><p>{{ content.specialRequests }}</p></section> }
+
+    <footer class="fs-sign">
+      <div>Kitchen</div><div>Set-up team</div><div>Front desk</div><div>Manager</div>
+    </footer>
+  </article>
+}

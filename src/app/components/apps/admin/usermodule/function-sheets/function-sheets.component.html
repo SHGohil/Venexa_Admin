@@ -1,0 +1,40 @@
+<div class="ui-stack-lg">
+  <app-page-header title="Function sheets" subtitle="{{ loading ? '' : rows.length + ' confirmed booking' + (rows.length === 1 ? '' : 's') + (attention ? ' · ' + attention + ' need attention' : '') }}"></app-page-header>
+
+  <div class="ui-card">
+    <div class="ui-card-head fs-filter">
+      <div class="ui-field"><label for="fsFrom">From</label><input id="fsFrom" class="ui-input" type="date" [(ngModel)]="from" (change)="load()"></div>
+      <div class="ui-field"><label for="fsTo">To</label><input id="fsTo" class="ui-input" type="date" [(ngModel)]="to" (change)="load()"></div>
+    </div>
+
+    <div class="ui-table-wrap">
+      <table class="ui-table">
+        <thead><tr><th>Event date</th><th>Guest</th><th>Venue</th><th class="fs-num">Guests</th><th>Sheet</th></tr></thead>
+        @if (loading) {
+          <tbody><tr><td colspan="5"><div class="ui-skeleton" style="height: 120px;"></div></td></tr></tbody>
+        }
+        @if (!loading && !rows.length) {
+          <tbody><tr><td colspan="5">
+            <app-empty-state icon="inbox" title="No confirmed bookings in this window" text="A function sheet is made for a confirmed booking. Change the dates to look further ahead."></app-empty-state>
+          </td></tr></tbody>
+        }
+        @if (!loading && rows.length) {
+          <tbody>
+            @for (row of rows; track row.eventsId) {
+              <tr class="fs-row" tabindex="0" (click)="open(row)" (keydown.enter)="open(row)">
+                <td data-label="Event date"><b>{{ row.eventDate | date:'EEE dd MMM yyyy' }}</b></td>
+                <td data-label="Guest">{{ row.guestName || 'Guest' }}</td>
+                <td data-label="Venue">{{ row.venues || '—' }}</td>
+                <td data-label="Guests" class="fs-num">{{ row.guestCount ?? '—' }}</td>
+                <td data-label="Sheet">
+                  <span class="ui-tag {{ tagClass(row.state) }}">{{ row.state }}</span>
+                  @if (row.issuedVersion) { <span class="ui-small ui-faint"> v{{ row.issuedVersion }}</span> }
+                </td>
+              </tr>
+            }
+          </tbody>
+        }
+      </table>
+    </div>
+  </div>
+</div>

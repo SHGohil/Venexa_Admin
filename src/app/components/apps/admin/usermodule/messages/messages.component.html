@@ -132,6 +132,10 @@
           </select>
           <span class="ui-small ui-faint">India time. Messages queued in these hours go out when they end.</span>
         </div>
+        <div class="ui-field ms-wide">
+          <label for="msSheet">Tell these numbers when a function sheet is issued</label>
+          <input id="msSheet" class="ui-input" formControlName="functionSheetPhones" maxlength="400" placeholder="Kitchen lead, set-up lead, front desk. Separate numbers with commas" [readonly]="!canChange">
+        </div>
         <div class="ui-field ms-wide"><span class="ui-small ui-faint">Delivery: {{ settings.provider }}. The WhatsApp account itself is set on the server, not here.</span></div>
       </form>
       @if (canChange) {

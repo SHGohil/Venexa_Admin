@@ -50,6 +50,7 @@ export class MessagesComponent implements OnInit {
     ownerPhone: ['', Validators.maxLength(40)],
     quietStartHour: [21],
     quietEndHour: [8],
+    functionSheetPhones: ['', Validators.maxLength(400)],
   });
 
   constructor(
@@ -66,7 +67,7 @@ export class MessagesComponent implements OnInit {
     this.api.settings().subscribe({
       next: s => {
         this.settings = s;
-        this.settingsForm.reset({ messagesEnabled: s.messagesEnabled, ownerPhone: s.ownerPhone ?? '', quietStartHour: s.quietStartHour, quietEndHour: s.quietEndHour });
+        this.settingsForm.reset({ messagesEnabled: s.messagesEnabled, ownerPhone: s.ownerPhone ?? '', quietStartHour: s.quietStartHour, quietEndHour: s.quietEndHour, functionSheetPhones: s.functionSheetPhones ?? '' });
         this.cdr.markForCheck();
       },
     });
@@ -166,7 +167,7 @@ export class MessagesComponent implements OnInit {
     this.saving = true;
     this.api.saveSettings({
       messagesEnabled: !!v.messagesEnabled, ownerPhone: v.ownerPhone || null,
-      quietStartHour: Number(v.quietStartHour), quietEndHour: Number(v.quietEndHour),
+      quietStartHour: Number(v.quietStartHour), quietEndHour: Number(v.quietEndHour), functionSheetPhones: v.functionSheetPhones || null,
     }).subscribe({
       next: () => { this.saving = false; this.toast.success('Saved', 'Messaging settings updated.'); this.cdr.markForCheck(); },
       error: error => { this.saving = false; this.showError(error); },

@@ -1,3 +1,4 @@
+@if (perm.has('notifications.view')) {
 <div class="ui-dd">
   <button type="button" class="ui-btn ui-btn-ghost ui-btn-icon ui-bell" aria-label="Notifications">
     <app-svg-icon icon="bell"></app-svg-icon>
@@ -24,3 +25,4 @@
     <a class="ui-dd-item ui-dd-link" routerLink="/admin/notification">See all notifications</a>
   </div>
 </div>
+}

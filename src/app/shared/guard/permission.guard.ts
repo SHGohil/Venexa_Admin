@@ -26,6 +26,6 @@ export class PermissionGuard {
       return true;
     }
 
-    return this.router.createUrlTree(['/admin/dashboard']);
+    return this.router.createUrlTree([this.permissions.homePath()]);
   }
 }

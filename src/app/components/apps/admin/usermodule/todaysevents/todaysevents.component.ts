@@ -2,6 +2,7 @@ import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import {TodaysqueryService} from './../../../../../shared/services/todaysquery.service'
 import { ReportsService } from 'src/app/shared/services/reports.service';
 import { ModalService } from 'src/app/shared/services/modal.service';
+import { PermissionService } from 'src/app/shared/services/permission.service';
 @Component({
     selector: 'app-todaysevents',
     templateUrl: './todaysevents.component.html',
@@ -17,7 +18,7 @@ export class TodayseventsComponent implements OnInit {
   showtab:boolean=true;
   todaysLoading = true;
   
-  constructor(public todaysservice : TodaysqueryService,public service : ReportsService,private modalService: ModalService,) {
+  constructor(public todaysservice : TodaysqueryService,public service : ReportsService,private modalService: ModalService, public perm: PermissionService) {
     
   }
   

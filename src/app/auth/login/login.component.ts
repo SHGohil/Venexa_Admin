@@ -2,7 +2,8 @@ import { Component, OnInit, ChangeDetectionStrategy } from "@angular/core";
 import { FormBuilder, Validators, FormGroup } from "@angular/forms";
 import { Router } from "@angular/router";
 import {LoginService} from '../../shared/services/login.service'
-import Swal from 'sweetalert2'; 
+import { PermissionService } from '../../shared/services/permission.service';
+import Swal from 'sweetalert2';
 
 @Component({
     selector: "app-login",
@@ -18,7 +19,7 @@ export class LoginComponent implements OnInit {
   public show: boolean = false
   public errorMessage: any;
 
-  constructor(private fb: FormBuilder, public router: Router,public loginservice:LoginService) {
+  constructor(private fb: FormBuilder, public router: Router,public loginservice:LoginService, private permissions: PermissionService) {
     this.loginForm = this.fb.group({
       email: ['', [Validators.required]],
       password: ['', Validators.required],
@@ -37,10 +38,9 @@ export class LoginComponent implements OnInit {
       this.loginservice.adminLogin(user).subscribe(apidata=>{
 
         localStorage.setItem("user", JSON.stringify(apidata));
-        this.router.navigate(["/admin/dashboard"]);
-        setTimeout(() => {
-         window.location.reload();
-        }, 200);
+        // Load what this person may do before leaving the login page: the route guards read it, and
+        // without it every screen looks forbidden and the user lands on the fallback page.
+        this.permissions.load().then(() => this.router.navigateByUrl(this.permissions.homePath()));
       },
       error => {
          

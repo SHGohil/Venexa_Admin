@@ -1,1 +1,46 @@
 :host { display: block; }
+
+.access-body {
+  max-height: 65vh;
+  overflow-y: auto;
+}
+
+.access-note {
+  font-size: 0.875rem;
+  background: var(--primary-soft);
+  color: var(--text);
+  border-radius: var(--r-sm);
+  padding: 0.75rem 1rem;
+  margin-bottom: 1rem;
+}
+
+.perm-group {
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  padding: 0.5rem 1rem 0.75rem;
+  margin-bottom: 0.75rem;
+
+  legend {
+    float: none;
+    width: auto;
+    margin: 0;
+    padding: 0 0.5rem;
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-3);
+  }
+}
+
+.perm-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.35rem 0;
+
+  .perm-desc { flex: 1; }
+  .perm-role { color: var(--text-2); font-size: 0.8125rem; white-space: nowrap; }
+  .perm-choice { min-width: 11rem; }
+}

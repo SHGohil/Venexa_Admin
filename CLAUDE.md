@@ -70,6 +70,9 @@ guard.** Ask `PermissionService` (`shared/services/permission.service.ts`) inste
 - **Roles screen** (`/settings/roles`, needs `roles.manage`): create roles, tick permissions grouped by area,
   choose All or Own where a permission supports it. Changes reach the people holding the role on their next
   request. The built-in Admin role is shown read-only.
+- **Every `/admin/*` and `/settings/*` route is guarded**, and a denied or unknown landing goes to `PermissionService.homePath()` (dashboard if allowed, else the first screen the role may use). A screen must be guarded by the permission of the endpoints it actually calls (Today's Events reads `/Reports`, so it needs `reports.view`, not `events.view`). Hide action buttons with `perm.has(...)` and skip API calls the role cannot make, or the global error dialog says "Not allowed".
+- **Per-user access** (Users screen, Options > "Access…", needs `users.manage`): each permission shows what the role gives and lets an admin choose Use role / Allow / Allow own / Deny for that one person (`UserAccessService`). Not offered for Admin users.
+- **Access Log** (`/settings/audit`, `audit.view`): who changed which role, permission or user.
 - Adding a permission is an API change first (`Authorization/Permissions.cs`); the UI then just names it.
 
 ### Session renewal and paging

@@ -1,6 +1,7 @@
 import { ChangeDetectorRef, Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { FormBuilder } from '@angular/forms';
 import { ModalService } from 'src/app/shared/services/modal.service';
+import { PermissionService } from 'src/app/shared/services/permission.service';
 import {YourServiceName} from '../../../../../shared/services/notification.service'
 @Component({
     selector: 'app-notification',
@@ -17,11 +18,14 @@ export class NotificationComponent {
   firstFourNotifications: any;
 
 
-  constructor( private modalService: ModalService,private cdr: ChangeDetectorRef,private formBuilder : FormBuilder,private notification: YourServiceName) {}
+  constructor( private modalService: ModalService,private cdr: ChangeDetectorRef,private formBuilder : FormBuilder,private notification: YourServiceName, public perm: PermissionService) {}
 
 
   ngOnInit() {
-    this.getNotificationData();
+    // The bell is only drawn for roles that may read notifications; asking anyway would be a 403.
+    if (this.perm.has('notifications.view')) {
+      this.getNotificationData();
+    }
   }
 
   toggleNotificationMobile() {

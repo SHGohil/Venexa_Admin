@@ -53,6 +53,29 @@ export class PermissionService {
     return this.grants.get(permission) ?? null;
   }
 
+  /**
+   * Where to send someone who has landed somewhere they may not be: the dashboard when their role
+   * allows it, otherwise the first screen it does allow. The password page needs no permission, so a
+   * role with nothing ticked still lands somewhere that works instead of looping.
+   */
+  homePath(): string {
+    const order: [string, string][] = [
+      ['dashboard.view', '/admin/dashboard'],
+      ['events.view', '/admin/confirmed-events'],
+      ['reports.view', '/admin/todays-events'],
+      ['calendar.view', '/admin/calendar'],
+      ['reports.view', '/admin/daily-report'],
+      ['events.create', '/admin/daily-query'],
+      ['users.view', '/settings/users'],
+      ['roles.manage', '/settings/roles'],
+      ['changerequests.view', '/settings/approvals'],
+      ['specialdates.view', '/settings/specials'],
+      ['audit.view', '/settings/audit'],
+      ['notifications.view', '/admin/notification'],
+    ];
+    return order.find(([permission]) => this.has(permission))?.[1] ?? '/admin/resetpassword';
+  }
+
   /** True when the user may edit events at all, directly or by sending a change request for approval. */
   get canEditEvents(): boolean {
     return this.has('events.edit.direct') || this.has('events.edit.request');

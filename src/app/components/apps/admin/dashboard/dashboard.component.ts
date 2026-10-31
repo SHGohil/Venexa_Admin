@@ -1,5 +1,6 @@
 import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { NavService } from 'src/app/shared/services/nav.service';
+import { PermissionService } from 'src/app/shared/services/permission.service';
 import { TodaysqueryService } from 'src/app/shared/services/todaysquery.service';
 
 @Component({
@@ -24,11 +25,16 @@ export class DashboardComponent implements OnInit {
   analyticsLoading = true;
   activityLoading = true;
 
-  constructor(public navServices: NavService, private todaysservice: TodaysqueryService) {}
+  constructor(public navServices: NavService, private todaysservice: TodaysqueryService, public perm: PermissionService) {}
 
   ngOnInit() {
     this.loadAnalytics();
-    this.loadTodaysActivity();
+    // Today's activity comes from the reports endpoint; a role without reports.view just gets no feed.
+    if (this.perm.has('reports.view')) {
+      this.loadTodaysActivity();
+    } else {
+      this.activityLoading = false;
+    }
   }
 
   private loadAnalytics() {

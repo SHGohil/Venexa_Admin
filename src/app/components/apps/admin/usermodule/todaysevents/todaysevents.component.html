@@ -1,7 +1,9 @@
 @if (showtab) {
   <div class="ui-stack-lg">
     <app-page-header title="Today's Events" subtitle="{{currentDate}}{{ count == null ? '' : ' &middot; ' + (count === 1 ? '1 booking' : count + ' bookings') }}">
-      <button class="ui-btn ui-btn-primary" (click)="adddailyquery()">Daily query entry</button>
+      @if (perm.has('events.create')) {
+        <button class="ui-btn ui-btn-primary" (click)="adddailyquery()">Daily query entry</button>
+      }
     </app-page-header>
 
     @if (todaysLoading) {

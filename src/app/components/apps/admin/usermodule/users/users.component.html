@@ -1,6 +1,8 @@
 <div class="ui-stack-lg">
   <app-page-header title="Users" subtitle="{{ usersLoading ? '' : (userdata?.length || 0) + ' user' + (userdata?.length === 1 ? '' : 's') }}">
-    <button class="ui-btn ui-btn-primary" (click)="add(content)">+ Add user</button>
+    @if (perm.has('users.manage')) {
+      <button class="ui-btn ui-btn-primary" (click)="add(content)">+ Add user</button>
+    }
   </app-page-header>
 
   <div class="ui-card">
@@ -46,13 +48,18 @@
                 <td data-label="Created by">{{item.createdByName || '—'}}</td>
                 <td data-label="Created">{{item.createdDate|date:'dd MMM yyyy'}}</td>
                 <td>
-                  <button class="ui-btn ui-btn-sm" type="button" [cdkMenuTriggerFor]="rowMenu">Options</button>
-                  <ng-template #rowMenu>
-                    <div class="ui-menu" cdkMenu>
-                      <button type="button" class="ui-menu-item" cdkMenuItem (cdkMenuItemTriggered)="edit(item,content)">Edit</button>
-                      <button type="button" class="ui-menu-item" cdkMenuItem (cdkMenuItemTriggered)="delete(item)">Delete</button>
-                    </div>
-                  </ng-template>
+                  @if (perm.has('users.manage')) {
+                    <button class="ui-btn ui-btn-sm" type="button" [cdkMenuTriggerFor]="rowMenu">Options</button>
+                    <ng-template #rowMenu>
+                      <div class="ui-menu" cdkMenu>
+                        <button type="button" class="ui-menu-item" cdkMenuItem (cdkMenuItemTriggered)="edit(item,content)">Edit</button>
+                        @if (item.roleName !== 'Admin') {
+                          <button type="button" class="ui-menu-item" cdkMenuItem (cdkMenuItemTriggered)="openAccess(item,accessDialog)">Access…</button>
+                        }
+                        <button type="button" class="ui-menu-item" cdkMenuItem (cdkMenuItemTriggered)="delete(item)">Delete</button>
+                      </div>
+                    </ng-template>
+                  }
                 </td>
               </tr>
             }
@@ -124,5 +131,50 @@
   <div class="ui-modal-foot">
     <button class="ui-btn" (click)="cancel()">Cancel</button>
     <button class="ui-btn ui-btn-primary" (click)="postUser(userForm.value)">Save</button>
+  </div>
+</ng-template>
+
+<ng-template #accessDialog let-modal>
+  <div class="ui-modal-head">
+    <h6 class="ui-modal-title">Access for {{ accessUser?.userName }}</h6>
+    <button type="button" class="ui-modal-x" aria-label="Close" (click)="modal.dismiss('Cross click')"></button>
+  </div>
+
+  <div class="ui-modal-body access-body">
+    <div class="access-note">
+      {{ accessUser?.userName }} is in the <b>{{ accessUser?.roleName }}</b> role. Leave a permission on "Use role" to follow the role,
+      or give this person more or less than the role does. Changes apply on their next request.
+    </div>
+
+    @for (group of accessGroups; track group.name) {
+      <fieldset class="perm-group">
+        <legend>{{ group.name }}</legend>
+        @for (permission of group.items; track permission.key) {
+          <div class="perm-row">
+            <span class="perm-desc">{{ permission.description }}</span>
+            <span class="perm-role">{{ roleGives(permission.key) }}</span>
+            <select class="ui-select ui-select-sm perm-choice"
+                    [attr.aria-label]="'Access for ' + permission.description"
+                    [ngModel]="accessChoice[permission.key] || 'role'"
+                    (ngModelChange)="accessChoice[permission.key] = $event">
+              <option value="role">Use role</option>
+              <option value="all">Allow{{ permission.supportsScope ? ' — all records' : '' }}</option>
+              @if (permission.supportsScope) {
+                <option value="own">Allow — only their own</option>
+              }
+              <option value="none">Deny</option>
+            </select>
+          </div>
+        }
+      </fieldset>
+    }
+  </div>
+
+  <div class="ui-modal-foot">
+    <span class="ui-small ui-faint">{{ overrideCount() }} exception{{ overrideCount() === 1 ? '' : 's' }}</span>
+    <button type="button" class="ui-btn" (click)="modal.dismiss('cancel')">Cancel</button>
+    <button type="button" class="ui-btn ui-btn-primary" (click)="saveAccess()" [disabled]="accessSaving">
+      {{ accessSaving ? 'Saving…' : 'Save' }}
+    </button>
   </div>
 </ng-template>

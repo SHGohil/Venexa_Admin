@@ -10,6 +10,7 @@ import { SpecialdatesComponent } from './specialdates/specialdates.component';
 import { TodayseventsComponent } from './todaysevents/todaysevents.component';
 import {UsersComponent} from './users/users.component'
 import { RolesComponent } from './roles/roles.component';
+import { AuditComponent } from './audit/audit.component';
 import { CdkMenuModule } from '@angular/cdk/menu';
 import { UsersService } from 'src/app/shared/services/users.service';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
@@ -28,7 +29,8 @@ import { SharedModule } from 'src/app/shared/shared.module';
     SpecialdatesComponent,
     TodayseventsComponent,
     UsersComponent,
-    RolesComponent
+    RolesComponent,
+    AuditComponent
   ],
   imports: [
     CommonModule,ReactiveFormsModule,CdkMenuModule,NgSelectModule,NgApexchartsModule,

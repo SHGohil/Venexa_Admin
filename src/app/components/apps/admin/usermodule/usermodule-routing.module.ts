@@ -6,6 +6,7 @@ import { UsersComponent } from './users/users.component';
 import { ChangerequestComponent } from './changerequest/changerequest.component';
 import { SpecialdatesComponent } from './specialdates/specialdates.component';
 import { RolesComponent } from './roles/roles.component';
+import { AuditComponent } from './audit/audit.component';
 
 /**
  * Routing for the /settings/* screens, split out of UsermoduleModule itself.
@@ -28,6 +29,7 @@ const routes: Routes = [
   // Each screen names the permission it needs; PermissionGuard sends anyone without it to the dashboard.
   { path: 'users', component: UsersComponent, canActivate: [PermissionGuard], data: { permission: 'users.view' } },
   { path: 'roles', component: RolesComponent, canActivate: [PermissionGuard], data: { permission: 'roles.manage' } },
+  { path: 'audit', component: AuditComponent, canActivate: [PermissionGuard], data: { permission: 'audit.view' } },
   { path: 'approvals', component: ChangerequestComponent, canActivate: [PermissionGuard], data: { permission: 'changerequests.view' } },
   { path: 'specials', component: SpecialdatesComponent, canActivate: [PermissionGuard], data: { permission: 'specialdates.view' } },
 ];

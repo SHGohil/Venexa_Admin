@@ -5,6 +5,9 @@ import { ModalService } from 'src/app/shared/services/modal.service';
 import { FormBuilder, FormControl, FormGroup, Validators } from '@angular/forms';
 import { ToastService } from 'src/app/shared/services/toast.service';
 import Swal from 'sweetalert2';
+import { PermissionService } from 'src/app/shared/services/permission.service';
+import { PermissionInfo } from 'src/app/shared/services/roles.service';
+import { UserAccessDetail, UserAccessService, UserOverride } from 'src/app/shared/services/user-access.service';
 
 
 @Component({
@@ -47,7 +50,7 @@ userdata: any[];
   tableItem$: any;
   total$: any;
 
-constructor(private userservice : UsersService, private modalService:ModalService, private fb : FormBuilder, private toast: ToastService){
+constructor(private userservice : UsersService, private modalService:ModalService, private fb : FormBuilder, private toast: ToastService, public perm: PermissionService, private userAccess: UserAccessService){
   let user;
   if (typeof window !== 'undefined' && window.localStorage) {
    user = localStorage.getItem('user');
@@ -68,8 +71,11 @@ ngOnInit(): void {
   });
 
   this.getusers();
-  this.getRoles();
-} 
+  // The role list only feeds the add/edit form, which only people who manage users can open.
+  if (this.perm.has('users.manage')) {
+    this.getRoles();
+  }
+}
 onPhoneNumberInput(event: any) {
   const input = event.target;
   let value = input.value;
@@ -105,6 +111,62 @@ getusers(){
     },
   })
 }
+// ---- per-user access exceptions ("Access" dialog) -------------------------------------------
+
+accessUser: UserAccessDetail | null = null;
+accessGroups: { name: string; items: PermissionInfo[] }[] = [];
+/** key -> what this user gets: 'role' (whatever the role says), 'all', 'own' or 'none' (denied). */
+accessChoice: Record<string, string> = {};
+accessSaving = false;
+
+openAccess(item, content) {
+  this.accessUser = null;
+  this.userAccess.get(item.userId).subscribe(detail => {
+    const byGroup = new Map<string, PermissionInfo[]>();
+    for (const p of detail.catalog) {
+      byGroup.set(p.group, [...(byGroup.get(p.group) ?? []), p]);
+    }
+    this.accessGroups = [...byGroup.entries()].map(([name, items]) => ({ name, items }));
+    this.accessChoice = {};
+    for (const o of detail.overrides) {
+      this.accessChoice[o.key] = o.scope;
+    }
+    this.accessUser = detail;
+    this.modalService.open(content, { size: 'lg' });
+  });
+}
+
+/** What the role alone gives for a permission, as short text. */
+roleGives(key: string): string {
+  const grant = this.accessUser?.rolePermissions.find(g => g.key === key);
+  return grant ? (grant.scope === 'own' ? 'Role: own only' : 'Role: yes') : 'Role: no';
+}
+
+overrideCount(): number {
+  return Object.values(this.accessChoice).filter(v => v && v !== 'role').length;
+}
+
+saveAccess() {
+  if (!this.accessUser) {
+    return;
+  }
+  const overrides = Object.entries(this.accessChoice)
+    .filter(([, scope]) => scope && scope !== 'role')
+    .map(([key, scope]) => ({ key, scope: scope as UserOverride['scope'] }));
+
+  this.accessSaving = true;
+  this.userAccess.save(this.accessUser.userId, overrides).subscribe({
+    next: () => {
+      this.accessSaving = false;
+      this.modalService.dismissAll();
+      this.toast.success('Success', 'Access updated. It applies on their next request.');
+    },
+    error: () => {
+      this.accessSaving = false;
+    },
+  });
+}
+
 getRoles(){
   this.userservice.getRoles().subscribe(apidata=>{
     this.rolesdata = apidata;

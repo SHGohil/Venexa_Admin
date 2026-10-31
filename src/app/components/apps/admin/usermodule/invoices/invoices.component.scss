@@ -1,0 +1,7 @@
+:host { display: block; }
+
+.inv-search { max-width: 24rem; }
+.inv-num { text-align: right; white-space: nowrap; }
+.inv-row { cursor: pointer; }
+.inv-issued { color: var(--confirmed); }
+.inv-cancelled { color: var(--lost); }

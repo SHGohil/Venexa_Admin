@@ -147,7 +147,61 @@ export interface EventChoice {
   eventStatusId: number | null;
 }
 
-/** Business profile, rate card and quotes. */
+export type InvoiceStatus = 'Issued' | 'Cancelled';
+
+export interface InvoiceRow {
+  invoiceId: number;
+  eventsId: number;
+  number: string;
+  status: InvoiceStatus;
+  invoiceDate: string;
+  dueDate: string | null;
+  customerName: string | null;
+  total: number;
+  eventDate: string | null;
+}
+
+/** An issued invoice. It carries its own copy of the seller and customer details, so it never changes. */
+export interface InvoiceDetail {
+  invoiceId: number;
+  eventsId: number;
+  quoteId: number | null;
+  quoteNumber: string | null;
+  number: string;
+  status: InvoiceStatus;
+  invoiceDate: string;
+  dueDate: string | null;
+  sellerName: string | null;
+  sellerGstin: string | null;
+  sellerPan: string | null;
+  sellerAddress: string | null;
+  sellerContact: string | null;
+  sellerStateCode: string;
+  bankDetails: string | null;
+  placeOfSupplyState: string;
+  placeOfSupplyName: string;
+  intraState: boolean;
+  customerName: string | null;
+  customerGstin: string | null;
+  customerAddress: string | null;
+  notes: string | null;
+  terms: string | null;
+  lines: QuoteLineView[];
+  subtotal: number;
+  cgst: number;
+  sgst: number;
+  igst: number;
+  roundOff: number;
+  total: number;
+  createdDate: string | null;
+  cancelledAt: string | null;
+  cancelReason: string | null;
+  eventGuest: string | null;
+  eventPhone: string | null;
+  eventDate: string | null;
+}
+
+/** Business profile, rate card, quotes and invoices. */
 @Injectable({ providedIn: 'root' })
 export class BillingService {
   private readonly api = environment.backendAPIURL;
@@ -225,5 +279,27 @@ export class BillingService {
 
   deleteQuote(id: number): Observable<void> {
     return this.http.post<void>(`${this.api}/Quotes/${id}/delete`, {});
+  }
+
+  // invoices
+  invoices(status: string, search: string, page: number, pageSize = 50): Observable<{ items: InvoiceRow[]; total: number }> {
+    let params = new HttpParams().set('page', page).set('pageSize', pageSize);
+    if (status) { params = params.set('status', status); }
+    if (search.trim()) { params = params.set('search', search.trim()); }
+    return this.http.get<InvoiceRow[]>(`${this.api}/Invoices`, { params, observe: 'response' }).pipe(
+      map(res => ({ items: res.body ?? [], total: Number(res.headers.get('X-Total-Count') ?? 0) }))
+    );
+  }
+
+  invoice(id: number): Observable<InvoiceDetail> {
+    return this.http.get<InvoiceDetail>(`${this.api}/Invoices/${id}`);
+  }
+
+  issueInvoice(quoteId: number, dueDate?: string | null): Observable<InvoiceDetail> {
+    return this.http.post<InvoiceDetail>(`${this.api}/Invoices`, { quoteId, dueDate: dueDate || null });
+  }
+
+  cancelInvoice(id: number, reason: string): Observable<void> {
+    return this.http.post<void>(`${this.api}/Invoices/${id}/cancel`, { reason });
   }
 }

@@ -1,0 +1,92 @@
+@if (loading) {
+  <div class="ui-skeleton" style="height: 400px; border-radius: var(--r-lg);"></div>
+} @else if (failed || !invoice) {
+  <div class="ui-card ui-empty"><strong>This invoice could not be opened.</strong></div>
+} @else {
+  <div class="qp-actions no-print">
+    <button type="button" class="ui-btn ui-btn-primary" (click)="print()">Print / Save as PDF</button>
+    @if (invoice.status === 'Issued' && perm.has('invoices.cancel')) {
+      <button type="button" class="ui-btn ui-btn-danger" (click)="cancel()" [disabled]="working">Cancel invoice</button>
+    }
+    <a class="ui-btn ui-btn-ghost" routerLink="/admin/invoices">All invoices</a>
+    @if (invoice.status === 'Cancelled') {
+      <span class="ui-small iv-note">Cancelled {{ invoice.cancelledAt | date:'dd MMM yyyy' }}: {{ invoice.cancelReason }}</span>
+    }
+  </div>
+
+  <article class="qp-sheet" [class.iv-void]="invoice.status === 'Cancelled'">
+    @if (invoice.status === 'Cancelled') { <div class="iv-stamp" aria-hidden="true">CANCELLED</div> }
+
+    <header class="qp-head">
+      <div>
+        <h1>{{ invoice.sellerName || 'Your business' }}</h1>
+        @if (invoice.sellerAddress) { <div>{{ invoice.sellerAddress }}</div> }
+        @if (invoice.sellerContact) { <div>{{ invoice.sellerContact }}</div> }
+        @if (invoice.sellerGstin) { <div><b>GSTIN:</b> {{ invoice.sellerGstin }}</div> }
+        @if (invoice.sellerPan) { <div><b>PAN:</b> {{ invoice.sellerPan }}</div> }
+      </div>
+      <div class="qp-title">
+        <h2>TAX INVOICE</h2>
+        <div><b>{{ invoice.number }}</b></div>
+        <div>Date: {{ invoice.invoiceDate | date:'dd MMM yyyy' }}</div>
+        @if (invoice.dueDate) { <div>Due: {{ invoice.dueDate | date:'dd MMM yyyy' }}</div> }
+        @if (invoice.quoteNumber) { <div>Against quote {{ invoice.quoteNumber }}</div> }
+      </div>
+    </header>
+
+    <section class="qp-parties">
+      <div>
+        <h3>Billed to</h3>
+        <div><b>{{ invoice.customerName || invoice.eventGuest }}</b></div>
+        @if (invoice.customerAddress) { <div>{{ invoice.customerAddress }}</div> }
+        @if (invoice.eventPhone) { <div>{{ invoice.eventPhone }}</div> }
+        @if (invoice.customerGstin) { <div><b>GSTIN:</b> {{ invoice.customerGstin }}</div> }
+        <div>Place of supply: {{ invoice.placeOfSupplyName }} ({{ invoice.placeOfSupplyState }})</div>
+      </div>
+      <div>
+        <h3>Event</h3>
+        <div>{{ invoice.eventDate ? (invoice.eventDate | date:'EEEE, dd MMMM yyyy') : 'Date to be confirmed' }}</div>
+      </div>
+    </section>
+
+    <table class="qp-table">
+      <thead>
+        <tr><th>#</th><th>Description</th><th class="qp-num">Qty</th><th class="qp-num">Rate</th><th class="qp-num">Disc %</th><th class="qp-num">Taxable</th><th class="qp-num">GST %</th><th class="qp-num">Amount</th></tr>
+      </thead>
+      <tbody>
+        @for (line of invoice.lines; track line.quoteLineId; let i = $index) {
+          <tr>
+            <td>{{ i + 1 }}</td>
+            <td>{{ line.description }} @if (line.sacCode) { <span class="qp-sac">(HSN/SAC {{ line.sacCode }})</span> }</td>
+            <td class="qp-num">{{ line.quantity }} {{ line.unit }}</td>
+            <td class="qp-num">{{ line.unitPrice | number:'1.2-2' }}</td>
+            <td class="qp-num">{{ line.discountPercent || '' }}</td>
+            <td class="qp-num">{{ line.taxable | number:'1.2-2' }}</td>
+            <td class="qp-num">{{ line.gstRate }}</td>
+            <td class="qp-num">{{ amount(i) | number:'1.2-2' }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+
+    <dl class="qp-totals">
+      <div><dt>Taxable value</dt><dd>{{ invoice.subtotal | number:'1.2-2' }}</dd></div>
+      @if (invoice.intraState) {
+        <div><dt>CGST</dt><dd>{{ invoice.cgst | number:'1.2-2' }}</dd></div>
+        <div><dt>SGST</dt><dd>{{ invoice.sgst | number:'1.2-2' }}</dd></div>
+      } @else {
+        <div><dt>IGST</dt><dd>{{ invoice.igst | number:'1.2-2' }}</dd></div>
+      }
+      @if (invoice.roundOff) { <div><dt>Round off</dt><dd>{{ invoice.roundOff | number:'1.2-2' }}</dd></div> }
+      <div class="qp-grand"><dt>Total (₹)</dt><dd>{{ invoice.total | number:'1.2-2' }}</dd></div>
+    </dl>
+
+    @if (invoice.bankDetails) { <section class="qp-text"><h3>Bank details</h3><p>{{ invoice.bankDetails }}</p></section> }
+    @if (invoice.notes) { <section class="qp-text"><h3>Notes</h3><p>{{ invoice.notes }}</p></section> }
+    @if (invoice.terms) { <section class="qp-text"><h3>Terms</h3><p>{{ invoice.terms }}</p></section> }
+
+    <footer class="qp-sign">
+      <div>For {{ invoice.sellerName }}<br><br><br>Authorised signatory</div>
+    </footer>
+  </article>
+}

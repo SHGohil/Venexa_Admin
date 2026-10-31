@@ -20,6 +20,8 @@ import { RateCardComponent } from './rate-card/rate-card.component';
 import { MasterDataComponent } from './master-data/master-data.component';
 import { QuotesComponent } from './quotes/quotes.component';
 import { QuotePrintComponent } from './quote-print/quote-print.component';
+import { InvoicesComponent } from './invoices/invoices.component';
+import { InvoiceViewComponent } from './invoice-view/invoice-view.component';
 import { CdkMenuModule } from '@angular/cdk/menu';
 import { UsersService } from 'src/app/shared/services/users.service';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
@@ -48,7 +50,9 @@ import { SharedModule } from 'src/app/shared/shared.module';
     RateCardComponent,
     MasterDataComponent,
     QuotesComponent,
-    QuotePrintComponent
+    QuotePrintComponent,
+    InvoicesComponent,
+    InvoiceViewComponent
   ],
   imports: [
     CommonModule,ReactiveFormsModule,CdkMenuModule,NgSelectModule,NgApexchartsModule,
@@ -66,7 +70,9 @@ import { SharedModule } from 'src/app/shared/shared.module';
     CustomersComponent,
     FollowupsComponent,
     QuotesComponent,
-    QuotePrintComponent
+    QuotePrintComponent,
+    InvoicesComponent,
+    InvoiceViewComponent
   ],
   providers:[
  UsersService,

@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, DestroyRef, OnInit, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, Validators } from '@angular/forms';
+import { Router } from '@angular/router';
 import { Subject, debounceTime, distinctUntilChanged } from 'rxjs';
 import {
   BillingService, BusinessProfile, EventChoice, GST_RATES, QuoteDetail, QuoteLineWrite, QuotePreview, QuoteRow, QuoteStatus, RateItem, StateRow,
@@ -68,6 +69,7 @@ export class QuotesComponent implements OnInit {
     private modal: ModalService,
     private toast: ToastService,
     private cdr: ChangeDetectorRef,
+    private router: Router,
     public perm: PermissionService,
   ) {}
 
@@ -253,6 +255,30 @@ export class QuotesComponent implements OnInit {
 
   send(): void {
     this.save(() => this.move('send', 'Quote marked as sent.'));
+  }
+
+  /** Turns this accepted quote into a numbered tax invoice and opens it. */
+  issueInvoice(): void {
+    if (!this.quote) { return; }
+    Swal.fire({
+      icon: 'question',
+      title: `Issue an invoice for ${this.quote.number}?`,
+      text: 'The invoice is numbered and cannot be edited afterwards. It can only be cancelled.',
+      showCancelButton: true,
+      confirmButtonText: 'Issue invoice',
+    }).then(answer => {
+      if (!answer.isConfirmed) { return; }
+      this.working = true;
+      this.billing.issueInvoice(this.quote!.quoteId).subscribe({
+        next: invoice => {
+          this.working = false;
+          this.modal.dismissAll();
+          this.toast.success('Invoice issued', invoice.number);
+          this.router.navigate(['/admin/invoices', invoice.invoiceId]);
+        },
+        error: () => { this.working = false; this.cdr.markForCheck(); },
+      });
+    });
   }
 
   accept(): void {

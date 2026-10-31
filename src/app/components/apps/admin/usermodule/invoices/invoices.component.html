@@ -1,0 +1,50 @@
+<div class="ui-stack-lg">
+  <app-page-header title="Invoices" subtitle="{{ loading ? '' : total + ' invoice' + (total === 1 ? '' : 's') }}"></app-page-header>
+
+  <div class="ui-card">
+    <div class="ui-tabs" role="tablist">
+      @for (tab of tabs; track tab.value) {
+        <button type="button" role="tab" class="ui-tab" [class.ui-active]="status === tab.value" (click)="setStatus(tab.value)">{{ tab.label }}</button>
+      }
+    </div>
+    <div class="ui-card-head">
+      <input type="search" class="ui-input inv-search" aria-label="Search invoices" placeholder="Search by invoice number or customer" [ngModel]="search" (ngModelChange)="onSearch($event)">
+    </div>
+
+    <div class="ui-table-wrap">
+      <table class="ui-table">
+        <thead><tr><th>Invoice</th><th>Customer</th><th>Issued</th><th>Due</th><th>Status</th><th class="inv-num">Total (₹)</th></tr></thead>
+        @if (loading) {
+          <tbody><tr><td colspan="6"><div class="ui-skeleton" style="height: 120px;"></div></td></tr></tbody>
+        }
+        @if (!loading && !rows.length) {
+          <tbody><tr><td colspan="6" class="ui-empty">{{ search || status ? 'No invoices match.' : 'No invoices yet. Open an accepted quote and choose Issue invoice.' }}</td></tr></tbody>
+        }
+        @if (!loading && rows.length) {
+          <tbody>
+            @for (row of rows; track row.invoiceId) {
+              <tr class="inv-row" tabindex="0" (click)="open(row)" (keydown.enter)="open(row)">
+                <td data-label="Invoice"><b>{{ row.number }}</b></td>
+                <td data-label="Customer">{{ row.customerName || '—' }}</td>
+                <td data-label="Issued">{{ row.invoiceDate | date:'dd MMM yyyy' }}</td>
+                <td data-label="Due">{{ row.dueDate ? (row.dueDate | date:'dd MMM yyyy') : '—' }}</td>
+                <td data-label="Status"><span class="ui-tag {{ tagClass(row.status) }}">{{ row.status }}</span></td>
+                <td data-label="Total" class="inv-num">{{ row.total | number:'1.2-2' }}</td>
+              </tr>
+            }
+          </tbody>
+        }
+      </table>
+    </div>
+
+    @if (pageCount > 1) {
+      <div class="ui-card-head">
+        <div class="ui-row">
+          <button type="button" class="ui-btn ui-btn-sm" [disabled]="page <= 1" (click)="load(page - 1)">Previous</button>
+          <span class="ui-small">Page {{ page }} of {{ pageCount }}</span>
+          <button type="button" class="ui-btn ui-btn-sm" [disabled]="page >= pageCount" (click)="load(page + 1)">Next</button>
+        </div>
+      </div>
+    }
+  </div>
+</div>

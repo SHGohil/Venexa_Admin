@@ -18,6 +18,8 @@ import { CustomersComponent } from './usermodule/customers/customers.component';
 import { FollowupsComponent } from './usermodule/followups/followups.component';
 import { QuotesComponent } from './usermodule/quotes/quotes.component';
 import { QuotePrintComponent } from './usermodule/quote-print/quote-print.component';
+import { InvoicesComponent } from './usermodule/invoices/invoices.component';
+import { InvoiceViewComponent } from './usermodule/invoice-view/invoice-view.component';
 
 // daily-query/todays-events/daily-report/confirmed-events/calendar were
 // previously only reachable embedded inside the dashboard's tab-switcher
@@ -37,6 +39,8 @@ const routes: Routes = [
     {path:'confirmed-events', title:'Confirmed events · Venexa', component:ConfirmedeventsComponent, canActivate:[PermissionGuard], data:{permission:'events.view'}},
     {path:'calendar', title:'Calendar · Venexa', component:CalenderdatesComponent, canActivate:[PermissionGuard], data:{permission:'calendar.view'}},
     {path:'quotes', title:'Quotes · Venexa', component:QuotesComponent, canActivate:[PermissionGuard], data:{permission:'quotes.view'}},
+    {path:'invoices', title:'Invoices · Venexa', component:InvoicesComponent, canActivate:[PermissionGuard], data:{permission:'invoices.view'}},
+    {path:'invoices/:id', title:'Invoice · Venexa', component:InvoiceViewComponent, canActivate:[PermissionGuard], data:{permission:'invoices.view'}},
     {path:'quotes/:id/print', title:'Quote · Venexa', component:QuotePrintComponent, canActivate:[PermissionGuard], data:{permission:'quotes.view'}},
     {path:'follow-ups', title:'Follow-ups · Venexa', component:FollowupsComponent, canActivate:[PermissionGuard], data:{permission:'followups.view'}},
     {path:'customers', title:'Customers · Venexa', component:CustomersComponent, canActivate:[PermissionGuard], data:{permission:'customers.view'}},

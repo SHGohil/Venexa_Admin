@@ -209,6 +209,11 @@
             <button type="button" class="ui-btn ui-btn-danger" (click)="reject()" [disabled]="working">Customer declined</button>
             <button type="button" class="ui-btn ui-btn-primary" (click)="accept()" [disabled]="working">Customer accepted</button>
           }
+          @case ('Accepted') {
+            @if (perm.has('invoices.issue')) {
+              <button type="button" class="ui-btn ui-btn-primary" (click)="issueInvoice()" [disabled]="working">Issue invoice</button>
+            }
+          }
           @case ('Rejected') { <button type="button" class="ui-btn ui-btn-primary" (click)="revise(editor)" [disabled]="working">Revise</button> }
           @case ('Expired') { <button type="button" class="ui-btn ui-btn-primary" (click)="revise(editor)" [disabled]="working">Revise with new dates</button> }
         }

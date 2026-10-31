@@ -39,7 +39,11 @@ export class AuthInterceptor implements HttpInterceptor {
     const isOwnApi = req.url.startsWith(environment.backendAPIURL);
     const token = readAuthToken();
 
-    if (isOwnApi && token && !req.headers.has('Authorization')) {
+    // The public enquiry page and the customer portal are anonymous: a staff member who is signed in on the same browser must be
+    // treated like any visitor there (their token is never needed, and the public CORS policy does not allow an Authorization header).
+    const isAnonymousApi = [`${environment.backendAPIURL}/public/`, `${environment.backendAPIURL}/portal/`].some(p => req.url.startsWith(p));
+
+    if (isOwnApi && !isAnonymousApi && token && !req.headers.has('Authorization')) {
       req = req.clone({ setHeaders: { Authorization: `Bearer ${token}` } });
     }
 

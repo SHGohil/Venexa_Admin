@@ -3,6 +3,8 @@ import { NavService } from 'src/app/shared/services/nav.service';
 import { PermissionService } from 'src/app/shared/services/permission.service';
 import { FollowUpSummary, FollowUpsService } from 'src/app/shared/services/follow-ups.service';
 import { TodaysqueryService } from 'src/app/shared/services/todaysquery.service';
+import { BillingService } from 'src/app/shared/services/billing.service';
+import { PaymentsService } from 'src/app/shared/services/payments.service';
 
 @Component({
     selector: 'app-dashboard',
@@ -27,12 +29,31 @@ export class DashboardComponent implements OnInit {
   /** What is due to be followed up; only loaded for people who may see follow-ups. */
   followUpSummary: FollowUpSummary | null = null;
   private followUps = inject(FollowUpsService);
+  private payments = inject(PaymentsService);
+  private billing = inject(BillingService);
+  /** Money still to collect and how much of it is late; only for people who may see payments. */
+  dues: { balance: number; overdue: number; events: number } | null = null;
+  /** Sent quotes the customer has not answered yet; only for people who may see quotes. */
+  quotesAwaiting: number | null = null;
   activityLoading = true;
 
   constructor(public navServices: NavService, private todaysservice: TodaysqueryService, public perm: PermissionService) {}
 
   ngOnInit() {
     this.loadAnalytics();
+    if (this.perm.has('payments.view')) {
+      this.payments.outstanding().subscribe({
+        next: rows => this.dues = {
+          balance: rows.reduce((sum, r) => sum + r.balance, 0),
+          overdue: rows.reduce((sum, r) => sum + r.overdue, 0),
+          events: rows.length,
+        },
+        error: () => {},
+      });
+    }
+    if (this.perm.has('quotes.view')) {
+      this.billing.quotes('Sent', '', 1, 1).subscribe({ next: r => this.quotesAwaiting = r.total, error: () => {} });
+    }
     if (this.perm.has('followups.view')) {
       this.followUps.summary().subscribe({ next: s => this.followUpSummary = s, error: () => {} });
     }

@@ -219,6 +219,28 @@ a{color:var(--primary);text-decoration:none}
 .ui-hero .ui-ico{background:rgba(255,255,255,.2);color:#fff}
 .ui-grid.ui-two.ui-even{grid-template-columns:1fr 1fr}
 @media(max-width:991px){.ui-grid.ui-two.ui-even{grid-template-columns:1fr}}
+.ui-grid.ui-three.ui-even{grid-template-columns:repeat(3,1fr)}
+@media(max-width:991px){.ui-grid.ui-three.ui-even{grid-template-columns:1fr}}
+
+/* Quick page finder (Ctrl K) */
+.ui-searchbtn{display:inline-flex;align-items:center;gap:.5rem;height:36px;padding:0 .75rem;min-width:13rem;border:1px solid var(--border);border-radius:var(--r-md);background:var(--surface);color:var(--text-3);font:inherit;font-size:.8125rem;cursor:pointer;transition:border-color var(--dur),background var(--dur)}
+.ui-searchbtn:hover{border-color:var(--primary);background:var(--surface-2)}
+.ui-searchbtn .stroke-icon{width:16px;height:16px}
+.ui-searchbtn span{flex:1;text-align:left}
+.ui-searchbtn kbd,.ui-palette-foot kbd{font:inherit;font-size:.6875rem;padding:.05rem .35rem;border:1px solid var(--border);border-radius:5px;background:var(--surface-2);color:var(--text-3)}
+@media(max-width:640px){.ui-searchbtn{min-width:0;width:36px;padding:0;justify-content:center}.ui-searchbtn span,.ui-searchbtn kbd{display:none}}
+.ui-palette-box{display:flex;align-items:center;gap:.6rem;padding:.9rem 1.1rem;border-bottom:1px solid var(--border);color:var(--text-3)}
+.ui-palette-box .stroke-icon{width:18px;height:18px;flex:none}
+.ui-palette-box input{flex:1;border:0;outline:0;background:transparent;color:var(--text);font:inherit;font-size:1rem}
+.ui-palette-list{list-style:none;margin:0;padding:.4rem;max-height:22rem;overflow-y:auto}
+.ui-palette-list li{display:flex;align-items:center;gap:.7rem;padding:.55rem .7rem;border-radius:var(--r-md);cursor:pointer;color:var(--text)}
+.ui-palette-list li .stroke-icon{width:17px;height:17px;flex:none;color:var(--text-3)}
+.ui-palette-list li.ui-active{background:color-mix(in srgb,var(--primary) 12%,transparent)}
+.ui-palette-list li.ui-active .stroke-icon{color:var(--primary)}
+.ui-palette-title{flex:1;font-weight:600}
+.ui-palette-group{font-size:.75rem;color:var(--text-3)}
+.ui-palette-list li.ui-palette-empty{cursor:default;color:var(--text-3);justify-content:center}
+.ui-palette-foot{display:flex;gap:1.25rem;padding:.6rem 1rem;border-top:1px solid var(--border);font-size:.75rem;color:var(--text-3)}
 .ui-empty{text-align:center;padding:2rem 1rem;color:var(--text-2)}
 
 /* ---------- More page pieces ---------- */

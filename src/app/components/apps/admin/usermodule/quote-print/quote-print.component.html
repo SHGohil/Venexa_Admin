@@ -1,0 +1,83 @@
+@if (loading) {
+  <div class="ui-skeleton" style="height: 400px; border-radius: var(--r-lg);"></div>
+} @else if (failed || !quote || !business) {
+  <div class="ui-card ui-empty"><strong>This quote could not be opened.</strong></div>
+} @else {
+  <div class="qp-actions no-print">
+    <button type="button" class="ui-btn ui-btn-primary" (click)="print()">Print / Save as PDF</button>
+    <span class="ui-small ui-faint">In the print dialog choose "Save as PDF" to keep a copy.</span>
+  </div>
+
+  <article class="qp-sheet">
+    <header class="qp-head">
+      <div>
+        <h1>{{ business.tradeName || business.legalName || 'Your business' }}</h1>
+        @if (business.tradeName && business.legalName && business.tradeName !== business.legalName) { <div>{{ business.legalName }}</div> }
+        <div>{{ business.addressLine1 }}{{ business.addressLine2 ? ', ' + business.addressLine2 : '' }}</div>
+        <div>{{ [business.city, business.pincode].filter(Boolean).join(' ') }}{{ business.stateName ? ', ' + business.stateName : '' }}</div>
+        @if (business.phone || business.email) { <div>{{ business.phone }} @if (business.phone && business.email) { · } {{ business.email }}</div> }
+        @if (business.gstin) { <div><b>GSTIN:</b> {{ business.gstin }}</div> }
+      </div>
+      <div class="qp-title">
+        <h2>QUOTATION</h2>
+        <div><b>{{ quote.number }}</b> · version {{ quote.version }}</div>
+        <div>Date: {{ quote.createdDate | date:'dd MMM yyyy' }}</div>
+        <div>Valid until: {{ quote.validUntil | date:'dd MMM yyyy' }}</div>
+      </div>
+    </header>
+
+    <section class="qp-parties">
+      <div>
+        <h3>Quoted to</h3>
+        <div><b>{{ quote.customerName || quote.eventGuest }}</b></div>
+        @if (quote.customerAddress) { <div>{{ quote.customerAddress }}</div> }
+        @if (quote.eventPhone) { <div>{{ quote.eventPhone }}</div> }
+        @if (quote.customerGstin) { <div><b>GSTIN:</b> {{ quote.customerGstin }}</div> }
+        <div>Place of supply: {{ quote.placeOfSupplyName }} ({{ quote.placeOfSupplyState }})</div>
+      </div>
+      <div>
+        <h3>Event</h3>
+        <div>{{ quote.eventDate ? (quote.eventDate | date:'EEEE, dd MMMM yyyy') : 'Date to be confirmed' }}</div>
+      </div>
+    </section>
+
+    <table class="qp-table">
+      <thead>
+        <tr><th>#</th><th>Description</th><th class="qp-num">Qty</th><th class="qp-num">Rate</th><th class="qp-num">Disc %</th><th class="qp-num">Taxable</th><th class="qp-num">GST %</th><th class="qp-num">Amount</th></tr>
+      </thead>
+      <tbody>
+        @for (line of quote.lines; track line.quoteLineId; let i = $index) {
+          <tr>
+            <td>{{ i + 1 }}</td>
+            <td>{{ line.description }} @if (line.sacCode) { <span class="qp-sac">(HSN/SAC {{ line.sacCode }})</span> }</td>
+            <td class="qp-num">{{ line.quantity }} {{ line.unit }}</td>
+            <td class="qp-num">{{ line.unitPrice | number:'1.2-2' }}</td>
+            <td class="qp-num">{{ line.discountPercent || '' }}</td>
+            <td class="qp-num">{{ line.taxable | number:'1.2-2' }}</td>
+            <td class="qp-num">{{ line.gstRate }}</td>
+            <td class="qp-num">{{ amount(i) | number:'1.2-2' }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+
+    <dl class="qp-totals">
+      <div><dt>Taxable value</dt><dd>{{ quote.subtotal | number:'1.2-2' }}</dd></div>
+      @if (quote.intraState) {
+        <div><dt>CGST</dt><dd>{{ quote.cgst | number:'1.2-2' }}</dd></div>
+        <div><dt>SGST</dt><dd>{{ quote.sgst | number:'1.2-2' }}</dd></div>
+      } @else {
+        <div><dt>IGST</dt><dd>{{ quote.igst | number:'1.2-2' }}</dd></div>
+      }
+      @if (quote.roundOff) { <div><dt>Round off</dt><dd>{{ quote.roundOff | number:'1.2-2' }}</dd></div> }
+      <div class="qp-grand"><dt>Total (₹)</dt><dd>{{ quote.total | number:'1.2-2' }}</dd></div>
+    </dl>
+
+    @if (quote.notes) { <section class="qp-text"><h3>Notes</h3><p>{{ quote.notes }}</p></section> }
+    @if (quote.terms) { <section class="qp-text"><h3>Terms</h3><p>{{ quote.terms }}</p></section> }
+
+    <footer class="qp-sign">
+      <div>For {{ business.tradeName || business.legalName }}<br><br><br>Authorised signatory</div>
+    </footer>
+  </article>
+}

@@ -1,0 +1,218 @@
+<div class="ui-stack-lg">
+  <app-page-header title="Quotes" subtitle="{{ loading ? '' : total + ' quote' + (total === 1 ? '' : 's') }}">
+    @if (canManage) {
+      <button class="ui-btn ui-btn-primary" (click)="openNew(newDialog)" [disabled]="business && !business.isReadyForQuotes">+ New quote</button>
+    }
+  </app-page-header>
+
+  @if (business && !business.isReadyForQuotes) {
+    <div class="ui-card qt-note" role="status">
+      Quotes need your business state to work out GST.
+      @if (perm.has('settings.manage')) { <a routerLink="/settings/business">Set up the business profile</a>. }
+      @else { Ask an administrator to set up the business profile. }
+    </div>
+  }
+
+  <div class="ui-card">
+    <div class="ui-tabs qt-tabs" role="tablist">
+      @for (tab of tabs; track tab.value) {
+        <button type="button" role="tab" class="ui-tab" [class.ui-active]="status === tab.value" (click)="setStatus(tab.value)">{{ tab.label }}</button>
+      }
+    </div>
+    <div class="ui-card-head">
+      <input type="search" class="ui-input qt-search" aria-label="Search quotes" placeholder="Search by quote number or customer" [ngModel]="search" (ngModelChange)="onSearch($event)">
+    </div>
+
+    <div class="ui-table-wrap">
+      <table class="ui-table">
+        <thead><tr><th>Quote</th><th>Customer</th><th>Event date</th><th>Valid until</th><th>Status</th><th class="qt-num">Total (₹)</th></tr></thead>
+        @if (loading) {
+          <tbody><tr><td colspan="6"><div class="ui-skeleton" style="height: 120px;"></div></td></tr></tbody>
+        }
+        @if (!loading && !rows.length) {
+          <tbody><tr><td colspan="6" class="ui-empty">{{ search || status ? 'No quotes match.' : 'No quotes yet. Start one from an enquiry.' }}</td></tr></tbody>
+        }
+        @if (!loading && rows.length) {
+          <tbody>
+            @for (row of rows; track row.quoteId) {
+              <tr class="qt-row" tabindex="0" (click)="open(row, editor)" (keydown.enter)="open(row, editor)">
+                <td data-label="Quote"><b>{{ row.number }}</b> <span class="ui-faint">v{{ row.version }}</span></td>
+                <td data-label="Customer">{{ row.customerName || '—' }}</td>
+                <td data-label="Event date">{{ row.eventDate ? (row.eventDate | date:'dd MMM yyyy') : '—' }}</td>
+                <td data-label="Valid until">{{ row.validUntil | date:'dd MMM yyyy' }}</td>
+                <td data-label="Status"><span class="ui-tag {{ tagClass(row.status) }}">{{ row.status }}</span></td>
+                <td data-label="Total" class="qt-num">{{ row.total | number:'1.2-2' }}</td>
+              </tr>
+            }
+          </tbody>
+        }
+      </table>
+    </div>
+
+    @if (pageCount > 1) {
+      <div class="ui-card-head">
+        <div class="ui-row">
+          <button type="button" class="ui-btn ui-btn-sm" [disabled]="page <= 1" (click)="load(page - 1)">Previous</button>
+          <span class="ui-small">Page {{ page }} of {{ pageCount }}</span>
+          <button type="button" class="ui-btn ui-btn-sm" [disabled]="page >= pageCount" (click)="load(page + 1)">Next</button>
+        </div>
+      </div>
+    }
+  </div>
+</div>
+
+<ng-template #newDialog let-modal>
+  <div class="ui-modal-head">
+    <h6 class="ui-modal-title">New quote: choose the enquiry</h6>
+    <button type="button" class="ui-modal-x" aria-label="Close" (click)="modal.dismiss('Cross click')"></button>
+  </div>
+  <div class="ui-modal-body">
+    <input type="search" class="ui-input" aria-label="Find an enquiry" placeholder="Guest name or phone number" [ngModel]="eventTerm" (ngModelChange)="onEventTerm($event)">
+    <ul class="qt-choices">
+      @for (choice of eventChoices; track choice.eventsId) {
+        <li>
+          <button type="button" class="qt-choice" (click)="startFor(choice, editor)" [disabled]="working">
+            <b>{{ choice.guestName || 'Guest' }}</b>
+            <span class="ui-small ui-faint">{{ choice.phonenumber }} · {{ choice.eventDate ? (choice.eventDate | date:'dd MMM yyyy') : 'no date' }}</span>
+          </button>
+        </li>
+      } @empty {
+        <li class="ui-small ui-faint qt-none">No matching enquiries.</li>
+      }
+    </ul>
+  </div>
+</ng-template>
+
+<ng-template #editor let-modal>
+  @if (quote) {
+    <div class="ui-modal-head">
+      <h6 class="ui-modal-title">
+        {{ quote.number }} <span class="ui-faint">v{{ quote.version }}</span>
+        <span class="ui-tag {{ tagClass(quote.status) }} qt-status">{{ quote.status }}</span>
+      </h6>
+      <button type="button" class="ui-modal-x" aria-label="Close" (click)="modal.dismiss('Cross click')"></button>
+    </div>
+
+    <div class="ui-modal-body qt-body">
+      <form [formGroup]="form" class="ui-formgrid">
+        <div class="ui-field">
+          <label for="qtCustomer">Customer</label>
+          <input id="qtCustomer" class="ui-input" formControlName="customerName" maxlength="200" [readonly]="!editable">
+        </div>
+        <div class="ui-field">
+          <label for="qtGstin">Customer GST number</label>
+          <input id="qtGstin" class="ui-input qt-upper" formControlName="customerGstin" maxlength="15" placeholder="optional" [readonly]="!editable">
+          @if (form.controls.customerGstin.invalid) { <span class="ui-err">15 characters, like 27ABCDE1234F1Z5.</span> }
+        </div>
+        <div class="ui-field">
+          <label for="qtValid">Valid until</label>
+          <input id="qtValid" class="ui-input" formControlName="validUntil" type="date" [readonly]="!editable">
+        </div>
+        <div class="ui-field">
+          <label for="qtPlace">Place of supply</label>
+          <select id="qtPlace" class="ui-select" formControlName="placeOfSupplyState" [attr.disabled]="editable ? null : true">
+            @for (s of states; track s.code) { <option [value]="s.code">{{ s.name }}</option> }
+          </select>
+          <span class="ui-small ui-faint">{{ totals?.intra ? 'Same state: CGST + SGST' : 'Another state: IGST' }}</span>
+        </div>
+        <div class="ui-field qt-wide">
+          <label for="qtAddress">Billing address</label>
+          <input id="qtAddress" class="ui-input" formControlName="customerAddress" maxlength="500" [readonly]="!editable">
+        </div>
+      </form>
+
+      <h6 class="qt-heading">Items</h6>
+      <div class="ui-table-wrap">
+        <table class="ui-table qt-lines">
+          <thead>
+            <tr><th>Description</th><th class="qt-num">Qty</th><th class="qt-num">Price (₹)</th><th class="qt-num">Disc %</th><th class="qt-num">GST %</th><th class="qt-num">Amount (₹)</th>@if (editable) { <th></th> }</tr>
+          </thead>
+          <tbody>
+            @for (line of lines; track $index; let i = $index) {
+              <tr>
+                @if (editable) {
+                  <td><input class="ui-input" [(ngModel)]="line.description" (ngModelChange)="linesChanged()" maxlength="300" aria-label="Description"></td>
+                  <td class="qt-num"><input class="ui-input qt-small" type="number" min="0" step="any" [(ngModel)]="line.quantity" (ngModelChange)="linesChanged()" aria-label="Quantity"></td>
+                  <td class="qt-num"><input class="ui-input qt-med" type="number" min="0" step="0.01" [(ngModel)]="line.unitPrice" (ngModelChange)="linesChanged()" aria-label="Price"></td>
+                  <td class="qt-num"><input class="ui-input qt-small" type="number" min="0" max="100" step="any" [(ngModel)]="line.discountPercent" (ngModelChange)="linesChanged()" aria-label="Discount percent"></td>
+                  <td class="qt-num">
+                    <select class="ui-select qt-small" [(ngModel)]="line.gstRate" (ngModelChange)="linesChanged()" aria-label="GST rate">
+                      @for (r of gstRates; track r) { <option [ngValue]="r">{{ r }}</option> }
+                    </select>
+                  </td>
+                  <td class="qt-num">{{ lineTotal(i) !== null ? (lineTotal(i) | number:'1.2-2') : '—' }}</td>
+                  <td><button type="button" class="ui-btn ui-btn-sm ui-btn-ghost" aria-label="Remove line" (click)="removeLine(i)">✕</button></td>
+                } @else {
+                  <td>{{ line.description }} @if (line.sacCode) { <span class="ui-small ui-faint">· {{ line.sacCode }}</span> }</td>
+                  <td class="qt-num">{{ line.quantity }} <span class="ui-faint">{{ line.unit }}</span></td>
+                  <td class="qt-num">{{ line.unitPrice | number:'1.2-2' }}</td>
+                  <td class="qt-num">{{ line.discountPercent }}</td>
+                  <td class="qt-num">{{ line.gstRate }}</td>
+                  <td class="qt-num">{{ quote.lines[i].taxable + quote.lines[i].cgst + quote.lines[i].sgst + quote.lines[i].igst | number:'1.2-2' }}</td>
+                }
+              </tr>
+            } @empty {
+              <tr><td [attr.colspan]="editable ? 7 : 6" class="ui-empty">No items yet.</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      @if (editable) {
+        <div class="qt-add">
+          <select class="ui-select" aria-label="Add from the rate card" #pick (change)="addFromRateCard(pick.value); pick.value = ''">
+            <option value="">Add from the rate card…</option>
+            @for (item of rateItems; track item.rateItemId) { <option [value]="item.rateItemId">{{ item.name }} — ₹{{ item.unitPrice | number:'1.0-2' }} / {{ item.unit }}</option> }
+          </select>
+          <button type="button" class="ui-btn ui-btn-sm" (click)="addCustomLine()">+ Custom line</button>
+        </div>
+      }
+
+      @if (totals; as t) {
+        <dl class="qt-totals">
+          <div><dt>Subtotal</dt><dd>{{ t.subtotal | number:'1.2-2' }}</dd></div>
+          @if (t.intra) {
+            <div><dt>CGST</dt><dd>{{ t.cgst | number:'1.2-2' }}</dd></div>
+            <div><dt>SGST</dt><dd>{{ t.sgst | number:'1.2-2' }}</dd></div>
+          } @else {
+            <div><dt>IGST</dt><dd>{{ t.igst | number:'1.2-2' }}</dd></div>
+          }
+          @if (t.roundOff) { <div><dt>Round off</dt><dd>{{ t.roundOff | number:'1.2-2' }}</dd></div> }
+          <div class="qt-grand"><dt>Total (₹)</dt><dd>{{ t.total | number:'1.2-2' }}</dd></div>
+        </dl>
+      }
+
+      <form [formGroup]="form" class="ui-formgrid qt-text">
+        <div class="ui-field qt-wide">
+          <label for="qtNotes">Notes for the customer</label>
+          <textarea id="qtNotes" class="ui-textarea" formControlName="notes" rows="2" maxlength="2000" [readonly]="!editable"></textarea>
+        </div>
+        <div class="ui-field qt-wide">
+          <label for="qtTerms">Terms</label>
+          <textarea id="qtTerms" class="ui-textarea" formControlName="terms" rows="3" maxlength="4000" [readonly]="!editable"></textarea>
+        </div>
+      </form>
+    </div>
+
+    <div class="ui-modal-foot">
+      <a class="ui-btn qt-print" [routerLink]="['/admin/quotes', quote.quoteId, 'print']" target="_blank">Print / PDF</a>
+      <span class="qt-spacer"></span>
+      @if (canManage) {
+        @switch (quote.status) {
+          @case ('Draft') {
+            <button type="button" class="ui-btn ui-btn-ghost" (click)="discard()" [disabled]="working">Delete draft</button>
+            <button type="button" class="ui-btn" (click)="save()" [disabled]="working">Save</button>
+            <button type="button" class="ui-btn ui-btn-primary" (click)="send()" [disabled]="working">Save and mark as sent</button>
+          }
+          @case ('Sent') {
+            <button type="button" class="ui-btn" (click)="revise(editor)" [disabled]="working">Revise</button>
+            <button type="button" class="ui-btn ui-btn-danger" (click)="reject()" [disabled]="working">Customer declined</button>
+            <button type="button" class="ui-btn ui-btn-primary" (click)="accept()" [disabled]="working">Customer accepted</button>
+          }
+          @case ('Rejected') { <button type="button" class="ui-btn ui-btn-primary" (click)="revise(editor)" [disabled]="working">Revise</button> }
+          @case ('Expired') { <button type="button" class="ui-btn ui-btn-primary" (click)="revise(editor)" [disabled]="working">Revise with new dates</button> }
+        }
+      }
+    </div>
+  }
+</ng-template>

@@ -1,0 +1,95 @@
+<div class="ui-stack-lg">
+  <app-page-header title="Rate card" subtitle="{{ loading ? '' : items.length + ' item' + (items.length === 1 ? '' : 's') }}">
+    @if (perm.has('settings.manage')) {
+      <button class="ui-btn ui-btn-primary" (click)="openNew(dialog)">+ Add item</button>
+    }
+  </app-page-header>
+
+  @if (loading) {
+    <div class="ui-skeleton" style="height: 160px; border-radius: var(--r-lg);"></div>
+  } @else if (!items.length) {
+    <div class="ui-card ui-empty">
+      <strong>Your rate card is empty</strong>
+      <p class="ui-small">Add what you sell (hall rent, food packages, decor, services) with its price and GST rate. Quotes are built from it.</p>
+    </div>
+  } @else {
+    @for (group of groups; track group.name) {
+      <div class="ui-card">
+        <div class="ui-card-head"><strong>{{ group.name }}</strong></div>
+        <div class="ui-table-wrap">
+          <table class="ui-table">
+            <thead><tr><th>Item</th><th>Per</th><th class="rc-num">Price (₹)</th><th class="rc-num">GST</th><th>HSN/SAC</th><th></th><th></th></tr></thead>
+            <tbody>
+              @for (item of group.items; track item.rateItemId) {
+                <tr [class.rc-off]="!item.isActive">
+                  <td data-label="Item"><b>{{ item.name }}</b></td>
+                  <td data-label="Per">{{ item.unit }}</td>
+                  <td data-label="Price" class="rc-num">{{ item.unitPrice | number:'1.2-2' }}</td>
+                  <td data-label="GST" class="rc-num">{{ item.gstRate }}%</td>
+                  <td data-label="HSN/SAC">{{ item.sacCode || '—' }}</td>
+                  <td>@if (!item.isActive) { <span class="ui-tag">Not offered</span> }</td>
+                  <td class="rc-actions">
+                    @if (perm.has('settings.manage')) {
+                      <button type="button" class="ui-btn ui-btn-sm" (click)="openEdit(item, dialog)">Edit</button>
+                      <button type="button" class="ui-btn ui-btn-sm ui-btn-ghost" (click)="remove(item)">Delete</button>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    }
+  }
+</div>
+
+<ng-template #dialog let-modal>
+  <div class="ui-modal-head">
+    <h6 class="ui-modal-title">{{ editing ? 'Edit item' : 'New item' }}</h6>
+    <button type="button" class="ui-modal-x" aria-label="Close" (click)="modal.dismiss('Cross click')"></button>
+  </div>
+  <div class="ui-modal-body">
+    <form [formGroup]="form" class="ui-formgrid">
+      <div class="ui-field rc-wide">
+        <label for="rcName">Name <span class="rc-req">*</span></label>
+        <input id="rcName" class="ui-input" formControlName="name" maxlength="200" placeholder="For example: Main hall rent">
+        @if (form.controls.name.invalid && form.controls.name.touched) { <span class="ui-err">A name is required.</span> }
+      </div>
+      <div class="ui-field">
+        <label for="rcCategory">Category</label>
+        <input id="rcCategory" class="ui-input" formControlName="category" maxlength="100" list="rcCategories" placeholder="Hall, Food, Decor…">
+        <datalist id="rcCategories"><option value="Hall"></option><option value="Food"></option><option value="Decor"></option><option value="Service"></option></datalist>
+      </div>
+      <div class="ui-field">
+        <label for="rcUnit">Price is per</label>
+        <select id="rcUnit" class="ui-select" formControlName="unit">
+          @for (u of units; track u) { <option [value]="u">{{ u }}</option> }
+        </select>
+      </div>
+      <div class="ui-field">
+        <label for="rcPrice">Price (₹) <span class="rc-req">*</span></label>
+        <input id="rcPrice" class="ui-input" formControlName="unitPrice" type="number" min="0" step="0.01">
+        @if (form.controls.unitPrice.invalid && form.controls.unitPrice.touched) { <span class="ui-err">Enter 0 or more.</span> }
+      </div>
+      <div class="ui-field">
+        <label for="rcGst">GST rate <span class="rc-req">*</span></label>
+        <select id="rcGst" class="ui-select" formControlName="gstRate">
+          @for (r of gstRates; track r) { <option [ngValue]="r">{{ r }}%</option> }
+        </select>
+      </div>
+      <div class="ui-field">
+        <label for="rcSac">HSN / SAC code</label>
+        <input id="rcSac" class="ui-input" formControlName="sacCode" maxlength="20" placeholder="For example: 997212">
+      </div>
+      <div class="ui-check rc-wide">
+        <input class="ui-check-input" type="checkbox" id="rcActive" formControlName="isActive">
+        <label class="ui-check-label" for="rcActive">Offered now (untick to hide it from new quotes)</label>
+      </div>
+    </form>
+  </div>
+  <div class="ui-modal-foot">
+    <button type="button" class="ui-btn" (click)="modal.dismiss('cancel')">Cancel</button>
+    <button type="button" class="ui-btn ui-btn-primary" (click)="save()" [disabled]="saving">{{ saving ? 'Saving…' : 'Save' }}</button>
+  </div>
+</ng-template>

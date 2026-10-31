@@ -15,6 +15,10 @@ import { CustomersComponent } from './customers/customers.component';
 import { FollowupsComponent } from './followups/followups.component';
 import { EventFollowupsComponent } from './event-followups/event-followups.component';
 import { HoldInfoComponent } from './hold-info/hold-info.component';
+import { BusinessSettingsComponent } from './business-settings/business-settings.component';
+import { RateCardComponent } from './rate-card/rate-card.component';
+import { QuotesComponent } from './quotes/quotes.component';
+import { QuotePrintComponent } from './quote-print/quote-print.component';
 import { CdkMenuModule } from '@angular/cdk/menu';
 import { UsersService } from 'src/app/shared/services/users.service';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
@@ -38,7 +42,11 @@ import { SharedModule } from 'src/app/shared/shared.module';
     CustomersComponent,
     FollowupsComponent,
     EventFollowupsComponent,
-    HoldInfoComponent
+    HoldInfoComponent,
+    BusinessSettingsComponent,
+    RateCardComponent,
+    QuotesComponent,
+    QuotePrintComponent
   ],
   imports: [
     CommonModule,ReactiveFormsModule,CdkMenuModule,NgSelectModule,NgApexchartsModule,
@@ -54,7 +62,9 @@ import { SharedModule } from 'src/app/shared/shared.module';
     SpecialdatesComponent,
     TodayseventsComponent,
     CustomersComponent,
-    FollowupsComponent
+    FollowupsComponent,
+    QuotesComponent,
+    QuotePrintComponent
   ],
   providers:[
  UsersService,

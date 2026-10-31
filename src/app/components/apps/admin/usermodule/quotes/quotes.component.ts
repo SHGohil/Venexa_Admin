@@ -1,0 +1,319 @@
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, DestroyRef, OnInit, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { FormBuilder, Validators } from '@angular/forms';
+import { Subject, debounceTime, distinctUntilChanged } from 'rxjs';
+import {
+  BillingService, BusinessProfile, EventChoice, GST_RATES, QuoteDetail, QuoteLineWrite, QuotePreview, QuoteRow, QuoteStatus, RateItem, StateRow,
+} from 'src/app/shared/services/billing.service';
+import { ModalService } from 'src/app/shared/services/modal.service';
+import { PermissionService } from 'src/app/shared/services/permission.service';
+import { ToastService } from 'src/app/shared/services/toast.service';
+import Swal from 'sweetalert2';
+
+/** Quotes: build an offer from the rate card with GST, send it, and record the customer's answer. */
+@Component({
+  selector: 'app-quotes',
+  templateUrl: './quotes.component.html',
+  styleUrls: ['./quotes.component.scss'],
+  standalone: false,
+  changeDetection: ChangeDetectionStrategy.Eager,
+})
+export class QuotesComponent implements OnInit {
+  readonly pageSize = 50;
+  readonly gstRates = GST_RATES;
+  readonly tabs: { value: string; label: string }[] = [
+    { value: '', label: 'All' }, { value: 'Draft', label: 'Draft' }, { value: 'Sent', label: 'Sent' },
+    { value: 'Accepted', label: 'Accepted' }, { value: 'Rejected', label: 'Rejected' }, { value: 'Expired', label: 'Expired' },
+  ];
+
+  status = '';
+  search = '';
+  rows: QuoteRow[] = [];
+  total = 0;
+  page = 1;
+  loading = true;
+
+  business: BusinessProfile | null = null;
+  states: StateRow[] = [];
+  rateItems: RateItem[] = [];
+
+  /** The quote open in the editor. */
+  quote: QuoteDetail | null = null;
+  lines: QuoteLineWrite[] = [];
+  preview: QuotePreview | null = null;
+  working = false;
+
+  /** Event choice dialog. */
+  eventTerm = '';
+  eventChoices: EventChoice[] = [];
+
+  private readonly fb = inject(FormBuilder);
+  readonly form = this.fb.group({
+    customerName: ['', Validators.maxLength(200)],
+    customerGstin: ['', Validators.pattern(/^$|^\d{2}[A-Za-z]{5}\d{4}[A-Za-z][1-9A-Za-z]Z[0-9A-Za-z]$/)],
+    customerAddress: ['', Validators.maxLength(500)],
+    validUntil: ['', Validators.required],
+    placeOfSupplyState: [''],
+    notes: ['', Validators.maxLength(2000)],
+    terms: ['', Validators.maxLength(4000)],
+  });
+
+  private readonly searchTyped$ = new Subject<string>();
+  private readonly eventTyped$ = new Subject<string>();
+  private readonly previewNeeded$ = new Subject<void>();
+  private readonly destroyRef = inject(DestroyRef);
+
+  constructor(
+    private billing: BillingService,
+    private modal: ModalService,
+    private toast: ToastService,
+    private cdr: ChangeDetectorRef,
+    public perm: PermissionService,
+  ) {}
+
+  ngOnInit(): void {
+    this.searchTyped$.pipe(debounceTime(300), distinctUntilChanged(), takeUntilDestroyed(this.destroyRef)).subscribe(() => this.load(1));
+    this.eventTyped$.pipe(debounceTime(300), distinctUntilChanged(), takeUntilDestroyed(this.destroyRef)).subscribe(term => this.findEvents(term));
+    this.previewNeeded$.pipe(debounceTime(300), takeUntilDestroyed(this.destroyRef)).subscribe(() => this.refreshPreview());
+    this.form.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.previewNeeded$.next());
+
+    this.billing.business().subscribe({ next: b => { this.business = b; this.cdr.markForCheck(); }, error: () => {} });
+    this.billing.states().subscribe({ next: s => { this.states = s; this.cdr.markForCheck(); }, error: () => {} });
+    this.billing.rateItems(true).subscribe({ next: r => { this.rateItems = r; this.cdr.markForCheck(); }, error: () => {} });
+    this.load(1);
+  }
+
+  get pageCount(): number {
+    return Math.max(1, Math.ceil(this.total / this.pageSize));
+  }
+
+  /** Only a draft can be edited, and only by someone who may manage quotes. */
+  get editable(): boolean {
+    return this.quote?.status === 'Draft' && this.perm.has('quotes.manage');
+  }
+
+  get canManage(): boolean {
+    return this.perm.has('quotes.manage');
+  }
+
+  /** Totals to show: the live working-out for a draft, the saved figures otherwise. */
+  get totals() {
+    if (this.editable && this.preview) {
+      return { ...this.preview.totals, intra: this.preview.intraState };
+    }
+    return this.quote
+      ? { subtotal: this.quote.subtotal, cgst: this.quote.cgst, sgst: this.quote.sgst, igst: this.quote.igst, roundOff: this.quote.roundOff, total: this.quote.total, intra: this.quote.intraState }
+      : null;
+  }
+
+  lineTotal(index: number): number | null {
+    const result = this.preview?.lines[index];
+    return result ? result.taxable + result.cgst + result.sgst + result.igst : null;
+  }
+
+  tagClass(status: QuoteStatus): string {
+    return { Draft: '', Sent: 'ui-tentative', Accepted: 'ui-confirmed', Rejected: 'ui-lost', Superseded: '', Expired: 'ui-lost' }[status] ?? '';
+  }
+
+  // ---- list ---------------------------------------------------------------------------------
+
+  setStatus(value: string): void {
+    this.status = value;
+    this.load(1);
+  }
+
+  onSearch(value: string): void {
+    this.search = value;
+    this.searchTyped$.next(value.trim());
+  }
+
+  load(page: number): void {
+    this.loading = true;
+    this.billing.quotes(this.status, this.search, page, this.pageSize).subscribe({
+      next: result => { this.rows = result.items; this.total = result.total; this.page = page; this.loading = false; this.cdr.markForCheck(); },
+      error: () => { this.loading = false; this.cdr.markForCheck(); },
+    });
+  }
+
+  // ---- starting a quote ---------------------------------------------------------------------
+
+  openNew(dialog): void {
+    this.eventTerm = '';
+    this.eventChoices = [];
+    this.findEvents('');
+    this.modal.open(dialog, { size: 'md' });
+  }
+
+  onEventTerm(value: string): void {
+    this.eventTerm = value;
+    this.eventTyped$.next(value.trim());
+  }
+
+  private findEvents(term: string): void {
+    this.billing.eventSearch(term).subscribe({ next: c => { this.eventChoices = c; this.cdr.markForCheck(); }, error: () => {} });
+  }
+
+  startFor(choice: EventChoice, editor): void {
+    this.working = true;
+    this.billing.createQuote({ eventsId: choice.eventsId, lines: [] }).subscribe({
+      next: detail => { this.working = false; this.modal.dismissAll(); this.toast.success('Draft created', detail.number); this.load(1); this.openDetail(detail, editor); },
+      error: error => this.failed(error),
+    });
+  }
+
+  // ---- the editor ---------------------------------------------------------------------------
+
+  open(row: QuoteRow, editor): void {
+    this.billing.quote(row.quoteId).subscribe(detail => this.openDetail(detail, editor));
+  }
+
+  private openDetail(detail: QuoteDetail, editor): void {
+    this.quote = detail;
+    this.lines = detail.lines.map(l => ({
+      description: l.description, sacCode: l.sacCode, unit: l.unit, quantity: l.quantity,
+      unitPrice: l.unitPrice, discountPercent: l.discountPercent, gstRate: l.gstRate,
+    }));
+    this.form.reset({
+      customerName: detail.customerName ?? '', customerGstin: detail.customerGstin ?? '', customerAddress: detail.customerAddress ?? '',
+      validUntil: detail.validUntil.slice(0, 10), placeOfSupplyState: detail.placeOfSupplyState, notes: detail.notes ?? '', terms: detail.terms ?? '',
+    }, { emitEvent: false });
+    this.preview = null;
+    this.refreshPreview();
+    this.modal.open(editor, { size: 'xl' });
+    this.cdr.markForCheck();
+  }
+
+  addFromRateCard(id: string): void {
+    const item = this.rateItems.find(r => r.rateItemId === Number(id));
+    if (item) {
+      this.lines = [...this.lines, { description: item.name, sacCode: item.sacCode, unit: item.unit, quantity: 1, unitPrice: item.unitPrice, discountPercent: 0, gstRate: item.gstRate }];
+      this.previewNeeded$.next();
+    }
+  }
+
+  addCustomLine(): void {
+    this.lines = [...this.lines, { description: '', sacCode: '', unit: 'event', quantity: 1, unitPrice: 0, discountPercent: 0, gstRate: 18 }];
+    this.previewNeeded$.next();
+  }
+
+  removeLine(index: number): void {
+    this.lines = this.lines.filter((_, i) => i !== index);
+    this.previewNeeded$.next();
+  }
+
+  linesChanged(): void {
+    this.previewNeeded$.next();
+  }
+
+  private body() {
+    const v = this.form.getRawValue();
+    return {
+      eventsId: this.quote!.eventsId,
+      validUntil: v.validUntil,
+      placeOfSupplyState: v.placeOfSupplyState || null,
+      customerName: v.customerName,
+      customerGstin: (v.customerGstin ?? '').toUpperCase() || null,
+      customerAddress: v.customerAddress,
+      notes: v.notes,
+      terms: v.terms,
+      lines: this.lines.map(l => ({ ...l, quantity: Number(l.quantity), unitPrice: Number(l.unitPrice), discountPercent: Number(l.discountPercent || 0), gstRate: Number(l.gstRate) })),
+    };
+  }
+
+  /** Works the totals out on the server (the browser never does the tax maths) for a draft being edited. */
+  private refreshPreview(): void {
+    if (!this.quote || !this.editable) {
+      return;
+    }
+    const complete = this.lines.every(l => l.description?.trim() && l.unitPrice != null && Number(l.quantity) > 0);
+    if (!complete) {
+      return;
+    }
+    this.billing.previewQuote(this.body()).subscribe({ next: p => { this.preview = p; this.cdr.markForCheck(); }, error: () => {} });
+  }
+
+  save(andThen?: () => void): void {
+    if (!this.quote || this.form.invalid) {
+      this.form.markAllAsTouched();
+      return;
+    }
+    this.working = true;
+    this.billing.updateQuote(this.quote.quoteId, this.body()).subscribe({
+      next: detail => {
+        this.working = false;
+        this.quote = detail;
+        this.toast.success('Saved', `${detail.number} v${detail.version} saved.`);
+        this.load(this.page);
+        andThen?.();
+        this.cdr.markForCheck();
+      },
+      error: error => this.failed(error),
+    });
+  }
+
+  send(): void {
+    this.save(() => this.move('send', 'Quote marked as sent.'));
+  }
+
+  accept(): void {
+    this.move('accept', 'Quote accepted.');
+  }
+
+  reject(): void {
+    this.move('reject', 'Quote marked as rejected.');
+  }
+
+  private move(action: 'send' | 'accept' | 'reject', message: string): void {
+    if (!this.quote) {
+      return;
+    }
+    this.working = true;
+    this.billing.moveQuote(this.quote.quoteId, action).subscribe({
+      next: () => {
+        this.working = false;
+        this.toast.success('Done', message);
+        this.modal.dismissAll();
+        this.load(this.page);
+      },
+      error: error => this.failed(error),
+    });
+  }
+
+  revise(editor): void {
+    if (!this.quote) {
+      return;
+    }
+    this.working = true;
+    this.billing.reviseQuote(this.quote.quoteId).subscribe({
+      next: detail => {
+        this.working = false;
+        this.modal.dismissAll();
+        this.toast.success('New version', `${detail.number} v${detail.version} is ready to edit.`);
+        this.load(this.page);
+        this.openDetail(detail, editor);
+      },
+      error: error => this.failed(error),
+    });
+  }
+
+  discard(): void {
+    if (!this.quote) {
+      return;
+    }
+    Swal.fire({ icon: 'warning', title: 'Delete this draft?', text: 'A draft that was never sent can be removed.', showCancelButton: true, confirmButtonText: 'Delete' })
+      .then(answer => {
+        if (answer.isConfirmed && this.quote) {
+          this.billing.deleteQuote(this.quote.quoteId).subscribe({
+            next: () => { this.modal.dismissAll(); this.toast.success('Deleted', 'Draft removed.'); this.load(1); },
+            error: error => this.failed(error),
+          });
+        }
+      });
+  }
+
+  private failed(error: any): void {
+    this.working = false;
+    Swal.fire({ icon: 'error', title: 'Could not do that', text: typeof error?.error === 'string' ? error.error : 'Please check the details and try again.' });
+    this.cdr.markForCheck();
+  }
+}

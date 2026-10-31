@@ -1,0 +1,228 @@
+import { Injectable } from '@angular/core';
+import { HttpClient, HttpParams } from '@angular/common/http';
+import { Observable, map } from 'rxjs';
+import { environment } from '../../../environments/environment';
+import { skipGlobalErrorDialog } from '../interceptors/http-error.context';
+
+/** The GST slabs a line may use. */
+export const GST_RATES = [0, 0.25, 3, 5, 12, 18, 28];
+
+export interface BusinessProfile {
+  legalName: string | null;
+  tradeName: string | null;
+  addressLine1: string | null;
+  addressLine2: string | null;
+  city: string | null;
+  pincode: string | null;
+  stateCode: string | null;
+  stateName: string;
+  gstin: string | null;
+  pan: string | null;
+  phone: string | null;
+  email: string | null;
+  bankDetails: string | null;
+  defaultTerms: string | null;
+  quoteValidDays: number;
+  quotePrefix: string;
+  invoicePrefix: string;
+  isReadyForQuotes: boolean;
+}
+
+export interface StateRow {
+  code: string;
+  name: string;
+}
+
+export interface RateItem {
+  rateItemId: number;
+  name: string;
+  category: string | null;
+  unit: string;
+  unitPrice: number;
+  gstRate: number;
+  sacCode: string | null;
+  isActive: boolean;
+}
+
+export interface RateItemWrite {
+  name: string;
+  category?: string | null;
+  unit?: string | null;
+  unitPrice: number;
+  gstRate: number;
+  sacCode?: string | null;
+  isActive?: boolean;
+}
+
+export interface QuoteLineWrite {
+  description: string;
+  sacCode?: string | null;
+  unit?: string | null;
+  quantity: number;
+  unitPrice: number;
+  discountPercent: number;
+  gstRate: number;
+}
+
+export interface QuoteLineView extends QuoteLineWrite {
+  quoteLineId: number;
+  position: number;
+  taxable: number;
+  cgst: number;
+  sgst: number;
+  igst: number;
+}
+
+export type QuoteStatus = 'Draft' | 'Sent' | 'Accepted' | 'Rejected' | 'Superseded' | 'Expired';
+
+export interface QuoteRow {
+  quoteId: number;
+  eventsId: number;
+  number: string;
+  version: number;
+  status: QuoteStatus;
+  validUntil: string;
+  customerName: string | null;
+  eventDate: string | null;
+  total: number;
+  createdDate: string | null;
+}
+
+export interface QuoteDetail {
+  quoteId: number;
+  eventsId: number;
+  number: string;
+  version: number;
+  status: QuoteStatus;
+  validUntil: string;
+  placeOfSupplyState: string;
+  placeOfSupplyName: string;
+  intraState: boolean;
+  customerName: string | null;
+  customerGstin: string | null;
+  customerAddress: string | null;
+  notes: string | null;
+  terms: string | null;
+  lines: QuoteLineView[];
+  subtotal: number;
+  cgst: number;
+  sgst: number;
+  igst: number;
+  roundOff: number;
+  total: number;
+  createdByName: string | null;
+  createdDate: string | null;
+  sentAt: string | null;
+  decidedAt: string | null;
+  eventGuest: string | null;
+  eventPhone: string | null;
+  eventDate: string | null;
+}
+
+export interface QuoteWrite {
+  eventsId: number;
+  validUntil?: string | null;
+  placeOfSupplyState?: string | null;
+  customerName?: string | null;
+  customerGstin?: string | null;
+  customerAddress?: string | null;
+  notes?: string | null;
+  terms?: string | null;
+  lines?: QuoteLineWrite[];
+}
+
+export interface QuotePreview {
+  intraState: boolean;
+  placeOfSupplyState: string;
+  lines: { taxable: number; cgst: number; sgst: number; igst: number }[];
+  totals: { subtotal: number; cgst: number; sgst: number; igst: number; roundOff: number; total: number };
+}
+
+export interface EventChoice {
+  eventsId: number;
+  guestName: string | null;
+  phonenumber: string | null;
+  eventDate: string | null;
+  eventStatusId: number | null;
+}
+
+/** Business profile, rate card and quotes. */
+@Injectable({ providedIn: 'root' })
+export class BillingService {
+  private readonly api = environment.backendAPIURL;
+
+  constructor(private http: HttpClient) {}
+
+  // business profile
+  business(): Observable<BusinessProfile> {
+    return this.http.get<BusinessProfile>(`${this.api}/Settings/business`);
+  }
+
+  saveBusiness(body: Partial<BusinessProfile>): Observable<void> {
+    return this.http.post<void>(`${this.api}/Settings/business`, body);
+  }
+
+  states(): Observable<StateRow[]> {
+    return this.http.get<StateRow[]>(`${this.api}/Settings/states`);
+  }
+
+  // rate card
+  rateItems(activeOnly = false): Observable<RateItem[]> {
+    return this.http.get<RateItem[]>(`${this.api}/RateItems`, { params: new HttpParams().set('activeOnly', activeOnly) });
+  }
+
+  createRateItem(body: RateItemWrite): Observable<RateItem> {
+    return this.http.post<RateItem>(`${this.api}/RateItems`, body);
+  }
+
+  updateRateItem(id: number, body: RateItemWrite): Observable<void> {
+    return this.http.post<void>(`${this.api}/RateItems/${id}`, body);
+  }
+
+  deleteRateItem(id: number): Observable<void> {
+    return this.http.post<void>(`${this.api}/RateItems/${id}/delete`, {});
+  }
+
+  // quotes
+  quotes(status: string, search: string, page: number, pageSize = 50): Observable<{ items: QuoteRow[]; total: number }> {
+    let params = new HttpParams().set('page', page).set('pageSize', pageSize);
+    if (status) { params = params.set('status', status); }
+    if (search.trim()) { params = params.set('search', search.trim()); }
+    return this.http.get<QuoteRow[]>(`${this.api}/Quotes`, { params, observe: 'response' }).pipe(
+      map(res => ({ items: res.body ?? [], total: Number(res.headers.get('X-Total-Count') ?? 0) }))
+    );
+  }
+
+  quote(id: number): Observable<QuoteDetail> {
+    return this.http.get<QuoteDetail>(`${this.api}/Quotes/${id}`);
+  }
+
+  eventSearch(term: string): Observable<EventChoice[]> {
+    return this.http.get<EventChoice[]>(`${this.api}/Quotes/event-search`, { params: new HttpParams().set('q', term) });
+  }
+
+  createQuote(body: QuoteWrite): Observable<QuoteDetail> {
+    return this.http.post<QuoteDetail>(`${this.api}/Quotes`, body);
+  }
+
+  updateQuote(id: number, body: QuoteWrite): Observable<QuoteDetail> {
+    return this.http.post<QuoteDetail>(`${this.api}/Quotes/${id}`, body);
+  }
+
+  previewQuote(body: QuoteWrite): Observable<QuotePreview> {
+    // A half-filled line is refused by the API; the screen just keeps the last good totals, so no error pop-up.
+    return this.http.post<QuotePreview>(`${this.api}/Quotes/preview`, body, { context: skipGlobalErrorDialog() });
+  }
+
+  moveQuote(id: number, action: 'send' | 'accept' | 'reject'): Observable<void> {
+    return this.http.post<void>(`${this.api}/Quotes/${id}/${action}`, {});
+  }
+
+  reviseQuote(id: number): Observable<QuoteDetail> {
+    return this.http.post<QuoteDetail>(`${this.api}/Quotes/${id}/revise`, {});
+  }
+
+  deleteQuote(id: number): Observable<void> {
+    return this.http.post<void>(`${this.api}/Quotes/${id}/delete`, {});
+  }
+}

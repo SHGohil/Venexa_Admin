@@ -7,6 +7,8 @@ import { ChangerequestComponent } from './changerequest/changerequest.component'
 import { SpecialdatesComponent } from './specialdates/specialdates.component';
 import { RolesComponent } from './roles/roles.component';
 import { AuditComponent } from './audit/audit.component';
+import { BusinessSettingsComponent } from './business-settings/business-settings.component';
+import { RateCardComponent } from './rate-card/rate-card.component';
 
 /**
  * Routing for the /settings/* screens, split out of UsermoduleModule itself.
@@ -29,6 +31,8 @@ const routes: Routes = [
   // Each screen names the permission it needs; PermissionGuard sends anyone without it to the dashboard.
   { path: 'users', title: 'Users · Venexa', component: UsersComponent, canActivate: [PermissionGuard], data: { permission: 'users.view' } },
   { path: 'roles', title: 'Roles · Venexa', component: RolesComponent, canActivate: [PermissionGuard], data: { permission: 'roles.manage' } },
+  { path: 'business', title: 'Business profile · Venexa', component: BusinessSettingsComponent, canActivate: [PermissionGuard], data: { permission: 'settings.manage' } },
+  { path: 'rate-card', title: 'Rate card · Venexa', component: RateCardComponent, canActivate: [PermissionGuard], data: { permission: 'quotes.view' } },
   { path: 'audit', title: 'Access log · Venexa', component: AuditComponent, canActivate: [PermissionGuard], data: { permission: 'audit.view' } },
   { path: 'approvals', title: 'Change requests · Venexa', component: ChangerequestComponent, canActivate: [PermissionGuard], data: { permission: 'changerequests.view' } },
   { path: 'specials', title: 'Special dates · Venexa', component: SpecialdatesComponent, canActivate: [PermissionGuard], data: { permission: 'specialdates.view' } },

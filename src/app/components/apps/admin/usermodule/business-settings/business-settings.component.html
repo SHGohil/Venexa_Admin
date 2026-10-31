@@ -1,0 +1,109 @@
+<div class="ui-stack-lg">
+  <app-page-header title="Business profile" subtitle="Printed on quotes and invoices"></app-page-header>
+
+  @if (loading) {
+    <div class="ui-skeleton" style="height: 320px; border-radius: var(--r-lg);"></div>
+  } @else {
+    <form class="ui-card bs-card" [formGroup]="form" (ngSubmit)="save()">
+      @if (!form.value.stateCode) {
+        <div class="bs-note" role="status">
+          Choose your state first: it decides whether a quote carries CGST + SGST (customer in the same state) or IGST (another state).
+          Quotes cannot be made until it is set.
+        </div>
+      }
+
+      <section class="bs-section">
+        <h3>Business</h3>
+        <div class="ui-formgrid">
+          <div class="ui-field">
+            <label for="bsLegal">Legal name</label>
+            <input id="bsLegal" class="ui-input" formControlName="legalName" maxlength="200" autocomplete="organization">
+          </div>
+          <div class="ui-field">
+            <label for="bsTrade">Trade name</label>
+            <input id="bsTrade" class="ui-input" formControlName="tradeName" maxlength="200">
+          </div>
+          <div class="ui-field">
+            <label for="bsAddr1">Address</label>
+            <input id="bsAddr1" class="ui-input" formControlName="addressLine1" maxlength="200">
+          </div>
+          <div class="ui-field">
+            <label for="bsAddr2">Address (line 2)</label>
+            <input id="bsAddr2" class="ui-input" formControlName="addressLine2" maxlength="200">
+          </div>
+          <div class="ui-field">
+            <label for="bsCity">City</label>
+            <input id="bsCity" class="ui-input" formControlName="city" maxlength="100">
+          </div>
+          <div class="ui-field">
+            <label for="bsPin">Pincode</label>
+            <input id="bsPin" class="ui-input" formControlName="pincode" maxlength="10" inputmode="numeric">
+          </div>
+          <div class="ui-field">
+            <label for="bsPhone">Phone</label>
+            <input id="bsPhone" class="ui-input" formControlName="phone" maxlength="40" inputmode="tel">
+          </div>
+          <div class="ui-field">
+            <label for="bsEmail">Email</label>
+            <input id="bsEmail" class="ui-input" formControlName="email" type="email" maxlength="200">
+            @if (form.controls.email.invalid && form.controls.email.touched) { <span class="ui-err">Enter a valid email address.</span> }
+          </div>
+        </div>
+      </section>
+
+      <section class="bs-section">
+        <h3>Tax</h3>
+        <div class="ui-formgrid">
+          <div class="ui-field">
+            <label for="bsState">State <span class="bs-req">*</span></label>
+            <select id="bsState" class="ui-select" formControlName="stateCode">
+              <option value="">Choose a state</option>
+              @for (s of states; track s.code) { <option [value]="s.code">{{ s.name }} ({{ s.code }})</option> }
+            </select>
+          </div>
+          <div class="ui-field">
+            <label for="bsGstin">GST number (GSTIN)</label>
+            <input id="bsGstin" class="ui-input bs-upper" formControlName="gstin" maxlength="15" placeholder="36ABCDE1234F1Z5" autocomplete="off">
+            @if (form.controls.gstin.invalid) { <span class="ui-err">15 characters, like 36ABCDE1234F1Z5.</span> }
+          </div>
+          <div class="ui-field">
+            <label for="bsPan">PAN</label>
+            <input id="bsPan" class="ui-input bs-upper" formControlName="pan" maxlength="10" placeholder="ABCDE1234F" autocomplete="off">
+            @if (form.controls.pan.invalid) { <span class="ui-err">10 characters, like ABCDE1234F.</span> }
+          </div>
+        </div>
+      </section>
+
+      <section class="bs-section">
+        <h3>Numbering and terms</h3>
+        <div class="ui-formgrid">
+          <div class="ui-field">
+            <label for="bsQPrefix">Quote number prefix</label>
+            <input id="bsQPrefix" class="ui-input bs-upper" formControlName="quotePrefix" maxlength="10">
+            <span class="ui-small ui-faint">Numbers look like {{ form.value.quotePrefix }}/2026-27/0001 and restart each April.</span>
+          </div>
+          <div class="ui-field">
+            <label for="bsIPrefix">Invoice number prefix</label>
+            <input id="bsIPrefix" class="ui-input bs-upper" formControlName="invoicePrefix" maxlength="10">
+          </div>
+          <div class="ui-field">
+            <label for="bsValid">A quote stays valid for (days)</label>
+            <input id="bsValid" class="ui-input" formControlName="quoteValidDays" type="number" min="1" max="365">
+          </div>
+          <div class="ui-field bs-wide">
+            <label for="bsTerms">Terms on every quote</label>
+            <textarea id="bsTerms" class="ui-textarea" formControlName="defaultTerms" rows="4" maxlength="4000" placeholder="For example: 50% advance to confirm the date. Balance before the event."></textarea>
+          </div>
+          <div class="ui-field bs-wide">
+            <label for="bsBank">Bank details (printed on invoices)</label>
+            <textarea id="bsBank" class="ui-textarea" formControlName="bankDetails" rows="3" maxlength="1000"></textarea>
+          </div>
+        </div>
+      </section>
+
+      <footer class="bs-actions">
+        <button type="submit" class="ui-btn ui-btn-primary" [disabled]="saving">{{ saving ? 'Saving…' : 'Save' }}</button>
+      </footer>
+    </form>
+  }
+</div>

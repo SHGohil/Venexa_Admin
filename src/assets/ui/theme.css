@@ -325,3 +325,12 @@ td.ui-empty{display:table-cell;text-align:center;padding:2rem}
    which almost vanish on the dark background. */
 .apexcharts-legend-text{color:var(--text)!important}
 .apexcharts-text,.apexcharts-title-text,.apexcharts-subtitle-text,.apexcharts-datalabel{fill:var(--text-2)!important}
+
+/* Printing (quotes and, later, invoices): leave out the app shell and the controls, keep the document. */
+@media print {
+  .ui-sidebar,.ui-topbar,.ui-scrim,.no-print{display:none!important}
+  .ui-app{display:block!important}
+  .ui-main{margin:0!important;padding:0!important;width:100%!important;max-width:none!important}
+  .ui-content{padding:0!important}
+  html,body{background:#fff!important}
+}

@@ -1,0 +1,13 @@
+:host { display: block; }
+
+.rc-num { text-align: right; white-space: nowrap; }
+.rc-wide { grid-column: 1 / -1; }
+.rc-req { color: var(--lost); margin-left: 2px; }
+.rc-off { opacity: 0.6; }
+
+.rc-actions {
+  display: flex;
+  gap: 0.35rem;
+  justify-content: flex-end;
+  white-space: nowrap;
+}

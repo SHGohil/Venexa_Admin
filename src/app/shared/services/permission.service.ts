@@ -64,6 +64,7 @@ export class PermissionService {
       ['events.view', '/admin/confirmed-events'],
       ['reports.view', '/admin/todays-events'],
       ['calendar.view', '/admin/calendar'],
+      ['quotes.view', '/admin/quotes'],
       ['followups.view', '/admin/follow-ups'],
       ['customers.view', '/admin/customers'],
       ['reports.view', '/admin/daily-report'],

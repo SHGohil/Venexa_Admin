@@ -1,0 +1,8 @@
+:host { display: block; }
+
+.cl-card { padding: 1.25rem; }
+.cl-row { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; padding: 0.5rem 0; border-bottom: 1px solid var(--border); }
+.cl-title { flex: 1 1 16rem; min-width: 10rem; width: auto; }
+.cl-days { width: 5.5rem; flex: none; }
+.cl-when { min-width: 7rem; }
+.cl-foot { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 1rem; }

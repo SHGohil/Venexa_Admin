@@ -1,0 +1,94 @@
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit } from '@angular/core';
+import { OperationsService, OpsDay, OpsTask } from 'src/app/shared/services/operations.service';
+import { PermissionService } from 'src/app/shared/services/permission.service';
+import { ToastService } from 'src/app/shared/services/toast.service';
+import Swal from 'sweetalert2';
+
+function pad(n: number): string { return String(n).padStart(2, '0'); }
+function iso(d: Date): string { return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; }
+
+/** The floor team's page for one day, built for a phone: what is on, the run of show, the roster, and the tasks to tick. */
+@Component({
+  selector: 'app-operations-day',
+  templateUrl: './operations-day.component.html',
+  styleUrls: ['./operations-day.component.scss'],
+  standalone: false,
+  changeDetection: ChangeDetectionStrategy.Eager,
+})
+export class OperationsDayComponent implements OnInit {
+  date = iso(new Date());
+  mine = false;
+  data: OpsDay | null = null;
+  loading = true;
+  failed = false;
+  busy = new Set<number>();
+
+  constructor(private api: OperationsService, private toast: ToastService, private cdr: ChangeDetectorRef, public perm: PermissionService) {}
+
+  ngOnInit(): void { this.load(); }
+
+  load(): void {
+    this.loading = !this.data;
+    this.failed = false;
+    this.api.day(this.date, this.mine).subscribe({
+      next: d => { this.data = d; this.loading = false; this.cdr.markForCheck(); },
+      error: () => { this.loading = false; this.failed = true; this.cdr.markForCheck(); },
+    });
+  }
+
+  // ---- the day ------------------------------------------------------------------------------------
+
+  move(days: number): void {
+    const d = new Date(this.date + 'T00:00:00');
+    d.setDate(d.getDate() + days);
+    this.date = iso(d);
+    this.load();
+  }
+
+  today(): void { this.date = iso(new Date()); this.load(); }
+
+  get isToday(): boolean { return this.date === iso(new Date()); }
+
+  get title(): string {
+    return new Date(this.date + 'T00:00:00').toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  }
+
+  toggleMine(): void { this.mine = !this.mine; this.load(); }
+
+  // ---- tasks ----------------------------------------------------------------------------------------
+
+  get openTasks(): OpsTask[] { return (this.data?.tasks ?? []).filter(t => !t.done); }
+  get doneTasks(): OpsTask[] { return (this.data?.tasks ?? []).filter(t => t.done); }
+
+  tick(task: OpsTask): void {
+    if (!this.perm.has('operations.tasks') || this.busy.has(task.eventTaskId)) { return; }
+    this.busy.add(task.eventTaskId);
+    this.api.setDone(task.eventTaskId, !task.done).subscribe({
+      next: updated => {
+        this.busy.delete(task.eventTaskId);
+        Object.assign(task, { done: updated.done, doneAt: updated.doneAt, doneByName: updated.doneByName, overdue: updated.overdue });
+        this.cdr.markForCheck();
+      },
+      error: () => { this.busy.delete(task.eventTaskId); Swal.fire({ icon: 'error', title: 'Could not update', text: 'Please try again.' }); this.cdr.markForCheck(); },
+    });
+  }
+
+  dueText(task: OpsTask): string {
+    const due = task.dueDate.slice(0, 10);
+    const label = due === this.date ? 'today' : new Date(due + 'T00:00:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+    return task.dueTime ? `${label}, ${task.dueTime}` : label;
+  }
+
+  who(staff: { name: string | null; roleLabel: string; shiftStart: string | null; shiftEnd: string | null }): string {
+    const shift = staff.shiftStart ? ` ${staff.shiftStart}${staff.shiftEnd ? ' to ' + staff.shiftEnd : ''}` : '';
+    return `${staff.name || 'Unnamed'} · ${staff.roleLabel}${shift}`;
+  }
+
+  /** "15 tables of 10" or the style on its own. */
+  layoutText(l: { style: string; tables: number; seatsPerTable: number; buffetStations: number }): string {
+    const parts = [l.style];
+    if (l.tables > 0) { parts.push(`${l.tables} table${l.tables === 1 ? '' : 's'}${l.seatsPerTable ? ' of ' + l.seatsPerTable : ''}`); }
+    if (l.buffetStations > 0) { parts.push(`${l.buffetStations} buffet`); }
+    return parts.join(' · ');
+  }
+}

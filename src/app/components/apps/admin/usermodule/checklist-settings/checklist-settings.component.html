@@ -1,0 +1,30 @@
+<div class="ui-stack-lg">
+  <app-page-header title="Standard checklist" subtitle="The tasks every event needs, added in one click"></app-page-header>
+
+  @if (loading) {
+    <div class="ui-skeleton" style="height: 240px; border-radius: var(--r-lg);"></div>
+  } @else {
+    <div class="ui-card cl-card">
+      <p class="ui-small ui-faint">Each line becomes a task on the event, due that many days before (negative) or after (positive) the event's first day. Changing this list does not change tasks already added to events.</p>
+      @if (!items.length) { <app-empty-state icon="check-circle" title="The checklist is empty" text="Add the things your team does for every booking."></app-empty-state> }
+      @for (it of items; track $index; let i = $index) {
+        <div class="cl-row">
+          <input class="ui-input cl-title" [(ngModel)]="it.title" maxlength="200" placeholder="Task" [attr.aria-label]="'Task ' + (i + 1)" [disabled]="!perm.has('operations.manage')">
+          <input class="ui-input cl-days" type="number" min="-365" max="365" [(ngModel)]="it.dueOffsetDays" [attr.aria-label]="'Days from the event for task ' + (i + 1)" [disabled]="!perm.has('operations.manage')">
+          <span class="ui-small ui-faint cl-when">{{ when(it.dueOffsetDays) }}</span>
+          @if (perm.has('operations.manage')) {
+            <button type="button" class="ui-btn ui-btn-sm ui-btn-ghost" (click)="move(i, -1)" [disabled]="i === 0" aria-label="Move up">↑</button>
+            <button type="button" class="ui-btn ui-btn-sm ui-btn-ghost" (click)="move(i, 1)" [disabled]="i === items.length - 1" aria-label="Move down">↓</button>
+            <button type="button" class="ui-btn ui-btn-sm ui-btn-ghost" (click)="remove(i)">Remove</button>
+          }
+        </div>
+      }
+      @if (perm.has('operations.manage')) {
+        <div class="cl-foot">
+          <button type="button" class="ui-btn" (click)="add()">+ Add a line</button>
+          <button type="button" class="ui-btn ui-btn-primary" (click)="save()" [disabled]="saving">{{ saving ? 'Saving…' : 'Save checklist' }}</button>
+        </div>
+      }
+    </div>
+  }
+</div>

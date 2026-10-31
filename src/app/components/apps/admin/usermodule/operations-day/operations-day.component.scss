@@ -1,0 +1,37 @@
+:host { display: block; }
+
+.od-bar { display: flex; flex-wrap: wrap; gap: 0.8rem 1.2rem; align-items: center; justify-content: space-between; }
+.od-nav { display: flex; gap: 0.4rem; align-items: center; }
+.od-date { width: 11rem; }
+.od-mine { cursor: pointer; }
+.od-h { margin: 0 0 0.6rem; font-size: 1.05rem; display: flex; gap: 0.6rem; align-items: baseline; }
+
+.od-event { padding: 1rem 1.25rem; margin-bottom: 0.9rem; display: flex; flex-direction: column; gap: 0.7rem; }
+.od-event-head { display: flex; justify-content: space-between; gap: 1rem; align-items: flex-start; h3 { margin: 0 0 0.15rem; font-size: 1.05rem; } p { margin: 0; } }
+.od-layout { margin: 0; }
+.od-run { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.1rem; }
+.od-run li { display: grid; grid-template-columns: 5.5rem 1fr; gap: 0.6rem; padding: 0.45rem 0; border-top: 1px solid var(--border); }
+.od-time { font-variant-numeric: tabular-nums; font-weight: 700; small { display: block; font-weight: 400; color: var(--text-3); } }
+.od-staff { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.od-chip { padding: 0.2rem 0.6rem; border: 1px solid var(--border); border-radius: 999px; font-size: 0.82rem; background: var(--surface); }
+
+.od-tasks { list-style: none; margin: 0; padding: 0.25rem 0; }
+.od-tasks li { display: flex; gap: 0.9rem; align-items: flex-start; padding: 0.8rem 1.1rem; border-bottom: 1px solid var(--border); }
+.od-tasks li:last-child { border-bottom: 0; }
+.od-task { display: flex; flex-direction: column; gap: 0.1rem; min-width: 0; }
+.od-box {
+  flex: none; width: 1.8rem; height: 1.8rem; border: 2px solid var(--border-strong); border-radius: 8px; background: var(--surface); cursor: pointer; margin-top: 0.05rem;
+  &:disabled { cursor: default; opacity: 0.6; }
+  &:not(:disabled):hover { border-color: var(--primary); }
+}
+.od-box-on { background: var(--confirmed); border-color: var(--confirmed); position: relative;
+  &::after { content: ""; position: absolute; left: 0.5rem; top: 0.2rem; width: 0.45rem; height: 0.85rem; border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+}
+.od-late { background: color-mix(in srgb, var(--lost) 6%, transparent); }
+.od-late-text { color: var(--lost); font-weight: 600; }
+.od-done b { text-decoration: line-through; color: var(--text-3); }
+
+@media (max-width: 600px) {
+  .od-date { width: 9.5rem; }
+  .od-run li { grid-template-columns: 4.2rem 1fr; }
+}

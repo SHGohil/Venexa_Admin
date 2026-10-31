@@ -24,6 +24,9 @@ import { InvoicesComponent } from './invoices/invoices.component';
 import { InvoiceViewComponent } from './invoice-view/invoice-view.component';
 import { PaymentsComponent } from './payments/payments.component';
 import { AccountingComponent } from './accounting/accounting.component';
+import { OperationsDayComponent } from './operations-day/operations-day.component';
+import { OperationsEventComponent } from './operations-event/operations-event.component';
+import { ChecklistSettingsComponent } from './checklist-settings/checklist-settings.component';
 import { AccountingSettingsComponent } from './accounting-settings/accounting-settings.component';
 import { PaymentLedgerComponent } from './payment-ledger/payment-ledger.component';
 import { PaymentReceiptComponent } from './payment-receipt/payment-receipt.component';
@@ -44,6 +47,9 @@ import { SharedModule } from 'src/app/shared/shared.module';
 
 @NgModule({
   declarations: [
+    OperationsDayComponent,
+    OperationsEventComponent,
+    ChecklistSettingsComponent,
     AccountingComponent,
     AccountingSettingsComponent,
     AddqueryComponent,
@@ -85,6 +91,8 @@ import { SharedModule } from 'src/app/shared/shared.module';
     FormsModule,SharedModule
   ],
   exports:[
+    OperationsDayComponent,
+    OperationsEventComponent,
     AccountingComponent,
     AddqueryComponent,
     CalenderdatesComponent,

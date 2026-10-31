@@ -1,0 +1,42 @@
+:host { display: block; }
+
+.oe-note { padding: 0.8rem 1.25rem; border-color: var(--tentative); }
+.oe-card { padding: 1.1rem 1.25rem; }
+.oe-row { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; padding: 0.55rem 0; border-bottom: 1px solid var(--border); }
+.oe-row > select { width: auto; min-width: 9rem; max-width: 16rem; }
+.oe-run > select:first-child { min-width: 7.5rem; }
+.oe-time { width: 7.5rem; flex: none; }
+.oe-date { width: 10rem; flex: none; }
+.oe-grow { flex: 1 1 12rem; min-width: 8rem; width: auto; }
+.oe-wide { grid-column: 1 / -1; }
+.oe-foot { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 1rem; }
+.oe-top { margin: 0 0 1rem; }
+
+.oe-taskform { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; padding: 0.8rem; margin-bottom: 1rem; border: 1px dashed var(--border-strong); border-radius: var(--r-md); }
+.oe-taskform select { width: auto; min-width: 9rem; }
+
+.oe-tasks { list-style: none; margin: 0; padding: 0; }
+.oe-tasks li { display: flex; gap: 0.8rem; align-items: flex-start; padding: 0.75rem 0.25rem; border-bottom: 1px solid var(--border); }
+.oe-tasks li:last-child { border-bottom: 0; }
+.oe-task { display: flex; flex-direction: column; gap: 0.1rem; flex: 1; min-width: 0; }
+.oe-box {
+  flex: none; width: 1.7rem; height: 1.7rem; border: 2px solid var(--border-strong); border-radius: 8px; background: var(--surface); cursor: pointer;
+  &:disabled { cursor: default; opacity: 0.6; }
+  &:not(:disabled):hover { border-color: var(--primary); }
+}
+.oe-box-on { background: var(--confirmed); border-color: var(--confirmed); position: relative;
+  &::after { content: ""; position: absolute; left: 0.48rem; top: 0.18rem; width: 0.45rem; height: 0.85rem; border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+}
+.oe-late { background: color-mix(in srgb, var(--lost) 6%, transparent); }
+.oe-late-text { color: var(--lost); font-weight: 600; }
+.oe-done b { text-decoration: line-through; color: var(--text-3); }
+
+.oe-layout { display: grid; grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr)); gap: 1rem; align-items: start; }
+.oe-plan { width: 100%; height: auto; display: block; }
+.oe-room { fill: var(--surface); stroke: var(--border-strong); stroke-width: 1.5; }
+.oe-stage { fill: var(--primary-soft); stroke: var(--primary); }
+.oe-dance { fill: color-mix(in srgb, var(--tentative) 18%, transparent); stroke: var(--tentative); stroke-dasharray: 4 3; }
+.oe-table { fill: color-mix(in srgb, var(--confirmed) 25%, var(--surface)); stroke: var(--confirmed); }
+.oe-seat { fill: var(--text-3); }
+.oe-buffet { fill: color-mix(in srgb, var(--open) 30%, var(--surface)); stroke: var(--open); }
+.oe-label { font-size: 11px; fill: var(--text-2); }

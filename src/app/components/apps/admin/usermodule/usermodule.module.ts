@@ -24,6 +24,8 @@ import { InvoicesComponent } from './invoices/invoices.component';
 import { InvoiceViewComponent } from './invoice-view/invoice-view.component';
 import { PaymentsComponent } from './payments/payments.component';
 import { AccountingComponent } from './accounting/accounting.component';
+import { AssistantComponent } from './assistant/assistant.component';
+import { AssistantSettingsComponent } from './assistant-settings/assistant-settings.component';
 import { OperationsDayComponent } from './operations-day/operations-day.component';
 import { OperationsEventComponent } from './operations-event/operations-event.component';
 import { ChecklistSettingsComponent } from './checklist-settings/checklist-settings.component';
@@ -47,6 +49,8 @@ import { SharedModule } from 'src/app/shared/shared.module';
 
 @NgModule({
   declarations: [
+    AssistantComponent,
+    AssistantSettingsComponent,
     OperationsDayComponent,
     OperationsEventComponent,
     ChecklistSettingsComponent,
@@ -91,6 +95,7 @@ import { SharedModule } from 'src/app/shared/shared.module';
     FormsModule,SharedModule
   ],
   exports:[
+    AssistantComponent,
     OperationsDayComponent,
     OperationsEventComponent,
     AccountingComponent,

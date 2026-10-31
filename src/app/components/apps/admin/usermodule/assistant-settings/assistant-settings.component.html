@@ -1,0 +1,42 @@
+<div class="ui-stack-lg">
+  <app-page-header title="Assistant settings" subtitle="Summaries, drafted replies and quotes for the sales team"></app-page-header>
+
+  @if (loading) {
+    <div class="ui-skeleton" style="height: 240px; border-radius: var(--r-lg);"></div>
+  } @else {
+    <form class="ui-card ast-card" [formGroup]="form" (ngSubmit)="save()">
+      <div class="ui-check">
+        <input class="ui-check-input" type="checkbox" id="astOn" formControlName="enabled">
+        <label class="ui-check-label" for="astOn"><b>The assistant is on</b>. While off, nobody can ask it anything and nothing leaves the system.</label>
+      </div>
+
+      <div class="ast-status">
+        @if (info?.ready) {
+          <span>Ready: {{ info?.provider }}, model {{ info?.model }}.</span>
+        } @else {
+          <span class="ui-faint">Not set up on the server (no key is configured), so it cannot be switched on yet.</span>
+        }
+      </div>
+
+      <div class="ui-field">
+        <label for="astNote">House style (optional)</label>
+        <textarea id="astNote" class="ui-textarea" rows="4" formControlName="note" maxlength="1000"
+          placeholder="For example: Write in simple English. Greet in the customer's language if they wrote in Hindi. Never promise a discount."></textarea>
+        <span class="ui-small ui-faint">Given to the assistant with every request.</span>
+      </div>
+
+      <div class="ast-privacy">
+        <b>What leaves the system</b>
+        <p class="ui-small">When someone asks, the facts of that one booking are sent to the assistant provider: dates, venues, guest numbers, budget, follow-up and quote status, and the staff notes with any phone numbers and emails removed. The customer's name, phone number, email and address are never sent. Each request is recorded under the booking (History in the Assistant) with exactly what was sent, what came back, and what the person did with it.</p>
+      </div>
+
+      <div><button type="submit" class="ui-btn ui-btn-primary" [disabled]="saving">{{ saving ? 'Saving…' : 'Save' }}</button></div>
+    </form>
+
+    <div class="ui-card ast-card">
+      <b>Last 30 days</b>
+      <p>{{ info?.last30Days }} suggestions@if (info?.last30Days) { , {{ info?.usedPercent }}% of the decided ones were used (as they came or edited) }.</p>
+      <p class="ui-small ui-faint">{{ info?.inputTokens | number }} tokens read and {{ info?.outputTokens | number }} written.</p>
+    </div>
+  }
+</div>

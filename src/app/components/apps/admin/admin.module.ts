@@ -22,6 +22,7 @@ import { InvoicesComponent } from './usermodule/invoices/invoices.component';
 import { InvoiceViewComponent } from './usermodule/invoice-view/invoice-view.component';
 import { PaymentsComponent } from './usermodule/payments/payments.component';
 import { AccountingComponent } from './usermodule/accounting/accounting.component';
+import { AssistantComponent } from './usermodule/assistant/assistant.component';
 import { OperationsDayComponent } from './usermodule/operations-day/operations-day.component';
 import { OperationsEventComponent } from './usermodule/operations-event/operations-event.component';
 import { PaymentLedgerComponent } from './usermodule/payment-ledger/payment-ledger.component';
@@ -55,6 +56,8 @@ const routes: Routes = [
     {path:'function-sheets/event/:id/print', title:'Function sheet · Venexa', component:FunctionSheetPrintComponent, canActivate:[PermissionGuard], data:{permission:'functionsheets.view'}},
     {path:'insights', title:'Business reports · Venexa', component:InsightsComponent, canActivate:[PermissionGuard], data:{permission:'reports.view'}},
     {path:'messages', title:'Messages · Venexa', component:MessagesComponent, canActivate:[PermissionGuard], data:{permission:'messages.view'}},
+    {path:'assistant', title:'Assistant · Venexa', component:AssistantComponent, canActivate:[PermissionGuard], data:{permission:'assist.use'}},
+    {path:'assistant/:id', title:'Assistant · Venexa', component:AssistantComponent, canActivate:[PermissionGuard], data:{permission:'assist.use'}},
     {path:'operations', title:'Day operations · Venexa', component:OperationsDayComponent, canActivate:[PermissionGuard], data:{permission:'operations.view'}},
     {path:'operations/event/:id', title:'Event operations · Venexa', component:OperationsEventComponent, canActivate:[PermissionGuard], data:{permission:'operations.view'}},
     {path:'accounting', title:'Accounts export · Venexa', component:AccountingComponent, canActivate:[PermissionGuard], data:{permission:'accounting.export'}},

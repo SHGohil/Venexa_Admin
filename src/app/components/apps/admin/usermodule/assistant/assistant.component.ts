@@ -1,0 +1,224 @@
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, DestroyRef, OnInit, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute } from '@angular/router';
+import { Subject, debounceTime, distinctUntilChanged } from 'rxjs';
+import { AssistFindRow, AssistHistoryRow, AssistService, AssistStatus, AttentionRow, NextStep, QuoteSuggestion, ReplySuggestion, SummarySuggestion } from 'src/app/shared/services/assist.service';
+import { BillingService } from 'src/app/shared/services/billing.service';
+import { FollowUpsService, FollowUpType } from 'src/app/shared/services/follow-ups.service';
+import { PermissionService } from 'src/app/shared/services/permission.service';
+import { ToastService } from 'src/app/shared/services/toast.service';
+
+function pad(n: number): string { return String(n).padStart(2, '0'); }
+function dayIn(days: number): string {
+  const d = new Date();
+  d.setDate(d.getDate() + days);
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+function errorText(e: any, fallback: string): string {
+  const body = e?.error;
+  if (typeof body === 'string' && body.trim()) { return body; }
+  return body?.errors ? String(Object.values(body.errors).flat().join(' ')) : fallback;
+}
+
+interface StepRow extends NextStep { dueDate: string; made: boolean; busy: boolean; }
+type Tab = 'summary' | 'reply' | 'quote' | 'history';
+
+/**
+ * The sales assistant. It only suggests: every answer is shown to be edited, used or dismissed, and what is decided is recorded.
+ * Nothing changes in a booking until the person makes the follow-up or the draft quote with the normal buttons here.
+ */
+@Component({
+  selector: 'app-assistant',
+  templateUrl: './assistant.component.html',
+  styleUrls: ['./assistant.component.scss'],
+  standalone: false,
+  changeDetection: ChangeDetectionStrategy.Eager,
+})
+export class AssistantComponent implements OnInit {
+  status: AssistStatus | null = null;
+  attention: AttentionRow[] = [];
+  loadingAttention = true;
+
+  term = '';
+  choices: AssistFindRow[] = [];
+  selected: { eventsId: number; guestName: string | null } | null = null;
+  tab: Tab = 'summary';
+
+  busy = false;
+  error: string | null = null;
+
+  summary: SummarySuggestion | null = null;
+  steps: StepRow[] = [];
+  reply: ReplySuggestion | null = null;
+  replyText = '';
+  tone = 'friendly';
+  goal = '';
+  quote: QuoteSuggestion | null = null;
+  quoteMade: { number: string } | null = null;
+  history: AssistHistoryRow[] = [];
+
+  private readonly typed$ = new Subject<string>();
+  private readonly destroyRef = inject(DestroyRef);
+
+  constructor(
+    private api: AssistService, private billing: BillingService, private followUps: FollowUpsService, private toast: ToastService,
+    private route: ActivatedRoute, private cdr: ChangeDetectorRef, public perm: PermissionService,
+  ) {
+    this.typed$.pipe(debounceTime(300), distinctUntilChanged(), takeUntilDestroyed(this.destroyRef)).subscribe(t => this.find(t));
+  }
+
+  ngOnInit(): void {
+    this.api.status().subscribe({ next: s => { this.status = s; this.cdr.markForCheck(); } });
+    this.api.attention().subscribe({
+      next: a => { this.attention = a; this.loadingAttention = false; this.cdr.markForCheck(); },
+      error: () => { this.loadingAttention = false; this.cdr.markForCheck(); },
+    });
+    const id = Number(this.route.snapshot.paramMap.get('id'));
+    if (id) { this.choose({ eventsId: id, guestName: null }); }
+  }
+
+  get canAsk(): boolean { return !!this.status?.enabled && !!this.status?.ready; }
+
+  // ---- choosing a booking -------------------------------------------------------------------------------------------
+
+  onTerm(term: string): void { this.term = term; this.typed$.next(term); }
+
+  private find(term: string): void {
+    if (term.trim().length < 2) { this.choices = []; this.cdr.markForCheck(); return; }
+    this.api.find(term.trim()).subscribe({ next: c => { this.choices = c; this.cdr.markForCheck(); }, error: () => { this.choices = []; this.cdr.markForCheck(); } });
+  }
+
+  choose(row: { eventsId: number; guestName: string | null }): void {
+    this.selected = row;
+    this.choices = [];
+    this.term = '';
+    this.summary = null; this.steps = []; this.reply = null; this.replyText = ''; this.quote = null; this.quoteMade = null; this.history = []; this.error = null;
+    this.tab = 'summary';
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    this.cdr.markForCheck();
+  }
+
+  setTab(tab: Tab): void {
+    this.tab = tab;
+    this.error = null;
+    if (tab === 'history' && this.selected) {
+      this.api.history(this.selected.eventsId).subscribe({ next: h => { this.history = h; this.cdr.markForCheck(); }, error: () => { this.history = []; this.cdr.markForCheck(); } });
+    }
+  }
+
+  // ---- asking -----------------------------------------------------------------------------------------------------------
+
+  private run<T>(call: import('rxjs').Observable<T>, done: (r: T) => void): void {
+    this.busy = true;
+    this.error = null;
+    call.subscribe({
+      next: r => { this.busy = false; done(r); this.cdr.markForCheck(); },
+      error: e => { this.busy = false; this.error = errorText(e, 'The assistant could not answer. Please try again.'); this.cdr.markForCheck(); },
+    });
+  }
+
+  /** Asking again counts as setting the earlier suggestion aside. */
+  private setAside(id: number | undefined): void {
+    if (id) { this.api.decide(id, 'dismissed', null).subscribe({ error: () => {} }); }
+  }
+
+  askSummary(): void {
+    if (!this.selected) { return; }
+    this.setAside(this.summary?.suggestionId);
+    this.run(this.api.summary(this.selected.eventsId), r => {
+      this.summary = r;
+      this.steps = r.nextSteps.map(s => ({ ...s, dueDate: dayIn(s.inDays), made: false, busy: false }));
+    });
+  }
+
+  askReply(): void {
+    if (!this.selected) { return; }
+    this.setAside(this.reply?.suggestionId);
+    this.run(this.api.reply(this.selected.eventsId, this.tone, this.goal.trim() || null), r => { this.reply = r; this.replyText = r.message; });
+  }
+
+  askQuote(): void {
+    if (!this.selected) { return; }
+    this.setAside(this.quote?.suggestionId);
+    this.quoteMade = null;
+    this.run(this.api.quote(this.selected.eventsId), r => { this.quote = r; this.originalQuantities = r.lines.map(l => l.quantity); });
+  }
+
+  // ---- using what it said ----------------------------------------------------------------------------------------------------
+
+  makeFollowUp(step: StepRow): void {
+    if (!this.selected || step.busy || step.made) { return; }
+    step.busy = true;
+    this.followUps.create({ eventsId: this.selected.eventsId, dueDate: step.dueDate, type: step.type as FollowUpType, note: step.action }).subscribe({
+      next: () => { step.busy = false; step.made = true; this.toast.success('Follow-up added', 'It is on the follow-up list.'); this.cdr.markForCheck(); },
+      error: e => { step.busy = false; this.error = errorText(e, 'The follow-up could not be added.'); this.cdr.markForCheck(); },
+    });
+  }
+
+  finishSummary(used: boolean): void {
+    if (!this.summary) { return; }
+    const made = this.steps.filter(s => s.made);
+    const changed = this.steps.some(s => s.made && s.action !== this.summary!.nextSteps.find(o => o.action === s.action)?.action);
+    this.decide(this.summary.suggestionId, !used || !made.length ? 'dismissed' : changed ? 'edited' : 'accepted', made.map(s => `${s.type} ${s.dueDate}: ${s.action}`).join('\n'), () => { this.summary = null; this.steps = []; });
+  }
+
+  copyReply(): void {
+    navigator.clipboard?.writeText(this.replyText).then(() => this.toast.success('Copied', 'Paste it into WhatsApp and send it yourself.'), () => {});
+  }
+
+  finishReply(used: boolean): void {
+    if (!this.reply) { return; }
+    const edited = this.replyText.trim() !== this.reply.message.trim();
+    this.decide(this.reply.suggestionId, !used ? 'dismissed' : edited ? 'edited' : 'accepted', this.replyText, () => { this.reply = null; this.replyText = ''; });
+  }
+
+  removeLine(i: number): void { this.quote?.lines.splice(i, 1); }
+
+  get quoteChanged(): boolean {
+    return !!this.quote && (this.quote.lines.some((l, i) => l.quantity !== this.originalQuantities[i]) || this.quote.lines.length !== this.originalQuantities.length);
+  }
+
+  private originalQuantities: number[] = [];
+
+  makeQuote(): void {
+    if (!this.selected || !this.quote || !this.quote.lines.length || this.busy) { return; }
+    const edited = this.quoteChanged;
+    const summary = this.quote.lines.map(l => `${l.quantity} x ${l.name} @ ${l.unitPrice}`).join('\n');
+    this.busy = true;
+    this.billing.createQuote({
+      eventsId: this.selected.eventsId,
+      lines: this.quote.lines.map(l => ({
+        description: l.note ? `${l.name} (${l.note})` : l.name, sacCode: l.sacCode, unit: l.unit, quantity: Number(l.quantity) || 1,
+        unitPrice: l.unitPrice, discountPercent: 0, gstRate: l.gstRate,
+      })),
+    }).subscribe({
+      next: q => {
+        this.busy = false;
+        this.quoteMade = { number: (q as any).number };
+        this.toast.success('Draft quote made', 'Review it in Quotes before sending.');
+        this.decide(this.quote!.suggestionId, edited ? 'edited' : 'accepted', summary, () => { this.quote = null; });
+      },
+      error: e => { this.busy = false; this.error = errorText(e, 'The quote could not be made.'); this.cdr.markForCheck(); },
+    });
+  }
+
+  dismissQuote(): void {
+    if (this.quote) { this.decide(this.quote.suggestionId, 'dismissed', null, () => { this.quote = null; }); }
+  }
+
+  private decide(id: number, status: 'accepted' | 'edited' | 'dismissed', text: string | null, done: () => void): void {
+    this.api.decide(id, status, text).subscribe({
+      next: () => { done(); this.cdr.markForCheck(); },
+      error: e => { this.error = errorText(e, 'Could not record that.'); this.cdr.markForCheck(); },
+    });
+  }
+
+  // ---- looks ------------------------------------------------------------------------------------------------------------------
+
+  typeLabel(t: string): string { return t === 'whatsapp' ? 'WhatsApp' : t.charAt(0).toUpperCase() + t.slice(1); }
+  kindLabel(k: string): string { return k === 'summary' ? 'Summary' : k === 'reply' ? 'Reply' : 'Quote'; }
+  statusClass(s: string): string { return s === 'Accepted' ? 'as-good' : s === 'Edited' ? 'as-mid' : 'as-faint'; }
+  get stepTypes(): string[] { return ['call', 'whatsapp', 'visit', 'email', 'other']; }
+
+  get lineTotal(): number { return (this.quote?.lines ?? []).reduce((s, l) => s + (Number(l.quantity) || 0) * l.unitPrice, 0); }
+}

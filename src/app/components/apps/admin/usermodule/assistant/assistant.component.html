@@ -1,0 +1,199 @@
+<div class="ui-stack-lg">
+  <app-page-header title="Assistant" subtitle="Suggestions for you to edit and decide. Nothing is sent or saved until you do it yourself."></app-page-header>
+
+  @if (status && !canAsk) {
+    <div class="ui-card as-note" role="status">
+      @if (!status.ready) { The assistant is not set up on this server, so drafts are not available. }
+      @else { The assistant is switched off.
+        @if (perm.has('settings.manage')) { <a routerLink="/settings/assistant">Switch it on in settings.</a> } @else { Ask the owner to switch it on. }
+      }
+      The list of enquiries that need attention below still works.
+    </div>
+  }
+
+  <!-- ===== needs attention ===== -->
+  <section class="ui-card as-card" aria-label="Needs attention">
+    <div class="ui-card-head"><strong>Needs attention</strong> <span class="ui-small ui-faint">open enquiries and holds that are slipping, by simple rules</span></div>
+    @if (loadingAttention) {
+      <div class="ui-skeleton" style="height: 90px; margin: 1rem;"></div>
+    } @else if (!attention.length) {
+      <app-empty-state icon="check-circle" title="Nothing is slipping" text="Every open enquiry has a plan and recent activity."></app-empty-state>
+    } @else {
+      <ul class="as-list">
+        @for (a of attention; track a.eventsId) {
+          <li>
+            <div class="as-main">
+              <b>{{ a.guestName || 'Guest' }}</b>
+              <span class="ui-small ui-faint">{{ a.status }}@if (a.eventDate) { · event {{ a.eventDate | date:'dd MMM yyyy' }} }</span>
+              <div class="as-reasons">
+                @for (r of a.reasons; track $index) { <span class="as-chip" [class.as-chip-high]="a.level === 'high'">{{ r }}</span> }
+              </div>
+            </div>
+            @if (canAsk) { <button type="button" class="ui-btn ui-btn-sm" (click)="choose(a)">Ask the assistant</button> }
+            @if (perm.has('followups.view')) { <a class="ui-btn ui-btn-sm ui-btn-ghost" routerLink="/admin/follow-ups">Follow-ups</a> }
+          </li>
+        }
+      </ul>
+    }
+  </section>
+
+  <!-- ===== find a booking ===== -->
+  <section class="ui-card as-card" aria-label="Find a booking">
+    <label class="as-label" for="asFind">Find a booking</label>
+    <input id="asFind" type="search" class="ui-input as-find" placeholder="Guest name or phone number" [ngModel]="term" (ngModelChange)="onTerm($event)" autocomplete="off">
+    @if (choices.length) {
+      <ul class="as-choices">
+        @for (c of choices; track c.eventsId) {
+          <li><button type="button" class="as-choice" (click)="choose(c)">
+            <b>{{ c.guestName || 'Guest' }}</b>
+            <span class="ui-small ui-faint">{{ c.status }} · {{ c.eventDate ? (c.eventDate | date:'dd MMM yyyy') : 'no date' }}</span>
+          </button></li>
+        }
+      </ul>
+    }
+  </section>
+
+  @if (selected) {
+    <section class="ui-card as-card" aria-label="Assistant for this booking">
+      <div class="as-selected">
+        <div><b>{{ selected.guestName || 'Booking ' + selected.eventsId }}</b> <span class="ui-small ui-faint">booking {{ selected.eventsId }}</span></div>
+        <button type="button" class="ui-btn ui-btn-sm ui-btn-ghost" (click)="selected = null">Close</button>
+      </div>
+
+      <div class="ui-tabs" role="tablist">
+        <button type="button" role="tab" class="ui-tab" [class.ui-active]="tab === 'summary'" (click)="setTab('summary')">Summary and next steps</button>
+        <button type="button" role="tab" class="ui-tab" [class.ui-active]="tab === 'reply'" (click)="setTab('reply')">Draft a reply</button>
+        <button type="button" role="tab" class="ui-tab" [class.ui-active]="tab === 'quote'" (click)="setTab('quote')">Draft a quote</button>
+        <button type="button" role="tab" class="ui-tab" [class.ui-active]="tab === 'history'" (click)="setTab('history')">History</button>
+      </div>
+
+      @if (error) { <div class="as-error" role="alert">{{ error }}</div> }
+
+      <!-- summary -->
+      @if (tab === 'summary') {
+        <div class="as-body">
+          <p class="ui-small ui-faint">The assistant reads the facts of this booking (never the customer's name or contact details) and suggests what to do next.</p>
+          <button type="button" class="ui-btn ui-btn-primary" (click)="askSummary()" [disabled]="!canAsk || busy">{{ busy ? 'Thinking…' : summary ? 'Ask again' : 'Summarise and suggest' }}</button>
+
+          @if (summary) {
+            <div class="as-result">
+              <p class="as-summary">{{ summary.summary }}</p>
+              @if (summary.risks.length) {
+                <div class="as-reasons">@for (r of summary.risks; track $index) { <span class="as-chip as-chip-high">{{ r }}</span> }</div>
+              }
+              @if (steps.length) {
+                <h3 class="as-h">Suggested next steps</h3>
+                @for (s of steps; track $index; let i = $index) {
+                  <div class="as-step">
+                    <textarea class="ui-textarea as-action" rows="2" [(ngModel)]="s.action" maxlength="300" [disabled]="s.made" [attr.aria-label]="'Next step ' + (i + 1)"></textarea>
+                    <select class="ui-select" [(ngModel)]="s.type" [disabled]="s.made" [attr.aria-label]="'Type of step ' + (i + 1)">
+                      @for (t of stepTypes; track t) { <option [value]="t">{{ typeLabel(t) }}</option> }
+                    </select>
+                    <input class="ui-input as-date" type="date" [(ngModel)]="s.dueDate" [disabled]="s.made" [attr.aria-label]="'Due day for step ' + (i + 1)">
+                    @if (perm.has('followups.manage')) {
+                      <button type="button" class="ui-btn ui-btn-sm" (click)="makeFollowUp(s)" [disabled]="s.made || s.busy">{{ s.made ? 'Added' : 'Add as follow-up' }}</button>
+                    }
+                  </div>
+                }
+              }
+              <div class="as-foot">
+                <button type="button" class="ui-btn ui-btn-primary" (click)="finishSummary(true)">Done</button>
+                <button type="button" class="ui-btn ui-btn-ghost" (click)="finishSummary(false)">Dismiss</button>
+              </div>
+            </div>
+          }
+        </div>
+      }
+
+      <!-- reply -->
+      @if (tab === 'reply') {
+        <div class="as-body">
+          <div class="as-ask">
+            <div class="ui-field"><label for="asTone">Tone</label>
+              <select id="asTone" class="ui-select" [(ngModel)]="tone"><option value="friendly">Friendly</option><option value="formal">Formal</option><option value="brief">Brief</option></select></div>
+            <div class="ui-field as-grow"><label for="asGoal">What should the message do? (optional)</label>
+              <input id="asGoal" class="ui-input" [(ngModel)]="goal" maxlength="200" placeholder="For example: get them to visit the hall this week"></div>
+          </div>
+          <button type="button" class="ui-btn ui-btn-primary" (click)="askReply()" [disabled]="!canAsk || busy">{{ busy ? 'Writing…' : reply ? 'Write another' : 'Draft a reply' }}</button>
+
+          @if (reply) {
+            <div class="as-result">
+              <label class="as-label" for="asReply">Edit it before you use it</label>
+              <textarea id="asReply" class="ui-textarea" rows="6" [(ngModel)]="replyText" maxlength="1200"></textarea>
+              @if (reply.notes) { <p class="ui-small ui-faint">Check before sending: {{ reply.notes }}</p> }
+              <div class="as-foot">
+                <button type="button" class="ui-btn" (click)="copyReply()">Copy to clipboard</button>
+                <button type="button" class="ui-btn ui-btn-primary" (click)="finishReply(true)">I used it</button>
+                <button type="button" class="ui-btn ui-btn-ghost" (click)="finishReply(false)">Dismiss</button>
+              </div>
+              <p class="ui-small ui-faint">Copy it into WhatsApp and send it yourself; the assistant never sends anything.</p>
+            </div>
+          }
+        </div>
+      }
+
+      <!-- quote -->
+      @if (tab === 'quote') {
+        <div class="as-body">
+          <p class="ui-small ui-faint">The assistant picks items from your rate card and quantities. Prices and GST always come from the rate card.</p>
+          <button type="button" class="ui-btn ui-btn-primary" (click)="askQuote()" [disabled]="!canAsk || busy">{{ busy && !quote ? 'Thinking…' : quote ? 'Suggest again' : 'Suggest quote lines' }}</button>
+
+          @if (quoteMade) {
+            <div class="as-ok" role="status">Draft quote {{ quoteMade.number }} made. <a routerLink="/admin/quotes">Open Quotes</a> to review and send it.</div>
+          }
+
+          @if (quote) {
+            <div class="as-result">
+              @if (quote.reasoning) { <p class="as-summary">{{ quote.reasoning }}</p> }
+              <div class="ui-table-wrap">
+                <table class="ui-table">
+                  <thead><tr><th>Item</th><th>Per</th><th class="as-num">Quantity</th><th class="as-num">Rate (₹)</th><th class="as-num">GST</th><th></th></tr></thead>
+                  <tbody>
+                    @for (l of quote.lines; track l.rateItemId; let i = $index) {
+                      <tr>
+                        <td data-label="Item"><b>{{ l.name }}</b>@if (l.note) { <br><span class="ui-small ui-faint">{{ l.note }}</span> }</td>
+                        <td data-label="Per">{{ l.unit }}</td>
+                        <td data-label="Quantity" class="as-num"><input class="ui-input as-qty" type="number" min="0.01" step="0.01" [(ngModel)]="l.quantity" [attr.aria-label]="'Quantity of ' + l.name"></td>
+                        <td data-label="Rate" class="as-num">{{ l.unitPrice | number:'1.2-2' }}</td>
+                        <td data-label="GST" class="as-num">{{ l.gstRate }}%</td>
+                        <td><button type="button" class="ui-btn ui-btn-sm ui-btn-ghost" (click)="removeLine(i)">Remove</button></td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+              <p class="ui-small">Before GST: ₹ {{ lineTotal | number:'1.2-2' }}</p>
+              <div class="as-foot">
+                @if (perm.has('quotes.manage')) {
+                  <button type="button" class="ui-btn ui-btn-primary" (click)="makeQuote()" [disabled]="busy || !quote.lines.length">Make a draft quote</button>
+                }
+                <button type="button" class="ui-btn ui-btn-ghost" (click)="dismissQuote()">Dismiss</button>
+              </div>
+            </div>
+          }
+        </div>
+      }
+
+      <!-- history -->
+      @if (tab === 'history') {
+        <div class="as-body">
+          @if (!history.length) {
+            <app-empty-state icon="clock" title="Nothing asked yet" text="Every suggestion for this booking is listed here with what was done with it."></app-empty-state>
+          } @else {
+            <ul class="as-list">
+              @for (h of history; track h.suggestionId) {
+                <li>
+                  <div class="as-main">
+                    <b>{{ kindLabel(h.kind) }}</b> <span class="as-status" [class]="statusClass(h.status)">{{ h.status }}</span>
+                    <span class="ui-small ui-faint">{{ h.requestedByName }} · {{ h.createdDate | date:'dd MMM yyyy, h:mm a' }}</span>
+                    @if (h.finalText) { <pre class="as-pre">{{ h.finalText }}</pre> }
+                  </div>
+                </li>
+              }
+            </ul>
+          }
+        </div>
+      }
+    </section>
+  }
+</div>

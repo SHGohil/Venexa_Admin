@@ -30,7 +30,15 @@
           <tbody><tr><td colspan="6"><div class="ui-skeleton" style="height: 120px;"></div></td></tr></tbody>
         }
         @if (!loading && !rows.length) {
-          <tbody><tr><td colspan="6" class="ui-empty">{{ search || status ? 'No quotes match.' : 'No quotes yet. Start one from an enquiry.' }}</td></tr></tbody>
+          <tbody><tr><td colspan="6">
+            @if (search || status) {
+              <app-empty-state icon="search" title="No quotes match" text="Try another word, or clear the filter."></app-empty-state>
+            } @else {
+              <app-empty-state icon="file" title="No quotes yet" text="Choose an enquiry and build an offer from your rate card.">
+                @if (canManage) { <button type="button" class="ui-btn ui-btn-primary" (click)="openNew(newDialog)" [disabled]="business && !business.isReadyForQuotes">+ New quote</button> }
+              </app-empty-state>
+            }
+          </td></tr></tbody>
         }
         @if (!loading && rows.length) {
           <tbody>

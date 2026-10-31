@@ -29,7 +29,7 @@
           <tbody><tr><td colspan="7"><div class="ui-skeleton" style="height: 120px;"></div></td></tr></tbody>
         }
         @if (!loading && !rows.length) {
-          <tbody><tr><td colspan="7" class="ui-empty">Nothing is due. Accepted quotes and issued invoices appear here until they are paid.</td></tr></tbody>
+          <tbody><tr><td colspan="7"><app-empty-state icon="wallet" title="Nothing is due" text="Accepted quotes and issued invoices appear here until they are paid in full."></app-empty-state></td></tr></tbody>
         }
         @if (!loading && rows.length) {
           <tbody>

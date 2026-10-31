@@ -20,7 +20,13 @@
           <tbody><tr><td colspan="5"><div class="ui-skeleton" style="height: 120px;"></div></td></tr></tbody>
         }
         @if (!loading && !rows.length) {
-          <tbody><tr><td colspan="5" class="ui-empty">{{ search ? 'No customers match "' + search + '".' : 'No customers yet. They are added automatically when an enquiry is logged.' }}</td></tr></tbody>
+          <tbody><tr><td colspan="5">
+            @if (search) {
+              <app-empty-state icon="search" title="No customers match" text="Check the spelling, or search by phone number."></app-empty-state>
+            } @else {
+              <app-empty-state icon="users" title="No customers yet" text="They are added automatically when an enquiry is logged, or you can add one yourself."></app-empty-state>
+            }
+          </td></tr></tbody>
         }
         @if (!loading && rows.length) {
           <tbody>

@@ -7,6 +7,7 @@ import { TranslatePipe } from "@ngx-translate/core";
 // Components
 import { FeatherIconsComponent } from "./components/feather-icons/feather-icons.component";
 import { HeaderComponent } from "./components/header/header.component";
+import { EmptyStateComponent } from "./components/empty-state/empty-state.component";
 import { ContentComponent } from "./components/layout/content/content.component";
 import { FullComponent } from "./components/layout/full/full.component";
 import { LoaderComponent } from "./components/loader/loader.component";
@@ -35,6 +36,7 @@ import { ToastContainerComponent } from "./components/toast-container/toast-cont
 @NgModule({
   declarations: [
     HeaderComponent,
+    EmptyStateComponent,
     SidebarComponent,
     ContentComponent,
     FeatherIconsComponent,
@@ -65,6 +67,6 @@ import { ToastContainerComponent } from "./components/toast-container/toast-cont
   providers: [NavService, LayoutService, DecimalPipe],
   exports: [FormsModule, ReactiveFormsModule,
     TranslatePipe,
-    LoaderComponent, FeatherIconsComponent, TapToTopComponent, DisableKeyPressDirective, OnlyAlphabetsDirective, OnlyNumbersDirective, SvgIconComponent, StatusBadgeComponent, PageHeaderComponent, EventCardCompactComponent, EventCardDetailedComponent, EventDetailComponent, ToastContainerComponent],
+    LoaderComponent, FeatherIconsComponent, TapToTopComponent, DisableKeyPressDirective, OnlyAlphabetsDirective, OnlyNumbersDirective, SvgIconComponent, StatusBadgeComponent, PageHeaderComponent, EmptyStateComponent, EventCardCompactComponent, EventCardDetailedComponent, EventDetailComponent, ToastContainerComponent],
 })
 export class SharedModule {}

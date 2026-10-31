@@ -18,7 +18,15 @@
           <tbody><tr><td colspan="6"><div class="ui-skeleton" style="height: 120px;"></div></td></tr></tbody>
         }
         @if (!loading && !rows.length) {
-          <tbody><tr><td colspan="6" class="ui-empty">{{ search || status ? 'No invoices match.' : 'No invoices yet. Open an accepted quote and choose Issue invoice.' }}</td></tr></tbody>
+          <tbody><tr><td colspan="6">
+            @if (search || status) {
+              <app-empty-state icon="search" title="No invoices match" text="Try another word, or clear the filter."></app-empty-state>
+            } @else {
+              <app-empty-state icon="receipt" title="No invoices yet" text="Open an accepted quote and choose Issue invoice.">
+                @if (perm.has('quotes.view')) { <a class="ui-btn" routerLink="/admin/quotes">Go to quotes</a> }
+              </app-empty-state>
+            }
+          </td></tr></tbody>
         }
         @if (!loading && rows.length) {
           <tbody>

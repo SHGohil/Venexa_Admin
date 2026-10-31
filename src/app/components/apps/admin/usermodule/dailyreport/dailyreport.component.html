@@ -6,7 +6,7 @@
       <div class="ui-card-head"><h3>Total events ({{total}})</h3></div>
       <div class="ui-card-pad">
         <div id="circlechart" *ngIf="skillStatus">
-          <apx-chart [chart]="skillStatus.chart" [plotOptions]="skillStatus.plotOptions" [series]="skillStatus.series" [labels]="skillStatus.labels" [legend]="skillStatus.legend" [colors]="skillStatus.colors" [responsive]="skillStatus.responsive"></apx-chart>
+          <apx-chart [chart]="skillStatus.chart" [plotOptions]="skillStatus.plotOptions" [series]="skillStatus.series" [labels]="skillStatus.labels" [legend]="skillStatus.legend" [colors]="skillStatus.colors" [dataLabels]="skillStatus.dataLabels" [stroke]="skillStatus.stroke" [responsive]="skillStatus.responsive"></apx-chart>
         </div>
       </div>
     </section>

@@ -185,47 +185,24 @@ const currentYear = new Date().getFullYear()
       var lost =apidata.lost;
       this.total = apidata.total;
       this.skillStatus = {
-        chart: {
-          type: "radialBar",
-          height: 375,
-          offsetY: -30,
-          offsetX: 20,
-        },
+        chart: { type: "donut", height: 300 },
         plotOptions: {
-          radialBar: {
-            size: undefined,
-            inverseOrder: false,
-            hollow: {
-              margin: 10,
-              size: "30%",
-              background: "transparent",
-            },
-            track: {
-              show: true,
-              background: "rgba(127,127,127,0.15)",
-              strokeWidth: "10%",
-              opacity: 1,
-              margin: 3,
+          pie: {
+            donut: {
+              size: "72%",
+              labels: {
+                show: true,
+                total: { show: true, label: "Total", formatter: () => String(apidata.total) },
+              },
             },
           },
         },
-        series: [apidata.openPercentage, apidata.tentativePercentage, apidata.confirmedPercentage,apidata.lostPercentage],
-        labels: ["Open"+`(${open})`, "Tentative"+`(${tentative})`, "Confirmed"+`(${confirmed})`,"Lost"+`(${lost})`],
-        legend: {
-          show: true,
-          fontSize: "16px",
-          fontFamily: "Roboto, sans-serif",
-          fontWeight: 500,
-          labels: {
-            colors: "#2C323F",
-          },
-          markers: {
-            width: 86,
-            height: 18,
-            radius: 3,
-          },
-        },
-        colors: ["#6366f1", "#d97706", "#059669","#e11d48"],
+        series: [open, tentative, confirmed, lost],
+        labels: ["Open", "Tentative", "Confirmed", "Lost"],
+        legend: { show: true, position: "bottom", fontSize: "14px", fontFamily: "inherit" },
+        dataLabels: { enabled: false },
+        stroke: { width: 0 },
+        colors: ["#6366f1", "#d97706", "#059669", "#e11d48"],
         responsive: [
           {
             breakpoint: 767,

@@ -18,7 +18,7 @@
     @if (loading) {
       <div class="ui-skeleton" style="height: 140px; border-radius: var(--r-lg);"></div>
     } @else if (!rows.length) {
-      <div class="ui-empty"><strong>No {{ active.label.toLowerCase() }} yet</strong></div>
+      <app-empty-state icon="database" title="No {{ active.label.toLowerCase() }} yet" text="Add the first one with the button above."></app-empty-state>
     } @else {
       <div class="ui-table-wrap">
         <table class="ui-table">

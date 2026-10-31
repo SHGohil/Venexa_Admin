@@ -1,0 +1,6 @@
+<div class="es" role="status">
+  <span class="es-ico"><app-svg-icon [icon]="icon"></app-svg-icon></span>
+  <strong>{{ title }}</strong>
+  @if (text) { <p class="ui-small ui-faint">{{ text }}</p> }
+  <div class="es-action"><ng-content></ng-content></div>
+</div>

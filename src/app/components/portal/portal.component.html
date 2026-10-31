@@ -116,6 +116,12 @@
           </p>
         }
 
+        @if (view.creditNotes.length) {
+          <p class="ui-small"><b>Credit notes:</b>
+            @for (c of view.creditNotes; track c.creditNoteId) { <a class="pt-pdf" [href]="pdf('creditnote', c.creditNoteId)" target="_blank" rel="noopener">{{ c.number }} (₹{{ c.total | number:'1.2-2' }} off {{ c.invoiceNumber }})</a> }
+          </p>
+        }
+
         @if (view.money.plan.length) {
           <div class="pt-scroll">
             <table class="pt-table">

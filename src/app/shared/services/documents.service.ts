@@ -4,7 +4,7 @@ import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { skipGlobalErrorDialog } from '../interceptors/http-error.context';
 
-export type DocumentKind = 'quote' | 'invoice' | 'receipt' | 'agreement';
+export type DocumentKind = 'quote' | 'invoice' | 'receipt' | 'agreement' | 'creditnote';
 
 export interface DocumentDraft {
   to: string | null;
@@ -64,6 +64,7 @@ export class DocumentsService {
       case 'quote': return `${this.api}/Quotes/${id}/pdf`;
       case 'invoice': return `${this.api}/Invoices/${id}/pdf`;
       case 'receipt': return `${this.api}/Payments/${id}/pdf`;
+      case 'creditnote': return `${this.api}/CreditNotes/${id}/pdf`;
       default: return `${this.api}/Agreements/${id}/pdf`;
     }
   }

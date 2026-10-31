@@ -33,6 +33,7 @@
       <div class="ui-card acc-stat"><span class="ui-small ui-faint">Invoices</span><strong>{{ preview.invoices }}</strong><span class="ui-small">₹ {{ preview.invoiced | number:'1.2-2' }}@if (preview.cancelledInvoices) { · {{ preview.cancelledInvoices }} cancelled }</span></div>
       <div class="ui-card acc-stat"><span class="ui-small ui-faint">Receipts</span><strong>{{ preview.receipts }}</strong><span class="ui-small">₹ {{ preview.received | number:'1.2-2' }} in</span></div>
       <div class="ui-card acc-stat"><span class="ui-small ui-faint">Refunds and returns</span><strong>{{ preview.payouts }}</strong><span class="ui-small">₹ {{ preview.paidOut | number:'1.2-2' }} out</span></div>
+      <div class="ui-card acc-stat"><span class="ui-small ui-faint">Credit notes</span><strong>{{ preview.creditNotes }}</strong><span class="ui-small">₹ {{ preview.credited | number:'1.2-2' }} credited</span></div>
       <div class="ui-card acc-stat"><span class="ui-small ui-faint">Customers</span><strong>{{ preview.customers }}</strong><span class="ui-small">sent as accounts too</span></div>
     </div>
 
@@ -66,6 +67,17 @@
         }
       </div>
     }
+  }
+
+  @if (rangeValid) {
+    <div class="ui-card acc-card">
+      <strong>For GST filing</strong>
+      <p class="ui-small ui-faint acc-note">Every invoice and credit note in these days as a spreadsheet for your accountant (credit notes are negative), or the same figures added up by SAC code and GST rate. Cancelled invoices are listed with zero value so every number is accounted for.</p>
+      <div class="acc-actions">
+        <button type="button" class="ui-btn" (click)="downloadGst('register')" [disabled]="!!downloadingGst">{{ downloadingGst === 'register' ? 'Preparing…' : 'Sales register (spreadsheet)' }}</button>
+        <button type="button" class="ui-btn" (click)="downloadGst('summary')" [disabled]="!!downloadingGst">{{ downloadingGst === 'summary' ? 'Preparing…' : 'Summary by SAC code and rate' }}</button>
+      </div>
+    </div>
   }
 
   <div class="ui-card">

@@ -48,6 +48,7 @@ export interface PortalView {
   advancePercent: number;
   linkExpiresAt: string;
   agreement: PortalAgreement | null;
+  creditNotes: { creditNoteId: number; number: string; creditDate: string; invoiceNumber: string; total: number }[];
 }
 
 export interface PortalAgreement {
@@ -110,7 +111,7 @@ export class PortalService {
   }
 
   /** A plain link: the secret in the address is the only credential, so the browser can open or save the file itself. */
-  pdfUrl(token: string, kind: 'quote' | 'invoice' | 'receipt' | 'agreement', id: number): string {
+  pdfUrl(token: string, kind: 'quote' | 'invoice' | 'receipt' | 'agreement' | 'creditnote', id: number): string {
     return `${this.api}/portal/${token}/pdf/${kind}/${id}`;
   }
 

@@ -1,0 +1,12 @@
+:host { display: block; margin-top: 1rem; }
+
+.cn-card { margin-bottom: 1rem; }
+.cn-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.cn-num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.cn-sum { margin: 0.6rem 1.25rem 1rem; }
+.cn-small { width: 6.5rem; text-align: right; }
+.cn-lines td, .cn-lines th { padding: 0.5rem 0.6rem; }
+.cn-totals { margin-top: 1rem; padding: 0.8rem 1rem; border: 1px solid var(--border); border-radius: var(--r-md); display: flex; flex-direction: column; gap: 0.25rem; max-width: 22rem; margin-left: auto;
+  div { display: flex; justify-content: space-between; gap: 1rem; } }
+.cn-grand { border-top: 1px solid var(--border); padding-top: 0.35rem; margin-top: 0.2rem; font-size: 1.05rem; }
+.cn-error { margin-top: 0.6rem; padding: 0.55rem 0.8rem; border: 1px solid var(--lost); border-radius: var(--r-md); color: var(--lost); }

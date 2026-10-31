@@ -24,6 +24,7 @@ import { InvoicesComponent } from './invoices/invoices.component';
 import { InvoiceViewComponent } from './invoice-view/invoice-view.component';
 import { PaymentsComponent } from './payments/payments.component';
 import { AccountingComponent } from './accounting/accounting.component';
+import { CreditNotesComponent } from './credit-notes/credit-notes.component';
 import { DocumentActionsComponent } from './document-actions/document-actions.component';
 import { EventDocumentsComponent } from './event-documents/event-documents.component';
 import { DocumentsSettingsComponent } from './documents-settings/documents-settings.component';
@@ -52,6 +53,7 @@ import { SharedModule } from 'src/app/shared/shared.module';
 
 @NgModule({
   declarations: [
+    CreditNotesComponent,
     DocumentActionsComponent,
     EventDocumentsComponent,
     DocumentsSettingsComponent,

@@ -56,6 +56,7 @@ export interface EventLedger {
   status: PaymentStatus;
   plan: PlanStep[];
   payments: PaymentRow[];
+  credited: number;
 }
 
 export interface OutstandingRow {

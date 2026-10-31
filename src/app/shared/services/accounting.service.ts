@@ -30,6 +30,8 @@ export interface AccountingPreview {
   customers: number;
   warnings: string[];
   alreadyExported: AccountingHistoryRow[];
+  creditNotes: number;
+  credited: number;
 }
 
 export interface AccountingMode { paymentModeId: number; name: string; isActive: boolean; tallyLedger: string | null; }
@@ -68,6 +70,11 @@ export class AccountingService {
   /** The file itself; the caller saves it. */
   download(from: string, to: string, format: 'tally' | 'csv'): Observable<Blob> {
     return this.http.get(`${this.api}/Accounting/export`, { params: { from, to, format }, responseType: 'blob', context: skipGlobalErrorDialog() });
+  }
+
+  /** A spreadsheet for GST filing: every invoice and credit note (the register), or the figures added up by SAC code and rate (the summary). */
+  gst(from: string, to: string, report: 'register' | 'summary'): Observable<Blob> {
+    return this.http.get(`${this.api}/Accounting/gst`, { params: { from, to, report }, responseType: 'blob', context: skipGlobalErrorDialog() });
   }
 
   history(): Observable<AccountingHistoryRow[]> {

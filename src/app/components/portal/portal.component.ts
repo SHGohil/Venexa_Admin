@@ -95,7 +95,7 @@ export class PortalComponent implements OnInit, OnDestroy {
     return this.signName.trim().length >= 2 && this.signAgree && !this.signing;
   }
 
-  pdf(kind: 'quote' | 'invoice' | 'receipt' | 'agreement', id: number): string {
+  pdf(kind: 'quote' | 'invoice' | 'receipt' | 'agreement' | 'creditnote', id: number): string {
     return this.api.pdfUrl(this.token, kind, id);
   }
 

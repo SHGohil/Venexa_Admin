@@ -32,6 +32,10 @@ try {
   Push-Location $api; dotnet build -v q | Out-Null; if ($LASTEXITCODE -ne 0) { throw 'API build failed' }; Pop-Location
   Push-Location $root; npx ng build | Out-Null; if ($LASTEXITCODE -ne 0) { throw 'app build failed' }; Pop-Location
 
+  # the copy is the local database as it is today; bring it up to the schema this build expects (the real database is not touched)
+  $env:ConnectionStrings__DefaultConnection = "Server=$sql;Database=$copy;Trusted_Connection=True;TrustServerCertificate=True"
+  $env:Jwt__key = 'e2e-throwaway-signing-key-0123456789-abcdef'
+  Push-Location $api; dotnet ef database update --no-build | Out-Null; if ($LASTEXITCODE -ne 0) { throw 'migrating the copy failed' }; Pop-Location
   Write-Host '== starting the API and the app'
   $env:ConnectionStrings__DefaultConnection = "Server=$sql;Database=$copy;Trusted_Connection=True;TrustServerCertificate=True"
   $env:Jwt__key = 'e2e-throwaway-signing-key-0123456789-abcdef'

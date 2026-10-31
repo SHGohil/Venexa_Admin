@@ -12,7 +12,7 @@
     </app-page-header>
 
     <div class="pl-cards">
-      <div class="ui-card pl-card"><span class="ui-small ui-faint">Owed{{ ledger.invoiced > 0 ? ' (invoiced)' : ledger.quoted !== null ? ' (accepted quote)' : '' }}</span><strong>₹ {{ ledger.billed | number:'1.2-2' }}</strong></div>
+      <div class="ui-card pl-card"><span class="ui-small ui-faint">Owed{{ ledger.invoiced > 0 ? ' (invoiced)' : ledger.quoted !== null ? ' (accepted quote)' : '' }}</span><strong>₹ {{ ledger.billed | number:'1.2-2' }}</strong>@if (ledger.credited > 0) { <span class="ui-small ui-faint">after ₹ {{ ledger.credited | number:'1.2-2' }} credited</span> }</div>
       <div class="ui-card pl-card"><span class="ui-small ui-faint">Received</span><strong>₹ {{ ledger.received | number:'1.2-2' }}</strong></div>
       <div class="ui-card pl-card"><span class="ui-small ui-faint">Balance</span><strong>₹ {{ ledger.balance | number:'1.2-2' }}</strong></div>
       <div class="ui-card pl-card" [class.pl-card-bad]="ledger.overdue > 0"><span class="ui-small ui-faint">Overdue</span><strong>₹ {{ ledger.overdue | number:'1.2-2' }}</strong></div>

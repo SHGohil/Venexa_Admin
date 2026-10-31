@@ -90,6 +90,11 @@
             <label for="bsValid">A quote stays valid for (days)</label>
             <input id="bsValid" class="ui-input" formControlName="quoteValidDays" type="number" min="1" max="365">
           </div>
+          <div class="ui-field">
+            <label for="bsHold">A tentative hold lasts (days)</label>
+            <input id="bsHold" class="ui-input" formControlName="holdDays" type="number" min="1" max="30">
+            <span class="ui-small ui-faint">After this the enquiry goes back to Open. Applies to new holds.</span>
+          </div>
           <div class="ui-field bs-wide">
             <label for="bsTerms">Terms on every quote</label>
             <textarea id="bsTerms" class="ui-textarea" formControlName="defaultTerms" rows="4" maxlength="4000" placeholder="For example: 50% advance to confirm the date. Balance before the event."></textarea>

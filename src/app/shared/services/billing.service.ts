@@ -23,6 +23,7 @@ export interface BusinessProfile {
   bankDetails: string | null;
   defaultTerms: string | null;
   quoteValidDays: number;
+  holdDays: number;
   quotePrefix: string;
   invoicePrefix: string;
   isReadyForQuotes: boolean;

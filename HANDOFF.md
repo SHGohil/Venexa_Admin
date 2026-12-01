@@ -4,7 +4,7 @@ Read `CLAUDE.md` first.
 
 ## State
 
-- **Everything is on `main` and pushed** (`SHGohil/Anvaya_Admin`). The app was renamed to **Venexa** and given a
+- **Everything is on `main` and pushed** (`SHGohil/Venexa_Admin`). The app was renamed to **Venexa** and given a
   completely new UI: new theme (`src/assets/ui/theme.css`, light and dark), responsive shell, every screen rewritten,
   new login page, Bootstrap and ng-bootstrap removed, all old theme images/fonts/video deleted. Earlier work on `main`:
   the Angular 20 -> 22 upgrade, the permission-driven menu, guards and Roles screen, session renewal with refresh
@@ -15,7 +15,7 @@ Read `CLAUDE.md` first.
   and `/settings/roles` redirect to the dashboard, lists limited to their own events), pop-ups, menus and dark mode.
   **Not checked:** a real Save from the edit forms or a real 409 "changed by someone else" (the API tests cover the
   server side), the Excel export (it triggers a download), a real phone, sign-in with a real password.
-- **Not deployed anywhere yet.** It needs the current API `main` (`Anvaya_API`): the app calls `/api/me`,
+- **Not deployed anywhere yet.** It needs the current API `main` (`Venexa_API`): the app calls `/api/me`,
   `Login/refresh`, `Login/logout`, the paged `Events/{status}/status`, and the edit forms need the API's `VenueIds` fix
   (without it the venue box opens empty). Deploy the API (and its migrations) first.
 
@@ -23,14 +23,15 @@ Read `CLAUDE.md` first.
 
 The visible name is Venexa. The logo is a **placeholder** mark drawn for this project: replace
 `src/assets/brand/venexa-mark.svg` and `favicon.svg` with the real logo (the sidebar, login page and browser tab read
-them from there). Unchanged on purpose: the live API hostname in `environment.prod.ts`, the GitHub repo and folder
-names (`Anvaya_Admin`, `Anvaya_API`; renaming a repo changes the remote, so ask the owner first) and `package.json`'s
-name. `src/environments/environment.prod.ts` points at the live server, so **never check a production build in a browser
-with test tokens**; use `ng serve`, whose environment points at the local API.
+them from there). Since 2026-12-01 the repos are `SHGohil/Venexa_Admin` / `Venexa_API` and the folders
+`...\Project\Venexa\Venexa_Admin` / `Venexa_API`; `package.json`'s name is unchanged. **`environment.prod.ts` holds a
+placeholder API address (`https://api.venexa.example/api`)**: set the real live address there before a production build.
+Once it points at the live server, **never check a production build in a browser with test tokens**; use `ng serve`,
+whose environment points at the local API.
 
 ## Still to do
 
-1. Deploy after the API (see `Anvaya_API/HANDOFF.md` for the order and the database checks).
+1. Set the live API address in `environment.prod.ts`, then deploy after the API (see `Venexa_API/HANDOFF.md` for the order and the database checks).
 2. `xlsx` 0.18.5 has two advisories (`npm audit`); the fixed build is only on SheetJS's own CDN
    (`https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz`). Replacing it is a non-registry dependency, so confirm first.
 3. (Done 2026-10-31) The app builds with the new `@angular/build:application` builder; output is still `dist/cuba` (`outputPath.browser` is "").

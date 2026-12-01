@@ -23,13 +23,13 @@ re-skin (2026-08) the unused ~95% of that theme — blog, e-commerce, email, cha
 gallery, the 68-component demo dashboard, and 91k lines of theme SCSS — has been deleted.
 The application is now just `components/apps/admin/**` plus `auth/login` and `shared/**`.
 
-The backend lives in a separate repository, `Anvaya_API`
-(`D:\Sumita\Sumi\Project\Anvaya\Anvaya_API`, GitHub `SHGohil/Anvaya_API`). Its `CLAUDE.md`
+The backend lives in a separate repository, `Venexa_API`
+(`D:\A -Sumita\Sumi\Project\Venexa\Venexa_API`, GitHub `SHGohil/Venexa_API`). Its `CLAUDE.md`
 documents the API's invariants. **When changing anything that crosses the wire, check both
 repositories** — they are deployed separately and drift silently.
 
-There is an older copy of this app at `D:\Sumita\Project\Anvaya Admin App` bound to Azure
-DevOps (`CODE-FACTS/Anvaya Admin App`, branch `master`). It is abandoned. Do not push to it.
+An older, abandoned copy of this app exists in an Azure DevOps repository. Do not push to it;
+this repository (`SHGohil/Venexa_Admin`) is the only one in use.
 
 ## Commands
 

@@ -1,7 +1,5 @@
 export const environment = {
   production: true,
-  //backendAPIURL: 'https://localhost:7256/api/',
-  backendAPIURL: 'https://anvayaconventionapi.codefacts.com/api',
-  //  backendAPIURL : 'https://api.devanvyaconvetion.codefactstech.com/api'
+  // Placeholder: set the live API address here before building for production.
+  backendAPIURL: 'https://api.venexa.example/api',
 };
-//api.devanvyaconvetion.codefactstech.com  ngng

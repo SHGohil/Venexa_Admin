@@ -10,7 +10,7 @@ param([string]$Filter = '')
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
-$api = Join-Path (Split-Path -Parent $root) 'Anvaya_API'
+$api = Join-Path (Split-Path -Parent $root) 'Venexa_API'
 $sql = 'localhost\SQLEXPRESS'
 $source = 'VenexaConventionDB'
 $copy = 'VenexaE2E'

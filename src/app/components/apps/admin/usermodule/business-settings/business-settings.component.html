@@ -13,6 +13,32 @@
       }
 
       <section class="bs-section">
+        <h3>Logo</h3>
+        <div class="bs-logo">
+          <div class="bs-logo-box">
+            @if (logoUrl) {
+              <img [src]="logoUrl" alt="Your logo" class="bs-logo-img">
+            } @else {
+              <span class="ui-small ui-faint">No logo yet</span>
+            }
+          </div>
+          <div class="bs-logo-side">
+            <p class="ui-small ui-faint">Shown on quotes, invoices, receipts and agreements, on the customer's page and on the enquiry page. A PNG or JPEG of at most 512 KB; a wide logo on a white or clear background prints best.</p>
+            <div class="bs-logo-actions">
+              <label class="ui-btn" [class.bs-disabled]="logoBusy" for="bsLogo">{{ logoBusy ? 'Saving…' : (logoUrl ? 'Replace logo' : 'Upload logo') }}</label>
+              <input id="bsLogo" #logoInput class="bs-file" type="file" accept="image/png,image/jpeg" [disabled]="logoBusy" (change)="onLogoChosen(logoInput)">
+              @if (logoUrl) {
+                <button type="button" class="ui-btn ui-btn-ghost" (click)="removeLogo()" [disabled]="logoBusy">Remove</button>
+              }
+            </div>
+            @if (logoError) {
+              <p class="ui-err bs-logo-err" role="alert">{{ logoError }}</p>
+            }
+          </div>
+        </div>
+      </section>
+
+      <section class="bs-section">
         <h3>Business</h3>
         <div class="ui-formgrid">
           <div class="ui-field">

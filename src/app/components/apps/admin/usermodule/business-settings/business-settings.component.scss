@@ -18,6 +18,21 @@
 }
 
 .bs-wide { grid-column: 1 / -1; }
+
+.bs-logo { display: flex; flex-wrap: wrap; gap: 1rem 1.5rem; align-items: flex-start; }
+.bs-logo-box {
+  display: flex; align-items: center; justify-content: center;
+  width: 220px; max-width: 100%; height: 90px; padding: 0.5rem;
+  border: 1px dashed var(--border-strong); border-radius: var(--r-sm); background: #fff;
+}
+.bs-logo-img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.bs-logo-side { flex: 1 1 260px; min-width: 0; p { margin: 0 0 0.75rem; } }
+.bs-logo-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.bs-logo-err { margin: 0.5rem 0 0; }
+/* the real file input is hidden behind its label-button, but stays reachable for keyboards and tests */
+.bs-file { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
+label:has(+ .bs-file:focus-visible) { box-shadow: var(--focus); }
+.bs-disabled { opacity: 0.6; pointer-events: none; }
 .bs-req { color: var(--lost); margin-left: 2px; }
 .bs-upper { text-transform: uppercase; }
 

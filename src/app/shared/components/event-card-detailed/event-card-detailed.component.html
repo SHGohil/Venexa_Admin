@@ -1,6 +1,6 @@
 <article class="ui-card ui-ecard" (click)="cardClick.emit()" tabindex="0" (keydown.enter)="cardClick.emit()">
   <div class="ui-ecard-top">
-    <div class="ui-date-tile" [attr.title]="item.eventDate | date:'fullDate'">
+    <div class="ui-date-tile" [attr.title]="item.eventDate | date:'EEEE, dd MMMM yyyy'">
       <b>{{ item.eventDate | date:'dd' }}</b>
       <small>{{ item.eventDate | date:'MMM' }}</small>
       @if ((item.eventDate | date:'yyyy') !== currentYear) {
@@ -31,10 +31,10 @@
       @for (v of item.venuelist; track v.venueId) {<span class="ui-tag">{{ v.venueName }}</span>}
     </dd></div>
     @if (item.eventStatusId == 2 && item.bumpIN) {
-      <div><dt>Bump in</dt><dd>{{ convertToIST(item.bumpIN) | date:'dd MMM, hh:mm a' }}</dd></div>
+      <div><dt>Bump in</dt><dd>{{ convertToIST(item.bumpIN) | date:'dd MMM, h:mm a' }}</dd></div>
     }
     @if (item.eventStatusId == 2 && item.bumpOUT) {
-      <div><dt>Bump out</dt><dd>{{ convertToIST(item.bumpOUT) | date:'dd MMM, hh:mm a' }}</dd></div>
+      <div><dt>Bump out</dt><dd>{{ convertToIST(item.bumpOUT) | date:'dd MMM, h:mm a' }}</dd></div>
     }
   </dl>
 </article>

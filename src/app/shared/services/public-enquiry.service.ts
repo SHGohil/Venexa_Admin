@@ -14,6 +14,8 @@ export interface PublicInfo {
   venues: PublicVenue[];
   slots: PublicSlot[];
   eventTypes: PublicType[];
+  /** Set when the venue has a logo; goes on the logo's address. */
+  logoVersion: string | null;
 }
 
 export interface PublicDay {

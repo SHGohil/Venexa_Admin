@@ -15,6 +15,7 @@
     </div>
   } @else {
     <header class="pe-head">
+      @if (logoUrl) { <img class="pe-logo" [src]="logoUrl" [alt]="info.business + ' logo'"> }
       <h1>{{ info.business }}</h1>
       <p>{{ info.intro || 'Check which dates are free and send us an enquiry.' }}</p>
     </header>
@@ -106,7 +107,7 @@
           </div>
           @if (info.eventTypes.length) {
             <div class="ui-field pe-wide">
-              <label for="peType">Type of event</label>
+              <label for="peType">Menu preference</label>
               <select id="peType" class="ui-select" formControlName="eventTypeId">
                 <option [ngValue]="null">Not sure yet</option>
                 @for (t of info.eventTypes; track t.eventTypeId) { <option [ngValue]="t.eventTypeId">{{ t.name }}</option> }

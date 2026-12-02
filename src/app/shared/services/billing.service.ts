@@ -28,6 +28,8 @@ export interface BusinessProfile {
   invoicePrefix: string;
   receiptPrefix: string;
   isReadyForQuotes: boolean;
+  /** Changes whenever the logo does; null when there is no logo. */
+  logoVersion: string | null;
 }
 
 export interface StateRow {
@@ -216,6 +218,22 @@ export class BillingService {
 
   saveBusiness(body: Partial<BusinessProfile>): Observable<void> {
     return this.http.post<void>(`${this.api}/Settings/business`, body);
+  }
+
+  /** The venue's logo (PNG or JPEG, 512 KB at most); the answer's version goes on the image address. */
+  uploadLogo(file: File): Observable<{ version: string; width: number; height: number }> {
+    const form = new FormData();
+    form.append('file', file, file.name);
+    return this.http.post<{ version: string; width: number; height: number }>(`${this.api}/Settings/logo`, form, { context: skipGlobalErrorDialog() });
+  }
+
+  removeLogo(): Observable<void> {
+    return this.http.delete<void>(`${this.api}/Settings/logo`);
+  }
+
+  /** Where the logo is served (anonymous, so an <img> can show it on any page); the version busts the browser's cache. */
+  static logoUrl(version: string | null | undefined): string | null {
+    return version ? `${environment.backendAPIURL}/public/logo?v=${encodeURIComponent(version)}` : null;
   }
 
   states(): Observable<StateRow[]> {

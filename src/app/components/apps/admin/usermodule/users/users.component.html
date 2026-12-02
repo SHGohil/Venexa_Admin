@@ -43,7 +43,7 @@
               <tr>
                 <td data-label="User"><div class="ui-row"><span class="ui-avatar">{{ (item.userName || '?').slice(0,2).toUpperCase() }}</span><b>{{item.userName}}</b>
                   @if (item.isActive === false) { <span class="ui-tag users-off" title="Cannot sign in">Off</span> }
-                  @if (isLocked(item)) { <span class="ui-tag users-locked" [title]="'Too many wrong passwords. Locked until ' + (item.lockedUntil | date:'HH:mm')">Locked</span> }
+                  @if (isLocked(item)) { <span class="ui-tag users-locked" [title]="'Too many wrong passwords. Locked until ' + (item.lockedUntil | date:'h:mm a')">Locked</span> }
                 </div></td>
                 <td data-label="Mobile">{{item.mobileNumber || '—'}}</td>
                 <td data-label="Email">{{item.email}}</td>

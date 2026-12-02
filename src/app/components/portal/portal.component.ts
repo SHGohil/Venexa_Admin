@@ -1,3 +1,4 @@
+import { environment } from 'src/environments/environment';
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnDestroy, OnInit } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { PortalOrder, PortalService, PortalView } from 'src/app/shared/services/portal.service';
@@ -69,10 +70,15 @@ export class PortalComponent implements OnInit, OnDestroy {
     return this.acceptName.trim().length >= 2 && this.acceptAgree && !this.accepting;
   }
 
+  /** The venue's logo, served by the API (anonymous, like this page); null when there is none. */
+  get logoUrl(): string | null {
+    return this.view?.logoVersion ? `${environment.backendAPIURL}/public/logo?v=${encodeURIComponent(this.view.logoVersion)}` : null;
+  }
+
   get dateText(): string {
     const e = this.view?.event;
     if (!e?.eventDate) { return ''; }
-    const fmt = (d: string) => new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+    const fmt = (d: string) => new Date(d).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
     if (!e.eventEndDate || e.eventEndDate.slice(0, 10) === e.eventDate.slice(0, 10)) { return fmt(e.eventDate); }
     return `${fmt(e.eventDate)} to ${fmt(e.eventEndDate)}`;
   }

@@ -105,7 +105,7 @@
         <ul class="fe-versions">
           @for (v of detail.versions; track v.version) {
             <li>
-              <b>v{{ v.version }}</b> · {{ v.issuedAt | date:'dd MMM yyyy, HH:mm' }}@if (v.issuedByName) { · {{ v.issuedByName }} }
+              <b>v{{ v.version }}</b> · {{ v.issuedAt | date:'dd MMM yyyy, h:mm a' }}@if (v.issuedByName) { · {{ v.issuedByName }} }
               @if (v.note) { <span class="ui-small ui-faint"> — {{ v.note }}</span> }
               <a [routerLink]="['/admin/function-sheets/event', eventId, 'print']" [queryParams]="{ version: v.version }" target="_blank">Print</a>
             </li>

@@ -17,6 +17,11 @@ export class BusinessSettingsComponent implements OnInit {
   loading = true;
   saving = false;
 
+  /** The logo's address (with its version), or null when there is none. */
+  logoUrl: string | null = null;
+  logoBusy = false;
+  logoError: string | null = null;
+
   private readonly fb = inject(FormBuilder);
   readonly form = this.fb.group({
     legalName: ['', Validators.maxLength(200)],
@@ -51,10 +56,48 @@ export class BusinessSettingsComponent implements OnInit {
           phone: b.phone ?? '', email: b.email ?? '', bankDetails: b.bankDetails ?? '', defaultTerms: b.defaultTerms ?? '',
           quoteValidDays: b.quoteValidDays, holdDays: b.holdDays, quotePrefix: b.quotePrefix, invoicePrefix: b.invoicePrefix, receiptPrefix: b.receiptPrefix,
         });
+        this.logoUrl = BillingService.logoUrl(b.logoVersion);
         this.loading = false;
         this.cdr.markForCheck();
       },
       error: () => { this.loading = false; this.cdr.markForCheck(); },
+    });
+  }
+
+  /** A file was chosen: it is checked and saved by the API at once (PNG or JPEG, 512 KB at most). */
+  onLogoChosen(input: HTMLInputElement): void {
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+    this.logoError = null;
+    if (file.size > 512 * 1024) {
+      this.logoError = 'The logo can be at most 512 KB. Save it smaller and try again.';
+      return;
+    }
+    this.logoBusy = true;
+    this.billing.uploadLogo(file).subscribe({
+      next: r => {
+        this.logoBusy = false;
+        this.logoUrl = BillingService.logoUrl(r.version);
+        this.toast.success('Logo saved', 'It now appears on quotes, invoices, receipts and the customer pages.');
+        this.cdr.markForCheck();
+      },
+      error: error => {
+        this.logoBusy = false;
+        this.logoError = typeof error?.error === 'string' && error.error ? error.error : 'The logo could not be saved. Please try again.';
+        this.cdr.markForCheck();
+      },
+    });
+  }
+
+  removeLogo(): void {
+    Swal.fire({ title: 'Remove the logo?', text: 'Documents and customer pages will show the business name only.', icon: 'warning', showCancelButton: true, confirmButtonText: 'Remove' }).then(r => {
+      if (!r.isConfirmed) return;
+      this.logoBusy = true;
+      this.billing.removeLogo().subscribe({
+        next: () => { this.logoBusy = false; this.logoUrl = null; this.toast.success('Logo removed'); this.cdr.markForCheck(); },
+        error: () => { this.logoBusy = false; this.cdr.markForCheck(); },
+      });
     });
   }
 

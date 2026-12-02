@@ -49,6 +49,8 @@ export interface PortalView {
   linkExpiresAt: string;
   agreement: PortalAgreement | null;
   creditNotes: { creditNoteId: number; number: string; creditDate: string; invoiceNumber: string; total: number }[];
+  /** Set when the venue has a logo; goes on the logo's address. */
+  logoVersion: string | null;
 }
 
 export interface PortalAgreement {

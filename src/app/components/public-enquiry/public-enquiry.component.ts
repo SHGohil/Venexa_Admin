@@ -1,3 +1,4 @@
+import { environment } from 'src/environments/environment';
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { FormBuilder, Validators } from '@angular/forms';
 import { PublicAvailability, PublicDay, PublicEnquiryService, PublicInfo, PublicSlot, PublicVenue } from 'src/app/shared/services/public-enquiry.service';
@@ -60,6 +61,11 @@ export class PublicEnquiryComponent implements OnInit {
       },
       error: () => { this.unavailable = true; this.loading = false; this.cdr.markForCheck(); },
     });
+  }
+
+  /** The venue's logo, served by the API; null when there is none. */
+  get logoUrl(): string | null {
+    return this.info?.logoVersion ? `${environment.backendAPIURL}/public/logo?v=${encodeURIComponent(this.info.logoVersion)}` : null;
   }
 
   get monthKey(): string {

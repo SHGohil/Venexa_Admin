@@ -139,13 +139,13 @@
           </div>
           <div class="cr-compare-row" [class.cr-changed]="fieldChanged(viewdails.bumpIN, changedetails.bumpIN)">
             <span class="cr-compare-field">Bump In</span>
-            <span class="cr-compare-val">{{convertToIST(viewdails.bumpIN)|date:'dd-MM-yyyy hh:mm a'}}</span>
-            <span class="cr-compare-val cr-compare-val-new">{{convertToIST(changedetails.bumpIN)|date:'dd-MM-yyyy hh:mm a'}}</span>
+            <span class="cr-compare-val">{{convertToIST(viewdails.bumpIN)|date:'dd MMM yyyy, h:mm a'}}</span>
+            <span class="cr-compare-val cr-compare-val-new">{{convertToIST(changedetails.bumpIN)|date:'dd MMM yyyy, h:mm a'}}</span>
           </div>
           <div class="cr-compare-row" [class.cr-changed]="fieldChanged(viewdails.bumpOUT, changedetails.bumpOUT)">
             <span class="cr-compare-field">Bump Out</span>
-            <span class="cr-compare-val">{{convertToIST(viewdails.bumpOUT)|date:'dd-MM-yyyy hh:mm a'}}</span>
-            <span class="cr-compare-val cr-compare-val-new">{{convertToIST(changedetails.bumpOUT)|date:'dd-MM-yyyy hh:mm a'}}</span>
+            <span class="cr-compare-val">{{convertToIST(viewdails.bumpOUT)|date:'dd MMM yyyy, h:mm a'}}</span>
+            <span class="cr-compare-val cr-compare-val-new">{{convertToIST(changedetails.bumpOUT)|date:'dd MMM yyyy, h:mm a'}}</span>
           </div>
           <div class="cr-compare-row" [class.cr-changed]="fieldChanged(viewdails.comment, changedetails.comment)">
             <span class="cr-compare-field">Comment</span>

@@ -21,7 +21,7 @@
       <div class="qp-title">
         <h2>FUNCTION SHEET</h2>
         @if (issued) {
-          <div><b>Version {{ issued.version }}</b> · issued {{ issued.issuedAt | date:'dd MMM yyyy, HH:mm' }}</div>
+          <div><b>Version {{ issued.version }}</b> · issued {{ issued.issuedAt | date:'dd MMM yyyy, h:mm a' }}</div>
           @if (issued.issuedByName) { <div>by {{ issued.issuedByName }}</div> }
         } @else { <div><b>Working copy</b></div> }
       </div>

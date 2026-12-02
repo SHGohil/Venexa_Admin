@@ -8,6 +8,7 @@
     </div>
   } @else {
     <header class="pt-head">
+      @if (logoUrl) { <img class="pt-logo" [src]="logoUrl" [alt]="view.business + ' logo'"> }
       <h1>{{ view.business }}</h1>
       <p>
         Your booking
@@ -24,8 +25,8 @@
         @if (view.event.venues.length) { <div><dt>Venue</dt><dd>{{ view.event.venues.join(', ') }}</dd></div> }
         @if (view.event.slots.length) { <div><dt>Time</dt><dd>{{ view.event.slots.join(', ') }}</dd></div> }
         @if (view.event.guestCount) { <div><dt>Guests</dt><dd>{{ view.event.guestCount }}</dd></div> }
-        @if (view.event.eventType) { <div><dt>Occasion</dt><dd>{{ view.event.eventType }}</dd></div> }
-        @if (view.event.status) { <div><dt>Status</dt><dd>{{ view.event.status }}</dd></div> }
+        @if (view.event.eventType) { <div><dt>Menu</dt><dd>{{ view.event.eventType }}</dd></div> }
+        @if (view.event.status) { <div><dt>Booking</dt><dd>{{ view.event.status }}</dd></div> }
       </dl>
     </section>
 
@@ -58,9 +59,9 @@
         @if (q.notes) { <p class="ui-small">{{ q.notes }}</p> }
 
         @if (q.acceptedAt) {
-          <p class="pt-ok" role="status">Accepted{{ q.acceptedName ? ' by ' + q.acceptedName : '' }} on {{ q.acceptedAt | date:'d MMM y, h:mm a' }}.</p>
+          <p class="pt-ok" role="status">Accepted{{ q.acceptedName ? ' by ' + q.acceptedName : '' }} on {{ q.acceptedAt | date:'dd MMM yyyy, h:mm a' }}.</p>
         } @else if (q.canAccept) {
-          <p class="ui-small ui-faint">Valid until {{ q.validUntil | date:'d MMM y' }}.</p>
+          <p class="ui-small ui-faint">Valid until {{ q.validUntil | date:'dd MMM yyyy' }}.</p>
           <form class="pt-accept" (ngSubmit)="accept()">
             <label class="ui-label">Type your full name to accept
               <input class="ui-input" name="acceptName" [(ngModel)]="acceptName" maxlength="100" autocomplete="name">
@@ -83,7 +84,7 @@
         <h2>{{ ag.title }} <a class="pt-pdf" [href]="pdf('agreement', ag.agreementId)" target="_blank" rel="noopener">Download PDF</a></h2>
         <div class="pt-agreement">{{ ag.body }}</div>
         @if (ag.status === 'Signed') {
-          <p class="pt-ok" role="status">Signed by {{ ag.signedName }} on {{ ag.signedAt | date:'d MMM y, h:mm a' }}. Thank you.</p>
+          <p class="pt-ok" role="status">Signed by {{ ag.signedName }} on {{ ag.signedAt | date:'dd MMM yyyy, h:mm a' }}. Thank you.</p>
         } @else {
           <form class="pt-accept" (ngSubmit)="sign()">
             <p class="ui-small ui-faint">Please read the agreement above. To sign, type your full name and tick the box.@if (view.canPay) { Your booking is confirmed once the advance is paid and this is signed. }</p>
@@ -128,7 +129,7 @@
               <thead><tr><th>Instalment</th><th>Due</th><th class="pt-num">Amount</th><th>State</th></tr></thead>
               <tbody>
                 @for (s of view.money.plan; track $index) {
-                  <tr><td>{{ s.label }}</td><td>{{ s.dueDate | date:'d MMM y' }}</td><td class="pt-num">{{ s.amount | number:'1.2-2' }}</td><td>{{ s.state }}</td></tr>
+                  <tr><td>{{ s.label }}</td><td>{{ s.dueDate | date:'dd MMM yyyy' }}</td><td class="pt-num">{{ s.amount | number:'1.2-2' }}</td><td>{{ s.state }}</td></tr>
                 }
               </tbody>
             </table>
@@ -141,7 +142,7 @@
               <thead><tr><th>Date</th><th>For</th><th>Mode</th><th>Receipt</th><th class="pt-num">Amount</th></tr></thead>
               <tbody>
                 @for (p of view.money.payments; track $index) {
-                  <tr><td>{{ p.receivedOn | date:'d MMM y' }}</td><td>{{ p.kind }}</td><td>{{ p.mode }}</td><td>@if (p.receiptNumber) { <a class="pt-pdf" [href]="pdf('receipt', p.paymentId)" target="_blank" rel="noopener">{{ p.receiptNumber }}</a> }</td><td class="pt-num">{{ p.amount | number:'1.2-2' }}</td></tr>
+                  <tr><td>{{ p.receivedOn | date:'dd MMM yyyy' }}</td><td>{{ p.kind }}</td><td>{{ p.mode }}</td><td>@if (p.receiptNumber) { <a class="pt-pdf" [href]="pdf('receipt', p.paymentId)" target="_blank" rel="noopener">{{ p.receiptNumber }}</a> }</td><td class="pt-num">{{ p.amount | number:'1.2-2' }}</td></tr>
                 }
               </tbody>
             </table>
@@ -169,7 +170,7 @@
 
     @if (view.functionSheet; as fs) {
       <section class="ui-card pt-card">
-        <h2>Function sheet <span class="ui-small ui-faint">version {{ fs.version }}, issued {{ fs.issuedAt | date:'d MMM y' }}</span></h2>
+        <h2>Function sheet <span class="ui-small ui-faint">version {{ fs.version }}, issued {{ fs.issuedAt | date:'dd MMM yyyy' }}</span></h2>
         <div class="pt-sheet">
           @if (fs.content.setupStyle) { <p><b>Setup:</b> {{ fs.content.setupStyle }}</p> }
           @if (fs.content.layoutNotes) { <p><b>Layout:</b> {{ fs.content.layoutNotes }}</p> }
@@ -191,6 +192,6 @@
       </section>
     }
 
-    <p class="pt-foot">This private link works until {{ view.linkExpiresAt | date:'d MMM y' }}. Please do not share it.</p>
+    <p class="pt-foot">This private link works until {{ view.linkExpiresAt | date:'dd MMM yyyy' }}. Please do not share it.</p>
   }
 </main>

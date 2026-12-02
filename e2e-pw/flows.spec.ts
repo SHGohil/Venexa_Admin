@@ -224,7 +224,7 @@ test.describe('money', () => {
     await signInQuick(page);
     const problems = watch(page);
     await page.goto(`/#/admin/payments/event/${id}`);
-    await expect(page.locator('body')).toContainText('118,000.00');
+    await expect(page.locator('body')).toContainText('1,18,000.00');
 
     await page.getByRole('button', { name: '+ Record payment' }).click();
     await page.locator('input[formControlName=amount]').fill('12000');
@@ -255,7 +255,7 @@ test.describe('money', () => {
     const customer = await customerContext.newPage();
     const problems = watch(customer);
     await customer.goto(link);
-    await expect(customer.locator('body')).toContainText('118,000.00');
+    await expect(customer.locator('body')).toContainText('1,18,000.00');
 
     await customer.locator('input[name=acceptName]').fill('E2E Customer');
     await customer.locator('input[name=acceptAgree]').check();

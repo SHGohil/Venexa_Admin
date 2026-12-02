@@ -81,7 +81,7 @@ export class HoldInfoComponent implements OnChanges {
       next: result => {
         this.extending = false;
         this.holdExpiresAt = result.holdExpiresAt;
-        this.toast.success('Hold extended', 'It now lasts until ' + new Date(result.holdExpiresAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short' }) + '.');
+        this.toast.success('Hold extended', 'It now lasts until ' + new Date(result.holdExpiresAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) + '.');
         this.cdr.markForCheck();
       },
       error: error => {

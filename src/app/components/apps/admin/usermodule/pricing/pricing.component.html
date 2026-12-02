@@ -29,8 +29,8 @@
               @for (rule of rules; track rule.priceRuleId) {
                 <tr [class.pr-off]="!rule.isActive">
                   <td data-label="Name"><b>{{ rule.name }}</b></td>
-                  <td data-label="From">{{ rule.startDate | date:'d MMM y' }}</td>
-                  <td data-label="To">{{ rule.endDate | date:'d MMM y' }}</td>
+                  <td data-label="From">{{ rule.startDate | date:'dd MMM yyyy' }}</td>
+                  <td data-label="To">{{ rule.endDate | date:'dd MMM yyyy' }}</td>
                   <td data-label="Days">{{ daysOf(rule) }}</td>
                   <td data-label="Applies to">{{ appliesTo(rule) }}</td>
                   <td data-label="Change" class="pr-num"><b>{{ change(rule) }}</b></td>

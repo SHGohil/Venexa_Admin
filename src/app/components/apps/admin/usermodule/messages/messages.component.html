@@ -48,7 +48,7 @@
             <tbody>
               @for (row of rows; track row.messageId) {
                 <tr>
-                  <td data-label="When">{{ row.createdDate | date:'dd MMM, HH:mm' }}</td>
+                  <td data-label="When">{{ row.createdDate | date:'dd MMM, h:mm a' }}</td>
                   <td data-label="To"><b>{{ row.toName || '—' }}</b><br><span class="ui-small ui-faint">{{ row.toPhone }}</span></td>
                   <td data-label="Message">
                     <span class="ui-small ui-faint">{{ templateName(row.templateKey) }}</span><br>

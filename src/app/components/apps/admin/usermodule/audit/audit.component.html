@@ -25,7 +25,7 @@
           <tbody>
             @for (r of rows; track r.auditEntryId) {
               <tr>
-                <td data-label="When">{{ r.at | date:'dd MMM yyyy, HH:mm' }}</td>
+                <td data-label="When">{{ r.at | date:'dd MMM yyyy, h:mm a' }}</td>
                 <td data-label="Who">{{ r.actorName || 'System' }}</td>
                 <td data-label="What"><span class="ui-tag">{{ describe(r.action) }}</span></td>
                 <td data-label="Target">{{ r.target || '—' }}</td>

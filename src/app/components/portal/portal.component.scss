@@ -1,6 +1,7 @@
 :host { display: block; min-height: 100vh; background: var(--bg); }
 
 .pt { max-width: 48rem; margin: 0 auto; padding: 1.5rem 1rem 3rem; display: flex; flex-direction: column; gap: 1rem; }
+.pt-logo { display: block; max-width: 220px; max-height: 72px; margin: 0 auto 0.6rem; object-fit: contain; }
 .pt-head { text-align: center; padding: 0.5rem 0; h1 { margin: 0 0 0.35rem; font-size: 1.6rem; } p { margin: 0; color: var(--text-2); } }
 .pt-card { padding: 1.1rem 1.25rem; h2 { margin: 0 0 0.8rem; font-size: 1.05rem; } }
 .pt-center { text-align: center; padding: 2.5rem 1.25rem; display: flex; flex-direction: column; align-items: center; gap: 0.35rem; }

@@ -1,5 +1,7 @@
 import { BrowserModule } from '@angular/platform-browser';
-import { NgModule, inject, provideAppInitializer } from '@angular/core';
+import { LOCALE_ID, NgModule, inject, provideAppInitializer } from '@angular/core';
+import { DATE_PIPE_DEFAULT_OPTIONS, registerLocaleData } from '@angular/common';
+import localeEnIn from '@angular/common/locales/en-IN';
 import { provideTranslateService } from '@ngx-translate/core';
 import { provideTranslateHttpLoader } from '@ngx-translate/http-loader';
 import { HTTP_INTERCEPTORS, provideHttpClient, withInterceptorsFromDi, withXhr } from '@angular/common/http';
@@ -45,6 +47,10 @@ import { OverlayModule } from '@angular/cdk/overlay';
         // for Core use:
         LoadingBarModule], providers: [
         AdminGuard,
+        // Amounts as people in India read them (1,18,000.00) in every number pipe, and one date format (05 Dec 2026) where a
+        // template gives none (backlog T17). Templates that give a format use 'dd MMM yyyy' / 'dd MMM yyyy, h:mm a'.
+        { provide: LOCALE_ID, useValue: 'en-IN' },
+        { provide: DATE_PIPE_DEFAULT_OPTIONS, useValue: { dateFormat: 'dd MMM yyyy' } },
         // Ask the API what the signed-in user may do before the first screen is drawn.
         provideAppInitializer(() => inject(PermissionService).load()),
         // Attaches the bearer token to API calls and signs out on 401.
@@ -55,3 +61,5 @@ import { OverlayModule } from '@angular/cdk/overlay';
         })
     ] })
 export class AppModule { }
+
+registerLocaleData(localeEnIn, 'en-IN');

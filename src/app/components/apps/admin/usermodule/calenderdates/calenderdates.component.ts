@@ -128,8 +128,9 @@ export class CalenderdatesComponent implements OnInit {
   years: number[] = [];
   constructor(private fb:FormBuilder,public service : ReportsService, private calendarService: CalenderService,private modalService: ModalService,private cdr: ChangeDetectorRef,private formBuilder : FormBuilder,private eventsdata :EventDataService,private toast: ToastService) 
   {
+    // Last year to five years ahead: the arrows now go back past January, so last December must be reachable.
     const currentYear = new Date().getFullYear();
-    for (let i = currentYear; i <= currentYear + 5; i++) {
+    for (let i = currentYear - 1; i <= currentYear + 5; i++) {
       this.years.push(i);
       
     }
@@ -186,9 +187,7 @@ var formattedDate  = isoString.slice(0, 10)+'T00:00:00';
   }
 
   onchangeyear(val){
-    
-    this.currentYear=val.target.value;
-    this.getonecaledetdata(this.currentMonthIndex+1);
+    this.show(Number(val.target.value), this.currentMonthIndex);
   }
   currentMonth() {
 
@@ -225,27 +224,42 @@ getonecaledetdata(month){
     });
   });
 }
+ /**
+  * Shows one month. The arrows cross into the next or previous year: they used to stop at December and January, so in
+  * December nobody could move on to January. The month chips, the year list and the special dates follow along.
+  */
+ private show(year: number, monthIndex: number): void {
+    const first = new Date(year, monthIndex, 1);
+    const y = first.getFullYear();
+    const m = first.getMonth();
+    if (y < this.years[0] || y > this.years[this.years.length - 1]) return;
+    const yearChanged = y !== Number(this.currentYear);
+    this.currentYear = y;
+    this.currentMonthIndex = m;
+    this.selectedIndex = m;
+    if (yearChanged) this.getSpecialDates(y);
+    this.getonecaledetdata(m + 1);
+ }
+
+ get canGoBack(): boolean {
+    return Number(this.currentYear) > this.years[0] || this.currentMonthIndex > 0;
+ }
+
+ get canGoForward(): boolean {
+    return Number(this.currentYear) < this.years[this.years.length - 1] || this.currentMonthIndex < 11;
+ }
+
  nextMonth() {
-    if (this.currentMonthIndex < this.months.length - 1) {
-      this.currentMonthIndex++;
-      var month = this.currentMonthIndex+1;
-   this.getonecaledetdata(month);
-    }
+    this.show(Number(this.currentYear), this.currentMonthIndex + 1);
  }
 
  previousMonth() {
-    if (this.currentMonthIndex > 0) {
-      this.currentMonthIndex--;
-      var month = this.currentMonthIndex+1;
-   this.getonecaledetdata(month);
-    }
+    this.show(Number(this.currentYear), this.currentMonthIndex - 1);
  }
 
  goToToday() {
     const now = new Date();
-    this.currentYear = now.getFullYear();
-    this.selectedIndex = now.getMonth();
-    this.currentMonth();
+    this.show(now.getFullYear(), now.getMonth());
  }
   getVenues() {
     this.eventsdata.getvenue().subscribe(apidata=>{

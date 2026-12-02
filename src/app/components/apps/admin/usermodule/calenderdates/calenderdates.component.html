@@ -3,11 +3,11 @@
 
   <div class="cal-toolbar">
     <div class="cal-nav">
-      <button type="button" class="ui-btn ui-btn-icon" (click)="previousMonth()" aria-label="Previous month">
+      <button type="button" class="ui-btn ui-btn-icon" (click)="previousMonth()" [disabled]="!canGoBack" aria-label="Previous month">
         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"></polyline></svg>
       </button>
       <button type="button" class="ui-btn" (click)="goToToday()">Today</button>
-      <button type="button" class="ui-btn ui-btn-icon" (click)="nextMonth()" aria-label="Next month">
+      <button type="button" class="ui-btn ui-btn-icon" (click)="nextMonth()" [disabled]="!canGoForward" aria-label="Next month">
         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"></polyline></svg>
       </button>
       <h2 class="cal-month-label">{{ months[currentMonthIndex] }} {{ currentYear }}</h2>

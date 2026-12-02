@@ -172,7 +172,7 @@ test.describe('editing a booking', () => {
   test('the Calendar opens the same dialog, and a booking can be made a day longer', async ({ page }) => {
     await signInQuick(page);
     const problems = watch(page);
-    // Today, in the month the calendar opens on. (Its month arrows stay inside one year, so a later day could be out of reach.)
+    // Today, in the month the calendar opens on, so the test needs no month navigation (that has its own test below).
     const offset = 0;
     const dayOfMonth = new Date().getDate();
     const guest = `E2E Calendar ${unique()}`;
@@ -189,6 +189,30 @@ test.describe('editing a booking', () => {
 
     expect(String((await a.get(`/Events/${id}`)).eventEndDate)).toContain(iso(offset + 1));
     expect(problems.failed).toEqual([]);
+  });
+
+  test('the Calendar month arrows cross into the next and previous year', async ({ page }) => {
+    await signInQuick(page);
+    const problems = watch(page);
+    const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+    const now = new Date();
+    const label = page.locator('.cal-month-label');
+    await page.goto('/#/admin/calendar');
+    await expect(label).toHaveText(`${months[now.getMonth()]} ${now.getFullYear()}`, { timeout: 20_000 });
+
+    // a whole year forward always passes a December (in December it used to do nothing at all)
+    for (let i = 0; i < 12; i++) await page.getByRole('button', { name: 'Next month' }).click();
+    await expect(label).toHaveText(`${months[now.getMonth()]} ${now.getFullYear() + 1}`);
+    await expect(page.locator('.cal-year-select')).toHaveValue(String(now.getFullYear() + 1));
+    await expect(page.locator('.ui-chip.ui-on')).toHaveText(months[now.getMonth()].slice(0, 3));   // the month chips follow the arrows
+
+    // and back past this month's January into last year
+    for (let i = 0; i < 13; i++) await page.getByRole('button', { name: 'Previous month' }).click();
+    const back = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+    await expect(label).toHaveText(`${months[back.getMonth()]} ${back.getFullYear()}`);
+    await expect(page.locator('td.cal-cell').first()).toBeVisible();
+    expect(problems.failed).toEqual([]);
+    expect(problems.errors).toEqual([]);
   });
 
   test('Daily Query cannot be saved twice by a double click', async ({ page }) => {

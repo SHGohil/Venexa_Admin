@@ -1,0 +1,91 @@
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
+import { CancellationBand, CancellationsService } from 'src/app/shared/services/cancellations.service';
+import { ToastService } from 'src/app/shared/services/toast.service';
+
+/** One editable step of the policy. */
+interface BandRow { daysBefore: number | null; chargePercent: number | null; }
+
+/**
+ * The venue's cancellation policy: how much of a booking's value is kept when it is cancelled so many days ahead. Staff can
+ * still choose another amount for one booking (it is recorded beside what the policy said). No steps means no policy: whoever
+ * cancels says how much to keep each time.
+ */
+@Component({
+  selector: 'app-cancellation-settings',
+  templateUrl: './cancellation-settings.component.html',
+  styleUrls: ['./cancellation-settings.component.scss'],
+  standalone: false,
+  changeDetection: ChangeDetectionStrategy.Eager,
+})
+export class CancellationSettingsComponent implements OnInit {
+  private api = inject(CancellationsService);
+  private toast = inject(ToastService);
+  private cdr = inject(ChangeDetectorRef);
+
+  rows: BandRow[] = [];
+  loading = true;
+  saving = false;
+  error: string | null = null;
+
+  ngOnInit(): void {
+    this.api.policy().subscribe({
+      next: bands => {
+        this.rows = bands.map(b => ({ daysBefore: b.daysBefore, chargePercent: b.chargePercent }));
+        this.loading = false;
+        this.cdr.markForCheck();
+      },
+      error: () => { this.loading = false; this.cdr.markForCheck(); },
+    });
+  }
+
+  /** A common starting point the owner can change. */
+  useSuggested(): void {
+    this.rows = [{ daysBefore: 90, chargePercent: 10 }, { daysBefore: 30, chargePercent: 50 }, { daysBefore: 0, chargePercent: 100 }];
+  }
+
+  add(): void {
+    this.rows = [...this.rows, { daysBefore: null, chargePercent: null }];
+  }
+
+  remove(i: number): void {
+    this.rows = this.rows.filter((_, index) => index !== i);
+  }
+
+  /** The steps as a customer would read them, longest notice first. */
+  get summary(): string[] {
+    const bands = this.validBands().sort((a, b) => b.daysBefore - a.daysBefore);
+    return bands.map((b, i) => {
+      const upper = i === 0 ? null : bands[i - 1].daysBefore - 1;
+      const when = upper == null ? `${b.daysBefore} or more days before` : b.daysBefore === upper ? `${b.daysBefore} days before` : `${b.daysBefore} to ${upper} days before`;
+      return `${when}: ${b.chargePercent}% kept`;
+    });
+  }
+
+  private validBands(): CancellationBand[] {
+    return this.rows
+      .filter(r => r.daysBefore != null && r.chargePercent != null)
+      .map(r => ({ daysBefore: Number(r.daysBefore), chargePercent: Number(r.chargePercent) }));
+  }
+
+  save(): void {
+    this.error = null;
+    if (this.rows.some(r => r.daysBefore == null || r.chargePercent == null)) {
+      this.error = 'Fill in both numbers on every step, or remove the empty ones.';
+      return;
+    }
+    this.saving = true;
+    this.api.savePolicy(this.validBands()).subscribe({
+      next: () => {
+        this.saving = false;
+        this.toast.success('Saved', this.rows.length ? 'The cancellation policy is saved.' : 'There is no cancellation policy now.');
+        this.cdr.markForCheck();
+      },
+      error: (e: HttpErrorResponse) => {
+        this.saving = false;
+        this.error = typeof e.error === 'string' && e.error ? e.error : 'The policy was not saved. Please check the numbers.';
+        this.cdr.markForCheck();
+      },
+    });
+  }
+}

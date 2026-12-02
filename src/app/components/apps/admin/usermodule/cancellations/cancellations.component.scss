@@ -1,0 +1,25 @@
+.cn-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 1rem;
+}
+
+.cn-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 1rem;
+}
+
+.cn-card {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.cn-card strong {
+  font-size: 1.3rem;
+}
+
+.cn-open {
+  color: var(--lost);
+}

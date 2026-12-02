@@ -44,3 +44,15 @@
   .perm-role { color: var(--text-2); font-size: 0.8125rem; white-space: nowrap; }
   .perm-choice { min-width: 11rem; }
 }
+
+.users-off {
+  margin-left: 0.4rem;
+  color: var(--lost);
+  border-color: var(--lost);
+}
+
+.users-locked {
+  margin-left: 0.4rem;
+  color: var(--tentative);
+  border-color: var(--tentative);
+}

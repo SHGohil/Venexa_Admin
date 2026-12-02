@@ -1,9 +1,13 @@
 import { Component, OnInit, ChangeDetectionStrategy } from "@angular/core";
 import { FormBuilder, Validators, FormGroup } from "@angular/forms";
+import { HttpErrorResponse } from "@angular/common/http";
 import { Router } from "@angular/router";
 import {LoginService} from '../../shared/services/login.service'
 import { PermissionService } from '../../shared/services/permission.service';
 import Swal from 'sweetalert2';
+
+/** Which card the page shows: signing in, asking for a reset code, or using it. */
+type LoginMode = 'signin' | 'forgot' | 'reset';
 
 @Component({
     selector: "app-login",
@@ -14,15 +18,28 @@ import Swal from 'sweetalert2';
 })
 export class LoginComponent implements OnInit {
   public newUser = false;
-  // public user: firebase.User;
   public loginForm: FormGroup;
   public show: boolean = false
   public errorMessage: any;
+
+  mode: LoginMode = 'signin';
+  /** Username or email typed on the forgot-password card, carried to the reset card. */
+  resetLogin = '';
+  resetForm: FormGroup;
+  busy = false;
+  /** A line shown on the card: what happened, or why something was refused (the API's own words). */
+  notice: string | null = null;
+  noticeIsError = false;
 
   constructor(private fb: FormBuilder, public router: Router,public loginservice:LoginService, private permissions: PermissionService) {
     this.loginForm = this.fb.group({
       email: ['', [Validators.required]],
       password: ['', Validators.required],
+    });
+    this.resetForm = this.fb.group({
+      code: ['', [Validators.required, Validators.pattern(/^\d{6}$/)]],
+      newPassword: ['', [Validators.required, Validators.minLength(8)]],
+      confirm: ['', Validators.required],
     });
   }
 
@@ -32,7 +49,6 @@ export class LoginComponent implements OnInit {
       let user = {
         email: this.loginForm.value["email"],
         password: this.loginForm.value["password"],
-        // name: "test user",
       };
 
       this.loginservice.adminLogin(user).subscribe(apidata=>{
@@ -45,20 +61,95 @@ export class LoginComponent implements OnInit {
         // without it every screen looks forbidden and the user lands on the fallback page.
         this.permissions.load().then(() => this.router.navigateByUrl(this.permissions.homePath()));
       },
-      error => {
-         
+      (error: HttpErrorResponse) => {
          console.error('Error during login:', error);
          Swal.fire({
           icon: 'error',
-          title: 'Oops...',
-          text: "Please check the login credentials",
-          
+          title: 'Could not sign in',
+          text: LoginComponent.signInRefusal(error),
         });
       })
-    
+  }
+
+  /**
+   * Why sign-in was refused, in words a person can act on. The API says so itself when the account is locked after
+   * too many wrong passwords or switched off; a plain wrong password keeps its old (misspelt) text, so it is replaced.
+   */
+  static signInRefusal(error: HttpErrorResponse): string {
+    const body = typeof error?.error === 'string' ? error.error.trim() : '';
+    if (error?.status === 0) return 'The server did not respond. Check your connection and try again.';
+    if (!body || /did not regist/i.test(body)) return 'Wrong username or password.';
+    return body;
   }
 
   showPassword(){
     this.show = !this.show
+  }
+
+  // ---- forgot password ------------------------------------------------------------------------------------------------
+
+  showForgot() {
+    this.mode = 'forgot';
+    this.resetLogin = this.loginForm.value['email'] ?? '';
+    this.notice = null;
+  }
+
+  backToSignIn(message: string | null = null) {
+    this.mode = 'signin';
+    this.notice = message;
+    this.noticeIsError = false;
+    this.resetForm.reset();
+  }
+
+  requestCode() {
+    const login = (this.resetLogin ?? '').trim();
+    if (!login) {
+      this.notice = 'Enter your username or email address.';
+      this.noticeIsError = true;
+      return;
+    }
+    this.busy = true;
+    this.notice = null;
+    this.loginservice.requestResetCode(login).subscribe({
+      next: r => {
+        this.busy = false;
+        this.resetLogin = login;
+        this.mode = 'reset';
+        this.notice = r?.message ?? 'If that account exists and has an email address, a code is on its way.';
+        this.noticeIsError = false;
+      },
+      error: (e: HttpErrorResponse) => {
+        this.busy = false;
+        this.notice = typeof e.error === 'string' && e.error ? e.error : 'The code could not be requested. Please try again in a minute.';
+        this.noticeIsError = true;
+      },
+    });
+  }
+
+  get passwordsDiffer(): boolean {
+    const v = this.resetForm.value;
+    return !!v.confirm && v.newPassword !== v.confirm;
+  }
+
+  resetPassword() {
+    if (this.resetForm.invalid || this.passwordsDiffer) {
+      this.resetForm.markAllAsTouched();
+      return;
+    }
+    const v = this.resetForm.value;
+    this.busy = true;
+    this.notice = null;
+    this.loginservice.resetWithCode(this.resetLogin, String(v.code).trim(), v.newPassword).subscribe({
+      next: () => {
+        this.busy = false;
+        this.loginForm.patchValue({ email: this.resetLogin, password: '' });
+        this.backToSignIn('Your password has been changed. Sign in with the new one.');
+      },
+      error: (e: HttpErrorResponse) => {
+        this.busy = false;
+        this.notice = typeof e.error === 'string' && e.error ? e.error : 'The password was not changed. Please try again.';
+        this.noticeIsError = true;
+      },
+    });
   }
 }

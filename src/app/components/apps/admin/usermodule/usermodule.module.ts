@@ -1,5 +1,6 @@
 import { CUSTOM_ELEMENTS_SCHEMA, NgModule } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { RouterModule } from '@angular/router';
 import { AddqueryComponent } from './addquery/addquery.component';
 import { CalenderdatesComponent } from './calenderdates/calenderdates.component';
 import { ChangerequestComponent } from './changerequest/changerequest.component';
@@ -41,6 +42,9 @@ import { MessagesComponent } from './messages/messages.component';
 import { InsightsComponent } from './insights/insights.component';
 import { RoomsComponent } from './rooms/rooms.component';
 import { PortalSettingsComponent } from './portal-settings/portal-settings.component';
+import { CancellationSettingsComponent } from './cancellation-settings/cancellation-settings.component';
+import { CancelBookingComponent } from './cancel-booking/cancel-booking.component';
+import { CancellationsComponent } from './cancellations/cancellations.component';
 import { PublicEnquirySettingsComponent } from './public-enquiry-settings/public-enquiry-settings.component';
 import { FunctionSheetsComponent } from './function-sheets/function-sheets.component';
 import { FunctionSheetEditorComponent } from './function-sheet-editor/function-sheet-editor.component';
@@ -96,12 +100,15 @@ import { SharedModule } from 'src/app/shared/shared.module';
     RoomsComponent,
     PublicEnquirySettingsComponent,
     PortalSettingsComponent,
+    CancellationSettingsComponent,
+    CancelBookingComponent,
+    CancellationsComponent,
     FunctionSheetsComponent,
     FunctionSheetEditorComponent,
     FunctionSheetPrintComponent
   ],
   imports: [
-    CommonModule,ReactiveFormsModule,CdkMenuModule,NgSelectModule,NgApexchartsModule,
+    CommonModule,RouterModule,ReactiveFormsModule,CdkMenuModule,NgSelectModule,NgApexchartsModule,
     FormsModule,SharedModule
   ],
   exports:[
@@ -126,7 +133,8 @@ import { SharedModule } from 'src/app/shared/shared.module';
     PaymentsComponent,
     PaymentLedgerComponent,
     PaymentReceiptComponent,
-    MessagesComponent
+    MessagesComponent,
+    CancellationsComponent
   ],
   providers:[
  UsersService,

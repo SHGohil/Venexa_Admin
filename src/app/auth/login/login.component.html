@@ -7,44 +7,102 @@
       <span>Venexa</span>
     </div>
 
-    <form class="ui-login-card" [formGroup]="loginForm" (ngSubmit)="loginForm.valid && login()">
-      <h1>Welcome back</h1>
-      <p class="ui-muted">Sign in to manage venues, enquiries and bookings.</p>
-
-      <div class="ui-field">
-        <label for="email">Email address</label>
-        <div class="ui-iconfield">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>
-          <input id="email" class="ui-input" type="email" placeholder="you@company.com" formControlName="email" autocomplete="username" />
-        </div>
-        @if (loginForm.controls.email.touched && loginForm.controls.email.errors?.required) {
-          <span class="ui-err">Email address is required</span>
+    @if (mode === 'signin') {
+      <form class="ui-login-card" [formGroup]="loginForm" (ngSubmit)="loginForm.valid && login()">
+        <h1>Welcome back</h1>
+        <p class="ui-muted">Sign in to manage venues, enquiries and bookings.</p>
+        @if (notice) {
+          <p class="ui-small login-notice" [class.login-notice-err]="noticeIsError" role="status">{{ notice }}</p>
         }
-      </div>
 
-      <div class="ui-field">
-        <label for="password">Password</label>
-        <div class="ui-iconfield">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
-          <input id="password" class="ui-input" [type]="show ? 'text' : 'password'" formControlName="password" placeholder="Your password" autocomplete="current-password" />
-          <button type="button" class="ui-iconfield-btn" (click)="showPassword()" [attr.aria-label]="show ? 'Hide password' : 'Show password'">
-            @if (show) {
-              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.9 17.9A10.9 10.9 0 0 1 12 20C5 20 1 12 1 12a18.5 18.5 0 0 1 5.1-5.9M9.9 4.2A10.9 10.9 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.2 3.2M1 1l22 22"/></svg>
-            } @else {
-              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
-            }
-          </button>
+        <div class="ui-field">
+          <label for="email">Email address</label>
+          <div class="ui-iconfield">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>
+            <input id="email" class="ui-input" type="email" placeholder="you@company.com" formControlName="email" autocomplete="username" />
+          </div>
+          @if (loginForm.controls.email.touched && loginForm.controls.email.errors?.required) {
+            <span class="ui-err">Email address is required</span>
+          }
         </div>
-        @if (loginForm.controls.password.touched && loginForm.controls.password.errors?.required) {
-          <span class="ui-err">Password is required</span>
-        }
-      </div>
 
-      <button class="ui-btn ui-btn-primary ui-btn-block" [disabled]="!loginForm.valid" type="submit">
-        Sign in
-        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-      </button>
-    </form>
+        <div class="ui-field">
+          <label for="password">Password</label>
+          <div class="ui-iconfield">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+            <input id="password" class="ui-input" [type]="show ? 'text' : 'password'" formControlName="password" placeholder="Your password" autocomplete="current-password" />
+            <button type="button" class="ui-iconfield-btn" (click)="showPassword()" [attr.aria-label]="show ? 'Hide password' : 'Show password'">
+              @if (show) {
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.9 17.9A10.9 10.9 0 0 1 12 20C5 20 1 12 1 12a18.5 18.5 0 0 1 5.1-5.9M9.9 4.2A10.9 10.9 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.2 3.2M1 1l22 22"/></svg>
+              } @else {
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+              }
+            </button>
+          </div>
+          @if (loginForm.controls.password.touched && loginForm.controls.password.errors?.required) {
+            <span class="ui-err">Password is required</span>
+          }
+        </div>
+
+        <button type="button" class="ui-btn ui-btn-ghost login-forgot" (click)="showForgot()">Forgot password?</button>
+
+        <button class="ui-btn ui-btn-primary ui-btn-block" [disabled]="!loginForm.valid" type="submit">
+          Sign in
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </button>
+      </form>
+    }
+
+    @if (mode === 'forgot') {
+      <form class="ui-login-card" (ngSubmit)="requestCode()">
+        <h1>Forgot your password?</h1>
+        <p class="ui-muted">Enter your username or email address. If the account has an email address, we will send a 6-digit code to it.</p>
+        @if (notice) {
+          <p class="ui-small login-notice" [class.login-notice-err]="noticeIsError" role="status">{{ notice }}</p>
+        }
+        <div class="ui-field">
+          <label for="resetLogin">Username or email</label>
+          <input id="resetLogin" name="resetLogin" class="ui-input" type="text" autocomplete="username" [(ngModel)]="resetLogin" [ngModelOptions]="{standalone: true}">
+        </div>
+        <button class="ui-btn ui-btn-primary ui-btn-block" type="submit" [disabled]="busy">{{ busy ? 'Sending…' : 'Send me a code' }}</button>
+        <button type="button" class="ui-btn ui-btn-ghost" (click)="backToSignIn()">Back to sign in</button>
+      </form>
+    }
+
+    @if (mode === 'reset') {
+      <form class="ui-login-card" [formGroup]="resetForm" (ngSubmit)="resetPassword()">
+        <h1>Choose a new password</h1>
+        @if (notice) {
+          <p class="ui-small login-notice" [class.login-notice-err]="noticeIsError" role="status">{{ notice }}</p>
+        }
+        <div class="ui-field">
+          <label for="resetCode">Code from the email</label>
+          <input id="resetCode" class="ui-input" type="text" inputmode="numeric" maxlength="6" autocomplete="one-time-code" formControlName="code">
+          @if (resetForm.controls['code'].touched && resetForm.controls['code'].invalid) {
+            <span class="ui-err">Enter the 6 digits from the email.</span>
+          }
+        </div>
+        <div class="ui-field">
+          <label for="newPassword">New password</label>
+          <input id="newPassword" class="ui-input" type="password" autocomplete="new-password" formControlName="newPassword">
+          @if (resetForm.controls['newPassword'].touched && resetForm.controls['newPassword'].invalid) {
+            <span class="ui-err">At least 8 characters.</span>
+          }
+        </div>
+        <div class="ui-field">
+          <label for="confirmPassword">New password again</label>
+          <input id="confirmPassword" class="ui-input" type="password" autocomplete="new-password" formControlName="confirm">
+          @if (passwordsDiffer) {
+            <span class="ui-err">The two passwords are not the same.</span>
+          }
+        </div>
+        <button class="ui-btn ui-btn-primary ui-btn-block" type="submit" [disabled]="busy">{{ busy ? 'Saving…' : 'Set new password' }}</button>
+        <div class="login-row">
+          <button type="button" class="ui-btn ui-btn-ghost" (click)="requestCode()" [disabled]="busy">Send a new code</button>
+          <button type="button" class="ui-btn ui-btn-ghost" (click)="backToSignIn()">Back to sign in</button>
+        </div>
+      </form>
+    }
 
     <ul class="ui-login-points">
       <li>Live venue calendar</li>

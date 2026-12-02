@@ -20,6 +20,8 @@
       <div class="ui-card pl-card"><span class="ui-small ui-faint">Status</span><strong><span class="{{ tagClass(ledger.status) }}">{{ ledger.status }}</span></strong></div>
     </div>
 
+    <app-cancel-booking [eventId]="ledger.eventsId" (cancelled)="onCancelled()"></app-cancel-booking>
+
     @if (ledger.billed === 0) {
       <div class="ui-card pl-note" role="status">Nothing is owed yet: this event has no accepted quote or issued invoice. Payments recorded now count as an advance.</div>
     }

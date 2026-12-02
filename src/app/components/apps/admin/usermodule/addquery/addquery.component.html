@@ -16,6 +16,19 @@
           }
         </div>
 
+        @if (perm.has('events.assign') && owners.length) {
+          <div class="ui-field">
+            <label for="ownerUserId">Owner</label>
+            <select id="ownerUserId" class="ui-select" formControlName="ownerUserId" (change)="onOwnerChange()">
+              <option [ngValue]="null">Me</option>
+              @for (o of owners; track o.userId) {
+                <option [ngValue]="o.userId">{{ o.userName }}</option>
+              }
+            </select>
+            <span class="ui-small ui-faint">Who follows the enquiry up and sees it as their own.</span>
+          </div>
+        }
+
         <div class="ui-field">
           <label for="guestName">Guest name <span class="aq-req">*</span></label>
           <input id="guestName" class="ui-input" formControlName="guestName" type="text">

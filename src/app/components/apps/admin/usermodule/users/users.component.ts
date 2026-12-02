@@ -284,10 +284,71 @@ showPassword(){
   this.show = !this.show
 }
 
+// ---- switching an account off or on, and handing over a leaver's bookings ----------------------------------------
+
+/** True while the account is locked after too many wrong passwords. */
+isLocked(item: any): boolean {
+  return !!item?.lockedUntil && new Date(item.lockedUntil).getTime() > Date.now();
+}
+
+switchOff(item: any) {
+  Swal.fire({
+    title: `Switch off ${item.userName}?`,
+    text: 'They will not be able to sign in, and any session they have ends. Everything they did stays on record, and you can switch them on again.',
+    icon: 'warning',
+    showCancelButton: true,
+    confirmButtonText: 'Switch off',
+  }).then(result => {
+    if (!result.isConfirmed) return;
+    // A refusal (they still own open bookings, or they are the last person who can manage roles) is shown by the interceptor in the API's words.
+    this.userservice.deactivate(item.userId).subscribe(() => {
+      this.getusers();
+      this.toast.success('Switched off', `${item.userName} can no longer sign in.`);
+    });
+  });
+}
+
+switchOn(item: any) {
+  this.userservice.activate(item.userId).subscribe(() => {
+    this.getusers();
+    this.toast.success('Switched on', `${item.userName} can sign in again.`);
+  });
+}
+
+handoverUser: any = null;
+handoverTo: number | null = null;
+handoverSaving = false;
+
+/** People who can take bookings over: anyone else whose account is on. */
+get handoverTargets(): any[] {
+  return (this.userdata ?? []).filter((u: any) => u.userId !== this.handoverUser?.userId && u.isActive !== false);
+}
+
+openHandover(item: any, dialog: any) {
+  this.handoverUser = item;
+  this.handoverTo = null;
+  this.handoverSaving = false;
+  this.modalService.open(dialog, { size: 'md' });
+}
+
+saveHandover() {
+  if (!this.handoverUser || this.handoverTo == null) return;
+  this.handoverSaving = true;
+  const to = this.handoverTargets.find(u => u.userId === Number(this.handoverTo));
+  this.userservice.handover(this.handoverUser.userId, Number(this.handoverTo)).subscribe({
+    next: r => {
+      this.handoverSaving = false;
+      this.modalService.dismissAll();
+      this.toast.success('Handed over', `${r?.bookings ?? 0} booking(s) and ${r?.followUps ?? 0} follow-up(s) moved to ${to?.userName ?? 'them'}.`);
+    },
+    error: () => { this.handoverSaving = false; },
+  });
+}
+
 delete(val){
   Swal.fire({
     title: 'Are you sure?',
-    text: "You won't be able to revert this!",
+    text: "Deleting removes the account for good. To keep their history, switch them off instead.",
     icon: 'warning',
     showCancelButton: true,
     confirmButtonColor: '#3085d6',

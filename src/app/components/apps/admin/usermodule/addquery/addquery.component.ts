@@ -11,6 +11,7 @@ import { Observable } from 'rxjs';
 import { EventDataService } from 'src/app/shared/services/event-data.service';
 import { ToastService } from 'src/app/shared/services/toast.service';
 import Swal from 'sweetalert2';
+import { BookingOwnerService, OwnerChoice } from 'src/app/shared/services/booking-owner.service';
 
 @Component({
     selector: 'app-addquery',
@@ -46,6 +47,10 @@ export class AddqueryComponent implements OnInit {
   readonly todayIso = (() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; })();
   private readonly leadSourcesService = inject(LeadSourcesService);
   public readonly perm = inject(PermissionService);
+  private ownersService = inject(BookingOwnerService);
+
+  /** For someone who may assign bookings: who the new enquiry belongs to (left empty, it is theirs). */
+  owners: OwnerChoice[] = [];
   private readonly phoneTyped$ = new Subject<string>();
 
 
@@ -79,11 +84,15 @@ export class AddqueryComponent implements OnInit {
       "followUpDate":[''],
       "followUpType":['call'],
       "messageOptIn":[false],
+      "ownerUserId":[null],
     })
     this.gettype();
     this.getvenues();
     this.geteventtime();
 
+    if (this.perm.has('events.assign')) {
+      this.ownersService.owners().subscribe(list => this.owners = list);
+    }
     if (this.perm.has('lookups.view')) {
       this.leadSourcesService.list().subscribe(sources => this.leadSources = sources);
     }
@@ -251,6 +260,15 @@ onSelectTime(event: any) {
     return body?.title || 'The query could not be saved. Please try again.';
   }
 
+  /** Picking an owner fills in the attending executive when it is still empty. */
+  onOwnerChange(): void {
+    const id = this.form.controls.ownerUserId.value;
+    const owner = this.owners.find(o => o.userId === Number(id));
+    if (owner && !this.form.controls.personName.value) {
+      this.form.controls.personName.setValue(owner.userName);
+    }
+  }
+
   /** True while a save is on its way: the button is locked so a double click cannot make two enquiries. */
   saving = false;
 
@@ -292,6 +310,9 @@ onSelectTime(event: any) {
       "budget": val.budget !== '' && val.budget != null ? Number(val.budget) : null,
       "leadSourceId": val.leadSourceId ? parseInt(val.leadSourceId) : null,
       "messageOptIn": !!val.messageOptIn,
+      // Whose enquiry it is; only sent by someone who may assign bookings (the API refuses it from anyone else).
+      // "Me" is sent as the signer's own id, so a colleague's name typed as the executive does not give it to them.
+      "ownerUserId": this.perm.has('events.assign') && this.owners.length ? Number(val.ownerUserId ?? this.loginid) || null : null,
       "createdBy": this.loginid,
       "createdDate": new Date(),
       "comment": val.comment,

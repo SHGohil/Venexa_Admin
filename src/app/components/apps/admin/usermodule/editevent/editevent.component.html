@@ -3,6 +3,20 @@
     <p class="ui-small ui-faint ee-note">A confirmed booking is not changed here. Cancel it from its payments page, or ask for a change through Approvals.</p>
   }
   <form [formGroup]="form" class="ee-form" (ngSubmit)="save()">
+    <div class="ui-field ee-wide ee-owner">
+      <span class="ee-owner-label">Owner</span>
+      <b>{{ event?.ownerName ?? 'Nobody' }}</b>
+      @if (perm.has('events.assign') && owners.length) {
+        <select id="ee-newOwner" class="ui-select ee-owner-select" aria-label="Give the booking to" [(ngModel)]="newOwner" [ngModelOptions]="{standalone: true}">
+          <option [ngValue]="null">Give it to…</option>
+          @for (o of owners; track o.userId) {
+            <option [ngValue]="o.userId">{{ o.userName }}</option>
+          }
+        </select>
+        <button type="button" class="ui-btn ui-btn-sm" [disabled]="newOwner == null || changingOwner" (click)="changeOwner()">{{ changingOwner ? 'Changing…' : 'Change owner' }}</button>
+      }
+    </div>
+
     <div class="ui-field">
       <label for="ee-personName">Attending sales executive <span class="ee-req">*</span></label>
       <input id="ee-personName" class="ui-input" formControlName="personName" type="text">

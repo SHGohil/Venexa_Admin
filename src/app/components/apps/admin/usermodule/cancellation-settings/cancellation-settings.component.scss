@@ -1,0 +1,54 @@
+.cs-card {
+  display: grid;
+  gap: 1rem;
+}
+
+.cs-intro {
+  margin: 0;
+}
+
+.cs-empty {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.cs-empty p {
+  margin: 0;
+}
+
+/* the suggestion is a long label: let it wrap on a phone */
+.cs-empty .ui-btn {
+  white-space: normal;
+  text-align: left;
+  max-width: 100%;
+}
+
+.cs-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  gap: 0.75rem;
+  align-items: end;
+}
+
+.cs-summary ul {
+  margin: 0.4rem 0 0;
+  padding-left: 1.2rem;
+}
+
+.cs-foot {
+  display: flex;
+  justify-content: flex-end;
+}
+
+@media (max-width: 600px) {
+  .cs-row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .cs-remove {
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+}

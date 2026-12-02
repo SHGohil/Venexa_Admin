@@ -1,0 +1,67 @@
+<div class="ui-stack-lg">
+  <app-page-header title="Cancellations" subtitle="Bookings cancelled in a period, with what was kept and what goes back"></app-page-header>
+
+  <div class="ui-card cn-filters">
+    <div class="ui-field">
+      <label for="cnFrom">From</label>
+      <input id="cnFrom" class="ui-input" type="date" [(ngModel)]="from">
+    </div>
+    <div class="ui-field">
+      <label for="cnTo">To</label>
+      <input id="cnTo" class="ui-input" type="date" [(ngModel)]="to">
+    </div>
+    <button type="button" class="ui-btn ui-btn-primary" (click)="load()" [disabled]="loading">Show</button>
+  </div>
+
+  @if (error) {
+    <div class="ui-card ui-err" role="alert">{{ error }}</div>
+  }
+
+  @if (loading && !report) {
+    <div class="ui-skeleton" style="height: 220px; border-radius: var(--r-lg);"></div>
+  } @else if (report) {
+    <div class="cn-cards">
+      <div class="ui-card cn-card"><span class="ui-small ui-faint">Cancelled</span><strong>{{ report.count }}</strong></div>
+      <div class="ui-card cn-card"><span class="ui-small ui-faint">Value of those bookings</span><strong>₹ {{ report.valueLost | number:'1.0-0' }}</strong></div>
+      <div class="ui-card cn-card"><span class="ui-small ui-faint">Kept as charges</span><strong>₹ {{ report.chargesKept | number:'1.0-0' }}</strong></div>
+      <div class="ui-card cn-card"><span class="ui-small ui-faint">Refunds due</span><strong>₹ {{ report.refundsDue | number:'1.0-0' }}</strong></div>
+    </div>
+
+    @if (!report.rows.length) {
+      <app-empty-state icon="search" title="No cancellations in this period" text="Choose other dates to look further back."></app-empty-state>
+    } @else {
+      <div class="ui-card">
+        <div class="ui-table-wrap">
+          <table class="ui-table">
+            <thead>
+              <tr>
+                <th scope="col">Cancelled</th>
+                <th scope="col">Booking</th>
+                <th scope="col">Executive</th>
+                <th scope="col">Reason</th>
+                <th scope="col">Notice</th>
+                <th scope="col">Kept</th>
+                <th scope="col">Refund</th>
+                <th scope="col"></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of report.rows; track row.eventsId) {
+                <tr>
+                  <td data-label="Cancelled">{{ row.cancelledAt | date:'dd MMM yyyy' }}<div class="ui-small ui-faint">{{ row.cancelledBy }}</div></td>
+                  <td data-label="Booking"><b>{{ row.guestName }}</b><div class="ui-small ui-faint">{{ row.eventDate | date:'dd MMM yyyy' }} · worth ₹ {{ row.valueBefore | number:'1.0-0' }}</div></td>
+                  <td data-label="Executive">{{ row.executive || '—' }}</td>
+                  <td data-label="Reason">{{ row.reason }}</td>
+                  <td data-label="Notice">{{ row.daysBefore != null ? row.daysBefore + ' days' : '—' }}</td>
+                  <td data-label="Kept">₹ {{ row.chargeAmount | number:'1.0-0' }}<div class="ui-small ui-faint">{{ row.chargePercent | number:'1.0-2' }}%@if (row.policyPercent != null && row.policyPercent !== row.chargePercent) { (policy {{ row.policyPercent | number:'1.0-2' }}%)}</div></td>
+                  <td data-label="Refund">@if (row.refundDue > 0) { ₹ {{ row.refundDue | number:'1.0-0' }}<div class="ui-small" [class.cn-open]="!row.refundRecorded">{{ row.refundRecorded ? 'Recorded' : 'Still to pay' }}</div> } @else { — }</td>
+                  <td><a class="ui-btn ui-btn-sm" [routerLink]="['/admin/payments/event', row.eventsId]">Money</a></td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    }
+  }
+</div>

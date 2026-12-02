@@ -48,8 +48,23 @@ dleleteusers(id , data) {
 
   
     var url = environment.backendAPIURL+`/Users/${id}/delete`
-  
+
 
     return this.http.post(url,data, { headers, responseType: 'json' });
+  }
+
+  /** Switches an account off: no sign-in, sessions ended, history kept. Refused (409) while they own open bookings. */
+  deactivate(id: number) {
+    return this.http.post(`${environment.backendAPIURL}/Users/${id}/deactivate`, {});
+  }
+
+  /** Switches an account back on (and lifts a lockout). */
+  activate(id: number) {
+    return this.http.post(`${environment.backendAPIURL}/Users/${id}/activate`, {});
+  }
+
+  /** Moves a person's open and upcoming bookings, and their open follow-ups, to someone else. */
+  handover(id: number, toUserId: number) {
+    return this.http.post<{ bookings: number; followUps: number }>(`${environment.backendAPIURL}/Users/${id}/handover`, { toUserId });
   }
 }

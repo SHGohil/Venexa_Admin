@@ -1,0 +1,58 @@
+<div class="ui-stack-lg">
+  <app-page-header title="Cancellation policy" subtitle="How much of a booking's value is kept when it is cancelled"></app-page-header>
+
+  @if (loading) {
+    <div class="ui-skeleton" style="height: 220px; border-radius: var(--r-lg);"></div>
+  } @else {
+    <div class="ui-card cs-card">
+      <p class="ui-small ui-faint cs-intro">
+        Each step says: cancelled at least this many days before the event, this share is kept. Cancelling later than every step keeps
+        everything. The amount is worked out on what the booking is worth (its invoices, or its accepted quote), and whoever cancels can
+        choose a different amount for one booking; both are recorded. With no steps, they say how much to keep each time.
+      </p>
+
+      @if (!rows.length) {
+        <div class="cs-empty">
+          <p>No policy yet.</p>
+          <button type="button" class="ui-btn" (click)="useSuggested()">Start from 90 days: 10%, 30 days: 50%, less: 100%</button>
+        </div>
+      }
+
+      @for (row of rows; track $index; let i = $index) {
+        <div class="cs-row">
+          <div class="ui-field">
+            <label [for]="'csDays' + i">At least … days before</label>
+            <input [id]="'csDays' + i" class="ui-input" type="number" min="0" max="730" [(ngModel)]="row.daysBefore">
+          </div>
+          <div class="ui-field">
+            <label [for]="'csPct' + i">Share kept (%)</label>
+            <input [id]="'csPct' + i" class="ui-input" type="number" min="0" max="100" [(ngModel)]="row.chargePercent">
+          </div>
+          <button type="button" class="ui-btn ui-btn-ghost cs-remove" (click)="remove(i)" [attr.aria-label]="'Remove step ' + (i + 1)">Remove</button>
+        </div>
+      }
+
+      <div class="cs-actions">
+        <button type="button" class="ui-btn" (click)="add()">+ Add a step</button>
+      </div>
+
+      @if (summary.length) {
+        <div class="cs-summary">
+          <b>As the customer reads it</b>
+          <ul>
+            @for (line of summary; track line) { <li>{{ line }}</li> }
+            <li>Later than that, or after the event has started: 100% kept</li>
+          </ul>
+        </div>
+      }
+
+      @if (error) {
+        <p class="ui-err" role="alert">{{ error }}</p>
+      }
+
+      <div class="cs-foot">
+        <button type="button" class="ui-btn ui-btn-primary" (click)="save()" [disabled]="saving">{{ saving ? 'Saving…' : 'Save policy' }}</button>
+      </div>
+    </div>
+  }
+</div>

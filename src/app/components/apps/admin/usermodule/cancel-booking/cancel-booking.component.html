@@ -1,0 +1,83 @@
+@if (record) {
+  <div class="ui-card cb-done" role="status">
+    <div>
+      <b>Cancelled</b> on {{ record.cancelledAt | date:'dd MMM yyyy' }}: {{ record.reason }}
+    </div>
+    <div class="ui-small ui-faint">
+      {{ record.chargePercent | number:'1.0-2' }}% kept (₹ {{ record.chargeAmount | number:'1.2-2' }})@if (record.policyPercent != null && record.policyPercent !== record.chargePercent) {, the policy said {{ record.policyPercent | number:'1.0-2' }}%}.
+      @if (record.refundDue > 0) {
+        Refund ₹ {{ record.refundDue | number:'1.2-2' }} {{ record.refundPaymentId ? 'recorded' : 'still to be paid' }}.
+      }
+      @if (record.documents) { <span>{{ record.documents }}.</span> }
+    </div>
+  </div>
+} @else if (perm.has('events.cancel')) {
+  <div class="cb-bar">
+    <button type="button" class="ui-btn ui-btn-danger" (click)="open(cancelDialog)">Cancel booking…</button>
+  </div>
+}
+
+<ng-template #cancelDialog let-modal>
+  <div class="ui-modal-head">
+    <h4 class="ui-modal-title">Cancel this booking</h4>
+    <button type="button" class="ui-modal-x" aria-label="Close" (click)="modal.dismiss('Cross click')"></button>
+  </div>
+  <div class="ui-modal-body cb-body">
+    @if (previewing) {
+      <div class="ui-skeleton" style="height: 160px;"></div>
+    } @else if (plan) {
+      @if (plan.cannotCancel) {
+        <p class="ui-err" role="alert">{{ plan.cannotCancel }}</p>
+      } @else {
+        <p class="ui-small ui-faint cb-lead">
+          {{ plan.guestName }}@if (plan.eventDate) {, {{ plan.eventDate | date:'dd MMM yyyy' }}}@if (plan.daysBefore != null) { ({{ plan.daysBefore }} days away)}.
+          The halls are released, sent or signed agreements are voided, the customer's links are switched off, the payment plan is
+          removed and open follow-ups are closed. This cannot be undone: a new booking would be made instead.
+        </p>
+
+        <div class="cb-grid">
+          <div class="ui-field">
+            <label for="cbPercent">Share kept (%)</label>
+            <input id="cbPercent" class="ui-input" type="number" min="0" max="100" [(ngModel)]="percent" (change)="repreview()">
+            @if (plan.policyPercent != null) {
+              <span class="ui-small ui-faint">The policy says {{ plan.policyPercent | number:'1.0-2' }}%.@if (overridden) { <b> You are choosing a different amount; both are recorded.</b>}</span>
+            } @else {
+              <span class="ui-small ui-faint">There is no cancellation policy, so choose how much to keep.</span>
+            }
+          </div>
+          <dl class="cb-figures">
+            <div><dt>Booking worth</dt><dd>₹ {{ plan.valueBefore | number:'1.2-2' }}</dd></div>
+            <div><dt>Kept</dt><dd>₹ {{ (plan.chargeEstimate ?? 0) | number:'1.2-2' }}</dd></div>
+            <div><dt>Received so far</dt><dd>₹ {{ plan.received | number:'1.2-2' }}</dd></div>
+            <div><dt>To refund</dt><dd>₹ {{ (plan.refundEstimate ?? 0) | number:'1.2-2' }}</dd></div>
+          </dl>
+        </div>
+        <p class="ui-small cb-settle">{{ plan.settledBy }}@if (plan.depositHeld > 0) { The security deposit (₹ {{ plan.depositHeld | number:'1.2-2' }}) is returned separately.}</p>
+
+        @if ((plan.refundEstimate ?? 0) > 0 && perm.has('payments.refund')) {
+          <div class="ui-field">
+            <label for="cbRefund">Record the refund now</label>
+            <select id="cbRefund" class="ui-select" [(ngModel)]="refundModeId">
+              <option [ngValue]="null">No, I will record it later on this page</option>
+              @for (m of modes; track m.paymentModeId) {
+                <option [ngValue]="m.paymentModeId">Yes, paid by {{ m.name }}</option>
+              }
+            </select>
+          </div>
+        }
+
+        <div class="ui-field">
+          <label for="cbReason">Why is it cancelled? <span class="cb-req">*</span></label>
+          <textarea id="cbReason" class="ui-textarea" rows="2" maxlength="250" [(ngModel)]="reason"></textarea>
+        </div>
+      }
+    }
+    @if (error) {
+      <p class="ui-err" role="alert">{{ error }}</p>
+    }
+  </div>
+  <div class="ui-modal-foot">
+    <button type="button" class="ui-btn" (click)="modal.dismiss('cancel')">Keep the booking</button>
+    <button type="button" class="ui-btn ui-btn-danger" (click)="confirm()" [disabled]="saving || previewing || !plan || !!plan.cannotCancel">{{ saving ? 'Cancelling…' : 'Cancel the booking' }}</button>
+  </div>
+</ng-template>

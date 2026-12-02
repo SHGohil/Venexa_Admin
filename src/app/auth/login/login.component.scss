@@ -1,0 +1,25 @@
+.login-notice {
+  margin: 0;
+  padding: 0.6rem 0.8rem;
+  border-radius: 10px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  color: var(--text);
+}
+
+.login-notice-err {
+  border-color: var(--lost);
+  color: var(--lost);
+}
+
+.login-forgot {
+  justify-self: end;
+  margin-top: -0.5rem;
+}
+
+.login-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}

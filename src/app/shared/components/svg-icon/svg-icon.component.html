@@ -81,6 +81,20 @@ pass an icon name via [icon].
         <line x1="8" y1="12" x2="16" y2="12"></line>
       </ng-container>
     }
+    @case ('x-circle') {
+      <ng-container>
+        <circle cx="12" cy="12" r="10"></circle>
+        <line x1="15" y1="9" x2="9" y2="15"></line>
+        <line x1="9" y1="9" x2="15" y2="15"></line>
+      </ng-container>
+    }
+    @case ('percent') {
+      <ng-container>
+        <line x1="19" y1="5" x2="5" y2="19"></line>
+        <circle cx="6.5" cy="6.5" r="2.5"></circle>
+        <circle cx="17.5" cy="17.5" r="2.5"></circle>
+      </ng-container>
+    }
     @case ('wallet') {
       <ng-container>
         <rect x="1" y="4" width="22" height="16" rx="2" ry="2"></rect>

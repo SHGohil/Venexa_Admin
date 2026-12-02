@@ -28,4 +28,17 @@ export class LoginService {
       password: loginDetails.password
     }, { context: skipGlobalErrorDialog(), withCredentials: true });
   }
+
+  /**
+   * Forgot password, step 1: the API emails a 6-digit code to the account's address. It answers the same
+   * whether or not the account exists, so the screen can only say "if it exists, a code is on its way".
+   */
+  requestResetCode(login: string) {
+    return this.http.post<{ message: string }>(`${environment.backendAPIURL}/Login/forgot`, { login }, { context: skipGlobalErrorDialog() });
+  }
+
+  /** Forgot password, step 2: the code from the email and the new password. Ends every other session. */
+  resetWithCode(login: string, code: string, newPassword: string) {
+    return this.http.post(`${environment.backendAPIURL}/Login/reset`, { login, code, newPassword }, { context: skipGlobalErrorDialog() });
+  }
 }

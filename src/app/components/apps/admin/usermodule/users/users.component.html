@@ -41,7 +41,10 @@
           <tbody>
             @for (item of filteredUsers; track item) {
               <tr>
-                <td data-label="User"><div class="ui-row"><span class="ui-avatar">{{ (item.userName || '?').slice(0,2).toUpperCase() }}</span><b>{{item.userName}}</b></div></td>
+                <td data-label="User"><div class="ui-row"><span class="ui-avatar">{{ (item.userName || '?').slice(0,2).toUpperCase() }}</span><b>{{item.userName}}</b>
+                  @if (item.isActive === false) { <span class="ui-tag users-off" title="Cannot sign in">Off</span> }
+                  @if (isLocked(item)) { <span class="ui-tag users-locked" [title]="'Too many wrong passwords. Locked until ' + (item.lockedUntil | date:'HH:mm')">Locked</span> }
+                </div></td>
                 <td data-label="Mobile">{{item.mobileNumber || '—'}}</td>
                 <td data-label="Email">{{item.email}}</td>
                 <td data-label="Role"><span class="ui-tag">{{item.roleName}}</span></td>
@@ -55,6 +58,14 @@
                         <button type="button" class="ui-menu-item" cdkMenuItem (cdkMenuItemTriggered)="edit(item,content)">Edit</button>
                         @if (item.roleName !== 'Admin') {
                           <button type="button" class="ui-menu-item" cdkMenuItem (cdkMenuItemTriggered)="openAccess(item,accessDialog)">Access…</button>
+                        }
+                        @if (perm.has('events.assign')) {
+                          <button type="button" class="ui-menu-item" cdkMenuItem (cdkMenuItemTriggered)="openHandover(item,handoverDialog)">Hand over bookings…</button>
+                        }
+                        @if (item.isActive === false) {
+                          <button type="button" class="ui-menu-item" cdkMenuItem (cdkMenuItemTriggered)="switchOn(item)">Switch on</button>
+                        } @else {
+                          <button type="button" class="ui-menu-item" cdkMenuItem (cdkMenuItemTriggered)="switchOff(item)">Switch off…</button>
                         }
                         <button type="button" class="ui-menu-item" cdkMenuItem (cdkMenuItemTriggered)="delete(item)">Delete</button>
                       </div>
@@ -179,5 +190,31 @@
     <button type="button" class="ui-btn ui-btn-primary" (click)="saveAccess()" [disabled]="accessSaving">
       {{ accessSaving ? 'Saving…' : 'Save' }}
     </button>
+  </div>
+</ng-template>
+
+<ng-template #handoverDialog let-modal>
+  <div class="ui-modal-head">
+    <h4 class="ui-modal-title">Hand over {{ handoverUser?.userName }}'s bookings</h4>
+    <button type="button" class="ui-modal-x" aria-label="Close" (click)="modal.dismiss('Cross click')"></button>
+  </div>
+  <div class="ui-modal-body">
+    <p class="ui-small ui-faint">
+      Their open and upcoming bookings and their open follow-ups move to the person you choose. Past bookings stay with
+      {{ handoverUser?.userName }}, so the reports still say who sold them. Do this before switching someone off.
+    </p>
+    <div class="ui-field">
+      <label for="handoverTo">Give them to</label>
+      <select id="handoverTo" class="ui-select" [(ngModel)]="handoverTo">
+        <option [ngValue]="null">Choose a person</option>
+        @for (u of handoverTargets; track u.userId) {
+          <option [ngValue]="u.userId">{{ u.userName }} ({{ u.roleName }})</option>
+        }
+      </select>
+    </div>
+  </div>
+  <div class="ui-modal-foot">
+    <button type="button" class="ui-btn" (click)="modal.dismiss('cancel')">Cancel</button>
+    <button type="button" class="ui-btn ui-btn-primary" (click)="saveHandover()" [disabled]="handoverTo == null || handoverSaving">{{ handoverSaving ? 'Moving…' : 'Hand over' }}</button>
   </div>
 </ng-template>

@@ -75,6 +75,12 @@ export class PaymentLedgerComponent implements OnInit {
 
   // ---- customer link ----------------------------------------------------------------------------
 
+  /** The booking was cancelled: its money and customer links changed, so show them as they are now. */
+  onCancelled(): void {
+    this.load();
+    this.loadLinks();
+  }
+
   private loadLinks(): void {
     if (!this.perm.has('portal.manage')) { return; }
     this.portal.links(this.eventId).subscribe({ next: l => { this.links = l; this.cdr.markForCheck(); } });

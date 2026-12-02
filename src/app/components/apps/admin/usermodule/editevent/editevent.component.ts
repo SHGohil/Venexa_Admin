@@ -9,6 +9,8 @@ import { ReportsService } from 'src/app/shared/services/reports.service';
 import { ToastService } from 'src/app/shared/services/toast.service';
 import { LeadSource, LeadSourcesService } from 'src/app/shared/services/lead-sources.service';
 import { LostReason, LostReasonsService } from 'src/app/shared/services/lost-reasons.service';
+import { PermissionService } from 'src/app/shared/services/permission.service';
+import { BookingOwnerService, OwnerChoice } from 'src/app/shared/services/booking-owner.service';
 
 /** How a save ended: applied to the booking, or sent for someone to approve. */
 export type EventSaveResult = 'updated' | 'requested';
@@ -85,6 +87,13 @@ export class EditeventComponent implements OnInit {
   private lostReasonsService = inject(LostReasonsService);
   private toast = inject(ToastService);
   private cdr = inject(ChangeDetectorRef);
+  private ownersService = inject(BookingOwnerService);
+  perm = inject(PermissionService);
+
+  /** People the booking can be given to (only loaded for someone who may assign bookings). */
+  owners: OwnerChoice[] = [];
+  newOwner: number | null = null;
+  changingOwner = false;
 
   ngOnInit(): void {
     const e = this.event ?? {};
@@ -136,6 +145,13 @@ export class EditeventComponent implements OnInit {
       this.lostReasons = lists.lostReasons;
       this.cdr.markForCheck();
     });
+
+    if (this.perm.has('events.assign')) {
+      this.ownersService.owners().pipe(catchError(() => of([] as OwnerChoice[]))).subscribe(list => {
+        this.owners = list.filter(o => o.userId !== e.ownerUserId);
+        this.cdr.markForCheck();
+      });
+    }
   }
 
   /** The status chosen in the form (0 Open, 1 Tentative, 2 Confirmed, 3 Lost). */
@@ -214,6 +230,29 @@ export class EditeventComponent implements OnInit {
       error: (response: HttpErrorResponse) => {
         // Shown here, with the API's own reason; the dialog stays open with everything that was typed.
         this.saving = false;
+        this.error = EditeventComponent.reason(response);
+        this.cdr.markForCheck();
+      },
+    });
+  }
+
+  /**
+   * Gives the booking to someone else straight away (their open follow-ups move with it). It changes the booking, so the dialog
+   * closes and the screen reloads, as after a save: editing on from the old copy would be refused as someone else's change.
+   */
+  changeOwner(): void {
+    if (this.newOwner == null || this.changingOwner) return;
+    const to = this.owners.find(o => o.userId === Number(this.newOwner));
+    this.changingOwner = true;
+    this.error = null;
+    this.ownersService.changeOwner(this.event.eventsId, Number(this.newOwner)).subscribe({
+      next: () => {
+        this.changingOwner = false;
+        this.toast.success('Owner changed', `The booking now belongs to ${to?.userName ?? 'them'}.`);
+        this.saved.emit('updated');
+      },
+      error: (response: HttpErrorResponse) => {
+        this.changingOwner = false;
         this.error = EditeventComponent.reason(response);
         this.cdr.markForCheck();
       },

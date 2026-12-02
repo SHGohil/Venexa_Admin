@@ -117,7 +117,7 @@ The API issues a 30-minute access token (kept in the `user` object in localStora
 
 ### Editing the same event twice
 
-Events carry a `rowVersion`. The calendar and daily-report edit forms remember it when an event is opened (`editRowVersion`) and send it back on Save; if someone else saved first the API answers 409 and the existing error dialog shows its message. Any new screen that edits an event must do the same.
+**One booking edit dialog:** the Calendar and the Daily Report both open `<app-editevent [event] (saved) (cancelled)>` (`usermodule/editevent`), never a form of their own. It loads its own pick lists, shows the first day (not editable, as before) and an editable **Last day** (multi-day bookings), keeps the booking's `rowVersion` and sends it back so a save over someone else's change is refused (409), shows any refusal inside the dialog in the API's words and keeps what was typed (no reload, no success message on a failure), and locks Save while saving. A Lost booking's change goes for approval (`EventChangeRequests`); a Confirmed one is not edited there. The screen only closes the dialog and reloads its list on `(saved)`. Daily Query locks Save while saving and has an optional Last day. Any other screen that edits a booking should use this dialog. `e2e-pw/flows.spec.ts` ("editing a booking") covers both screens, the 409 and the double click. **Template method calls are not type-checked in this project:** removing a method a template still calls builds cleanly and breaks the page at run time, so run the whole e2e suite (the page checks catch it).
 
 ### Environments
 

@@ -251,7 +251,13 @@ onSelectTime(event: any) {
     return body?.title || 'The query could not be saved. Please try again.';
   }
 
+  /** True while a save is on its way: the button is locked so a double click cannot make two enquiries. */
+  saving = false;
+
   post(val){
+    if (this.saving) {
+      return;
+    }
     // The same rules the API enforces: who follows it up, the guest, a phone number and a venue.
     const missing: string[] = [];
     if (this.form.controls.guestCount.invalid) { missing.push('a guest count of at least 1'); }
@@ -260,6 +266,7 @@ onSelectTime(event: any) {
     if (this.form.controls.guestName.invalid) { missing.push('guest name'); }
     if (this.form.controls.phonenumber.invalid) { missing.push('phone number'); }
     if (!this.venueIdsString) { missing.push('at least one venue'); }
+    if (val.eventDate && val.eventEndDate && val.eventEndDate < val.eventDate) { missing.push('a last day on or after the event date'); }
 
     if (missing.length) {
       this.form.markAllAsTouched();
@@ -273,7 +280,8 @@ onSelectTime(event: any) {
 
     const obj = {
       "eventDate": val.eventDate ? new Date(val.eventDate) : null,
-      "eventEndDate": val.eventDate ? new Date(val.eventDate) : null,
+      // Multi-day: the last day if one is given, otherwise the event date.
+      "eventEndDate": val.eventEndDate ? new Date(val.eventEndDate) : val.eventDate ? new Date(val.eventDate) : null,
       "personName": val.personName,
       "guestName": val.guestName,
       "phonenumber": val.phonenumber,
@@ -289,8 +297,10 @@ onSelectTime(event: any) {
       "comment": val.comment,
     };
 
+    this.saving = true;
     this.service.postevents(obj).subscribe({
       next: (created: any) => {
+        this.saving = false;
         const followUpDate = val.followUpDate;
         const followUpType = val.followUpType || 'call';
         // Stay on the page: reloading it threw the success message away before it could be read.
@@ -311,6 +321,7 @@ onSelectTime(event: any) {
         }
       },
       error: (error) => {
+        this.saving = false;
         Swal.fire({
           icon: 'error',
           title: 'Oops...',

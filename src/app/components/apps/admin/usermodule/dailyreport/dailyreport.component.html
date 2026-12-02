@@ -88,117 +88,12 @@
     <button type="button" class="ui-modal-x" aria-label="Close" (click)="modal.dismiss('Cross click')"></button>
   </div>
 
-  <div class="ui-modal-body" *ngIf="perm.canEditEvents">
-    <form [formGroup]="eventform" class="dr-form">
-      <div class="ui-field">
-        <label for="personName">Attending sales executive <span class="dr-req">*</span></label>
-        <input id="personName" class="ui-input" formControlName="personName" type="text">
-        <div *ngIf="eventform.controls.personName.invalid && eventform.controls.personName.touched">
-          <span *ngIf="eventform.controls.personName.errors.required" class="ui-err">Attending Sales Executive is required.</span>
-        </div>
-      </div>
-
-      <div class="ui-field">
-        <label for="guestName">Guest name <span class="dr-req">*</span></label>
-        <input id="guestName" class="ui-input" formControlName="guestName" type="text">
-        <div *ngIf="eventform.controls.guestName.invalid && eventform.controls.guestName.touched">
-          <span *ngIf="eventform.controls.guestName.errors.required" class="ui-err">Guest Name is required.</span>
-        </div>
-      </div>
-
-      <div class="ui-field">
-        <label for="phonenumber">Guest phone number <span class="dr-req">*</span></label>
-        <input id="phonenumber" class="ui-input" type="text" formControlName="phonenumber" minlength="6" maxLength="15" inputmode="tel" (input)="onPhoneNumberInput($event)">
-        <div *ngIf="eventform.controls.phonenumber.invalid && eventform.controls.phonenumber.touched">
-          <span *ngIf="eventform.controls.phonenumber.errors.required" class="ui-err">Phone number is required.</span>
-          <span *ngIf="eventform.controls.phonenumber.errors.minlength" class="ui-err">Invalid phone number.</span>
-        </div>
-      </div>
-
-      <div class="ui-field">
-        <label for="eventDate">Event date <span class="dr-req">*</span></label>
-        <input id="eventDate" class="ui-input" type="date" formControlName="eventDate">
-      </div>
-
-      <div class="ui-field">
-        <label for="eventTypeId">Event type <span class="dr-req">*</span></label>
-        <select id="eventTypeId" class="ui-select" formControlName="eventTypeId">
-          <option *ngFor="let item of eventtypedata" [value]="item.eventTypeId">{{item.eventTypeName}}</option>
-        </select>
-      </div>
-
-      <div class="ui-field">
-        <label for="eventStatusId">Event status</label>
-        <select id="eventStatusId" class="ui-select" formControlName="eventStatusId" (change)="updateEventStatus($event.target.value)">
-          <option *ngFor="let item of statusdata" [value]="item.eventStatusId">{{item.eventStatusName}}</option>
-        </select>
-      </div>
-
-      <div class="ui-field dr-wide">
-        <label for="venueIds">Venue <span class="dr-req">*</span></label>
-        <ng-select id="venueIds" formControlName="venueIds" [items]="venuedata" [(ngModel)]="multipleSelectedVenue"
-          bindLabel="venueName" bindValue="venueId" [multiple]="true" placeholder="Select">
-        </ng-select>
-        <span class="ui-err" *ngIf="eventform.controls.venueIds.errors?.required">Venue is required</span>
-      </div>
-
-      <div class="ui-field">
-        <label for="guestCount">Expected guests</label>
-        <input id="guestCount" class="ui-input" type="number" min="1" max="100000" inputmode="numeric" formControlName="guestCount">
-      </div>
-      <div class="ui-field">
-        <label for="budget">Budget (₹)</label>
-        <input id="budget" class="ui-input" type="number" min="0" inputmode="decimal" formControlName="budget">
-      </div>
-      <div class="ui-field dr-wide">
-        <label for="leadSourceId">How did they hear of us?</label>
-        <select id="leadSourceId" class="ui-select" formControlName="leadSourceId">
-          <option value="">Not recorded</option>
-          <option *ngFor="let source of leadSources" [value]="source.leadSourceId">{{ source.name }}</option>
-        </select>
-      </div>
-      <div class="ui-field dr-wide">
-        <label for="eventTimeIds">Event time <span class="dr-req">*</span></label>
-        <ng-select id="eventTimeIds" formControlName="eventTimeIds" [items]="eventTimeData"
-          [(ngModel)]="multipleSelectedEventTime" bindLabel="eventTimeName" bindValue="eventTimeId"
-          [multiple]="true" placeholder="Select"></ng-select>
-        <span class="ui-err" *ngIf="eventform.controls.eventTimeIds.errors?.required">Event time is required</span>
-      </div>
-
-      <div *ngIf="status == 2" class="ui-field dr-wide">
-        <label for="eventFoodtypeId">Event food type</label>
-        <select class="ui-select" formControlName="eventFoodtypeId" id="eventFoodtypeId">
-          <option *ngFor="let item of eventFoodtypedata" [value]="item.eventFoodtypeId">{{item.eventFoodtypeName}}</option>
-        </select>
-        <span *ngIf="eventform.controls.eventFoodtypeId?.invalid && eventform.controls.eventFoodtypeId?.touched" class="ui-err">Event food type is required.</span>
-      </div>
-
-      <div *ngIf="status == 3" class="ui-field dr-wide">
-        <label for="lostReasonId">Why was it lost? <span class="dr-req">*</span></label>
-        <select id="lostReasonId" class="ui-select" formControlName="lostReasonId">
-          <option value="">Choose a reason</option>
-          <option *ngFor="let reason of lostReasons" [value]="reason.lostReasonId">{{ reason.name }}</option>
-        </select>
-        <span class="ui-small ui-faint">Needed when an enquiry is marked as lost.</span>
-      </div>
-
-      <app-hold-info [status]="status" [savedStatus]="savedStatus" [eventId]="eventform.get('eventsId')?.value" [holdExpiresAt]="holdExpiresAt"
-        [venueIds]="multipleSelectedVenue" [timeIds]="multipleSelectedEventTime" [date]="eventform.get('eventDate')?.value"></app-hold-info>
-      <app-event-followups [eventId]="eventform.get('eventsId')?.value" [canAdd]="status != 2 && status != 3"></app-event-followups>
-
-      <div class="ui-field dr-wide">
-        <label for="comment">Comment</label>
-        <textarea id="comment" class="ui-textarea" formControlName="comment" rows="3"></textarea>
-      </div>
-    </form>
-  </div>
-
-  <div class="ui-modal-foot" *ngIf="perm.canEditEvents">
-    <button type="button" class="ui-btn" (click)="modal.dismiss('cancel')">Cancel</button>
-    <button type="button" class="ui-btn ui-btn-primary" [disabled]="eventStatusId == 2" (click)="Save()">Save</button>
-  </div>
-
-  <div class="ui-modal-body" *ngIf="!perm.canEditEvents">
-    <app-event-detail [details]="viewdails" [showStatus]="activeTab!='all' && viewdails && viewdails.eventStatusId==2"></app-event-detail>
-  </div>
+  @if (perm.canEditEvents) {
+    <!-- The shared booking dialog (also used by the Calendar): one form, one save, errors shown in place. -->
+    <app-editevent [event]="editing" (saved)="onEventSaved()" (cancelled)="modal.dismiss('cancel')"></app-editevent>
+  } @else {
+    <div class="ui-modal-body">
+      <app-event-detail [details]="viewdails" [showStatus]="activeTab!='all' && viewdails && viewdails.eventStatusId==2"></app-event-detail>
+    </div>
+  }
 </ng-template>

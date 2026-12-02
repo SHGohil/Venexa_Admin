@@ -60,6 +60,12 @@
         </div>
 
         <div class="ui-field">
+          <label for="eventEndDate">Last day</label>
+          <input class="ui-input" formControlName="eventEndDate" type="date" id="eventEndDate" [min]="form.controls.eventDate.value">
+          <span class="ui-small ui-faint">Leave empty for a one-day event.</span>
+        </div>
+
+        <div class="ui-field">
           <label for="eventTypeId">Type of event</label>
           <select class="ui-select" formControlName="eventTypeId" id="eventTypeId">
             <option selected value="">Select type</option>
@@ -163,7 +169,8 @@
 
     <footer class="aq-actions">
       <button type="button" class="ui-btn" (click)="onclickcancel()">Cancel</button>
-      <button type="button" class="ui-btn ui-btn-primary" (click)="post(form.value)">Save query</button>
+      <!-- Locked while saving: a double click used to create the same enquiry twice. -->
+      <button type="button" class="ui-btn ui-btn-primary" [disabled]="saving" (click)="post(form.value)">{{ saving ? 'Saving…' : 'Save query' }}</button>
     </footer>
   </form>
 </div>

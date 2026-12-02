@@ -40,7 +40,8 @@ export class CalenderService {
   const headers = new HttpHeaders().set('Authorization', `Bearer ${this.token}`);
   var url = environment.backendAPIURL+`/EventChangeRequests`
 
-  return this.http.post(url,payload, { headers, responseType: 'json' });
+  // The booking edit dialog shows the API's reason itself; the global pop-up would show it a second time.
+  return this.http.post(url,payload, { headers, responseType: 'json', context: skipGlobalErrorDialog() });
 }
   specialdates() {
     

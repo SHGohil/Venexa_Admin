@@ -1,12 +1,239 @@
-import { Component, ChangeDetectionStrategy } from '@angular/core';
+import { Component, ChangeDetectionStrategy, ChangeDetectorRef, EventEmitter, Input, OnInit, Output, inject } from '@angular/core';
+import { AbstractControl, FormControl, FormGroup, ValidationErrors, Validators } from '@angular/forms';
+import { HttpErrorResponse } from '@angular/common/http';
+import { Observable, forkJoin, of } from 'rxjs';
+import { catchError } from 'rxjs/operators';
+import { CalenderService } from 'src/app/shared/services/calender.service';
+import { EventDataService } from 'src/app/shared/services/event-data.service';
+import { ReportsService } from 'src/app/shared/services/reports.service';
+import { ToastService } from 'src/app/shared/services/toast.service';
+import { LeadSource, LeadSourcesService } from 'src/app/shared/services/lead-sources.service';
+import { LostReason, LostReasonsService } from 'src/app/shared/services/lost-reasons.service';
 
+/** How a save ended: applied to the booking, or sent for someone to approve. */
+export type EventSaveResult = 'updated' | 'requested';
+
+/** The last day may not be before the first. */
+function endNotBeforeStart(group: AbstractControl): ValidationErrors | null {
+  const start = group.get('eventDate')?.value;
+  const end = group.get('eventEndDate')?.value;
+  return start && end && end < start ? { endBeforeStart: true } : null;
+}
+
+/**
+ * The one booking edit dialog, used by the Calendar and the Daily Report (backlog T10). Each screen used to carry its own copy
+ * of the form, and they had drifted: the Daily Report saved every booking as a single day (its end date was set to the start
+ * date) and reported "Success" when a save failed, reloading the page so the edit and the API's reason were both lost.
+ *
+ * Put it in the body of the screen's modal: `<app-editevent [event]="item" (saved)="..." (cancelled)="modal.dismiss()">`.
+ * It loads its own pick lists, keeps the booking's row version so a save over someone else's change is refused (409), shows any
+ * refusal in the dialog with the API's own words and keeps what was typed, and cannot be saved twice by a double click.
+ */
 @Component({
-    selector: 'app-editevent',
-    templateUrl: './editevent.component.html',
-    styleUrls: ['./editevent.component.scss'],
-    changeDetection: ChangeDetectionStrategy.Eager,
-    standalone: false
+  selector: 'app-editevent',
+  templateUrl: './editevent.component.html',
+  styleUrls: ['./editevent.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false
 })
-export class EditeventComponent {
+export class EditeventComponent implements OnInit {
+  /** The booking as the screen's list shows it (an EventsVM from the API). */
+  @Input({ required: true }) event: any;
 
+  /** The save went through: the screen closes the dialog and reloads. */
+  @Output() saved = new EventEmitter<EventSaveResult>();
+
+  @Output() cancelled = new EventEmitter<void>();
+
+  form = new FormGroup({
+    personName: new FormControl('', Validators.required),
+    guestName: new FormControl('', Validators.required),
+    phonenumber: new FormControl('', [Validators.required, Validators.minLength(6), Validators.maxLength(15)]),
+    eventDate: new FormControl('', Validators.required),
+    eventEndDate: new FormControl(''),
+    eventTypeId: new FormControl<string | null>(null, Validators.required),
+    eventStatusId: new FormControl<string | null>(null, Validators.required),
+    venueIds: new FormControl<number[]>([], Validators.required),
+    eventTimeIds: new FormControl<number[]>([], Validators.required),
+    eventFoodtypeId: new FormControl<string | null>(null),
+    guestCount: new FormControl(''),
+    budget: new FormControl(''),
+    leadSourceId: new FormControl(''),
+    lostReasonId: new FormControl(''),
+    comment: new FormControl(''),
+  }, { validators: endNotBeforeStart });
+
+  venues: any[] = [];
+  times: any[] = [];
+  types: any[] = [];
+  statuses: any[] = [];
+  foodTypes: any[] = [];
+  leadSources: LeadSource[] = [];
+  lostReasons: LostReason[] = [];
+
+  /** The status the booking had when the dialog opened: a Lost one is changed through an approval. */
+  savedStatus: number | null = null;
+  private rowVersion: string | null = null;
+
+  saving = false;
+  error: string | null = null;
+
+  private calendar = inject(CalenderService);
+  private eventsData = inject(EventDataService);
+  private reports = inject(ReportsService);
+  private leadSourcesService = inject(LeadSourcesService);
+  private lostReasonsService = inject(LostReasonsService);
+  private toast = inject(ToastService);
+  private cdr = inject(ChangeDetectorRef);
+
+  ngOnInit(): void {
+    const e = this.event ?? {};
+    const day = (value: string | null | undefined) => (value ? String(value).split('T')[0] : '');
+    const ids = (csv: string | null | undefined) => (csv ?? '').split(',').map(v => parseInt(v, 10)).filter(v => !isNaN(v));
+    const text = (value: unknown) => (value != null ? String(value) : '');
+
+    this.savedStatus = e.eventStatusId != null ? Number(e.eventStatusId) : null;
+    this.rowVersion = e.rowVersion ?? null;
+    this.form.patchValue({
+      personName: e.personName ?? '',
+      guestName: e.guestName ?? '',
+      phonenumber: e.phonenumber ?? '',
+      eventDate: day(e.eventDate),
+      eventEndDate: day(e.eventEndDate) || day(e.eventDate),
+      eventTypeId: e.eventType?.eventTypeId != null ? text(e.eventType.eventTypeId) : null,
+      eventStatusId: e.eventStatusId != null ? text(e.eventStatusId) : null,
+      venueIds: ids(e.venueIds),
+      eventTimeIds: (e.eventTimeIdslist ?? []).map((t: any) => t.eventTimeId).filter((v: any) => v != null),
+      eventFoodtypeId: e.eventFoodTypeId != null ? text(e.eventFoodTypeId) : null,
+      guestCount: text(e.guestCount),
+      budget: text(e.budget),
+      leadSourceId: text(e.leadSourceId),
+      lostReasonId: text(e.lostReasonId),
+      comment: (e.comment ?? '').trim(),
+    });
+    // The first day is shown but not changed here, as on both screens before; the last day can be (multi-day bookings).
+    this.form.controls.eventDate.disable({ emitEvent: false });
+    this.applyStatusRules();
+    this.form.controls.eventStatusId.valueChanges.subscribe(() => this.applyStatusRules());
+
+    // The pick lists: one failing leaves that list empty rather than the whole dialog broken.
+    const safe = (source: Observable<any>) => source.pipe(catchError(() => of([])));
+    forkJoin({
+      venues: safe(this.eventsData.getvenue()),
+      times: safe(this.eventsData.getTime(e.eventDate, e.venueIds)),
+      types: safe(this.eventsData.gettype()),
+      statuses: safe(this.reports.getEventStatus()),
+      foodTypes: safe(this.eventsData.getfoodtypes()),
+      leadSources: safe(this.leadSourcesService.list()),
+      lostReasons: safe(this.lostReasonsService.list()),
+    }).subscribe(lists => {
+      this.venues = lists.venues;
+      this.times = lists.times;
+      this.types = lists.types;
+      this.statuses = lists.statuses;
+      this.foodTypes = lists.foodTypes;
+      this.leadSources = lists.leadSources;
+      this.lostReasons = lists.lostReasons;
+      this.cdr.markForCheck();
+    });
+  }
+
+  /** The status chosen in the form (0 Open, 1 Tentative, 2 Confirmed, 3 Lost). */
+  get status(): number | null {
+    const value = this.form.controls.eventStatusId.value;
+    return value != null && value !== '' ? Number(value) : null;
+  }
+
+  /** A confirmed booking is not changed from this dialog (as before): it is cancelled or changed through approvals. */
+  get readOnly(): boolean {
+    return this.savedStatus === 2;
+  }
+
+  /** Food type is needed for a confirmed booking, a lost reason when it becomes lost. */
+  private applyStatusRules(): void {
+    const food = this.form.controls.eventFoodtypeId;
+    const lost = this.form.controls.lostReasonId;
+    food.setValidators(this.status === 2 ? Validators.required : null);
+    lost.setValidators(this.status === 3 && this.savedStatus !== 3 ? Validators.required : null);
+    food.updateValueAndValidity({ emitEvent: false });
+    lost.updateValueAndValidity({ emitEvent: false });
+  }
+
+  onPhoneInput(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const cleaned = input.value.replace(/[^0-9+]/g, '');
+    if (cleaned !== input.value) this.form.controls.phonenumber.setValue(cleaned);
+  }
+
+  save(): void {
+    if (this.saving || this.readOnly) return;
+    this.error = null;
+    // An Open enquiry can be saved as it is (the Daily Report used to refuse it without saying why).
+    if (this.form.invalid || this.status == null) {
+      this.form.markAllAsTouched();
+      return;
+    }
+
+    const v = this.form.getRawValue();
+    const number = (value: string | null) => (value != null && value !== '' ? Number(value) : null);
+    const payload: any = {
+      eventsId: this.event.eventsId,
+      rowVersion: this.rowVersion,
+      eventDate: v.eventDate,
+      // The last day is sent as it is: the Daily Report used to send the first day here, cutting every multi-day booking to one.
+      eventEndDate: v.eventEndDate || v.eventDate,
+      personName: v.personName?.trim(),
+      guestName: v.guestName?.trim(),
+      phonenumber: v.phonenumber?.trim(),
+      venueIds: (v.venueIds ?? []).join(','),
+      eventTypeId: number(v.eventTypeId),
+      eventTimeIds: (v.eventTimeIds ?? []).join(','),
+      eventStatusId: this.status,
+      eventFoodtypeId: number(v.eventFoodtypeId),
+      comment: v.comment?.trim() ? v.comment.trim() : ' ',
+      // Left blank means "unchanged": the API keeps the saved value.
+      guestCount: v.guestCount ? parseInt(v.guestCount, 10) : null,
+      budget: number(v.budget),
+      leadSourceId: number(v.leadSourceId),
+      lostReasonId: number(v.lostReasonId),
+      isStatusgivenbyuser: this.status !== 1,
+    };
+
+    const viaApproval = this.savedStatus === 3;
+    if (viaApproval) payload.isApproved = null;
+    const request = viaApproval ? this.calendar.authenticateEvent(payload) : this.calendar.updateEvent(payload);
+
+    this.saving = true;
+    request.subscribe({
+      next: () => {
+        this.saving = false;
+        if (viaApproval) this.toast.success('Sent for approval', 'The change waits for someone to approve it.');
+        else this.toast.success('Saved', 'The booking was updated.');
+        this.saved.emit(viaApproval ? 'requested' : 'updated');
+      },
+      error: (response: HttpErrorResponse) => {
+        // Shown here, with the API's own reason; the dialog stays open with everything that was typed.
+        this.saving = false;
+        this.error = EditeventComponent.reason(response);
+        this.cdr.markForCheck();
+      },
+    });
+  }
+
+  /** The API's reason in words: a plain-text refusal as it is, a validation or problem response summarised. */
+  static reason(response: HttpErrorResponse): string {
+    if (response.status === 0) return 'The server did not respond. Check the connection and try again.';
+    const body = response.error;
+    if (typeof body === 'string' && body.trim()) return body.trim();
+    if (body && typeof body === 'object') {
+      const errors = body.errors && typeof body.errors === 'object' ? Object.values(body.errors).flat() : [];
+      if (errors.length && typeof errors[0] === 'string') return errors[0] as string;
+      if (typeof body.detail === 'string' && body.detail) return body.detail;
+    }
+    if (response.status === 409) return 'Someone else changed this booking while you were editing it. Close it, open it again and redo your change.';
+    if (response.status === 403) return 'You are not allowed to make this change.';
+    if (response.status === 404) return 'This booking no longer exists, or you can no longer see it.';
+    if (body && typeof body === 'object' && typeof body.title === 'string' && body.title) return body.title;
+    return 'The booking was not saved. Please try again.';
+  }
 }

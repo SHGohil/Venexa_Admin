@@ -106,6 +106,116 @@ test.describe('a new enquiry', () => {
   });
 });
 
+// ---- editing a booking: the one shared dialog (<app-editevent>) on the Daily Report and the Calendar (backlog T10) ----------
+
+/** An Open booking from day `first` to day `last` (days from today); returns its id. */
+async function booking(guest: string, first: number, last: number, venue: string, slot: string): Promise<number> {
+  const n = unique();
+  const e = await a.post('/Events', {
+    eventDate: `${iso(first)}T00:00:00`, eventEndDate: `${iso(last)}T00:00:00`, personName: 'E2E Exec', guestName: guest, phonenumber: `94${String(n).padStart(8, '0')}`,
+    venueIds: venue, eventTypeId: 1, eventTimeIds: slot, eventStatusId: 0, eventFoodtypeId: 1, comment: 'e2e', guestCount: 80,
+  });
+  return e.eventsId;
+}
+
+/** The booking as an edit body, the way a colleague's screen would send it (no row version: the change simply applies). */
+function editBody(e: any, changes: Record<string, unknown>): Record<string, unknown> {
+  return {
+    eventsId: e.eventsId, eventDate: e.eventDate, eventEndDate: e.eventEndDate, personName: e.personName, guestName: e.guestName, phonenumber: e.phonenumber,
+    venueIds: e.venueIds, eventTypeId: e.eventType?.eventTypeId ?? 1, eventTimeIds: (e.eventTimeIdslist ?? []).map((t: any) => t.eventTimeId).join(','),
+    eventStatusId: e.eventStatusId, eventFoodtypeId: e.eventFoodTypeId ?? 1, comment: e.comment, ...changes,
+  };
+}
+
+test.describe('editing a booking', () => {
+  test('the Daily Report keeps a multi-day booking\'s last day and saves the change', async ({ page }) => {
+    await signInQuick(page);
+    const problems = watch(page);
+    const guest = `E2E MultiDay ${unique()}`;
+    const id = await booking(guest, 230, 232, '2', '1');
+
+    await page.goto('/#/admin/daily-report');
+    await page.locator('app-event-card-detailed', { hasText: guest }).click();
+    await expect(page.locator('#ee-eventEndDate'), 'the last day is shown').toHaveValue(iso(232));
+    await page.locator('#ee-guestName').fill(`${guest} Renamed`);
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(page.locator('#ee-guestName'), 'the dialog closes').toHaveCount(0);
+
+    const saved = await a.get(`/Events/${id}`);
+    expect(saved.guestName).toBe(`${guest} Renamed`);
+    expect(String(saved.eventEndDate), 'it used to be cut to the first day').toContain(iso(232));
+    expect(problems.failed).toEqual([]);
+  });
+
+  test('a save over a colleague\'s change is refused inside the dialog with the reason, and nothing typed is lost', async ({ page }) => {
+    await signInQuick(page);
+    const guest = `E2E Conflict ${unique()}`;
+    const id = await booking(guest, 240, 240, '3', '2');
+
+    await page.goto('/#/admin/daily-report');
+    await page.evaluate(() => ((window as any).__stillHere = true));
+    await page.locator('app-event-card-detailed', { hasText: guest }).click();
+    await expect(page.locator('#ee-guestName')).toHaveValue(guest);
+
+    // a colleague saves the same booking first
+    await a.post(`/Events/${id}`, editBody(await a.get(`/Events/${id}`), { comment: 'changed by a colleague' }));
+
+    await page.locator('#ee-comment').fill('my change');
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(page.locator('.ee-error')).toContainText(/changed by someone else/i);
+    await expect(page.locator('#ee-comment'), 'the dialog stays open with what was typed').toHaveValue('my change');
+    expect(await page.evaluate(() => (window as any).__stillHere), 'no page reload (it used to say "Success" and reload)').toBe(true);
+    await expect(page.locator('.toast-item'), 'no success message').toHaveCount(0);
+    expect((await a.get(`/Events/${id}`)).comment).toBe('changed by a colleague');
+  });
+
+  test('the Calendar opens the same dialog, and a booking can be made a day longer', async ({ page }) => {
+    await signInQuick(page);
+    const problems = watch(page);
+    // Today, in the month the calendar opens on. (Its month arrows stay inside one year, so a later day could be out of reach.)
+    const offset = 0;
+    const dayOfMonth = new Date().getDate();
+    const guest = `E2E Calendar ${unique()}`;
+    const id = await booking(guest, offset, offset, '4', '3');
+
+    await page.goto('/#/admin/calendar');
+    await expect(page.locator('td.cal-cell').first()).toBeVisible({ timeout: 20_000 });
+    await page.locator('td.cal-cell').nth(dayOfMonth - 1).click();   // the first venue's row, today's column
+    await page.locator('article.cal-ev', { hasText: guest }).click();
+    await expect(page.locator('#ee-eventEndDate')).toHaveValue(iso(offset));
+    await page.locator('#ee-eventEndDate').fill(iso(offset + 1));
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(page.locator('#ee-eventEndDate'), 'the dialog closes').toHaveCount(0);
+
+    expect(String((await a.get(`/Events/${id}`)).eventEndDate)).toContain(iso(offset + 1));
+    expect(problems.failed).toEqual([]);
+  });
+
+  test('Daily Query cannot be saved twice by a double click', async ({ page }) => {
+    await signInQuick(page);
+    await page.goto('/#/admin/daily-query');
+    const guest = `E2E Double ${unique()}`;
+    await page.locator('#personName').fill('E2E Exec');
+    await page.locator('#guestName').fill(guest);
+    await page.locator('#phonenumber').fill(`9333${String(unique()).padStart(6, '0').slice(-6)}`);
+    await page.locator('#eventDate').fill(iso(250));
+    await page.locator('#eventEndDate').fill(iso(251));
+    await page.locator('#eventTypeId').selectOption({ index: 1 });
+    for (const id of ['#eventTimeIds', '#venueIds']) {
+      await page.locator(id).click();
+      await page.locator('.ng-option').first().click();
+      await page.keyboard.press('Escape');
+    }
+    await page.getByRole('button', { name: 'Save query' }).dblclick();
+
+    await expect.poll(async () => (await a.get(`/Assist/find?term=${encodeURIComponent(guest)}`)).length, { timeout: 15_000 }).toBeGreaterThan(0);
+    await page.waitForTimeout(1500);   // give a second request time to land, if one was sent
+    const found = await a.get(`/Assist/find?term=${encodeURIComponent(guest)}`);
+    expect(found.length, 'one enquiry, not two').toBe(1);
+    expect(String((await a.get(`/Events/${found[0].eventsId}`)).eventEndDate), 'the last day was kept').toContain(iso(251));
+  });
+});
+
 test.describe('money', () => {
   test('a payment is recorded through the dialog and the ledger moves', async ({ page }) => {
     const id = await newEvent({ guest: `E2E Pay Guest ${unique()}`, day: 230, slot: '1' });

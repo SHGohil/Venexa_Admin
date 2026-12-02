@@ -59,10 +59,36 @@
           <span class="cr-compare-val">{{viewdails.eventDate|date:"dd-MM-yyyy"}}</span>
           <span class="cr-compare-val cr-compare-val-new">{{changedetails.eventDate|date:"dd-MM-yyyy"}}</span>
         </div>
+        <!-- Every field a change can touch is compared, so an approver never approves a change they cannot see (backlog T10, F9). -->
+        <div class="cr-compare-row" [class.cr-changed]="fieldChanged(day(viewdails.eventEndDate ?? viewdails.eventDate), day(changedetails.eventEndDate ?? changedetails.eventDate))">
+          <span class="cr-compare-field">Last day</span>
+          <span class="cr-compare-val">{{(viewdails.eventEndDate ?? viewdails.eventDate)|date:"dd-MM-yyyy"}}</span>
+          <span class="cr-compare-val cr-compare-val-new">{{(changedetails.eventEndDate ?? changedetails.eventDate)|date:"dd-MM-yyyy"}}</span>
+        </div>
         <div class="cr-compare-row" [class.cr-changed]="fieldChanged(viewdails.guestName, changedetails.guestName)">
           <span class="cr-compare-field">Guest Name</span>
           <span class="cr-compare-val">{{viewdails.guestName}}</span>
           <span class="cr-compare-val cr-compare-val-new">{{changedetails.guestName}}</span>
+        </div>
+        <div class="cr-compare-row" [class.cr-changed]="fieldChanged(viewdails.phonenumber, changedetails.phonenumber)">
+          <span class="cr-compare-field">Phone</span>
+          <span class="cr-compare-val">{{viewdails.phonenumber}}</span>
+          <span class="cr-compare-val cr-compare-val-new">{{changedetails.phonenumber}}</span>
+        </div>
+        <div class="cr-compare-row" [class.cr-changed]="fieldChanged(viewdails.guestCount, changedetails.guestCount)">
+          <span class="cr-compare-field">Guests</span>
+          <span class="cr-compare-val">{{viewdails.guestCount}}</span>
+          <span class="cr-compare-val cr-compare-val-new">{{changedetails.guestCount}}</span>
+        </div>
+        <div class="cr-compare-row" [class.cr-changed]="fieldChanged(viewdails.budget, changedetails.budget)">
+          <span class="cr-compare-field">Budget</span>
+          <span class="cr-compare-val">{{viewdails.budget != null ? '₹' + (viewdails.budget | number:'1.0-2':'en-IN') : ''}}</span>
+          <span class="cr-compare-val cr-compare-val-new">{{changedetails.budget != null ? '₹' + (changedetails.budget | number:'1.0-2':'en-IN') : ''}}</span>
+        </div>
+        <div class="cr-compare-row" [class.cr-changed]="fieldChanged(viewdails.leadSourceId, changedetails.leadSourceId)">
+          <span class="cr-compare-field">Lead source</span>
+          <span class="cr-compare-val">{{viewdails.leadSourceName ?? sourceName(viewdails.leadSourceId)}}</span>
+          <span class="cr-compare-val cr-compare-val-new">{{sourceName(changedetails.leadSourceId)}}</span>
         </div>
         <div class="cr-compare-row" [class.cr-changed]="fieldChanged(viewdails.eventType?.eventTypeName, changedetails.eventType?.eventTypeName)">
           <span class="cr-compare-field">Type of Event</span>
@@ -100,6 +126,16 @@
             <span class="cr-compare-field">Event Status</span>
             <span class="cr-compare-val">{{viewdails.eventStatusName}}</span>
             <span class="cr-compare-val cr-compare-val-new">{{changedetails.eventStatusName}}</span>
+          </div>
+          <div class="cr-compare-row" [class.cr-changed]="fieldChanged(viewdails.eventFoodTypeId ?? null, changedetails.eventFoodtypeId ?? null)">
+            <span class="cr-compare-field">Food type</span>
+            <span class="cr-compare-val">{{viewdails.eventFoodTypeName}}</span>
+            <span class="cr-compare-val cr-compare-val-new">{{changedetails.eventFoodtypeName}}</span>
+          </div>
+          <div class="cr-compare-row" [class.cr-changed]="fieldChanged(viewdails.lostReasonId, changedetails.lostReasonId)">
+            <span class="cr-compare-field">Lost reason</span>
+            <span class="cr-compare-val">{{viewdails.lostReasonName ?? reasonName(viewdails.lostReasonId)}}</span>
+            <span class="cr-compare-val cr-compare-val-new">{{reasonName(changedetails.lostReasonId)}}</span>
           </div>
           <div class="cr-compare-row" [class.cr-changed]="fieldChanged(viewdails.bumpIN, changedetails.bumpIN)">
             <span class="cr-compare-field">Bump In</span>

@@ -6,6 +6,8 @@ import { ReportsService } from 'src/app/shared/services/reports.service';
 import { ToastService } from 'src/app/shared/services/toast.service';
 import Swal from 'sweetalert2';
 import { PermissionService } from 'src/app/shared/services/permission.service';
+import { LeadSourcesService } from 'src/app/shared/services/lead-sources.service';
+import { LostReasonsService } from 'src/app/shared/services/lost-reasons.service';
 @Component({
     selector: 'app-changerequest',
     templateUrl: './changerequest.component.html',
@@ -28,6 +30,12 @@ export class ChangerequestComponent implements OnInit {
   // genuinely-empty results.
   changerequestLoading = true;
 
+  /** Names for the ids a request carries, so the comparison shows "Instagram", not 3. */
+  private leadSourceNames = new Map<number, string>();
+  private lostReasonNames = new Map<number, string>();
+  private leadSourcesService = inject(LeadSourcesService);
+  private lostReasonsService = inject(LostReasonsService);
+
 
   constructor(public rservice : ReportsService,private service:ChangerequestService,private modalService: ModalService, private fb: FormBuilder , private cdr: ChangeDetectorRef, private toast: ToastService){
 
@@ -35,6 +43,23 @@ export class ChangerequestComponent implements OnInit {
 
   ngOnInit(): void {
     this.getspecialdates();
+    if (this.perm.has('lookups.view')) {
+      this.leadSourcesService.list().subscribe(list => list.forEach(s => this.leadSourceNames.set(s.leadSourceId, s.name)));
+      this.lostReasonsService.list().subscribe(list => list.forEach(r => this.lostReasonNames.set(r.lostReasonId, r.name)));
+    }
+  }
+
+  sourceName(id: number | null | undefined): string {
+    return id == null ? '' : this.leadSourceNames.get(id) ?? `#${id}`;
+  }
+
+  reasonName(id: number | null | undefined): string {
+    return id == null ? '' : this.lostReasonNames.get(id) ?? `#${id}`;
+  }
+
+  /** The calendar day of a date value, so the same day sent with or without a time compares equal. */
+  day(value: string | null | undefined): string | null {
+    return value ? String(value).split('T')[0] : null;
   }
 
   getspecialdates(){

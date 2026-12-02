@@ -104,7 +104,8 @@ export class CalenderdatesComponent implements OnInit {
   
   /** Row version of the event open in the edit form (see the API's optimistic concurrency). */
   editRowVersion: string | null = null;
-  eventform: any;
+  /** The booking open in the edit dialog (the dialog itself is <app-editevent>). */
+  editing: any = null;
   test:any; 
   myForm: any;   
   dropdownList = [];
@@ -166,34 +167,6 @@ this.selectedIndex = this.months.indexOf(this.months[currentMonth]);
     this.myForm = this.fb.group({
       fname: ['']
     });
-    this.eventform= this.fb.group({
-      eventsId:[''],
-      eventDate:[''],
-      eventEndDate:[''],
-      personName:[''],
-      guestName:[''],
-      phonenumber:[''],
-      venueIds:[this.multipleSelectedVenue, Validators.required],
-      eventTypeId:[''],
-      eventTimeIds:['', Validators.required],
-      eventStatusId:[''],
-      eventFoodtypeId:[''],
-      comment:[''],
-      guestCount:[''],
-      budget:[''],
-      leadSourceId:[''],
-      lostReasonId:[''],
-      createdBy:[''],
-      createdDate:[''],
-      modifiedBy:[''],
-      modifiedDate:[''],
-      isStatusgivenbyuser:[''],
-      bumpIN:[''],
-      bumpOUT:[''],
-      bumpINstring:[''],
-      bumpOUTstring:[''],
-    })
-    this.eventform.get('eventDate').disable();
   
     this.toggleSelection(this.selectedIndex);
       this.currentYear = new Date().getFullYear()
@@ -444,288 +417,34 @@ getonecaledetdata(month){
   }
   onviewdeails(item,content)
   {
-   this.modalService.open(content, { size: 'lg'})
-    this.test=item.guestName
-    this.currentStatus =parseInt(item.eventStatusId) ;
-    this.status =parseInt(item.eventStatusId) ;
-    this.eventStatusId = item.eventStatusId;
-   
-    const datePart = item.eventDate.split('T')[0]; 
-    // The version the event had when it was opened. Sent back on save so the API can refuse the
-    // save if someone else changed the event in the meantime.
-    this.editRowVersion = item.rowVersion ?? null;
-    this.eventform.controls.eventsId.setValue(item.eventsId)  
-    
-   
-    this.eventform.controls.eventDate.setValue(datePart);
-  
-    this.eventform.controls.eventEndDate.setValue(item.eventEndDate) 
-    this.eventform.controls.personName.setValue(item.personName) 
-    this.eventform.controls.guestName.setValue(item?.guestName) 
-    this.eventform.controls.phonenumber.setValue(item.phonenumber);
-    this.eventform.get('guestCount')?.setValue(item?.guestCount != null ? String(item.guestCount) : '');
-    this.eventform.get('budget')?.setValue(item?.budget != null ? String(item.budget) : '');
-    this.eventform.get('leadSourceId')?.setValue(item?.leadSourceId != null ? String(item.leadSourceId) : '');
-    this.eventform.get('lostReasonId')?.setValue(item?.lostReasonId != null ? String(item.lostReasonId) : '');
-    this.holdExpiresAt = item?.holdExpiresAt ?? null;
-    this.savedStatus = item?.eventStatusId ?? null; 
-    this.eventform.controls.eventTypeId.setValue(item.eventType?.eventTypeId) 
-    const venueIdsString = item.venueIds // This is an example input; replace it with actual data.
-  
-    if(venueIdsString!=null){
-  
-      // Convert the string to an array of numbers
-      const venueIdsArray = venueIdsString.split(',').map(id => parseInt(id, 10));
-    
-      // Patch the form control with the array of numbers
-     
-      this.multipleSelectedVenue=venueIdsArray
+    this.editing = item;
+    this.viewdails = null;
+    if (!this.perm.canEditEvents) {
+      this.geteventdetails(item.eventsId);
     }
-    // this.eventform.controls.venueIds.setValue(venueIdsArray);
-    // const selectedVenueIds = [];
-    // for (let list of item.venuelist) {
-    //     selectedVenueIds.push(list.venueIds);
-    // }
-    // this.eventform.controls.venueIds.setValue(selectedVenueIds);
-    // this.eventform.controls.venueIds.setValue(item.venueIds) 
-    const eventTimeIdslist = item.eventTimeIdslist
-  
-    // Extract the event time IDs from `eventTimeIdslist`
-    const eventTimeIdsArray = eventTimeIdslist.map(eventTime => eventTime.eventTimeId);
-  
-    // Patch the form control with the array of event time IDs
-    // this.eventform.get('eventTimeIds').patchValue(eventTimeIdsArray);
-    this.multipleSelectedEventTime = eventTimeIdsArray
-  
-    // Update `multipleSelectedEventTime` variable if needed
-    this.multipleSelectedEventTime = eventTimeIdsArray;
-    // this.eventform.controls.eventTimeIds.setValue(item.eventTimeIdslist) 
-    this.eventform.controls.eventStatusId.setValue(item.eventStatusId) 
-    this.eventform.controls.eventFoodtypeId.setValue(item.eventFoodTypeId) 
-    this.eventform.controls.comment.setValue(item.comment) 
-    this.eventform.controls.createdBy.setValue(item.createdBy) 
-    this.eventform.controls.createdDate.setValue(item.createdDate) 
-    this.eventform.controls.modifiedBy.setValue(item.modifiedBy) 
-    this.eventform.controls.modifiedDate.setValue(item.modifiedDate) 
-    this.eventform.controls.isStatusgivenbyuser.setValue(item.isStatusgivenbyuser)
-    if(item.eventStatusId==2){
-
-      // this.eventform.controls.bumpIN.setValue(this.convertToIST(item.bumpIN)) 
-      // this.eventform.controls.bumpOUT.setValue(this.convertToIST(item.bumpOUT)) 
-      this.eventform.controls.bumpIN.setValue(item.bumpIN)
-      this.eventform.controls.bumpOUT.setValue(item.bumpOUT)
-    } 
-    else{
-   this.updatetime(item.eventsId);
-      
-      this.eventform.controls.bumpIN.setValue(this.eventstarttime) 
-      this.eventform.controls.bumpOUT.setValue(this.eventendtime) 
-
-    }
-    this.eventform.controls.bumpINstring.setValue(this.convertToIST(item.bumpINstring)) 
-    this.eventform.controls.bumpOUTstring.setValue(this.convertToIST(item.bumpOUTstring)) 
-    this.getTimes(item.eventDate,item.venueIds)
-    this.geteventdetails(item.eventsId)
-
+    this.modalService.open(content, { size: 'lg'});
   }
-  async updatetime(id: any) {
-    try {
-      const apidata: any = await this.service.eventstartandendtime(id).toPromise();
-      this.eventstarttime = apidata.starttime;
-      this.eventendtime = apidata.endtime;
-    
-  
-      // Call other functions here that need to be executed after receiving the response
-    } catch (error) {
-      console.error("Error fetching data:", error);
-      // Handle error if necessary
-    }
-  }
-  async updatetimeonselecttime(id: any, date:any) {
-    try {
-      const apidata: any = await this.service.eventstartandendtimebydate(id,date).toPromise();
-      this.eventstarttime = apidata.starttime;
-      this.eventendtime = apidata.endtime;
-    
-  
-      // Call other functions here that need to be executed after receiving the response
-    } catch (error) {
-      console.error("Error fetching data:", error);
-      // Handle error if necessary
-    }
-  }
-  changebumpinbumpout(events) {
-    if (!Array.isArray(events)) {
-        console.error('events is not an array');
-        return;
-    }
 
-    const eventIds = events.map(event => event.eventTimeId);
-
-    const target = eventIds.join(',');
-    var date= this.eventform.controls.eventDate.value;  
-    this.updatetimeonselecttime(target,date);  
-}
+  /** The shared dialog saved (or sent the change for approval): close it and redraw the calendar and the day's list. */
+  onEventSaved() {
+    this.modalService.dismissAll();
+    this.editing = null;
+    this.getcalenderdata(new Date().getFullYear());
+    this.refreshDisplayedMonth();
+    this.getoncedatedata(this.currentdateselected);
+  }
 
   geteventdetails(id: number) {
     this.service.getEventdetails(id).subscribe((apidata: any) => {
       this.viewdails = apidata;
     });
-   }
-  convertToIST(val: string): string {
-    // bumpIN/bumpOUT are null until the event is actually bumped in/out, even
-    // for events *ngIf gates as eventStatusId==2 - without this, new Date(null)
-    // produces an Invalid Date and every field below becomes NaN, which the
-    // date pipe then throws on rather than rendering.
-    if (!val) {
-      return null;
-    }
-    // Create a Date object from the input string
-    const date = new Date(val);
-   
-    // Adjust the date to IST (GMT+05:30)
-    // Add 5 hours and 30 minutes to the UTC time
-    date.setHours(date.getHours() + 5);
-    date.setMinutes(date.getMinutes() + 30);
-   
-    // Format the date and time to "YYYY-MM-DDTHH:mm:ss"
-    const year = date.getFullYear();
-    const month = String(date.getMonth() + 1).padStart(2, '0'); // Months are 0-indexed
-    const day = String(date.getDate()).padStart(2, '0');
-    const hour = String(date.getHours()).padStart(2, '0');
-    const minute = String(date.getMinutes()).padStart(2, '0');
-    const second = String(date.getSeconds()).padStart(2, '0');
-   
-    const istDate = `${year}-${month}-${day}T${hour}:${minute}:${second}`;
-   
-    return istDate;
-   }
-  Save() {
-    if(this.eventform.invalid){
-      this.eventform.markAllAsTouched();
-      return;
-    }
-  
-    let payload = {
-      eventsId: this.eventform.controls.eventsId.value,
-      rowVersion: this.editRowVersion,
-      eventDate: this.eventform.controls.eventDate.value,
-      eventEndDate: this.eventform.controls.eventEndDate.value,
-      personName: this.eventform.controls.personName.value,
-      guestName: this.eventform.controls.guestName.value,
-      phonenumber: this.eventform.controls.phonenumber.value,
-      venueIds: this.multipleSelectedVenue.join(','),
-      eventTypeId: this.eventform.controls.eventTypeId.value,
-      eventTimeIds: this.multipleSelectedEventTime.join(',') ,
-      eventStatusId: parseInt(this.eventform.controls.eventStatusId.value),
-      eventFoodtypeId: this.eventform.controls.eventFoodtypeId.value ,
-      comment: this.eventform.controls.comment.value?.length>0 ? this.eventform.controls.comment.value : ' ' ,
-      // Left blank means "unchanged": the API keeps the saved value.
-      guestCount: this.eventform.get('guestCount')?.value ? parseInt(this.eventform.get('guestCount').value) : null,
-      budget: this.eventform.get('budget')?.value !== '' && this.eventform.get('budget')?.value != null ? Number(this.eventform.get('budget').value) : null,
-      leadSourceId: this.eventform.get('leadSourceId')?.value ? parseInt(this.eventform.get('leadSourceId').value) : null,
-      lostReasonId: this.eventform.get('lostReasonId')?.value ? parseInt(this.eventform.get('lostReasonId').value) : null,
-      createdBy: this.eventform.controls.createdBy.value == null ? 0: this.eventform.controls.createdBy.value ,
-      createdDate: this.eventform.controls.createdDate.value ,
-      modifiedBy: this.loginid ,
-      modifiedDate: this.currentDateTime() ,
-      isStatusgivenbyuser: this.status == 1 ? false : true ,
-  };
+  }
 
-  if(parseInt(this.currentStatus) != 2 && parseInt(this.currentStatus) != 3  ) {
-        
-      this.calendarService.updateEvent(payload).subscribe(data => {
-      
-        const currentYear = new Date().getFullYear()
-        this.getcalenderdata(currentYear);
-        this.refreshDisplayedMonth();
-          this.showedit = false;
-          this.modalService.dismissAll();
-         this.getoncedatedata(this.currentdateselected);
-          this.toast.success('Success', 'Event Updated Successfully');
-      },(error:any)=>{
-      
-        Swal.fire({
-          icon: 'error',
-          title: 'Oops...',
-          text: error.error ,  
-        });
-      });
-  }  else {
-     
-      payload['isApproved'] = null;
-      this.calendarService.authenticateEvent(payload).subscribe(data => {
-        this.getoncedatedata(this.currentdateselected);
-        const currentYear = new Date().getFullYear();
-        this.modalService.dismissAll();
-        this.toast.success('Saved', 'Event Details Sent for Authentication');
-        this.getcalenderdata(currentYear);
-        this.refreshDisplayedMonth();
-          this.showedit = false;
-      },(error:any)=>{
-        Swal.fire({
-          icon: 'error',
-          title: 'Oops...',
-          text: error.error ,  
-        });
-  });
-  } 
-} 
-
-  currentDateTime(){
-  const currentDateTime = new Date();
-
-// Convert the current date and time to ISO 8601 format
-const currentDateTimeISO = currentDateTime.toISOString();
- return currentDateTimeISO
-}
- 
-   
-  closeUpdate(){
-    this.showedit = false;
-}
-
+  /** The day of the month as two digits, for the grid's date headers. */
   getFormattedDate(date: string): string {
     const day = new Date(date).getDate();
-    const formattedDay=day.toString().padStart(2, '0');
-    const suffix = (day === 1 || day === 21 || day === 31) ? 'st' : (day === 2 || day === 22) ? 'nd' : (day === 3 || day === 23) ? 'rd' : 'th';
-    return `${formattedDay}`;
+    return day.toString().padStart(2, '0');
   }
-
- updateEventStatus(newStatusId: number) {
-  
-  // Perform the necessary update using the new status ID
- 
-  this.status = newStatusId;
-  if (newStatusId == 2) {
-    const today = new Date();
-    const todayString = today.toISOString().split('T')[0]; // Get today's date in YYYY-MM-DD format
-   
-    // Check if bumpIN has a value of the year 1970
-    const bumpInTime = this.eventform.controls.bumpIN.value;
-    if (bumpInTime && new Date(bumpInTime).getFullYear() === 1970) {
-       // If bumpIN has a value of the year 1970, set it to today's date at 00:00
-       this.eventform.controls.bumpIN.patchValue(todayString + 'T00:00');
-    }
-   
-    // Similar check and update for bumpOUT
-    const bumpOutTime = this.eventform.controls.bumpOUT.value;
-    if (bumpOutTime && new Date(bumpOutTime).getFullYear() === 1970) {
-       // If bumpOUT has a value of the year 1970, set it to today's date at 23:59
-       this.eventform.controls.bumpOUT.patchValue(todayString + 'T23:59');
-    }
-   
-  
-    this.eventform.get('eventFoodtypeId')?.setValidators(Validators.required);
-   }
-    else {
-   
-    this.eventform.get('eventFoodtypeId')?.clearValidators();
-  }
-  
-  this.eventform.get('eventFoodtypeId')?.updateValueAndValidity();
-  // Add your update logic here, e.g., make an API call to update the event status
-}
   onclickdata(day,name) {
     this.showedit=false;
    var date = day.date;

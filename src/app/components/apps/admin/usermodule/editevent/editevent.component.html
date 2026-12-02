@@ -1,1 +1,151 @@
-<p>editevent works!</p>
+<div class="ui-modal-body">
+  @if (readOnly) {
+    <p class="ui-small ui-faint ee-note">A confirmed booking is not changed here. Cancel it from its payments page, or ask for a change through Approvals.</p>
+  }
+  <form [formGroup]="form" class="ee-form" (ngSubmit)="save()">
+    <div class="ui-field">
+      <label for="ee-personName">Attending sales executive <span class="ee-req">*</span></label>
+      <input id="ee-personName" class="ui-input" formControlName="personName" type="text">
+      @if (form.controls.personName.invalid && form.controls.personName.touched) {
+        <span class="ui-err">Attending sales executive is required.</span>
+      }
+    </div>
+
+    <div class="ui-field">
+      <label for="ee-guestName">Guest name <span class="ee-req">*</span></label>
+      <input id="ee-guestName" class="ui-input" formControlName="guestName" type="text">
+      @if (form.controls.guestName.invalid && form.controls.guestName.touched) {
+        <span class="ui-err">Guest name is required.</span>
+      }
+    </div>
+
+    <div class="ui-field">
+      <label for="ee-phonenumber">Guest phone number <span class="ee-req">*</span></label>
+      <input id="ee-phonenumber" class="ui-input" type="text" inputmode="tel" maxlength="15" formControlName="phonenumber" (input)="onPhoneInput($event)">
+      @if (form.controls.phonenumber.invalid && form.controls.phonenumber.touched) {
+        <span class="ui-err">{{ form.controls.phonenumber.errors?.['required'] ? 'Phone number is required.' : 'Enter a valid phone number.' }}</span>
+      }
+    </div>
+
+    <div class="ui-field">
+      <label for="ee-eventTypeId">Event type <span class="ee-req">*</span></label>
+      <select id="ee-eventTypeId" class="ui-select" formControlName="eventTypeId">
+        @for (item of types; track item.eventTypeId) {
+          <option [value]="'' + item.eventTypeId">{{ item.eventTypeName }}</option>
+        }
+      </select>
+      @if (form.controls.eventTypeId.invalid && form.controls.eventTypeId.touched) {
+        <span class="ui-err">Event type is required.</span>
+      }
+    </div>
+
+    <div class="ui-field">
+      <label for="ee-eventDate">First day <span class="ee-req">*</span></label>
+      <input id="ee-eventDate" class="ui-input" type="date" formControlName="eventDate">
+    </div>
+
+    <div class="ui-field">
+      <label for="ee-eventEndDate">Last day</label>
+      <input id="ee-eventEndDate" class="ui-input" type="date" formControlName="eventEndDate" [min]="form.controls.eventDate.value">
+      @if (form.errors?.['endBeforeStart']) {
+        <span class="ui-err">The last day cannot be before the first.</span>
+      } @else {
+        <span class="ui-small ui-faint">Same as the first day for a one-day booking.</span>
+      }
+    </div>
+
+    <div class="ui-field">
+      <label for="ee-eventStatusId">Event status</label>
+      <select id="ee-eventStatusId" class="ui-select" formControlName="eventStatusId">
+        @for (item of statuses; track item.eventStatusId) {
+          <option [value]="'' + item.eventStatusId">{{ item.eventStatusName }}</option>
+        }
+      </select>
+    </div>
+
+    <div class="ui-field ee-wide">
+      <label for="ee-venueIds">Venue <span class="ee-req">*</span></label>
+      <ng-select labelForId="ee-venueIds" formControlName="venueIds" [items]="venues" bindLabel="venueName" bindValue="venueId" [multiple]="true" placeholder="Select"></ng-select>
+      @if (form.controls.venueIds.invalid && form.controls.venueIds.touched) {
+        <span class="ui-err">Venue is required.</span>
+      }
+    </div>
+
+    <div class="ui-field ee-wide">
+      <label for="ee-eventTimeIds">Event time <span class="ee-req">*</span></label>
+      <ng-select labelForId="ee-eventTimeIds" formControlName="eventTimeIds" [items]="times" bindLabel="eventTimeName" bindValue="eventTimeId" [multiple]="true" placeholder="Select"></ng-select>
+      @if (form.controls.eventTimeIds.invalid && form.controls.eventTimeIds.touched) {
+        <span class="ui-err">Event time is required.</span>
+      }
+    </div>
+
+    <div class="ui-field">
+      <label for="ee-guestCount">Expected guests</label>
+      <input id="ee-guestCount" class="ui-input" type="number" min="1" max="100000" inputmode="numeric" formControlName="guestCount">
+    </div>
+
+    <div class="ui-field">
+      <label for="ee-budget">Budget (₹)</label>
+      <input id="ee-budget" class="ui-input" type="number" min="0" inputmode="decimal" formControlName="budget">
+    </div>
+
+    <div class="ui-field ee-wide">
+      <label for="ee-leadSourceId">How did they hear of us?</label>
+      <select id="ee-leadSourceId" class="ui-select" formControlName="leadSourceId">
+        <option value="">Not recorded</option>
+        @for (source of leadSources; track source.leadSourceId) {
+          <option [value]="'' + source.leadSourceId">{{ source.name }}</option>
+        }
+      </select>
+    </div>
+
+    @if (status === 2) {
+      <div class="ui-field ee-wide">
+        <label for="ee-eventFoodtypeId">Event food type <span class="ee-req">*</span></label>
+        <select id="ee-eventFoodtypeId" class="ui-select" formControlName="eventFoodtypeId">
+          @for (item of foodTypes; track item.eventFoodtypeId) {
+            <option [value]="'' + item.eventFoodtypeId">{{ item.eventFoodtypeName }}</option>
+          }
+        </select>
+        @if (form.controls.eventFoodtypeId.invalid && form.controls.eventFoodtypeId.touched) {
+          <span class="ui-err">Event food type is required.</span>
+        }
+      </div>
+    }
+
+    @if (status === 3) {
+      <div class="ui-field ee-wide">
+        <label for="ee-lostReasonId">Why was it lost? @if (savedStatus !== 3) { <span class="ee-req">*</span> }</label>
+        <select id="ee-lostReasonId" class="ui-select" formControlName="lostReasonId">
+          <option value="">Choose a reason</option>
+          @for (reason of lostReasons; track reason.lostReasonId) {
+            <option [value]="'' + reason.lostReasonId">{{ reason.name }}</option>
+          }
+        </select>
+        @if (form.controls.lostReasonId.invalid && form.controls.lostReasonId.touched) {
+          <span class="ui-err">Choose why it was lost.</span>
+        } @else {
+          <span class="ui-small ui-faint">Needed when an enquiry is marked as lost.</span>
+        }
+      </div>
+    }
+
+    <app-hold-info class="ee-wide" [status]="status" [savedStatus]="savedStatus" [eventId]="event?.eventsId" [holdExpiresAt]="event?.holdExpiresAt ?? null"
+      [venueIds]="form.controls.venueIds.value" [timeIds]="form.controls.eventTimeIds.value" [date]="form.controls.eventDate.value"></app-hold-info>
+    <app-event-followups class="ee-wide" [eventId]="event?.eventsId" [canAdd]="status !== 2 && status !== 3"></app-event-followups>
+
+    <div class="ui-field ee-wide">
+      <label for="ee-comment">Comment</label>
+      <textarea id="ee-comment" class="ui-textarea" formControlName="comment" rows="3"></textarea>
+    </div>
+  </form>
+
+  @if (error) {
+    <div class="ee-error" role="alert">{{ error }}</div>
+  }
+</div>
+
+<div class="ui-modal-foot">
+  <button type="button" class="ui-btn" (click)="cancelled.emit()">Cancel</button>
+  <button type="button" class="ui-btn ui-btn-primary" [disabled]="saving || readOnly" (click)="save()">{{ saving ? 'Saving…' : 'Save' }}</button>
+</div>

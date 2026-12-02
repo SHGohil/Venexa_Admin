@@ -88,6 +88,12 @@ export interface PortalLinkRow {
   active: boolean;
 }
 
+/** Where a link can be sent for a booking; a `...Problem` says why that channel cannot be used, `problem` stops both. */
+export interface PortalSendOptions { phone: string | null; whatsAppProblem: string | null; email: string | null; emailProblem: string | null; problem: string | null; }
+
+/** A link made and sent: its address (shown once) and how the sending went (Sent, Pending, Failed). */
+export interface PortalLinkSent { portalLinkId: number; url: string; expiresAt: string; channel: 'whatsapp' | 'email'; sentTo: string | null; status: string; error: string | null; sendsAt: string | null; }
+
 export interface PortalSettings { enabled: boolean; advancePercent: number; gateway: string; onlinePaymentReady: boolean; }
 
 /** The customer portal: the customer's own page (reached only by its private link) and the staff screens that manage links. */
@@ -133,6 +139,16 @@ export class PortalService {
 
   createLink(eventsId: number, days: number): Observable<{ portalLinkId: number; token: string; expiresAt: string }> {
     return this.http.post<{ portalLinkId: number; token: string; expiresAt: string }>(`${this.api}/PortalLinks`, { eventsId, days }, { context: skipGlobalErrorDialog() });
+  }
+
+  /** Which channels can carry a link for this booking, and why not when one cannot. */
+  sendOptions(eventId: number): Observable<PortalSendOptions> {
+    return this.http.get<PortalSendOptions>(`${this.api}/PortalLinks/send-options`, { params: { eventId }, context: skipGlobalErrorDialog() });
+  }
+
+  /** Makes a new link and sends it by WhatsApp or email (the API's refusal text is shown by the caller). */
+  sendLink(body: { eventsId: number; channel: 'whatsapp' | 'email'; to?: string | null }): Observable<PortalLinkSent> {
+    return this.http.post<PortalLinkSent>(`${this.api}/PortalLinks/send`, body, { context: skipGlobalErrorDialog() });
   }
 
   revoke(id: number): Observable<void> {

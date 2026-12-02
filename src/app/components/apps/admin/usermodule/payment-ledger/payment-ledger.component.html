@@ -29,12 +29,13 @@
     @if (perm.has('portal.manage')) {
       <div class="ui-card">
         <div class="ui-card-head pl-head">
-          <strong>Customer link</strong>
-          <button type="button" class="ui-btn ui-btn-sm" (click)="createLink()" [disabled]="linkBusy">New link</button>
+          <strong class="pl-grow">Customer link</strong>
+          <app-send-portal-link [eventId]="ledger.eventsId" (sent)="onLinkSent($event)"></app-send-portal-link>
+          <button type="button" class="ui-btn ui-btn-sm" (click)="createLink()" [disabled]="linkBusy" title="Make a link to copy and send yourself">New link to copy</button>
         </div>
         @if (newLink) {
           <div class="pl-note" role="status">
-            <p class="ui-small">Copy this now; it is not shown again. It lets the customer see the quote, accept it and pay, until {{ newLink.expiresAt | date:'dd MMM yyyy' }}.</p>
+            <p class="ui-small">@if (newLink.sentBy) {Sent by {{ newLink.sentBy }}. }Copy this now if you need it; it is not shown again. It lets the customer see the quote, accept it and pay, until {{ newLink.expiresAt | date:'dd MMM yyyy' }}.</p>
             <div class="pl-linkbox"><input class="ui-input" readonly [value]="newLink.url" aria-label="Customer link"><button type="button" class="ui-btn ui-btn-primary" (click)="copyLink()">Copy</button></div>
           </div>
         }

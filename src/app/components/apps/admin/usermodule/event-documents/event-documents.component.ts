@@ -106,6 +106,6 @@ export class EventDocumentsComponent implements OnInit {
     });
   }
 
-  kindLabel(k: string | null): string { return k === 'quote' ? 'Quotation' : k === 'invoice' ? 'Tax invoice' : k === 'receipt' ? 'Receipt' : k === 'agreement' ? 'Agreement' : (k ?? 'Document'); }
+  kindLabel(k: string | null): string { return k === 'quote' ? 'Quotation' : k === 'invoice' ? 'Tax invoice' : k === 'receipt' ? 'Receipt' : k === 'agreement' ? 'Agreement' : k === 'creditnote' ? 'Credit note' : k === 'portallink' ? 'Customer link' : (k ?? 'Document'); }
   statusClass(s: string): string { return s === 'Signed' ? 'ed-good' : s === 'Sent' ? 'ed-mid' : s === 'Void' || s === 'Failed' ? 'ed-bad' : 'ed-faint'; }
 }

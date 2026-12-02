@@ -4,7 +4,7 @@ import { ActivatedRoute } from '@angular/router';
 import { BillingService, InvoiceRow } from 'src/app/shared/services/billing.service';
 import { ModalService } from 'src/app/shared/services/modal.service';
 import { EventLedger, PaymentKind, PaymentMode, PaymentRow, PaymentsService } from 'src/app/shared/services/payments.service';
-import { PortalLinkRow, PortalService } from 'src/app/shared/services/portal.service';
+import { PortalLinkRow, PortalLinkSent, PortalService } from 'src/app/shared/services/portal.service';
 import { PermissionService } from 'src/app/shared/services/permission.service';
 import { ToastService } from 'src/app/shared/services/toast.service';
 import Swal from 'sweetalert2';
@@ -32,7 +32,7 @@ export class PaymentLedgerComponent implements OnInit {
   failed = false;
   saving = false;
   links: PortalLinkRow[] = [];
-  newLink: { url: string; expiresAt: string } | null = null;
+  newLink: { url: string; expiresAt: string; sentBy?: string } | null = null;
   linkBusy = false;
 
   private readonly fb = inject(FormBuilder);
@@ -98,6 +98,14 @@ export class PaymentLedgerComponent implements OnInit {
       },
       error: error => { this.linkBusy = false; this.showError(error); },
     });
+  }
+
+  /** A link was sent to the customer: list it, and show its address once as for a new link. */
+  onLinkSent(sent: PortalLinkSent): void {
+    const by = sent.channel === 'whatsapp' ? `WhatsApp to ${sent.sentTo}` : `email to ${sent.sentTo}`;
+    this.newLink = { url: sent.url, expiresAt: sent.expiresAt, sentBy: sent.status === 'Failed' ? undefined : by };
+    this.loadLinks();
+    this.cdr.markForCheck();
   }
 
   revokeLink(id: number): void {

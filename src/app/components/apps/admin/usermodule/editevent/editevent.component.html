@@ -154,6 +154,13 @@
     </div>
   </form>
 
+  @if (showRule) {
+    <div class="ee-rule" [class.ee-rule-approval]="needsApproval" role="note">{{ rule?.message }}</div>
+  }
+  @if (rule && rule.canEdit === false) {
+    <p class="ui-small ui-faint ee-note">{{ rule.message }}</p>
+  }
+
   @if (error) {
     <div class="ee-error" role="alert">{{ error }}</div>
   }
@@ -161,5 +168,5 @@
 
 <div class="ui-modal-foot">
   <button type="button" class="ui-btn" (click)="cancelled.emit()">Cancel</button>
-  <button type="button" class="ui-btn ui-btn-primary" [disabled]="saving || readOnly" (click)="save()">{{ saving ? 'Saving…' : 'Save' }}</button>
+  <button type="button" class="ui-btn ui-btn-primary" [disabled]="saving || readOnly" (click)="save()">{{ saving ? (needsApproval ? 'Sending…' : 'Saving…') : (needsApproval ? 'Send for approval' : 'Save') }}</button>
 </div>

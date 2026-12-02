@@ -3,6 +3,21 @@ import { skipGlobalErrorDialog } from '../interceptors/http-error.context';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { environment } from '../../../environments/environment';
+import { Observable } from 'rxjs';
+
+/** Sent back (202) when an edit was filed for approval instead of applied. */
+export interface EditOutcome { pendingApproval: boolean; message: string; }
+
+/** What saving this booking will do for the signed-in person (GET Events/{id}/edit-rule). */
+export interface EditRule {
+  canEdit: boolean;
+  needsApproval: boolean;
+  hasPendingRequest: boolean;
+  pendingRequestBy: string | null;
+  pendingSince: string | null;
+  message: string;
+}
+
 @Injectable({
   providedIn: 'root'
 })
@@ -12,13 +27,18 @@ export class CalenderService {
 
   constructor(public http : HttpClient) 
   {  } 
-  updateEvent(payload){
-    
+  /** Saves an edit. The answer is empty (204) when it applied, or `{ pendingApproval: true, message }` (202) when it waits for approval. */
+  updateEvent(payload): Observable<EditOutcome | null> {
     const headers = new HttpHeaders().set('Authorization', `Bearer ${this.token}`);
-    var url = environment.backendAPIURL+`/Events/${payload.eventsId}`
+    const url = environment.backendAPIURL + `/Events/${payload.eventsId}`;
+    return this.http.post<EditOutcome | null>(url, payload, { headers, responseType: 'json', context: skipGlobalErrorDialog() });
+  }
 
-    return this.http.post(url, payload, { headers, responseType: 'json', context: skipGlobalErrorDialog() });
-  } 
+  /** What this person's save of this booking will do (the API's one approval rule), so the dialog can say it before the save. */
+  editRule(eventId: number): Observable<EditRule> {
+    const headers = new HttpHeaders().set('Authorization', `Bearer ${this.token}`);
+    return this.http.get<EditRule>(environment.backendAPIURL + `/Events/${eventId}/edit-rule`, { headers, context: skipGlobalErrorDialog() });
+  }
   calenderdates(id) {
     
     const headers = new HttpHeaders().set('Authorization', `Bearer ${this.token}`);
@@ -35,14 +55,6 @@ export class CalenderService {
 
     return this.http.get(url, { headers, responseType: 'json' });
  } 
- authenticateEvent(payload){
-    
-  const headers = new HttpHeaders().set('Authorization', `Bearer ${this.token}`);
-  var url = environment.backendAPIURL+`/EventChangeRequests`
-
-  // The booking edit dialog shows the API's reason itself; the global pop-up would show it a second time.
-  return this.http.post(url,payload, { headers, responseType: 'json', context: skipGlobalErrorDialog() });
-}
   specialdates() {
     
     const headers = new HttpHeaders().set('Authorization', `Bearer ${this.token}`);

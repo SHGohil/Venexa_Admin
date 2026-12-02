@@ -3,7 +3,7 @@ import { AbstractControl, FormControl, FormGroup, ValidationErrors, Validators }
 import { HttpErrorResponse } from '@angular/common/http';
 import { Observable, forkJoin, of } from 'rxjs';
 import { catchError } from 'rxjs/operators';
-import { CalenderService } from 'src/app/shared/services/calender.service';
+import { CalenderService, EditRule } from 'src/app/shared/services/calender.service';
 import { EventDataService } from 'src/app/shared/services/event-data.service';
 import { ReportsService } from 'src/app/shared/services/reports.service';
 import { ToastService } from 'src/app/shared/services/toast.service';
@@ -73,8 +73,14 @@ export class EditeventComponent implements OnInit {
   leadSources: LeadSource[] = [];
   lostReasons: LostReason[] = [];
 
-  /** The status the booking had when the dialog opened: a Lost one is changed through an approval. */
+  /** The status the booking had when the dialog opened. */
   savedStatus: number | null = null;
+
+  /**
+   * What a save will do for this person (backlog T18): the API's one rule, driven by permission. Shown above the buttons before
+   * the save; null until it loads (or if it cannot be loaded, when the save's own answer still says what happened).
+   */
+  rule: EditRule | null = null;
   private rowVersion: string | null = null;
 
   saving = false;
@@ -146,6 +152,13 @@ export class EditeventComponent implements OnInit {
       this.cdr.markForCheck();
     });
 
+    if (e.eventsId) {
+      this.calendar.editRule(e.eventsId).pipe(catchError(() => of(null))).subscribe(rule => {
+        this.rule = rule;
+        this.cdr.markForCheck();
+      });
+    }
+
     if (this.perm.has('events.assign')) {
       this.ownersService.owners().pipe(catchError(() => of([] as OwnerChoice[]))).subscribe(list => {
         this.owners = list.filter(o => o.userId !== e.ownerUserId);
@@ -162,7 +175,17 @@ export class EditeventComponent implements OnInit {
 
   /** A confirmed booking is not changed from this dialog (as before): it is cancelled or changed through approvals. */
   get readOnly(): boolean {
-    return this.savedStatus === 2;
+    return this.savedStatus === 2 || this.rule?.canEdit === false;
+  }
+
+  /** The save will be filed for approval rather than applied. */
+  get needsApproval(): boolean {
+    return this.rule?.needsApproval === true;
+  }
+
+  /** Say what the save will do when it is not simply "saved": it waits for approval, or a request is already waiting. */
+  get showRule(): boolean {
+    return !!this.rule && !this.readOnly && (this.rule.needsApproval || this.rule.hasPendingRequest);
   }
 
   /** Food type is needed for a confirmed booking, a lost reason when it becomes lost. */
@@ -215,17 +238,16 @@ export class EditeventComponent implements OnInit {
       isStatusgivenbyuser: this.status !== 1,
     };
 
-    const viaApproval = this.savedStatus === 3;
-    if (viaApproval) payload.isApproved = null;
-    const request = viaApproval ? this.calendar.authenticateEvent(payload) : this.calendar.updateEvent(payload);
-
+    // One path for every booking: the API decides from the person's permissions whether the change applies or waits for approval
+    // (a Lost booking used to be sent for approval by the screen itself, even an admin's), and its answer says which happened.
     this.saving = true;
-    request.subscribe({
-      next: () => {
+    this.calendar.updateEvent(payload).subscribe({
+      next: outcome => {
         this.saving = false;
-        if (viaApproval) this.toast.success('Sent for approval', 'The change waits for someone to approve it.');
+        const requested = outcome?.pendingApproval === true;
+        if (requested) this.toast.success('Sent for approval', outcome?.message ?? 'The change waits for someone to approve it.');
         else this.toast.success('Saved', 'The booking was updated.');
-        this.saved.emit(viaApproval ? 'requested' : 'updated');
+        this.saved.emit(requested ? 'requested' : 'updated');
       },
       error: (response: HttpErrorResponse) => {
         // Shown here, with the API's own reason; the dialog stays open with everything that was typed.

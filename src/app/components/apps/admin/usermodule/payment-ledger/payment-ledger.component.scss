@@ -6,7 +6,8 @@
 .pl-note { padding: 0.9rem 1.25rem; }
 .pl-linkbox { display: flex; gap: 0.5rem; input { flex: 1; min-width: 0; } }
 
-.pl-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.pl-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; }
+.pl-grow { flex: 1 1 auto; }
 .pl-num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .pl-off { opacity: 0.55; }
 .pl-bad { color: var(--lost); }

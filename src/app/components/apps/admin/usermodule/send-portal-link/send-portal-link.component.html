@@ -1,0 +1,40 @@
+<button type="button" class="ui-btn ui-btn-sm ui-btn-primary" (click)="toggle()" [attr.aria-expanded]="open">Send link to customer…</button>
+
+@if (open) {
+  <div class="spl-panel" role="group" aria-label="Send the customer a link">
+    @if (loading) {
+      <div class="ui-skeleton" style="height: 90px;"></div>
+    } @else if (options) {
+      @if (options.problem) {
+        <p class="ui-err spl-line" role="alert">{{ options.problem }}</p>
+      } @else {
+        <p class="ui-small ui-faint spl-line">A new link is made and sent. It lets the customer see the quote, accept it and pay, for 30 days.</p>
+
+        <div class="spl-row">
+          <div class="spl-what">
+            <b>WhatsApp</b>
+            <span class="ui-small ui-faint">{{ options.phone || 'No usable phone number' }}</span>
+          </div>
+          <button type="button" class="ui-btn" (click)="send('whatsapp')" [disabled]="!!options.whatsAppProblem || busy !== null">{{ busy === 'whatsapp' ? 'Sending…' : 'Send by WhatsApp' }}</button>
+          @if (options.whatsAppProblem) {
+            <p class="ui-small spl-why">{{ options.whatsAppProblem }}</p>
+          }
+        </div>
+
+        <div class="spl-row">
+          <div class="spl-what spl-grow">
+            <label for="splEmail"><b>Email</b></label>
+            <input id="splEmail" class="ui-input" type="email" [(ngModel)]="email" placeholder="customer@example.com" [disabled]="!!options.emailProblem">
+          </div>
+          <button type="button" class="ui-btn" (click)="send('email')" [disabled]="!!options.emailProblem || !email.trim() || busy !== null">{{ busy === 'email' ? 'Sending…' : 'Send by email' }}</button>
+          @if (options.emailProblem) {
+            <p class="ui-small spl-why">{{ options.emailProblem }}</p>
+          }
+        </div>
+      }
+    }
+    @if (error) {
+      <p class="ui-err spl-line" role="alert">{{ error }}</p>
+    }
+  </div>
+}

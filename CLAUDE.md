@@ -113,7 +113,7 @@ guard.** Ask `PermissionService` (`shared/services/permission.service.ts`) inste
 
 ### Session renewal and paging
 
-The API issues a 30-minute access token plus a rotating refresh token, both kept in the `user` object in localStorage. `AuthInterceptor` answers a 401 by calling `Login/refresh` once (concurrent calls share it), saves the new pair and retries; with no refresh token, or if renewal fails, it signs out. Sign-out calls `Login/logout` to revoke the refresh token. Long event lists should use `ReportsService.getEventsPage(status, page)`, which returns `{items, total}` from the API's `page`/`pageSize` and `X-Total-Count`.
+The API issues a 30-minute access token (kept in the `user` object in localStorage) and a rotating refresh token that the browser holds as an **HttpOnly cookie** for `/api/Login` only: no script can read it, so it is never stored here (the guard removes one left by an older build). Login, `Login/refresh` and `Login/logout` are called with `withCredentials: true`. `AuthInterceptor` answers a 401 by calling `Login/refresh` once (concurrent calls share it), saves the new access token and retries; if renewal fails it signs out. The route guard lets an expired access token through, because only the API can tell whether the cookie still works. `e2e-pw/flows.spec.ts` checks that the session renews from the cookie with nothing readable in storage. Long event lists should use `ReportsService.getEventsPage(status, page)`, which returns `{items, total}` from the API's `page`/`pageSize` and `X-Total-Count`.
 
 ### Editing the same event twice
 

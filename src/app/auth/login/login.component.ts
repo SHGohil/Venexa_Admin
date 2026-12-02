@@ -37,7 +37,10 @@ export class LoginComponent implements OnInit {
 
       this.loginservice.adminLogin(user).subscribe(apidata=>{
 
-        localStorage.setItem("user", JSON.stringify(apidata));
+        // The refresh token is an HttpOnly cookie now; drop it here too in case an older API still sends it in the body.
+        const saved: any = { ...(apidata as any) };
+        delete saved.refreshToken;
+        localStorage.setItem("user", JSON.stringify(saved));
         // Load what this person may do before leaving the login page: the route guards read it, and
         // without it every screen looks forbidden and the user lands on the fallback page.
         this.permissions.load().then(() => this.router.navigateByUrl(this.permissions.homePath()));

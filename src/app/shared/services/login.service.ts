@@ -15,6 +15,10 @@ export class LoginService {
    * The credentials go in the request body. They used to be path segments
    * (`/Login/{email}&{password}`), which put the password in the URL - recorded
    * by IIS, by any proxy in front of the API, and in browser history.
+   *
+   * withCredentials lets the browser keep the refresh token the API sets as an
+   * HttpOnly cookie. The token is never in the response body, so nothing long-lived
+   * is ever written to localStorage, where any script on the page could read it.
    */
   adminLogin(loginDetails:any){
     const url = `${environment.backendAPIURL}/Login`;
@@ -22,6 +26,6 @@ export class LoginService {
     return this.http.post(url, {
       username: loginDetails.email,
       password: loginDetails.password
-    }, { context: skipGlobalErrorDialog() });
+    }, { context: skipGlobalErrorDialog(), withCredentials: true });
   }
 }

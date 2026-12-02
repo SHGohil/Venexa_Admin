@@ -18,12 +18,11 @@ export class AdminGuard {
   canActivate(next: ActivatedRouteSnapshot, state: RouterStateSnapshot): boolean | UrlTree {
     const user = this.readUser();
 
-    // No stored user, an unparseable one, one without a token, or one whose token
-    // has expired: not signed in. An expired token used to pass this check and then
-    // fail every API call with a 401 from inside a screen that looked signed in.
-    // An expired access token is fine while a refresh token exists: the first API call
-    // gets a 401 and the interceptor renews the session.
-    if (!user || !user.token || (isTokenExpired(user.token) && !user.refreshToken)) {
+    // No stored user, an unparseable one, or one without a readable token: not signed in.
+    // An expired access token is let through: the refresh token is an HttpOnly cookie this
+    // code cannot see, so the first API call gets a 401, the interceptor tries to renew the
+    // session, and sends the user to the sign-in page if that fails.
+    if (!user || !user.token || isMalformed(user.token)) {
       if (user) {
         localStorage.removeItem("user");
       }
@@ -52,7 +51,13 @@ export class AdminGuard {
     }
 
     try {
-      return JSON.parse(raw);
+      const user = JSON.parse(raw);
+      // A refresh token saved by an older build: it belongs in the HttpOnly cookie only.
+      if (user && user.refreshToken) {
+        delete user.refreshToken;
+        localStorage.setItem("user", JSON.stringify(user));
+      }
+      return user;
     } catch {
       localStorage.removeItem("user");
       return null;
@@ -60,16 +65,12 @@ export class AdminGuard {
   }
 }
 
-/**
- * True when the JWT's `exp` claim is in the past. A token that cannot be decoded is
- * treated as expired, so a mangled value signs the user out rather than being trusted.
- */
-function isTokenExpired(token: string): boolean {
+/** True when the stored token is not a decodable JWT: a mangled value signs the user out rather than being trusted. */
+function isMalformed(token: string): boolean {
   try {
     const payload = token.split(".")[1];
     const json = atob(payload.replace(/-/g, "+").replace(/_/g, "/"));
-    const exp = JSON.parse(json).exp;
-    return typeof exp === "number" && exp * 1000 <= Date.now();
+    return typeof JSON.parse(json).exp !== "number";
   } catch {
     return true;
   }

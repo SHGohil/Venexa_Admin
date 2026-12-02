@@ -5,7 +5,7 @@ import { Observable, throwError } from 'rxjs';
 import { catchError, finalize, shareReplay, switchMap } from 'rxjs/operators';
 import Swal from 'sweetalert2';
 import { environment } from '../../../environments/environment';
-import { readAuthToken, readRefreshToken, saveRenewedTokens } from '../services/auth-token';
+import { readAuthToken, saveRenewedToken } from '../services/auth-token';
 import { SKIP_GLOBAL_ERROR } from './http-error.context';
 
 /**
@@ -70,20 +70,23 @@ export class AuthInterceptor implements HttpInterceptor {
     );
   }
 
-  /** Sign-in and renewal calls themselves are never retried, and renewal needs a refresh token. */
+  /**
+   * Sign-in and renewal calls themselves are never retried. Whether a refresh token exists cannot be
+   * known here (it is an HttpOnly cookie), so renewal is simply tried: without one it answers 401 and
+   * the user is sent to the sign-in page as before.
+   */
   private canRenew(req: HttpRequest<unknown>): boolean {
-    return !req.url.includes('/Login') && !!readRefreshToken();
+    return !req.url.includes('/Login');
   }
 
   private renewToken(): Observable<string> {
     if (!this.refreshing$) {
+      // withCredentials sends the refresh-token cookie (and accepts the renewed one); the body is empty.
       this.refreshing$ = this.http
-        .post<{ token: string; refreshToken: string }>(`${environment.backendAPIURL}/Login/refresh`, {
-          refreshToken: readRefreshToken()
-        })
+        .post<{ token: string }>(`${environment.backendAPIURL}/Login/refresh`, {}, { withCredentials: true })
         .pipe(
           switchMap(r => {
-            saveRenewedTokens(r.token, r.refreshToken);
+            saveRenewedToken(r.token);
             return [r.token];
           }),
           finalize(() => (this.refreshing$ = null)),

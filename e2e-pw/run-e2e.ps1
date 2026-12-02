@@ -2,11 +2,12 @@
 #
 #   powershell -File e2e-pw\run-e2e.ps1            # all tests
 #   powershell -File e2e-pw\run-e2e.ps1 pages      # only files/tests matching "pages"
+#   powershell -File e2e-pw\run-e2e.ps1 -AppPort 4300   # when something else already uses port 4200
 #
 # It: copies the local database, builds the API and the app (the plain build targets the local API, never the live one), starts both,
 # runs Playwright in the installed Chrome, then stops everything and drops the copy. The API is started with the simulated payment
 # gateway and the simulated assistant, so no money moves and nothing leaves the machine.
-param([string]$Filter = '')
+param([string]$Filter = '', [int]$AppPort = 4200)
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
@@ -20,6 +21,10 @@ $started = @()
 function Run-Sql([string]$query) { sqlcmd -S $sql -E -C -b -Q $query | Out-Null; if ($LASTEXITCODE -ne 0) { throw "SQL failed: $query" } }
 
 try {
+  # Another app already listening on the port would be tested instead of this one, and every test would fail for no visible reason.
+  if (Get-NetTCPConnection -LocalPort $AppPort -State Listen -ErrorAction SilentlyContinue) { throw "Port $AppPort is already in use by another program. Run again with -AppPort <a free port>." }
+  if (Get-NetTCPConnection -LocalPort 5096 -State Listen -ErrorAction SilentlyContinue) { throw 'Port 5096 (the API) is already in use by another program.' }
+
   Write-Host '== copying the database'
   $names = @(sqlcmd -S $sql -E -C -h -1 -W -Q "SET NOCOUNT ON; SELECT name FROM sys.master_files WHERE database_id = DB_ID('$source') ORDER BY type, file_id" | Where-Object { $_ -and $_.Trim() })
   $data = $names[0].Trim(); $log = $names[1].Trim()
@@ -44,8 +49,11 @@ try {
   $env:Payments__Gateway = 'simulated'
   $env:Ai__Provider = 'simulated'
   $env:RateLimiting__LoginPermitPerMinute = '1000'
+  # the app's address: allowed by the API (its sign-in cookie needs an allowed origin) and used by Playwright as its base address
+  $env:E2E_APP_URL = "http://localhost:$AppPort"
+  $env:Cors__AllowedOrigins__0 = $env:E2E_APP_URL
   $started += Start-Process dotnet -ArgumentList "`"$api\bin\Debug\net10.0\VenexaConventionAPI.dll`"" -WorkingDirectory $api -PassThru -WindowStyle Hidden -RedirectStandardOutput "$env:TEMP\e2e-api.log" -RedirectStandardError "$env:TEMP\e2e-api.err"
-  $started += Start-Process node -ArgumentList "e2e-pw\static-server.js dist\cuba 4200" -WorkingDirectory $root -PassThru -WindowStyle Hidden
+  $started += Start-Process node -ArgumentList "e2e-pw\static-server.js dist\cuba $AppPort" -WorkingDirectory $root -PassThru -WindowStyle Hidden
   for ($i = 0; $i -lt 60; $i++) { try { if ((Invoke-WebRequest http://localhost:5096/health/live -UseBasicParsing).StatusCode -eq 200) { break } } catch { Start-Sleep 1 } }
 
   Write-Host '== running the tests'

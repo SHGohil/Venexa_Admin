@@ -27,21 +27,17 @@ export function readAuthToken(): string {
   }
 }
 
-/** The long-lived token that renews the access token, or '' when signed out. */
-export function readRefreshToken(): string {
-  try {
-    return JSON.parse(localStorage.getItem('user') ?? '{}')?.refreshToken ?? '';
-  } catch {
-    return '';
-  }
-}
-
-/** Stores a renewed pair in the saved login without disturbing the rest of it. */
-export function saveRenewedTokens(token: string, refreshToken: string): void {
+/**
+ * Stores a renewed access token in the saved login without disturbing the rest of it.
+ *
+ * The refresh token that renews it is an HttpOnly cookie the browser sends to /api/Login only: page
+ * scripts cannot read it, so it is never kept here. A refresh token left by an older build is removed.
+ */
+export function saveRenewedToken(token: string): void {
   try {
     const user = JSON.parse(localStorage.getItem('user') ?? '{}');
     user.token = token;
-    user.refreshToken = refreshToken;
+    delete user.refreshToken;
     localStorage.setItem('user', JSON.stringify(user));
   } catch {
     // Unreadable saved login: the next request will 401 and sign the user out.

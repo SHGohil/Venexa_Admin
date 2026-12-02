@@ -45,6 +45,27 @@ test.describe('signing in', () => {
     await expect(page.locator('body')).toContainText(/Dashboard/i);
   });
 
+  test('the session renews itself from an HttpOnly cookie, with no refresh token anywhere a script can read', async ({ page, context }) => {
+    await signIn(page, 'e2e_admin');
+    await expect(page.locator('body')).toContainText(/Dashboard/i);
+
+    const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('user') ?? '{}'));
+    expect(stored.refreshToken, 'no refresh token in localStorage').toBeUndefined();
+    const cookie = (await context.cookies()).find(c => c.name === 'venexa_rt');
+    expect(cookie?.httpOnly, 'the refresh token is an HttpOnly cookie').toBe(true);
+    expect(await page.evaluate(() => document.cookie), 'page scripts cannot see it').not.toContain('venexa_rt');
+
+    // The access token goes bad, as it does after 30 minutes: the next screen renews it from the cookie instead of signing out.
+    const broken = stored.token.slice(0, -4) + (stored.token.endsWith('AAAA') ? 'BBBB' : 'AAAA');
+    await page.evaluate(t => { const u = JSON.parse(localStorage.getItem('user')!); u.token = t; localStorage.setItem('user', JSON.stringify(u)); }, broken);
+    await page.goto('/#/admin/customers');
+    await page.waitForLoadState('networkidle');
+    await expect(page).not.toHaveURL(/auth\/login/);
+    await expect(page.locator('.swal2-popup'), 'no error pop-up while renewing').toHaveCount(0);
+    const renewed = await page.evaluate(() => JSON.parse(localStorage.getItem('user') ?? '{}').token);
+    expect(renewed).not.toBe(broken);
+  });
+
   test('someone limited to the calendar sees only that, and a typed address cannot take them further', async ({ page }) => {
     await signIn(page, 'e2e_viewer');
     const menu = (await page.locator('body').innerText()).replace(/\s+/g, ' ');

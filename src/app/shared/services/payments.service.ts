@@ -37,6 +37,8 @@ export interface PlanStep {
   amount: number;
   dueDate: string;
   state: 'Paid' | 'Due' | 'Overdue';
+  /** What the money received does not yet cover (money pays the instalments in date order): 0 when Paid. */
+  unpaid: number;
 }
 
 /** Everything about money for one event. */

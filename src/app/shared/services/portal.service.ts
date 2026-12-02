@@ -38,7 +38,7 @@ export interface PortalView {
   invoices: { invoiceId: number; number: string; invoiceDate: string; dueDate: string | null; total: number }[];
   money: {
     billed: number; received: number; balance: number; overdue: number; status: string;
-    plan: { label: string; amount: number; dueDate: string; state: string }[];
+    plan: { label: string; amount: number; dueDate: string; state: string; unpaid: number }[];
     payments: { paymentId: number; receivedOn: string; kind: string; amount: number; mode: string; receiptNumber: string | null }[];
   };
   functionSheet: { version: number; issuedAt: string; content: SheetContent; booking: SheetBooking } | null;

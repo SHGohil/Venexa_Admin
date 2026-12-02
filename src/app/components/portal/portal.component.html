@@ -129,7 +129,7 @@
               <thead><tr><th>Instalment</th><th>Due</th><th class="pt-num">Amount</th><th>State</th></tr></thead>
               <tbody>
                 @for (s of view.money.plan; track $index) {
-                  <tr><td>{{ s.label }}</td><td>{{ s.dueDate | date:'dd MMM yyyy' }}</td><td class="pt-num">{{ s.amount | number:'1.2-2' }}</td><td>{{ s.state }}</td></tr>
+                  <tr><td>{{ s.label }}</td><td>{{ s.dueDate | date:'dd MMM yyyy' }}</td><td class="pt-num">{{ s.amount | number:'1.2-2' }}@if (s.state !== 'Paid' && s.unpaid < s.amount) {<div class="ui-small ui-faint">₹{{ s.unpaid | number:'1.2-2' }} left to pay</div>}</td><td>{{ s.state }}</td></tr>
                 }
               </tbody>
             </table>

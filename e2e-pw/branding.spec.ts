@@ -32,6 +32,7 @@ async function drawn(page: Page, selector: string): Promise<void> {
 
 test.describe('the venue as customers see it', () => {
   test('a logo uploaded on the Business profile appears there, on the customer page and on the enquiry page', async ({ page }) => {
+    test.setTimeout(120_000);   // three pages and a form: the longest journey in the suite
     await a.post('/Settings/business', { legalName: 'E2E Venue', tradeName: 'E2E Venue', stateCode: '36', gstin: '36ABCDE1234F1Z5' });
     await a.post('/Settings/portal', { enabled: true, advancePercent: 25 });
     await a.post('/Settings/public', { enabled: true, venueIds: [1], intro: 'Ask us about a date.' });
@@ -69,7 +70,12 @@ test.describe('the venue as customers see it', () => {
     await page.goto('/#/enquire');
     await drawn(page, '.pe-logo');
     if (await page.locator('.pe-venue').count()) await page.locator('.pe-venue').first().click();
-    for (let i = 0; i < 6 && !(await page.locator('.pe-day.pe-free').count()); i++) await page.getByRole('button', { name: 'Next month' }).click();
+    // wait for each month's days before deciding it has no free day (counting while it loads skipped months)
+    await expect(page.locator('.pe-day').first()).toBeVisible();
+    for (let i = 0; i < 6 && !(await page.locator('.pe-day.pe-free').count()); i++) {
+      await page.getByRole('button', { name: 'Next month' }).click();
+      await expect(page.locator('.pe-day').first()).toBeVisible();
+    }
     await page.locator('.pe-day.pe-free').first().click();
     await page.locator('.pe-slot:not([disabled])').first().click();
     await expect(page.locator('label[for=peType]')).toHaveText('Menu preference');

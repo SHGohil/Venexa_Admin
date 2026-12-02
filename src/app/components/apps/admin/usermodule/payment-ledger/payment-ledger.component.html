@@ -79,7 +79,7 @@
                 <tr>
                   <td data-label="Instalment"><b>{{ step.label }}</b></td>
                   <td data-label="Due">{{ step.dueDate | date:'dd MMM yyyy' }}</td>
-                  <td data-label="Amount" class="pl-num">{{ step.amount | number:'1.2-2' }}</td>
+                  <td data-label="Amount" class="pl-num">{{ step.amount | number:'1.2-2' }}@if (step.state !== 'Paid' && step.unpaid < step.amount) {<div class="ui-small ui-faint">{{ step.unpaid | number:'1.2-2' }} left</div>}</td>
                   <td data-label="State"><span class="ui-tag {{ step.state === 'Overdue' ? 'pl-bad' : step.state === 'Paid' ? 'pl-good' : 'pl-mid' }}">{{ step.state }}</span></td>
                 </tr>
               }

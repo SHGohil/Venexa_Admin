@@ -1,5 +1,8 @@
 <div class="ui-stack-lg">
   <app-page-header title="Roles" subtitle="{{ loading ? '' : roles.length + ' role' + (roles.length === 1 ? '' : 's') }}">
+    @if (templates.length) {
+      <button class="ui-btn" (click)="openStandard(standardDialog)">Add standard roles…</button>
+    }
     <button class="ui-btn ui-btn-primary" (click)="newRole(editor)">+ New role</button>
   </app-page-header>
 
@@ -56,6 +59,34 @@
   </div>
 </div>
 
+<ng-template #standardDialog let-modal>
+  <div class="ui-modal-head">
+    <h6 class="ui-modal-title">Add standard roles</h6>
+    <button type="button" class="ui-modal-x" aria-label="Close" (click)="modal.dismiss('Cross click')"></button>
+  </div>
+  <div class="ui-modal-body roles-editor-body">
+    <p class="roles-help">Each one is made as an ordinary role you can change afterwards. Roles you already have are left as they are.</p>
+    <div class="roles-templates">
+      @for (t of templates; track t.key) {
+        <label class="roles-template" [class.roles-template-off]="t.roleExists" [for]="'tpl-' + t.key">
+          <input type="checkbox" class="ui-check-input" [id]="'tpl-' + t.key" [(ngModel)]="chosen[t.key]" [disabled]="t.roleExists">
+          <span class="roles-template-text">
+            <b>{{ t.name }}</b>
+            @if (t.roleExists) { <span class="ui-tag">Already exists</span> } @else { <span class="ui-small ui-faint">{{ t.permissions.length }} permissions</span> }
+            <span class="ui-small">{{ t.description }}</span>
+          </span>
+        </label>
+      }
+    </div>
+  </div>
+  <div class="ui-modal-foot">
+    <button type="button" class="ui-btn" (click)="modal.dismiss('cancel')">Cancel</button>
+    <button type="button" class="ui-btn ui-btn-primary" (click)="createStandard()" [disabled]="creatingStandard || chosenCount === 0">
+      {{ creatingStandard ? 'Adding…' : 'Add ' + chosenCount + ' role' + (chosenCount === 1 ? '' : 's') }}
+    </button>
+  </div>
+</ng-template>
+
 <ng-template #editor let-modal>
   <div class="ui-modal-head">
     <h6 class="ui-modal-title">{{ draft.id === null ? 'New role' : (draft.isSystem ? 'Role: ' + draft.roleName : 'Edit role') }}</h6>
@@ -79,6 +110,19 @@
         <input id="roleDescription" class="ui-input" [(ngModel)]="draft.description" [disabled]="draft.isSystem" maxlength="500" autocomplete="off">
       </div>
     </div>
+
+    @if (!draft.isSystem && templates.length) {
+      <div class="ui-field roles-start">
+        <label for="roleTemplate">Start from a standard role</label>
+        <select id="roleTemplate" class="ui-select" [ngModel]="''" (ngModelChange)="applyTemplate($event)">
+          <option value="">Choose one to fill the ticks below…</option>
+          @for (t of templates; track t.key) { <option [value]="t.key">{{ t.name }}</option> }
+        </select>
+        @if (startedFrom) {
+          <span class="ui-small ui-faint" role="status">Ticked as for {{ startedFrom }}. Change anything you like, then Save.</span>
+        }
+      </div>
+    }
 
     <h6 class="roles-heading">What this role can do <span class="roles-count">({{ grantCount() }} selected)</span></h6>
 

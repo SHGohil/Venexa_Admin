@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, OnInit, TemplateRef } from '@angular/core';
 import { ModalService, ModalRef } from 'src/app/shared/services/modal.service';
 import Swal from 'sweetalert2';
-import { PermissionGrant, PermissionInfo, RoleSummary, RolesService } from 'src/app/shared/services/roles.service';
+import { PermissionGrant, PermissionInfo, RoleSummary, RoleTemplate, RolesService } from 'src/app/shared/services/roles.service';
 import { PermissionService } from 'src/app/shared/services/permission.service';
 import { ToastService } from 'src/app/shared/services/toast.service';
 
@@ -38,6 +38,14 @@ export class RolesComponent implements OnInit {
   draft: RoleDraft = this.blankDraft();
   private modalRef?: ModalRef;
 
+  /** The standard roles (backlog T23): made in one step for a new venue, or used to fill a role's ticks in the editor. */
+  templates: RoleTemplate[] = [];
+  /** Which templates are ticked in the "Add standard roles" dialog. */
+  chosen: Record<string, boolean> = {};
+  creatingStandard = false;
+  /** The template the editor's ticks were last filled from, shown until something is changed by hand. */
+  startedFrom: string | null = null;
+
   constructor(
     private api: RolesService,
     private modalService: ModalService,
@@ -47,6 +55,7 @@ export class RolesComponent implements OnInit {
 
   ngOnInit(): void {
     this.loadRoles();
+    this.loadTemplates();
     this.api.catalog().subscribe(catalog => {
       const byGroup = new Map<string, PermissionInfo[]>();
       for (const permission of catalog) {
@@ -71,8 +80,51 @@ export class RolesComponent implements OnInit {
     });
   }
 
+  private loadTemplates(): void {
+    this.api.templates().subscribe({ next: t => (this.templates = t), error: () => (this.templates = []) });
+  }
+
+  /** Opens the dialog that makes the standard roles not yet present, all ticked to start with. */
+  openStandard(content: TemplateRef<unknown>): void {
+    this.chosen = Object.fromEntries(this.templates.map(t => [t.key, !t.roleExists]));
+    this.modalRef = this.modalService.open(content, { size: 'lg' });
+  }
+
+  get chosenCount(): number {
+    return this.templates.filter(t => !t.roleExists && this.chosen[t.key]).length;
+  }
+
+  createStandard(): void {
+    const keys = this.templates.filter(t => !t.roleExists && this.chosen[t.key]).map(t => t.key);
+    if (!keys.length || this.creatingStandard) return;
+    this.creatingStandard = true;
+    this.api.createFromTemplates(keys).subscribe({
+      next: r => {
+        this.creatingStandard = false;
+        this.modalRef?.close();
+        this.toast.success('Roles added', r.created.length ? r.created.join(', ') + '. Give people these roles on the Users screen.' : 'They already existed.');
+        this.loadRoles();
+        this.loadTemplates();
+      },
+      error: () => (this.creatingStandard = false),
+    });
+  }
+
+  /** Fills the editor's ticks (and an empty name or description) from a template; nothing is saved until Save. */
+  applyTemplate(key: string): void {
+    const template = this.templates.find(t => t.key === key);
+    if (!template || this.draft.isSystem) return;
+    const grants: Record<string, 'all' | 'own'> = {};
+    for (const grant of template.permissions) grants[grant.key] = grant.scope;
+    this.draft.grants = grants;
+    if (!this.draft.roleName.trim()) this.draft.roleName = template.name;
+    if (!this.draft.description.trim()) this.draft.description = template.description;
+    this.startedFrom = template.name;
+  }
+
   newRole(content: TemplateRef<unknown>): void {
     this.draft = this.blankDraft();
+    this.startedFrom = null;
     this.modalRef = this.modalService.open(content, { size: 'lg' });
   }
 
@@ -82,6 +134,7 @@ export class RolesComponent implements OnInit {
       for (const grant of detail.permissions) {
         grants[grant.key] = grant.scope;
       }
+      this.startedFrom = null;
       this.draft = {
         id: detail.rolesId,
         roleName: detail.roleName,
@@ -106,6 +159,7 @@ export class RolesComponent implements OnInit {
     } else {
       delete this.draft.grants[permission.key];
     }
+    this.startedFrom = null;
   }
 
   setScope(permission: PermissionInfo, scope: string): void {

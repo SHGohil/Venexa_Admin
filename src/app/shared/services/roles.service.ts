@@ -20,6 +20,16 @@ export interface RoleDetail extends RoleSummary {
   permissions: PermissionGrant[];
 }
 
+/** A standard role a venue starts from (Owner, Sales Manager, ...): what it is for and the permissions it starts with. */
+export interface RoleTemplate {
+  key: string;
+  name: string;
+  description: string;
+  permissions: PermissionGrant[];
+  /** A role with this name already exists (making the standard roles leaves it alone). */
+  roleExists: boolean;
+}
+
 export interface PermissionInfo {
   key: string;
   group: string;
@@ -56,6 +66,15 @@ export class RolesService {
 
   setPermissions(id: number, permissions: PermissionGrant[]): Observable<void> {
     return this.http.put<void>(`${this.base}/${id}/permissions`, permissions);
+  }
+
+  templates(): Observable<RoleTemplate[]> {
+    return this.http.get<RoleTemplate[]>(`${this.base}/templates`);
+  }
+
+  /** Makes a role from each chosen template whose name is free; existing roles are never changed. */
+  createFromTemplates(templates: string[]): Observable<{ created: string[]; skipped: string[] }> {
+    return this.http.post<{ created: string[]; skipped: string[] }>(`${this.base}/from-templates`, { templates });
   }
 
   delete(id: number): Observable<void> {

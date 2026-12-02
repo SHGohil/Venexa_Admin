@@ -20,6 +20,37 @@
   margin-bottom: 1rem;
 }
 
+.roles-start {
+  margin: 0 0 1rem;
+  max-width: 28rem;
+}
+
+.roles-templates {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.roles-template {
+  display: flex;
+  gap: 0.75rem;
+  align-items: flex-start;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  cursor: pointer;
+}
+
+.roles-template-off {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.roles-template-text {
+  display: grid;
+  gap: 0.2rem;
+  b { margin-right: 0.5rem; }
+}
+
 .roles-count {
   font-weight: 400;
   color: var(--text-2);

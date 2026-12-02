@@ -31,7 +31,7 @@
         <div class="ui-card-head pl-head">
           <strong class="pl-grow">Customer link</strong>
           <app-send-portal-link [eventId]="ledger.eventsId" (sent)="onLinkSent($event)"></app-send-portal-link>
-          <button type="button" class="ui-btn ui-btn-sm" (click)="createLink()" [disabled]="linkBusy" title="Make a link to copy and send yourself">New link to copy</button>
+          <button type="button" class="ui-btn ui-btn-sm" (click)="createLink()" [disabled]="linkBusy">New link to copy</button>
         </div>
         @if (newLink) {
           <div class="pl-note" role="status">

@@ -3,7 +3,7 @@
     @if (perm.has('events.create')) {
       <a routerLink="/admin/daily-query" class="ui-btn ui-btn-primary">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16"><path d="M12 5v14M5 12h14"></path></svg>
-        New query
+        New enquiry
       </a>
     }
   </app-page-header>
@@ -85,6 +85,14 @@
         </a>
       }
     </div>
+  }
+
+  @if (setupLeft) {
+    <a class="ui-card ui-kpi db-setup" routerLink="/settings/setup" aria-label="Finish setting up">
+      <span class="ui-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></span>
+      <span class="ui-value">{{ setupLeft.done }} of {{ setupLeft.total }}</span>
+      <span class="ui-label">Setup steps done. Finish setting up before your first booking.</span>
+    </a>
   }
 
   @if (securityAlerts) {

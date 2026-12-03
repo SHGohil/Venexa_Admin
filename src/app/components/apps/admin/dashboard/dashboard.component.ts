@@ -6,6 +6,7 @@ import { TodaysqueryService } from 'src/app/shared/services/todaysquery.service'
 import { BillingService } from 'src/app/shared/services/billing.service';
 import { PaymentsService } from 'src/app/shared/services/payments.service';
 import { PrivacyService } from 'src/app/shared/services/privacy.service';
+import { SetupService } from 'src/app/shared/services/setup.service';
 
 @Component({
     selector: 'app-dashboard',
@@ -37,6 +38,9 @@ export class DashboardComponent implements OnInit {
   /** Security alerts this week (locked accounts, bursts of refused requests), for people who read the access log. */
   securityAlerts: number | null = null;
   private privacy = inject(PrivacyService);
+  private setup = inject(SetupService);
+  /** Setup still to finish (required steps), shown to whoever manages the settings. */
+  setupLeft: { done: number; total: number } | null = null;
   /** Sent quotes the customer has not answered yet; only for people who may see quotes. */
   quotesAwaiting: number | null = null;
   activityLoading = true;
@@ -54,6 +58,9 @@ export class DashboardComponent implements OnInit {
         },
         error: () => {},
       });
+    }
+    if (this.perm.has('settings.manage')) {
+      this.setup.checklist().subscribe({ next: c => this.setupLeft = c.requiredDone < c.requiredTotal ? { done: c.requiredDone, total: c.requiredTotal } : null, error: () => {} });
     }
     if (this.perm.has('audit.view')) {
       this.privacy.alerts(7).subscribe({ next: a => this.securityAlerts = a.count, error: () => {} });

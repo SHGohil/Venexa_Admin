@@ -1,0 +1,146 @@
+@if (perm.has('events.edit.direct')) {
+  <button type="button" class="ui-btn" [class.ui-btn-sm]="compact" (click)="open(moveDialog)">Move to another date…</button>
+}
+
+<ng-template #moveDialog let-modal>
+  <div class="ui-modal-head">
+    <h4 class="ui-modal-title">Move this booking to another date</h4>
+    <button type="button" class="ui-modal-x" aria-label="Close" (click)="modal.dismiss('Cross click')"></button>
+  </div>
+  <div class="ui-modal-body mb-body">
+    <div class="mb-grid">
+      <div class="ui-field">
+        <label for="mbDate">New first day <span class="mb-req">*</span></label>
+        <input id="mbDate" class="ui-input" type="date" [min]="today" [(ngModel)]="newDate" (change)="check()">
+      </div>
+      <div class="ui-field">
+        <label for="mbEnd">New last day</label>
+        <input id="mbEnd" class="ui-input" type="date" [min]="newDate || today" [(ngModel)]="newEndDate" (change)="check()">
+        <span class="ui-small ui-faint">Leave empty to keep it as many days long as it is.</span>
+      </div>
+    </div>
+
+    <label class="mb-check">
+      <input type="checkbox" class="ui-check-input" [(ngModel)]="changeSpaces" (change)="check()">
+      <span>Change the halls or time slots too</span>
+    </label>
+    @if (changeSpaces) {
+      <div class="mb-grid">
+        <div class="ui-field">
+          <label for="mbVenues">Halls</label>
+          <ng-select labelForId="mbVenues" [items]="venues" bindLabel="venueName" bindValue="venueId" [multiple]="true" [(ngModel)]="venueIds" (change)="check()"></ng-select>
+        </div>
+        <div class="ui-field">
+          <label for="mbSlots">Time slots</label>
+          <ng-select labelForId="mbSlots" [items]="times" bindLabel="eventTimeName" bindValue="eventTimeId" [multiple]="true" [(ngModel)]="timeIds" (change)="check()"></ng-select>
+        </div>
+      </div>
+    }
+
+    @if (!newDate) {
+      <p class="ui-small ui-faint mb-lead">Choose the new date to see whether it is free and what moves with it.</p>
+    } @else if (checking && !plan) {
+      <div class="ui-skeleton" style="height: 140px;"></div>
+    } @else if (plan) {
+      <div class="mb-result" [class.mb-busy]="checking" aria-live="polite">
+        @if (plan.refusal) {
+          <p class="ui-err" role="alert">{{ plan.refusal }}</p>
+        } @else {
+          <p class="mb-lead">
+            <b>{{ plan.oldDate | date:'dd MMM yyyy' }}</b> → <b>{{ plan.newDate | date:'dd MMM yyyy' }}</b>@if (plan.newEndDate !== plan.newDate) { to {{ plan.newEndDate | date:'dd MMM yyyy' }}} ({{ shift }}),
+            {{ plan.venues.join(', ') }} · {{ plan.slots.join(', ') }}
+          </p>
+          @if (plan.clash) {
+            <p class="ui-err" role="alert">{{ plan.clash }}</p>
+          } @else {
+            <p class="mb-ok" role="status">The new date is free.</p>
+          }
+
+          @if (plan.holds.length) {
+            <div class="mb-warn" role="status">
+              <b>Held by someone else on the new date:</b>
+              <ul>
+                @for (h of plan.holds; track h.eventsId) {
+                  <li>{{ h.guestName || 'Guest' }} ({{ h.personName || 'no executive' }}), {{ h.eventDate | date:'dd MMM yyyy' }}@if (h.holdExpiresAt) {, held until {{ h.holdExpiresAt | date:'dd MMM, HH:mm' }}}</li>
+                }
+              </ul>
+              <span class="ui-small">A hold does not stop the move, but talk to them first.</span>
+            </div>
+          }
+
+          @if (plan.prices.length || plan.quoteNote) {
+            <section class="mb-section">
+              <h5>Prices</h5>
+              @if (plan.prices.length) {
+                <table class="ui-table mb-table">
+                  <thead><tr><th scope="col">Item</th><th scope="col" class="mb-num">Old date</th><th scope="col" class="mb-num">New date</th></tr></thead>
+                  <tbody>
+                    @for (p of plan.prices; track p.item) {
+                      <tr><td>{{ p.item }}@if (p.newRule) { <span class="ui-small ui-faint">({{ p.newRule }})</span>}</td><td class="mb-num">₹ {{ p.onOldDate | number:'1.2-2' }}</td><td class="mb-num">₹ {{ p.onNewDate | number:'1.2-2' }}</td></tr>
+                    }
+                  </tbody>
+                </table>
+              }
+              @if (plan.quoteNote) { <p class="ui-small mb-lead">{{ plan.quoteNote }}</p> }
+            </section>
+          }
+
+          @if (plan.instalments.length) {
+            <section class="mb-section">
+              <h5>Payment plan</h5>
+              <label class="mb-check">
+                <input type="checkbox" class="ui-check-input" [(ngModel)]="movePlan" (change)="check()">
+                <span>Move the instalments not yet paid by the same number of days</span>
+              </label>
+              <table class="ui-table mb-table">
+                <thead><tr><th scope="col">Instalment</th><th scope="col" class="mb-num">Amount</th><th scope="col">Due</th><th scope="col">After the move</th></tr></thead>
+                <tbody>
+                  @for (i of plan.instalments; track i.paymentInstalmentId) {
+                    <tr>
+                      <td>{{ i.label }} <span class="ui-small ui-faint">{{ i.state }}</span></td>
+                      <td class="mb-num">₹ {{ i.amount | number:'1.2-2' }}</td>
+                      <td>{{ i.dueDate | date:'dd MMM yyyy' }}</td>
+                      <td [class.mb-changed]="i.newDueDate !== i.dueDate">{{ i.newDueDate | date:'dd MMM yyyy' }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </section>
+          }
+
+          <section class="mb-section">
+            <h5>Also</h5>
+            <label class="mb-check">
+              <input type="checkbox" class="ui-check-input" [(ngModel)]="moveTasks" (change)="check()">
+              <span>Move the open checklist tasks with it@if (moveTasks) { ({{ plan.tasksMoved }})}</span>
+            </label>
+            <ul class="mb-notes">
+              @if (plan.runOfShowMoved) { <li>The run of show ({{ plan.runOfShowMoved }} line{{ plan.runOfShowMoved === 1 ? '' : 's' }}) moves to the new days.</li> }
+              @if (plan.functionSheetNote) { <li>{{ plan.functionSheetNote }}</li> }
+              @if (plan.agreementNote) { <li>{{ plan.agreementNote }}</li> }
+              @if (plan.invoiceNote) { <li>{{ plan.invoiceNote }}</li> }
+              <li>Payments already received stay with the booking.</li>
+            </ul>
+            <label class="mb-check">
+              <input type="checkbox" class="ui-check-input" [(ngModel)]="notifyCustomer" [disabled]="!plan.canNotify">
+              <span>Tell the customer</span>
+            </label>
+            <span class="ui-small ui-faint">{{ plan.notifyNote }}</span>
+          </section>
+
+          <div class="ui-field">
+            <label for="mbReason">Why is the date changing? <span class="mb-req">*</span></label>
+            <textarea id="mbReason" class="ui-textarea" rows="2" maxlength="250" [(ngModel)]="reason"></textarea>
+          </div>
+        }
+      </div>
+    }
+  </div>
+  <div class="ui-modal-foot">
+    @if (error) {
+      <p class="ui-err mb-foot-err" role="alert">{{ error }}</p>
+    }
+    <button type="button" class="ui-btn" (click)="modal.dismiss('cancel')">Keep the date</button>
+    <button type="button" class="ui-btn ui-btn-primary" (click)="confirm()" [disabled]="saving || checking || !plan?.canMove">{{ saving ? 'Moving…' : 'Move the booking' }}</button>
+  </div>
+</ng-template>

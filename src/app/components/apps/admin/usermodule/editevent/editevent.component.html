@@ -1,6 +1,12 @@
 <div class="ui-modal-body">
   @if (readOnly) {
-    <p class="ui-small ui-faint ee-note">A confirmed booking is not changed here. Cancel it from its payments page, or ask for a change through Approvals.</p>
+    <p class="ui-small ui-faint ee-note">A confirmed booking is not changed here. Move it to another date below, cancel it from its payments page, or ask for a change through Approvals.</p>
+  }
+  @if (event?.eventsId && event?.eventStatusId !== 3) {
+    <div class="ee-move">
+      <span class="ui-small ui-faint">The first day is not changed in this form.</span>
+      <app-move-booking [eventId]="event.eventsId" [rowVersion]="rowVersion" [compact]="true" (moved)="saved.emit('moved')"></app-move-booking>
+    </div>
   }
   <form [formGroup]="form" class="ee-form" (ngSubmit)="save()">
     <div class="ui-field ee-wide ee-owner">

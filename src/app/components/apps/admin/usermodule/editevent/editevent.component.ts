@@ -13,7 +13,7 @@ import { PermissionService } from 'src/app/shared/services/permission.service';
 import { BookingOwnerService, OwnerChoice } from 'src/app/shared/services/booking-owner.service';
 
 /** How a save ended: applied to the booking, or sent for someone to approve. */
-export type EventSaveResult = 'updated' | 'requested';
+export type EventSaveResult = 'updated' | 'requested' | 'moved';
 
 /** The last day may not be before the first. */
 function endNotBeforeStart(group: AbstractControl): ValidationErrors | null {
@@ -81,7 +81,7 @@ export class EditeventComponent implements OnInit {
    * the save; null until it loads (or if it cannot be loaded, when the save's own answer still says what happened).
    */
   rule: EditRule | null = null;
-  private rowVersion: string | null = null;
+  protected rowVersion: string | null = null;
 
   saving = false;
   error: string | null = null;

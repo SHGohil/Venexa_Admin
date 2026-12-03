@@ -1,0 +1,84 @@
+.mb-body {
+  display: grid;
+  gap: 1rem;
+}
+
+.mb-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: 1rem;
+  align-items: start;
+}
+
+.mb-check {
+  display: flex;
+  gap: 0.5rem;
+  align-items: flex-start;
+  cursor: pointer;
+}
+
+.mb-lead {
+  margin: 0;
+}
+
+.mb-result {
+  display: grid;
+  gap: 1rem;
+  transition: opacity var(--dur) var(--ease);
+}
+
+.mb-busy {
+  opacity: 0.6;
+}
+
+.mb-ok {
+  margin: 0;
+  color: var(--confirmed);
+  font-weight: 600;
+}
+
+.mb-warn {
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--tentative);
+  border-radius: var(--r-md);
+  ul { margin: 0.25rem 0; padding-left: 1.25rem; }
+}
+
+.mb-section {
+  display: grid;
+  gap: 0.5rem;
+  h5 { margin: 0; font-size: 0.95rem; }
+}
+
+.mb-table {
+  width: 100%;
+}
+
+.mb-num {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.mb-changed {
+  font-weight: 700;
+}
+
+.mb-notes {
+  margin: 0;
+  padding-left: 1.25rem;
+  display: grid;
+  gap: 0.25rem;
+}
+
+.mb-foot-err {
+  margin: 0 auto 0 0;
+  align-self: center;
+}
+
+.mb-req {
+  color: var(--lost);
+}
+
+@media (max-width: 600px) {
+  .mb-table th:nth-child(3), .mb-table td:nth-child(3) { display: none; }
+}

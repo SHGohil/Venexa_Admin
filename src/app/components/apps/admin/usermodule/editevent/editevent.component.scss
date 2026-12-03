@@ -16,6 +16,16 @@
   margin: 0 0 1rem;
 }
 
+/* Moving the booking to another date (T36): the first day is not edited in the form. */
+.ee-move {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  margin: 0 0 1rem;
+}
+
 /* What the save will do, said before it happens (T18). Amber when it waits for approval. */
 .ee-rule {
   margin-top: 1rem;

@@ -20,6 +20,7 @@
       <div class="ui-card pl-card"><span class="ui-small ui-faint">Status</span><strong><span class="{{ tagClass(ledger.status) }}">{{ ledger.status }}</span></strong></div>
     </div>
 
+    <div class="pl-move"><app-move-booking [eventId]="ledger.eventsId" (moved)="onCancelled()"></app-move-booking></div>
     <app-cancel-booking [eventId]="ledger.eventsId" (cancelled)="onCancelled()"></app-cancel-booking>
 
     @if (ledger.billed === 0) {

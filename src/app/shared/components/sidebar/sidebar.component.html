@@ -1,4 +1,4 @@
-<aside class="ui-sidebar" aria-label="Main navigation">
+<aside class="ui-sidebar" id="ui-sidebar" aria-label="Main navigation">
   <a class="ui-brand" routerLink="/">
     <img class="ui-brand-img" src="assets/brand/venexa-mark.svg" width="34" height="34" alt=""><span>Venexa</span>
   </a>
@@ -7,7 +7,7 @@
       @if (item.headTitle1) {
         <div class="ui-nav-label">{{ item.headTitle1 }}</div>
       } @else {
-        <a [routerLink]="[item.path]" routerLinkActive="ui-active" [title]="item.title">
+        <a [routerLink]="[item.path]" routerLinkActive="ui-active" ariaCurrentWhenActive="page" [title]="item.title">
           <app-svg-icon [icon]="item.icon"></app-svg-icon>
           <span>{{ item.title }}</span>
         </a>

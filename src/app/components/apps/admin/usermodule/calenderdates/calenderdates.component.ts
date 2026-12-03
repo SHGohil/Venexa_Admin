@@ -370,6 +370,28 @@ getonecaledetdata(month){
     return held.map((b: any) => `${b.kind === 'setup' ? 'Setup' : 'Clearing up'} at ${b.eventTimeName}`).join('; ');
   }
 
+  /**
+   * The status a day's cell shows for a venue, the strongest first: confirmed, then held, open, lost (as the colours always did).
+   * Each has its own shape too (T38), so the calendar does not rely on colour alone.
+   */
+  cellStatus(day: any, venue: any): 'confirmed' | 'tentative' | 'open' | 'lost' | null {
+    const here = (day.events ?? []).filter((e: any) => (e.venuelist ?? []).some((v: any) => v.venueId === venue.venueId));
+    if (!here.length) return null;
+    if (here.some((e: any) => e.eventStatusId == 2)) return 'confirmed';
+    if (here.some((e: any) => e.eventStatusId == 1)) return 'tentative';
+    if (here.some((e: any) => e.eventStatusId == 0 || e.eventStatusId == null)) return 'open';
+    if (here.some((e: any) => e.eventStatusId == 3)) return 'lost';
+    return 'tentative';
+  }
+
+  /** What a cell says to a screen reader: the venue, the day and what is booked. */
+  cellLabel(day: any, venue: any): string {
+    const status = this.cellStatus(day, venue);
+    const when = `${day.weekDay ?? ''} ${this.getFormattedDate(day.date)}`.trim();
+    const what = status === 'confirmed' ? 'confirmed booking' : status === 'tentative' ? 'held' : status === 'open' ? 'enquiry' : status === 'lost' ? 'lost enquiry' : 'nothing booked';
+    return `${venue.venueName}, ${when}: ${what}`;
+  }
+
   getCellStyle(day: any, venue: any): any {
     if (!day.events || day.events.length === 0) {
       return null;          

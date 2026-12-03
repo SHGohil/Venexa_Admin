@@ -12,7 +12,7 @@
           <label for="personName">Attending sales executive <span class="aq-req">*</span></label>
           <input id="personName" class="ui-input" formControlName="personName" type="text">
           @if (form.controls.personName.invalid && form.controls.personName.touched && form.controls.personName.errors.required) {
-            <span class="ui-err">Person name is required.</span>
+            <span class="ui-err">Attending sales executive is required.</span>
           }
         </div>
 
@@ -78,6 +78,32 @@
           <span class="ui-small ui-faint">Leave empty for a one-day event.</span>
         </div>
 
+        <!-- Date, then venue, then the slots free there (T38): the slots depend on both. -->
+        <div class="ui-field aq-wide">
+          <label for="venueIds">Venue <span class="aq-req">*</span></label>
+          <div class="aq-venue">
+            <ng-select id="venueIds" formControlName="venueIds" [items]="venueData$"
+              bindLabel="venueName" bindValue="venueId" [multiple]="true"
+              placeholder="Select" (change)="onSelect($event)">
+            </ng-select>
+            <!-- standalone: this checkbox is a plain component property, not a control on `form`. Without it Angular throws
+            NG01350 and the whole screen fails to render. -->
+            <label class="aq-toggle">
+              <input type="checkbox" id="totalVenue" [(ngModel)]="isAllVenueSelected" [ngModelOptions]="{standalone: true}" (click)="getValue($event.target.checked)">
+              <span class="aq-toggle-track"><span class="aq-toggle-thumb"></span></span>
+              <span class="aq-toggle-label">All venues</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="ui-field">
+          <label for="eventTimeIds">Time of event</label>
+          <ng-select id="eventTimeIds" formControlName="eventTimeIds" [items]="timedata"
+            bindLabel="eventTimeName" bindValue="eventTimeId"
+            [multiple]="true" placeholder="Select" (change)="onSelectTime($event)"></ng-select>
+          @if (slotsNote) { <span class="ui-small ui-faint" role="status">{{ slotsNote }}</span> }
+        </div>
+
         <div class="ui-field">
           <label for="eventTypeId">Type of event</label>
           <select class="ui-select" formControlName="eventTypeId" id="eventTypeId">
@@ -86,13 +112,6 @@
               <option value="{{item.eventTypeId}}">{{item.eventTypeName}}</option>
             }
           </select>
-        </div>
-
-        <div class="ui-field">
-          <label for="eventTimeIds">Time of event</label>
-          <ng-select id="eventTimeIds" formControlName="eventTimeIds" [items]="timedata"
-            bindLabel="eventTimeName" bindValue="eventTimeId"
-            [multiple]="true" placeholder="Select" (change)="onSelectTime($event)"></ng-select>
         </div>
 
         <div class="ui-field">
@@ -144,31 +163,6 @@
       </div>
     </section>
 
-    <section class="aq-section">
-      <header class="aq-heading">
-        <span class="aq-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg></span>
-        <h3>Venue</h3>
-      </header>
-      <div class="aq-grid aq-venue">
-        <div class="ui-field">
-          <label for="venueIds">Select venue</label>
-          <ng-select id="venueIds" formControlName="venueIds" [items]="venueData$"
-            bindLabel="venueName" bindValue="venueId" [multiple]="true"
-            placeholder="Select" (change)="onSelect($event)">
-          </ng-select>
-        </div>
-
-        <!-- standalone: this checkbox is a plain component property, not a
-        control on `form`. Without it Angular throws NG01350 and the
-        whole Daily Query Entry screen fails to render. -->
-        <label class="aq-toggle">
-          <input type="checkbox" id="totalVenue" [(ngModel)]="isAllVenueSelected" [ngModelOptions]="{standalone: true}" (click)="getValue($event.target.checked)">
-          <span class="aq-toggle-track"><span class="aq-toggle-thumb"></span></span>
-          <span class="aq-toggle-label">All venues</span>
-        </label>
-      </div>
-    </section>
-
     <section class="aq-section aq-last">
       <header class="aq-heading">
         <span class="aq-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg></span>
@@ -183,7 +177,8 @@
     <footer class="aq-actions">
       <button type="button" class="ui-btn" (click)="onclickcancel()">Cancel</button>
       <!-- Locked while saving: a double click used to create the same enquiry twice. -->
-      <button type="button" class="ui-btn ui-btn-primary" [disabled]="saving" (click)="post(form.value)">{{ saving ? 'Saving…' : 'Save query' }}</button>
+      @if (missingNote) { <p class="ui-err aq-missing" role="alert">{{ missingNote }}</p> }
+      <button type="button" class="ui-btn ui-btn-primary" [disabled]="saving" (click)="post(form.value)">{{ saving ? 'Saving…' : 'Save enquiry' }}</button>
     </footer>
   </form>
 </div>

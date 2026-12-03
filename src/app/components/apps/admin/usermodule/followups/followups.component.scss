@@ -17,7 +17,7 @@
 
 .fu-count-late {
   background: var(--lost);
-  color: #fff;
+  color: var(--on-status);
 }
 
 .fu-late td:first-child { box-shadow: inset 3px 0 0 var(--lost); }

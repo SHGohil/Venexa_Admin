@@ -31,7 +31,7 @@
         @if (!loading && rows.length) {
           <tbody>
             @for (row of rows; track row.customerId) {
-              <tr class="cu-row" tabindex="0" (click)="openCustomer(row, dialog)" (keydown.enter)="openCustomer(row, dialog)">
+              <tr class="cu-row" tabindex="0" uiKeyClick (click)="openCustomer(row, dialog)">
                 <td data-label="Customer"><div class="ui-row"><span class="ui-avatar">{{ (row.name || '?').slice(0,2).toUpperCase() }}</span><b>{{ row.name }}</b></div></td>
                 <td data-label="Phone">{{ row.phone || '—' }}</td>
                 <td data-label="Company">{{ row.company || '—' }}</td>

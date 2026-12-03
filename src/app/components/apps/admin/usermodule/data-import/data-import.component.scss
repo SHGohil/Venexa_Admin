@@ -20,14 +20,14 @@
 .im-columns summary,
 .im-warnings summary {
   cursor: pointer;
-  color: var(--primary);
+  color: var(--primary-ink);
 }
 
 .im-req { color: var(--lost); }
 
 /* the real file input sits behind its label-button, still reachable for keyboards and tests */
 .im-file { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
-label:has(+ .im-file:focus-visible) { box-shadow: var(--focus); }
+label:has(+ .im-file:focus-visible) { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 
 .im-name { color: var(--text-2); overflow-wrap: anywhere; }
 

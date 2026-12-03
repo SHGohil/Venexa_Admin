@@ -99,7 +99,7 @@ test.describe('a new enquiry', () => {
       await page.locator('.ng-option').first().click();
       await page.keyboard.press('Escape');
     }
-    await page.getByRole('button', { name: 'Save query' }).click();
+    await page.getByRole('button', { name: 'Save enquiry' }).click();
 
     await expect.poll(async () => (await a.get(`/Assist/find?term=${encodeURIComponent(guest)}`)).length, { timeout: 15_000 }).toBeGreaterThan(0);
     expect(problems.failed).toEqual([]);
@@ -230,7 +230,7 @@ test.describe('editing a booking', () => {
       await page.locator('.ng-option').first().click();
       await page.keyboard.press('Escape');
     }
-    await page.getByRole('button', { name: 'Save query' }).dblclick();
+    await page.getByRole('button', { name: 'Save enquiry' }).dblclick();
 
     await expect.poll(async () => (await a.get(`/Assist/find?term=${encodeURIComponent(guest)}`)).length, { timeout: 15_000 }).toBeGreaterThan(0);
     await page.waitForTimeout(1500);   // give a second request time to land, if one was sent

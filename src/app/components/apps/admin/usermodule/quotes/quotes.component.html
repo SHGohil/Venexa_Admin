@@ -43,7 +43,7 @@
         @if (!loading && rows.length) {
           <tbody>
             @for (row of rows; track row.quoteId) {
-              <tr class="qt-row" tabindex="0" (click)="open(row, editor)" (keydown.enter)="open(row, editor)">
+              <tr class="qt-row" tabindex="0" uiKeyClick (click)="open(row, editor)">
                 <td data-label="Quote"><b>{{ row.number }}</b> <span class="ui-faint">v{{ row.version }}</span></td>
                 <td data-label="Customer">{{ row.customerName || '—' }}</td>
                 <td data-label="Event date">{{ row.eventDate ? (row.eventDate | date:'dd MMM yyyy') : '—' }}</td>

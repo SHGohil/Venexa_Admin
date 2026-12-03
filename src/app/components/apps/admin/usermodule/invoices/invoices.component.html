@@ -31,7 +31,7 @@
         @if (!loading && rows.length) {
           <tbody>
             @for (row of rows; track row.invoiceId) {
-              <tr class="inv-row" tabindex="0" (click)="open(row)" (keydown.enter)="open(row)">
+              <tr class="inv-row" tabindex="0" uiKeyClick (click)="open(row)">
                 <td data-label="Invoice"><b>{{ row.number }}</b></td>
                 <td data-label="Customer">{{ row.customerName || '—' }}</td>
                 <td data-label="Issued">{{ row.invoiceDate | date:'dd MMM yyyy' }}</td>

@@ -31,6 +31,17 @@ export class HeaderComponent implements OnInit {
     @Inject(DOCUMENT) private document: any,
   ) {}
 
+  @ViewChild("menuButton") private menuButton?: { nativeElement: HTMLElement };
+
+  /** On a phone the menu is a drawer over the page: Esc closes it and puts focus back on the menu button (T38). */
+  @HostListener("document:keydown.escape")
+  onEscape() {
+    if (window.innerWidth <= 991 && !this.navServices.collapseSidebar && !this.document.querySelector(".cdk-overlay-container .ui-modal-pane, .cdk-dialog-container")) {
+      this.navServices.collapseSidebar = true;
+      this.menuButton?.nativeElement.focus();
+    }
+  }
+
   @HostListener("document:keydown", ["$event"])
   onShortcut(event: KeyboardEvent) {
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {

@@ -1,3 +1,4 @@
+import { A11Y_DIRECTIVES } from './directives/a11y.directives';
 import { CommonModule } from "@angular/common";
 import { RouterModule } from "@angular/router";
 import { NgModule } from "@angular/core";
@@ -56,6 +57,7 @@ import { ToastContainerComponent } from "./components/toast-container/toast-cont
     EventCardDetailedComponent,
     EventDetailComponent,
     ToastContainerComponent,
+    ...A11Y_DIRECTIVES,
   ],
   imports: [
     CommonModule, 
@@ -67,6 +69,6 @@ import { ToastContainerComponent } from "./components/toast-container/toast-cont
   providers: [NavService, LayoutService, DecimalPipe],
   exports: [FormsModule, ReactiveFormsModule,
     TranslatePipe,
-    LoaderComponent, FeatherIconsComponent, TapToTopComponent, DisableKeyPressDirective, OnlyAlphabetsDirective, OnlyNumbersDirective, SvgIconComponent, StatusBadgeComponent, PageHeaderComponent, EmptyStateComponent, EventCardCompactComponent, EventCardDetailedComponent, EventDetailComponent, ToastContainerComponent],
+    LoaderComponent, FeatherIconsComponent, TapToTopComponent, DisableKeyPressDirective, OnlyAlphabetsDirective, OnlyNumbersDirective, SvgIconComponent, StatusBadgeComponent, PageHeaderComponent, EmptyStateComponent, EventCardCompactComponent, EventCardDetailedComponent, EventDetailComponent, ToastContainerComponent, ...A11Y_DIRECTIVES],
 })
 export class SharedModule {}

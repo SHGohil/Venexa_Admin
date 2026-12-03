@@ -5,11 +5,11 @@
 .pe-head { text-align: center; padding: 0.5rem 0; h1 { margin: 0 0 0.35rem; font-size: 1.6rem; } p { margin: 0; color: var(--text-2); } }
 .pe-card { padding: 1.1rem 1.25rem; h2 { margin: 0 0 0.8rem; font-size: 1.05rem; display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; } }
 .pe-center { text-align: center; padding: 2.5rem 1.25rem; display: flex; flex-direction: column; align-items: center; gap: 0.35rem; h1 { margin: 0.4rem 0 0; font-size: 1.35rem; } p { margin: 0; } }
-.pe-tick { display: grid; place-items: center; width: 3rem; height: 3rem; border-radius: 50%; background: var(--confirmed); color: #fff; font-size: 1.5rem; }
+.pe-tick { display: grid; place-items: center; width: 3rem; height: 3rem; border-radius: 50%; background: var(--confirmed); color: var(--on-status); font-size: 1.5rem; }
 .pe-step { display: inline-grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: 50%; background: var(--primary); color: var(--on-primary); font-size: 0.8rem; }
 .pe-req { color: var(--lost); margin-left: 2px; }
 .pe-wide { grid-column: 1 / -1; }
-.pe-notice { font-size: 0.875rem; summary { cursor: pointer; color: var(--primary); } p { white-space: pre-line; color: var(--text-2); margin: 0.5rem 0 0; } }
+.pe-notice { font-size: 0.875rem; summary { cursor: pointer; color: var(--primary-ink); } p { white-space: pre-line; color: var(--text-2); margin: 0.5rem 0 0; } }
 
 .pe-venues { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: 0.6rem; }
 .pe-venue, .pe-slot {

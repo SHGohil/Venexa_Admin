@@ -58,6 +58,15 @@ export class ModalService {
       maxHeight: '92vh',
     });
     handle.attach(ref);
+    // Name the dialog by its title for screen readers (T38): the CDK container carries the dialog's id and role.
+    setTimeout(() => {
+      const box = document.getElementById(ref.id);
+      const title = box?.querySelector<HTMLElement>('.ui-modal-title, h1, h2, h3, h4');
+      if (box && title && !box.hasAttribute('aria-labelledby')) {
+        if (!title.id) title.id = `${ref.id}-title`;
+        box.setAttribute('aria-labelledby', title.id);
+      }
+    });
     return handle;
   }
 

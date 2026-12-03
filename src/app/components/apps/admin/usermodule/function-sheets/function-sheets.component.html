@@ -21,7 +21,7 @@
         @if (!loading && rows.length) {
           <tbody>
             @for (row of rows; track row.eventsId) {
-              <tr class="fs-row" tabindex="0" (click)="open(row)" (keydown.enter)="open(row)">
+              <tr class="fs-row" tabindex="0" uiKeyClick (click)="open(row)">
                 <td data-label="Event date"><b>{{ row.eventDate | date:'EEE, dd MMM yyyy' }}</b></td>
                 <td data-label="Guest">{{ row.guestName || 'Guest' }}</td>
                 <td data-label="Venue">{{ row.venues || '—' }}</td>

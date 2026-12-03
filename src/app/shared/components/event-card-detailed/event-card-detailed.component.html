@@ -1,4 +1,4 @@
-<article class="ui-card ui-ecard" (click)="cardClick.emit()" tabindex="0" (keydown.enter)="cardClick.emit()">
+<article class="ui-card ui-ecard" (click)="cardClick.emit()" tabindex="0" uiKeyClick>
   <div class="ui-ecard-top">
     <div class="ui-date-tile" [attr.title]="item.eventDate | date:'EEEE, dd MMMM yyyy'">
       <b>{{ item.eventDate | date:'dd' }}</b>

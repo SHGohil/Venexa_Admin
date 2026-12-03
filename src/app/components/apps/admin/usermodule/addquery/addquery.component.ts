@@ -1,6 +1,6 @@
 import { Component, OnInit, ChangeDetectionStrategy, DestroyRef, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Subject, debounceTime, distinctUntilChanged, of, switchMap } from 'rxjs';
+import { Subject, debounceTime, distinctUntilChanged, forkJoin, of, switchMap } from 'rxjs';
 import { CustomerRow, CustomersService } from 'src/app/shared/services/customers.service';
 import { LeadSource, LeadSourcesService } from 'src/app/shared/services/lead-sources.service';
 import { PermissionService } from 'src/app/shared/services/permission.service';
@@ -88,7 +88,7 @@ export class AddqueryComponent implements OnInit {
     })
     this.gettype();
     this.getvenues();
-    this.geteventtime();
+    this.loadSlots();
 
     if (this.perm.has('events.assign')) {
       this.ownersService.owners().subscribe(list => this.owners = list);
@@ -178,29 +178,47 @@ geteventtime(){
   })
 }
 
-gettime(date, venues){
-  this.service.getonTime(date,venues).subscribe(apidata=>{
-    this.timedata = apidata;
-    if(this.timedata.length==0){
-      Swal.fire({
-        icon: 'error',
-        title: 'Oops...',
-        text: "No Event times are  available for selected date and venues selected",
-      });
-    }
-  })
+/** What is missing, said beside the Save button. */
+missingNote: string | null = null;
+
+/** What the slot list says under it: which slots are offered, or that none is free. */
+slotsNote: string | null = null;
+
+/**
+ * The slots for the chosen date and venues (T38): every slot is listed, and one already booked there is marked "(booked)" and cannot
+ * be picked, so a seller never offers a taken slot. Until both the date and a venue are chosen, every slot is offered as before.
+ * A slot picked earlier that is no longer free is taken off the selection.
+ */
+loadSlots() {
+  const date = this.form.controls.eventDate.value;
+  const venues = this.venueIdsString;
+  if (!date || !venues) {
+    this.slotsNote = 'Choose the date and the venue to see which slots are free.';
+    this.geteventtime();
+    return;
+  }
+  forkJoin({ all: this.service.geteventtype(), free: this.service.getonTime(date, venues) }).subscribe({
+    next: ({ all, free }: any) => {
+      const freeIds = new Set((free ?? []).map((t: any) => t.eventTimeId));
+      this.timedata = (all ?? []).filter((t: any) => t.isActive !== false)
+        .map((t: any) => freeIds.has(t.eventTimeId) ? t : { ...t, eventTimeName: `${t.eventTimeName} (booked)`, disabled: true });
+      const kept = this.selectedTimeIds.filter(id => freeIds.has(id));
+      if (kept.length !== this.selectedTimeIds.length) {
+        this.selectedTimeIds = kept;
+        this.timeIdesString = kept.join(',');
+        this.form.controls.eventTimeIds.patchValue(kept);
+      }
+      this.slotsNote = freeIds.size === 0
+        ? 'Nothing is free on that date at the chosen venues. Choose another date or venue.'
+        : 'Slots already booked on that date at these venues are marked and cannot be picked.';
+    },
+    error: () => { this.slotsNote = null; this.geteventtime(); },
+  });
 }
 
-
-
 onDateChange(value: any) {
-  // Update the eventDate form control value when the input changes
- this.eventDate=value;
-  // You can also perform additional logic here if needed
-  // if (this.venueIdsString!="" &&this.venueIdsString!=undefined) {
-  //   this.gettime(this.eventDate, this.venueIdsString);
-  // }
-  this.geteventtime();
+  this.eventDate = value;
+  this.loadSlots();
 }
 
 
@@ -218,6 +236,7 @@ onSelect(event: any) {
   
     this.venueIdsString = this.selectedVenueIds.join(',');
   }
+  this.loadSlots();
 }
 onSelectTime(event: any) {
   const selectedIds = event.map((item: any) => item.eventTimeId); 
@@ -245,6 +264,7 @@ onSelectTime(event: any) {
     this.selectedTimeIds = [];
     this.timeIdesString = '';
     this.isAllVenueSelected = false;
+    this.loadSlots();
   }
 
   /** The most useful sentence in an API error: plain text, or the first validation message. */
@@ -286,15 +306,15 @@ onSelectTime(event: any) {
     if (!this.venueIdsString) { missing.push('at least one venue'); }
     if (val.eventDate && val.eventEndDate && val.eventEndDate < val.eventDate) { missing.push('a last day on or after the event date'); }
 
+    // Said beside the Save button, not in a pop-up, and the cursor goes to the first field to fix (T38).
     if (missing.length) {
       this.form.markAllAsTouched();
-      Swal.fire({
-        icon: 'error',
-        title: 'Some details are missing',
-        text: `Please add: ${missing.join(', ')}.`,
-      });
+      this.missingNote = `Please add ${missing.join(', ')}.`;
+      setTimeout(() => (document.querySelector<HTMLElement>('.aq-card [aria-invalid="true"]')
+        ?? (!this.venueIdsString ? document.querySelector<HTMLElement>('#venueIds input') : null))?.focus());
       return;
     }
+    this.missingNote = null;
 
     const obj = {
       "eventDate": val.eventDate ? new Date(val.eventDate) : null,

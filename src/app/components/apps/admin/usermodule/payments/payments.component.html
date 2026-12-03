@@ -34,7 +34,7 @@
         @if (!loading && rows.length) {
           <tbody>
             @for (row of rows; track row.eventsId) {
-              <tr class="pay-row" tabindex="0" (click)="open(row.eventsId)" (keydown.enter)="open(row.eventsId)">
+              <tr class="pay-row" tabindex="0" uiKeyClick (click)="open(row.eventsId)">
                 <td data-label="Event"><b>{{ row.guestName || 'Guest' }}</b><br><span class="ui-small ui-faint">{{ row.phonenumber }}</span></td>
                 <td data-label="Event date">{{ row.eventDate ? (row.eventDate | date:'dd MMM yyyy') : '—' }}</td>
                 <td data-label="Owed" class="pay-num">{{ row.billed | number:'1.2-2' }}</td>

@@ -29,7 +29,7 @@
   @if (onecalendarData) {
     <section class="ui-card cal-grid-card">
       <div class="cal-grid-wrap">
-        <table class="cal-grid">
+        <table class="cal-grid" uiGridNav="td[data-cell]">
           <tr>
             <th class="cal-th cal-th-corner">Day &amp; date</th>
             @for (day of onecalendarData.days; track day.date) {
@@ -48,9 +48,10 @@
             <tr>
               <th class="cal-th cal-th-venue" [title]="venue.venueName">{{ venue.venueName.length > 10 ? (venue.venueName | slice:0:10) + '...' : venue.venueName }}</th>
               @for (day of onecalendarData.days; track day.date) {
-                <td class="cal-cell" tabindex="0" (click)="onclickdata(day, onecalendarData.month)" (keydown.enter)="onclickdata(day, onecalendarData.month)" [title]="day.events.length > 0 ? day.events.length + ' event(s)' : null">
-                  @if (day.events.length > 0) {
-                    <span class="cal-cell-dot" [ngStyle]="getCellStyle(day,venue)"></span>
+                <td class="cal-cell" data-cell tabindex="-1" uiKeyClick (click)="onclickdata(day, onecalendarData.month)" [title]="day.events.length > 0 ? day.events.length + ' event(s)' : null"
+                    [attr.aria-label]="cellLabel(day, venue)">
+                  @if (cellStatus(day, venue); as status) {
+                    <span class="cal-cell-dot cal-st-{{ status }}" aria-hidden="true"></span>
                   }
                   @if (bufferNote(day, venue); as note) {
                     <span class="cal-cell-buffer" [title]="note" role="img" [attr.aria-label]="note"></span>
@@ -63,10 +64,10 @@
       </div>
       <p class="cal-scroll-hint">Swipe to see more days &rarr;</p>
       <div class="cal-legend">
-        <span><i class="cal-dot" style="--c: var(--open)"></i>Open</span>
-        <span><i class="cal-dot" style="--c: var(--tentative)"></i>Tentative</span>
-        <span><i class="cal-dot" style="--c: var(--confirmed)"></i>Confirmed</span>
-        <span><i class="cal-dot" style="--c: var(--lost)"></i>Lost</span>
+        <span><i class="cal-dot cal-st-open"></i>Open</span>
+        <span><i class="cal-dot cal-st-tentative"></i>Tentative</span>
+        <span><i class="cal-dot cal-st-confirmed"></i>Confirmed</span>
+        <span><i class="cal-dot cal-st-lost"></i>Lost</span>
         <span><i class="cal-dot" style="--c: #e58585"></i>Special date</span>
         <span><i class="cal-dot cal-dot-buffer"></i>Setup or clearing up</span>
       </div>
@@ -89,7 +90,7 @@
   <section class="cal-day">
     <h3 class="cal-day-label" [class.cal-day-current]="current">{{ label | date }}</h3>
     @for (item of events; track item) {
-      <article class="ui-card cal-ev" tabindex="0" (click)="onviewdeails(item,content)" (keydown.enter)="onviewdeails(item,content)">
+      <article class="ui-card cal-ev" tabindex="0" uiKeyClick (click)="onviewdeails(item,content)">
         <div class="cal-ev-top">
           <strong class="ui-ellipsis">{{ item.guestName }}</strong>
           <app-status-badge [eventStatusId]="item.eventStatusId"></app-status-badge>

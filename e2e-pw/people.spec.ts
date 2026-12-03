@@ -123,7 +123,7 @@ test.describe('who owns a booking', () => {
       await page.locator('.ng-option').first().click();
       await page.keyboard.press('Escape');
     }
-    await page.getByRole('button', { name: 'Save query' }).click();
+    await page.getByRole('button', { name: 'Save enquiry' }).click();
 
     let found: { eventsId: number }[] = [];
     await expect.poll(async () => (found = await a.get(`/Assist/find?term=${encodeURIComponent(guest)}`)).length, { timeout: 15_000 }).toBeGreaterThan(0);

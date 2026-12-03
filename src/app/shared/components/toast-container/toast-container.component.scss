@@ -1,13 +1,22 @@
 
+// Top centre, under the top bar (T38): at the bottom right they covered row actions, page buttons and the buttons of dialogs.
+// Clicks pass through the space around the toasts.
 .toast-stack {
   position: fixed;
-  bottom: 1.5rem;
-  right: 1.5rem;
+  top: calc(var(--topbar-h) + 0.75rem);
+  left: 50%;
+  transform: translateX(-50%);
   z-index: 1090;
   display: flex;
-  flex-direction: column-reverse;
+  flex-direction: column;
   gap: 0.6rem;
-  max-width: min(360px, calc(100vw - 2rem));
+  width: max-content;
+  max-width: min(420px, calc(100vw - 2rem));
+  pointer-events: none;
+}
+
+.toast-item {
+  pointer-events: auto;
 }
 
 .toast-item {
@@ -24,7 +33,7 @@
 }
 
 @keyframes toast-in {
-  from { opacity: 0; transform: translateY(8px); }
+  from { opacity: 0; transform: translateY(-8px); }
   to { opacity: 1; transform: translateY(0); }
 }
 

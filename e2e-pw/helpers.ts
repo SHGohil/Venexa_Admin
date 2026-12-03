@@ -7,7 +7,7 @@ export const ROUTES = [
   '/admin/operations', '/admin/function-sheets', '/admin/follow-ups', '/admin/customers', '/admin/assistant', '/admin/messages', '/admin/quotes',
   '/admin/invoices', '/admin/payments', '/admin/accounting', '/admin/cancellations', '/admin/notification',
   '/settings/rate-card', '/settings/pricing', '/settings/master-data', '/settings/assistant', '/settings/checklist', '/settings/accounting', '/settings/portal', '/settings/cancellation', '/settings/privacy', '/settings/import', '/settings/setup',
-  '/settings/documents', '/settings/public-enquiry', '/settings/rooms', '/settings/business', '/settings/specials', '/settings/users', '/settings/roles', '/settings/approvals', '/settings/audit',
+  '/settings/documents', '/settings/public-enquiry', '/settings/automations', '/settings/rooms', '/settings/business', '/settings/specials', '/settings/users', '/settings/roles', '/settings/approvals', '/settings/audit',
 ];
 
 export const API = process.env.E2E_API_URL ?? 'http://localhost:5096/api';

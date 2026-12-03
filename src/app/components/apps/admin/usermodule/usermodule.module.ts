@@ -45,6 +45,7 @@ import { PortalSettingsComponent } from './portal-settings/portal-settings.compo
 import { CancellationSettingsComponent } from './cancellation-settings/cancellation-settings.component';
 import { CancelBookingComponent } from './cancel-booking/cancel-booking.component';
 import { MoveBookingComponent } from './move-booking/move-booking.component';
+import { AutomationSettingsComponent } from './automation-settings/automation-settings.component';
 import { CancellationsComponent } from './cancellations/cancellations.component';
 import { SendPortalLinkComponent } from './send-portal-link/send-portal-link.component';
 import { PrivacySettingsComponent } from './privacy-settings/privacy-settings.component';
@@ -108,6 +109,7 @@ import { SharedModule } from 'src/app/shared/shared.module';
     CancellationSettingsComponent,
     CancelBookingComponent,
     MoveBookingComponent,
+    AutomationSettingsComponent,
     CancellationsComponent,
     SendPortalLinkComponent,
     PrivacySettingsComponent,

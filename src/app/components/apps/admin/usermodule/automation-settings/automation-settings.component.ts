@@ -1,0 +1,68 @@
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
+import { FormBuilder, Validators } from '@angular/forms';
+import { HttpErrorResponse } from '@angular/common/http';
+import { AutomationSettings, AutomationsService } from 'src/app/shared/services/automations.service';
+import { ToastService } from 'src/app/shared/services/toast.service';
+
+/**
+ * Automations (backlog T35, `/settings/automations`, settings.manage): the first follow-up made for every new enquiry, the alert for
+ * an enquiry nobody has acted on, and the WhatsApp reminders to the customer before a quote lapses or a hold runs out. A switch is
+ * a number of hours or days; 0 (or unticked) is off. The API does all of it; this page only sets it.
+ */
+@Component({
+  selector: 'app-automation-settings',
+  templateUrl: './automation-settings.component.html',
+  styleUrls: ['./automation-settings.component.scss'],
+  standalone: false,
+  changeDetection: ChangeDetectionStrategy.Eager,
+})
+export class AutomationSettingsComponent implements OnInit {
+  private api = inject(AutomationsService);
+  private toast = inject(ToastService);
+  private cdr = inject(ChangeDetectorRef);
+  private fb = inject(FormBuilder);
+
+  info: AutomationSettings | null = null;
+  loading = true;
+  saving = false;
+  error: string | null = null;
+
+  readonly form = this.fb.group({
+    autoFirstFollowUp: [true],
+    untouchedAlertHours: [2, [Validators.required, Validators.min(0), Validators.max(72)]],
+    quoteExpiryReminderDays: [2, [Validators.required, Validators.min(0), Validators.max(14)]],
+    holdExpiryReminder: [true],
+  });
+
+  ngOnInit(): void {
+    this.api.settings().subscribe({
+      next: s => {
+        this.info = s;
+        this.form.reset({ autoFirstFollowUp: s.autoFirstFollowUp, untouchedAlertHours: s.untouchedAlertHours, quoteExpiryReminderDays: s.quoteExpiryReminderDays, holdExpiryReminder: s.holdExpiryReminder });
+        this.loading = false;
+        this.cdr.markForCheck();
+      },
+      error: () => { this.loading = false; this.error = 'The automations could not be loaded.'; this.cdr.markForCheck(); },
+    });
+  }
+
+  save(): void {
+    this.error = null;
+    if (this.form.invalid) { this.form.markAllAsTouched(); this.error = 'Use 0 to 72 hours and 0 to 14 days.'; return; }
+    const v = this.form.getRawValue();
+    this.saving = true;
+    this.api.save({
+      autoFirstFollowUp: !!v.autoFirstFollowUp,
+      untouchedAlertHours: Number(v.untouchedAlertHours),
+      quoteExpiryReminderDays: Number(v.quoteExpiryReminderDays),
+      holdExpiryReminder: !!v.holdExpiryReminder,
+    }).subscribe({
+      next: () => { this.saving = false; this.toast.success('Saved', 'The automations are updated.'); this.cdr.markForCheck(); },
+      error: (e: HttpErrorResponse) => {
+        this.saving = false;
+        this.error = typeof e.error === 'string' && e.error ? e.error : 'The automations were not saved. Please try again.';
+        this.cdr.markForCheck();
+      },
+    });
+  }
+}

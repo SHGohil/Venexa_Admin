@@ -14,6 +14,7 @@ import { DocumentsSettingsComponent } from './documents-settings/documents-setti
 import { AssistantSettingsComponent } from './assistant-settings/assistant-settings.component';
 import { ChecklistSettingsComponent } from './checklist-settings/checklist-settings.component';
 import { PortalSettingsComponent } from './portal-settings/portal-settings.component';
+import { AutomationSettingsComponent } from './automation-settings/automation-settings.component';
 import { CancellationSettingsComponent } from './cancellation-settings/cancellation-settings.component';
 import { PrivacySettingsComponent } from './privacy-settings/privacy-settings.component';
 import { DataImportComponent } from './data-import/data-import.component';
@@ -53,6 +54,7 @@ const routes: Routes = [
   { path: 'assistant', title: 'Assistant settings · Venexa', component: AssistantSettingsComponent, canActivate: [PermissionGuard], data: { permission: 'settings.manage' } },
   { path: 'checklist', title: 'Standard checklist · Venexa', component: ChecklistSettingsComponent, canActivate: [PermissionGuard], data: { permission: 'operations.view' } },
   { path: 'portal', title: 'Customer portal · Venexa', component: PortalSettingsComponent, canActivate: [PermissionGuard], data: { permission: 'settings.manage' } },
+  { path: 'automations', title: 'Automations · Venexa', component: AutomationSettingsComponent, canActivate: [PermissionGuard], data: { permission: 'settings.manage' } },
   { path: 'cancellation', title: 'Cancellation policy · Venexa', component: CancellationSettingsComponent, canActivate: [PermissionGuard], data: { permission: 'settings.manage' } },
   { path: 'privacy', title: 'Privacy · Venexa', component: PrivacySettingsComponent, canActivate: [PermissionGuard], data: { permission: 'settings.manage' } },
   { path: 'import', title: 'Import · Venexa', component: DataImportComponent, canActivate: [PermissionGuard], data: { permission: 'settings.manage' } },

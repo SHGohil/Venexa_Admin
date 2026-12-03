@@ -61,8 +61,9 @@ test('a booking moves to another date with its payment plan, and a taken date is
   expect(String(balanceDue.dueDate).slice(0, 10)).toBe(iso(day + 3));
   // the page reloads with the new date in its heading (dd MMM yyyy)
   const [y, m, d] = iso(day + 10).split('-');
-  const shown = `${d} ${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][Number(m) - 1]} ${y}`;
-  await expect(page.getByText(`event on ${shown}`, { exact: false })).toBeVisible();
+  // en-IN writes September as "Sept"
+  const month = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sept?', 'Oct', 'Nov', 'Dec'][Number(m) - 1];
+  await expect(page.getByText(new RegExp(`event on ${d} ${month} ${y}`))).toBeVisible();
 
   expect(problems.failed).toEqual([]);
   expect(problems.errors).toEqual([]);

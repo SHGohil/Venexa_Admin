@@ -1,0 +1,118 @@
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
+import Swal from 'sweetalert2';
+import { PrivacyService, PrivacySettings, RetentionDue } from 'src/app/shared/services/privacy.service';
+import { PermissionService } from 'src/app/shared/services/permission.service';
+import { ToastService } from 'src/app/shared/services/toast.service';
+
+/**
+ * Privacy (India's data protection law, DPDP, backlog T30): the privacy notice customers are shown on the enquiry form and their page,
+ * how long details are kept, and the customers and bookings now past that time, which the owner reviews and clears. Nothing is
+ * removed until a person chooses it here.
+ */
+@Component({
+  selector: 'app-privacy-settings',
+  templateUrl: './privacy-settings.component.html',
+  styleUrls: ['./privacy-settings.component.scss'],
+  standalone: false,
+  changeDetection: ChangeDetectionStrategy.Eager,
+})
+export class PrivacySettingsComponent implements OnInit {
+  private api = inject(PrivacyService);
+  private toast = inject(ToastService);
+  private cdr = inject(ChangeDetectorRef);
+  perm = inject(PermissionService);
+
+  settings: PrivacySettings | null = null;
+  /** The venue's own notice; empty means the default wording is used. */
+  noticeText = '';
+  enquiryMonths = 24;
+  bookedYears = 8;
+  saving = false;
+  error: string | null = null;
+
+  due: RetentionDue[] | null = null;
+  chosen = new Set<string>();
+  clearing = false;
+
+  ngOnInit(): void {
+    this.load();
+    if (this.perm.has('customers.privacy')) this.loadDue();
+  }
+
+  private load(): void {
+    this.api.settings().subscribe({
+      next: s => {
+        this.settings = s;
+        this.noticeText = s.noticeText ?? '';
+        this.enquiryMonths = s.enquiryRetentionMonths;
+        this.bookedYears = s.bookedRetentionYears;
+        this.cdr.markForCheck();
+      },
+      error: () => { this.error = 'The privacy settings could not be loaded.'; this.cdr.markForCheck(); },
+    });
+  }
+
+  private loadDue(): void {
+    this.api.due().subscribe({
+      next: d => { this.due = d; this.chosen = new Set(d.map(x => this.key(x))); this.cdr.markForCheck(); },
+      error: () => { this.due = []; this.cdr.markForCheck(); },
+    });
+  }
+
+  key(row: RetentionDue): string { return `${row.kind}:${row.id}`; }
+
+  toggle(row: RetentionDue, on: boolean): void {
+    if (on) this.chosen.add(this.key(row)); else this.chosen.delete(this.key(row));
+  }
+
+  /** Start the notice from the default wording, to edit it rather than write it from nothing. */
+  useDefault(): void {
+    if (this.settings) this.noticeText = this.settings.noticeShown;
+  }
+
+  save(): void {
+    this.error = null;
+    this.saving = true;
+    this.api.saveSettings({ noticeText: this.noticeText.trim() || null, enquiryRetentionMonths: Number(this.enquiryMonths), bookedRetentionYears: Number(this.bookedYears) }).subscribe({
+      next: () => {
+        this.saving = false;
+        this.toast.success('Saved', 'Customers now see this notice; consents from now on record its version.');
+        this.load();
+        if (this.perm.has('customers.privacy')) this.loadDue();
+      },
+      error: (e: HttpErrorResponse) => {
+        this.saving = false;
+        this.error = typeof e.error === 'string' && e.error ? e.error : 'The settings were not saved.';
+        this.cdr.markForCheck();
+      },
+    });
+  }
+
+  clearChosen(): void {
+    const rows = (this.due ?? []).filter(r => this.chosen.has(this.key(r)));
+    if (!rows.length || this.clearing) return;
+    Swal.fire({
+      title: `Remove the details of ${rows.length} ${rows.length === 1 ? 'record' : 'records'}?`,
+      text: 'Names, phone numbers, email addresses, notes and copies of messages go for good. Invoices and receipts keep what is printed on them while tax law requires.',
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonText: 'Remove the details',
+    }).then(choice => {
+      if (!choice.isConfirmed) return;
+      this.clearing = true;
+      this.api.anonymiseDue(rows.filter(r => r.kind === 'customer').map(r => r.id), rows.filter(r => r.kind === 'booking').map(r => r.id)).subscribe({
+        next: r => {
+          this.clearing = false;
+          this.toast.success('Details removed', `${r.anonymised} ${r.anonymised === 1 ? 'record' : 'records'} cleared.${r.skipped.length ? ' ' + r.skipped.length + ' skipped.' : ''}`);
+          this.loadDue();
+        },
+        error: (e: HttpErrorResponse) => {
+          this.clearing = false;
+          Swal.fire({ icon: 'error', title: 'Nothing removed', text: typeof e.error === 'string' ? e.error : 'Please try again.' });
+          this.cdr.markForCheck();
+        },
+      });
+    });
+  }
+}

@@ -7,7 +7,7 @@ const ROUTES = [
   '/admin/dashboard', '/admin/daily-query', '/admin/todays-events', '/admin/daily-report', '/admin/insights', '/admin/confirmed-events', '/admin/calendar',
   '/admin/operations', '/admin/function-sheets', '/admin/follow-ups', '/admin/customers', '/admin/assistant', '/admin/messages', '/admin/quotes',
   '/admin/invoices', '/admin/payments', '/admin/accounting', '/admin/cancellations', '/admin/notification',
-  '/settings/rate-card', '/settings/pricing', '/settings/master-data', '/settings/assistant', '/settings/checklist', '/settings/accounting', '/settings/portal', '/settings/cancellation',
+  '/settings/rate-card', '/settings/pricing', '/settings/master-data', '/settings/assistant', '/settings/checklist', '/settings/accounting', '/settings/portal', '/settings/cancellation', '/settings/privacy',
   '/settings/documents', '/settings/public-enquiry', '/settings/rooms', '/settings/business', '/settings/specials', '/settings/users', '/settings/roles', '/settings/approvals', '/settings/audit',
 ];
 

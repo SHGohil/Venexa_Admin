@@ -141,6 +141,7 @@ export class NavService implements OnDestroy {
     { path: "/settings/accounting", title: "Accounting & Calendar", icon: "calender", type: "link", permission: "settings.manage" },
     { path: "/settings/portal", title: "Customer Portal", icon: "globe", type: "link", permission: "settings.manage" },
     { path: "/settings/cancellation", title: "Cancellation Policy", icon: "percent", type: "link", permission: "settings.manage" },
+    { path: "/settings/privacy", title: "Privacy", icon: "lock", type: "link", permission: "settings.manage" },
     { path: "/settings/public-enquiry", title: "Website Enquiries", icon: "globe", type: "link", permission: "settings.manage" },
     { path: "/settings/rooms", title: "Rooms", icon: "layers", type: "link", permission: "lookups.manage" },
     { path: "/settings/business", title: "Business Profile", icon: "briefcase", type: "link", permission: "settings.manage" },

@@ -47,7 +47,28 @@ export class PortalComponent implements OnInit, OnDestroy {
 
   constructor(private route: ActivatedRoute, private api: PortalService, private cdr: ChangeDetectorRef) {}
 
+  /** The venue's privacy notice (DPDP). */
+  notice: string | null = null;
+  changingMessages = false;
+  messagesError: string | null = null;
+
+  /** Stop (or restart) WhatsApp updates: withdrawing consent is as easy as giving it. */
+  setMessages(on: boolean): void {
+    if (this.changingMessages) return;
+    this.changingMessages = true;
+    this.messagesError = null;
+    this.api.setMessages(this.token, on).subscribe({
+      next: () => { this.changingMessages = false; if (this.view) this.view.messagesOn = on; this.cdr.markForCheck(); },
+      error: e => {
+        this.changingMessages = false;
+        this.messagesError = typeof e?.error === 'string' && e.error ? e.error : 'That did not work. Please try again.';
+        this.cdr.markForCheck();
+      },
+    });
+  }
+
   ngOnInit(): void {
+    this.api.privacy().subscribe({ next: n => { this.notice = n.text; this.cdr.markForCheck(); }, error: () => {} });
     this.token = this.route.snapshot.paramMap.get('token') ?? '';
     this.load();
   }

@@ -1,0 +1,45 @@
+.ps-card {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.ps-title {
+  margin: 0.25rem 0 0;
+  font-size: 1rem;
+}
+
+.ps-line {
+  margin: 0;
+  max-width: 75ch;
+}
+
+.ps-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: 1rem;
+}
+
+.ps-default summary {
+  cursor: pointer;
+  color: var(--primary);
+}
+
+.ps-shown {
+  white-space: pre-line;
+  padding: 0.75rem 1rem;
+  border-radius: var(--r-sm);
+  background: var(--surface-2);
+}
+
+.ps-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+}
+
+.ps-foot {
+  display: flex;
+  justify-content: flex-end;
+}

@@ -9,6 +9,7 @@
 .pe-step { display: inline-grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: 50%; background: var(--primary); color: var(--on-primary); font-size: 0.8rem; }
 .pe-req { color: var(--lost); margin-left: 2px; }
 .pe-wide { grid-column: 1 / -1; }
+.pe-notice { font-size: 0.875rem; summary { cursor: pointer; color: var(--primary); } p { white-space: pre-line; color: var(--text-2); margin: 0.5rem 0 0; } }
 
 .pe-venues { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: 0.6rem; }
 .pe-venue, .pe-slot {

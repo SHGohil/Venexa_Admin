@@ -63,6 +63,9 @@
   </div>
 
   <div class="ui-modal-body cu-body">
+    @if (detail?.anonymisedAt) {
+      <p class="cu-gone" role="status">This customer's details were removed on {{ detail!.anonymisedAt | date:'dd MMM yyyy' }}. Their bookings are kept as records, without the personal details.</p>
+    }
     <form [formGroup]="form" class="ui-formgrid">
       <div class="ui-field">
         <label for="cuName">Name <span class="cu-req">*</span></label>
@@ -92,6 +95,25 @@
       </div>
     </form>
 
+    @if (detail && consents.length) {
+      <h6 class="cu-heading">WhatsApp consent</h6>
+      <div class="ui-table-wrap">
+        <table class="ui-table cu-consents">
+          <thead><tr><th>When</th><th>Choice</th><th>How</th><th>Notice</th></tr></thead>
+          <tbody>
+            @for (c of consents; track c.at + c.source) {
+              <tr>
+                <td data-label="When">{{ c.at | date:'dd MMM yyyy, h:mm a' }}</td>
+                <td data-label="Choice">{{ c.granted ? 'Agreed' : 'Withdrawn' }}</td>
+                <td data-label="How">{{ sourceText(c.source) }}@if (c.recordedBy) { <span class="ui-faint"> · {{ c.recordedBy }}</span> }</td>
+                <td data-label="Notice">{{ c.noticeVersion != null ? 'Version ' + c.noticeVersion : '—' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+
     @if (detail) {
       <h6 class="cu-heading">Events booked ({{ detail.events.length }})</h6>
       @if (!detail.events.length) {
@@ -118,8 +140,16 @@
   </div>
 
   <div class="ui-modal-foot">
-    <button type="button" class="ui-btn" (click)="modal.dismiss('cancel')">{{ perm.has('customers.manage') ? 'Cancel' : 'Close' }}</button>
-    @if (perm.has('customers.manage')) {
+    @if (detail && perm.has('customers.privacy')) {
+      <div class="cu-privacy">
+        <button type="button" class="ui-btn ui-btn-ghost" (click)="downloadData()" [disabled]="privacyBusy">Download their data</button>
+        @if (!detail.anonymisedAt) {
+          <button type="button" class="ui-btn ui-btn-ghost cu-danger" (click)="anonymise()" [disabled]="privacyBusy">Remove their details…</button>
+        }
+      </div>
+    }
+    <button type="button" class="ui-btn" (click)="modal.dismiss('cancel')">{{ perm.has('customers.manage') && !detail?.anonymisedAt ? 'Cancel' : 'Close' }}</button>
+    @if (perm.has('customers.manage') && !detail?.anonymisedAt) {
       <button type="button" class="ui-btn ui-btn-primary" (click)="save()" [disabled]="saving">{{ saving ? 'Saving…' : 'Save' }}</button>
     }
   </div>

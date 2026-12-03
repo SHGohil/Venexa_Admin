@@ -192,6 +192,25 @@
       </section>
     }
 
+    <section class="ui-card pt-card">
+      <h2>Your details</h2>
+      @if (view.messagesOn !== null) {
+        <div class="pt-messages">
+          <p>WhatsApp updates about this booking: <b>{{ view.messagesOn ? 'on' : 'off' }}</b></p>
+          <button type="button" class="ui-btn" (click)="setMessages(!view.messagesOn)" [disabled]="changingMessages">
+            {{ changingMessages ? 'Saving…' : (view.messagesOn ? 'Stop WhatsApp updates' : 'Turn WhatsApp updates on') }}
+          </button>
+        </div>
+        @if (messagesError) { <div class="pt-error" role="alert">{{ messagesError }}</div> }
+      }
+      @if (notice) {
+        <details class="pt-notice">
+          <summary>How we use your details</summary>
+          <p>{{ notice }}</p>
+        </details>
+      }
+    </section>
+
     <p class="pt-foot">This private link works until {{ view.linkExpiresAt | date:'dd MMM yyyy' }}. Please do not share it.</p>
   }
 </main>

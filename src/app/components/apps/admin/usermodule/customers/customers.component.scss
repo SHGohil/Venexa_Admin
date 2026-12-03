@@ -14,3 +14,14 @@
 .cu-req { color: var(--lost); margin-left: 2px; }
 
 .cu-heading { margin: 1.25rem 0 0.5rem; }
+
+.cu-gone {
+  margin: 0 0 1rem;
+  padding: 0.75rem 1rem;
+  border-radius: var(--r-sm);
+  background: var(--surface-2);
+}
+
+/* the privacy actions sit on the left of the footer, apart from Save */
+.cu-privacy { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-right: auto; }
+.cu-danger { color: var(--lost); }

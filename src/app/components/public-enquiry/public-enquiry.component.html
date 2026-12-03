@@ -122,6 +122,12 @@
             <input class="ui-check-input" type="checkbox" id="peConsent" formControlName="consent">
             <label class="ui-check-label" for="peConsent">It is fine to message me on WhatsApp about this enquiry.</label>
           </div>
+          @if (notice) {
+            <details class="pe-wide pe-notice">
+              <summary>How we use your details</summary>
+              <p>{{ notice }}</p>
+            </details>
+          }
           <!-- the trap: hidden from people, filled in by scripts -->
           <div class="pe-trap" aria-hidden="true"><label>Website <input type="text" formControlName="website" tabindex="-1" autocomplete="off"></label></div>
 

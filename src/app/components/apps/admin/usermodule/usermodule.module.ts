@@ -46,6 +46,7 @@ import { CancellationSettingsComponent } from './cancellation-settings/cancellat
 import { CancelBookingComponent } from './cancel-booking/cancel-booking.component';
 import { CancellationsComponent } from './cancellations/cancellations.component';
 import { SendPortalLinkComponent } from './send-portal-link/send-portal-link.component';
+import { PrivacySettingsComponent } from './privacy-settings/privacy-settings.component';
 import { PublicEnquirySettingsComponent } from './public-enquiry-settings/public-enquiry-settings.component';
 import { FunctionSheetsComponent } from './function-sheets/function-sheets.component';
 import { FunctionSheetEditorComponent } from './function-sheet-editor/function-sheet-editor.component';
@@ -105,6 +106,7 @@ import { SharedModule } from 'src/app/shared/shared.module';
     CancelBookingComponent,
     CancellationsComponent,
     SendPortalLinkComponent,
+    PrivacySettingsComponent,
     FunctionSheetsComponent,
     FunctionSheetEditorComponent,
     FunctionSheetPrintComponent

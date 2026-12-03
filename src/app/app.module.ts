@@ -25,7 +25,7 @@ import { LoginComponent } from './auth/login/login.component';
 import { PortalComponent } from './components/portal/portal.component';
 import { PublicEnquiryComponent } from './components/public-enquiry/public-enquiry.component';
 
-import { OverlayModule } from '@angular/cdk/overlay';
+import { OVERLAY_DEFAULT_CONFIG, OverlayModule } from '@angular/cdk/overlay';
 
 @NgModule({ declarations: [
         AppComponent,
@@ -50,6 +50,10 @@ import { OverlayModule } from '@angular/cdk/overlay';
         // Amounts as people in India read them (1,18,000.00) in every number pipe, and one date format (05 Dec 2026) where a
         // template gives none (backlog T17). Templates that give a format use 'dd MMM yyyy' / 'dd MMM yyyy, h:mm a'.
         { provide: LOCALE_ID, useValue: 'en-IN' },
+        // Angular CDK 22 draws dialogs and menus in the browser's top layer by default, above everything, so a confirmation or the
+        // error pop-up (SweetAlert) opened while a dialog was open sat underneath it and could not be clicked. Overlays stay in
+        // the ordinary layer, below the pop-ups, as before the upgrade.
+        { provide: OVERLAY_DEFAULT_CONFIG, useValue: { usePopover: false } },
         { provide: DATE_PIPE_DEFAULT_OPTIONS, useValue: { dateFormat: 'dd MMM yyyy' } },
         // Ask the API what the signed-in user may do before the first screen is drawn.
         provideAppInitializer(() => inject(PermissionService).load()),

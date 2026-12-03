@@ -51,6 +51,8 @@ export interface PortalView {
   creditNotes: { creditNoteId: number; number: string; creditDate: string; invoiceNumber: string; total: number }[];
   /** Set when the venue has a logo; goes on the logo's address. */
   logoVersion: string | null;
+  /** Whether the customer gets WhatsApp updates; null when there is no customer record to hold the choice. */
+  messagesOn: boolean | null;
 }
 
 export interface PortalAgreement {
@@ -141,6 +143,16 @@ export class PortalService {
 
   createLink(eventsId: number, days: number): Observable<{ portalLinkId: number; token: string; expiresAt: string }> {
     return this.http.post<{ portalLinkId: number; token: string; expiresAt: string }>(`${this.api}/PortalLinks`, { eventsId, days }, { context: skipGlobalErrorDialog() });
+  }
+
+  /** The venue's privacy notice (the customer page shows it). */
+  privacy(): Observable<{ business: string; text: string; version: number }> {
+    return this.http.get<{ business: string; text: string; version: number }>(`${this.api}/public/privacy`, { context: skipGlobalErrorDialog() });
+  }
+
+  /** The customer turns WhatsApp updates off (or back on) themselves. */
+  setMessages(token: string, on: boolean): Observable<void> {
+    return this.http.post<void>(`${this.api}/portal/${token}/messages`, { on }, { context: skipGlobalErrorDialog() });
   }
 
   /** Which channels can carry a link for this booking, and why not when one cannot. */

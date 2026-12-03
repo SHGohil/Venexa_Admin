@@ -87,6 +87,14 @@
     </div>
   }
 
+  @if (securityAlerts) {
+    <a class="ui-card ui-kpi ui-lost db-alerts" routerLink="/settings/audit" aria-label="Security alerts this week">
+      <span class="ui-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M12 8v4M12 16h.01"/></svg></span>
+      <span class="ui-value">{{ securityAlerts }}</span>
+      <span class="ui-label">Security alert{{ securityAlerts === 1 ? '' : 's' }} this week: locked accounts or repeated refused access. See the access log.</span>
+    </a>
+  }
+
   <!-- Pipeline + today's activity -->
   @if (analyticsLoading) {
     <div class="ui-grid ui-two ui-even">

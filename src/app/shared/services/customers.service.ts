@@ -34,6 +34,8 @@ export interface CustomerDetail {
   createdDate: string | null;
   events: CustomerEvent[];
   messageOptIn: boolean;
+  /** Set once the customer's details have been removed (DPDP); the record can no longer be edited. */
+  anonymisedAt: string | null;
 }
 
 export interface CustomerWrite {

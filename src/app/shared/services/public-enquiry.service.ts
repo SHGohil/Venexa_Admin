@@ -59,6 +59,11 @@ export class PublicEnquiryService {
 
   constructor(private http: HttpClient) {}
 
+  /** The venue's privacy notice, shown under the consent tick box. */
+  privacy(): Observable<{ business: string; text: string; version: number }> {
+    return this.http.get<{ business: string; text: string; version: number }>(`${this.api}/public/privacy`, { context: skipGlobalErrorDialog() });
+  }
+
   info(): Observable<PublicInfo> {
     return this.http.get<PublicInfo>(`${this.api}/public/info`, { context: skipGlobalErrorDialog() });
   }

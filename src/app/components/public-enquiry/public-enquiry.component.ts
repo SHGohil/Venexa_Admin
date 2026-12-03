@@ -51,7 +51,11 @@ export class PublicEnquiryComponent implements OnInit {
 
   constructor(private api: PublicEnquiryService, private cdr: ChangeDetectorRef) {}
 
+  /** The venue's privacy notice, shown under the consent tick box (DPDP). */
+  notice: string | null = null;
+
   ngOnInit(): void {
+    this.api.privacy().subscribe({ next: n => { this.notice = n.text; this.cdr.markForCheck(); }, error: () => {} });
     this.api.info().subscribe({
       next: info => {
         this.info = info;

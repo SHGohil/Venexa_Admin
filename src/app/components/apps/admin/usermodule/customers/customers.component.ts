@@ -3,6 +3,8 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, Validators } from '@angular/forms';
 import { Subject, debounceTime, distinctUntilChanged } from 'rxjs';
 import { CustomerDetail, CustomerRow, CustomersService } from 'src/app/shared/services/customers.service';
+import { ConsentRow, PrivacyService } from 'src/app/shared/services/privacy.service';
+import * as FileSaver from 'file-saver';
 import { ModalService } from 'src/app/shared/services/modal.service';
 import { PermissionService } from 'src/app/shared/services/permission.service';
 import { ToastService } from 'src/app/shared/services/toast.service';
@@ -28,6 +30,11 @@ export class CustomersComponent implements OnInit {
   /** The customer open in the dialog, or null when adding a new one. */
   detail: CustomerDetail | null = null;
   saving = false;
+
+  /** What the customer agreed to, and when (DPDP): every change, newest first. */
+  consents: ConsentRow[] = [];
+  privacyBusy = false;
+  private readonly privacy = inject(PrivacyService);
 
   readonly form = inject(FormBuilder).group({
     name: ['', [Validators.required, Validators.maxLength(200)]],
@@ -84,6 +91,8 @@ export class CustomersComponent implements OnInit {
   openCustomer(row: CustomerRow, dialog): void {
     this.customers.get(row.customerId).subscribe(detail => {
       this.detail = detail;
+      this.consents = [];
+      this.privacy.consents(detail.customerId).subscribe({ next: c => { this.consents = c; this.cdr.markForCheck(); }, error: () => {} });
       this.form.reset({
         name: detail.name,
         phone: detail.phone ?? '',
@@ -92,12 +101,74 @@ export class CustomersComponent implements OnInit {
         notes: detail.notes ?? '',
         messageOptIn: detail.messageOptIn,
       });
+      // An anonymised customer is a record of what happened, not a person: nothing to edit.
+      if (detail.anonymisedAt) this.form.disable(); else this.form.enable();
       this.modal.open(dialog, { size: 'lg' });
+    });
+  }
+
+  /** Where a consent change came from, in words. */
+  sourceText(source: string): string {
+    switch (source) {
+      case 'staff': return 'Recorded by staff';
+      case 'website': return 'Website enquiry form';
+      case 'customer-page': return 'Customer page (by the customer)';
+      case 'anonymised': return 'Details removed';
+      case 'earlier': return 'Before consent records were kept';
+      default: return source;
+    }
+  }
+
+  /** Their right to a copy: everything held about them, as a JSON file to send them. */
+  downloadData(): void {
+    if (!this.detail || this.privacyBusy) return;
+    const id = this.detail.customerId;
+    this.privacyBusy = true;
+    this.privacy.exportData(id).subscribe({
+      next: blob => { this.privacyBusy = false; FileSaver.saveAs(blob, `customer-${id}-data.json`); this.cdr.markForCheck(); },
+      error: () => { this.privacyBusy = false; Swal.fire({ icon: 'error', title: 'Could not download the data' }); this.cdr.markForCheck(); },
+    });
+  }
+
+  /** Their right to erasure: everything but the tax records the law still needs goes, after a reason is given. */
+  anonymise(): void {
+    if (!this.detail || this.privacyBusy) return;
+    const detail = this.detail;
+    Swal.fire({
+      title: `Remove ${detail.name}'s details?`,
+      html: 'Their name, phone, email and notes, the guest details on their bookings, follow-up notes, and the copies of messages sent to them are removed for good. ' +
+        'Invoices, credit notes and receipts keep what is printed on them for as long as tax law requires. This cannot be undone.',
+      input: 'text',
+      inputLabel: 'Why (for example: the customer asked, by email on 2 Dec)',
+      inputValidator: value => (value?.trim() ? null : 'Say why.'),
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonText: 'Remove their details',
+    }).then(choice => {
+      if (!choice.isConfirmed) return;
+      this.privacyBusy = true;
+      this.privacy.anonymise(detail.customerId, String(choice.value).trim()).subscribe({
+        next: r => {
+          this.privacyBusy = false;
+          this.modal.dismissAll();
+          this.toast.success('Details removed', r.taxRecordsKeptUntil
+            ? `Tax records are kept until ${new Date(r.taxRecordsKeptUntil).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}.`
+            : 'Nothing about them is kept.');
+          this.load(this.page);
+        },
+        error: e => {
+          this.privacyBusy = false;
+          Swal.fire({ icon: 'error', title: 'Not removed', text: typeof e?.error === 'string' ? e.error : 'Please try again.' });
+          this.cdr.markForCheck();
+        },
+      });
     });
   }
 
   openNew(dialog): void {
     this.detail = null;
+    this.consents = [];
+    this.form.enable();
     this.form.reset({ name: '', phone: '', email: '', company: '', notes: '', messageOptIn: false });
     this.modal.open(dialog, { size: 'lg' });
   }

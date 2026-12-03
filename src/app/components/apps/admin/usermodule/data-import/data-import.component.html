@@ -1,0 +1,81 @@
+<div class="ui-stack-lg">
+  <app-page-header title="Import" subtitle="Bring in your existing customers, rate card and bookings from Excel or CSV"></app-page-header>
+
+  <div class="ui-card im-card">
+    <p class="ui-small ui-faint im-line">Import customers and the rate card first, then bookings. Each file is checked before anything is saved: fix what the check lists, then import.</p>
+
+    <div class="im-kinds" role="tablist" aria-label="What to import">
+      @for (k of kinds; track k.kind) {
+        <button type="button" role="tab" class="ui-chip" [class.ui-on]="kind === k.kind" [attr.aria-selected]="kind === k.kind" (click)="choose(k.kind)">{{ k.label }}</button>
+      }
+    </div>
+    <p class="im-line">{{ hint }}</p>
+
+    @if (columns[kind]) {
+      <details class="im-columns">
+        <summary>The columns (any order; other common names work too)</summary>
+        <div class="ui-table-wrap">
+          <table class="ui-table">
+            <thead><tr><th scope="col">Column</th><th scope="col">Also accepted</th><th scope="col">Notes</th></tr></thead>
+            <tbody>
+              @for (c of columns[kind]; track c.name) {
+                <tr>
+                  <td data-label="Column"><b>{{ c.name }}</b>@if (c.required) { <span class="im-req" title="Required"> *</span> }</td>
+                  <td data-label="Also accepted" class="ui-small">{{ c.aliases.join(', ') }}</td>
+                  <td data-label="Notes" class="ui-small">{{ c.help }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </details>
+    }
+
+    <div class="im-actions">
+      <button type="button" class="ui-btn ui-btn-ghost" (click)="downloadTemplate()">Download the template</button>
+      <label class="ui-btn" for="imFile">{{ file ? 'Choose another file' : 'Choose a file (.xlsx or .csv)' }}</label>
+      <input id="imFile" #fileInput class="im-file" type="file" accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" (change)="onFile(fileInput)">
+      @if (file) { <span class="ui-small im-name">{{ file.name }}</span> }
+      <button type="button" class="ui-btn ui-btn-primary" (click)="run(false)" [disabled]="!file || busy">{{ busy ? 'Checking…' : 'Check the file' }}</button>
+    </div>
+    @if (error) { <p class="ui-err" role="alert">{{ error }}</p> }
+  </div>
+
+  @if (report) {
+    <div class="ui-card im-card" role="status">
+      @if (report.saved) {
+        <h3 class="im-title im-ok">Imported: {{ report.created }} added@if (report.skipped) {, {{ report.skipped }} skipped}.</h3>
+      } @else if (report.errors.length) {
+        <h3 class="im-title im-bad">{{ report.errors.length }} {{ report.errors.length === 1 ? 'problem' : 'problems' }} to fix in {{ report.rows }} rows. Nothing was saved.</h3>
+      } @else {
+        <h3 class="im-title">The file is ready: {{ report.created }} to add@if (report.skipped) {, {{ report.skipped }} to skip} from {{ report.rows }} rows.</h3>
+        <div class="im-actions">
+          <button type="button" class="ui-btn ui-btn-primary" (click)="run(true)" [disabled]="!canImport || busy">{{ busy ? 'Importing…' : 'Import ' + report.created + ' ' + (report.created === 1 ? 'row' : 'rows') }}</button>
+        </div>
+      }
+
+      @if (report.errors.length) {
+        <div class="ui-table-wrap">
+          <table class="ui-table im-errors">
+            <thead><tr><th scope="col">Row</th><th scope="col">Column</th><th scope="col">Problem</th></tr></thead>
+            <tbody>
+              @for (e of report.errors; track $index) {
+                <tr><td data-label="Row">{{ e.row }}</td><td data-label="Column">{{ e.column || '—' }}</td><td data-label="Problem">{{ e.message }}</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+      @if (report.warnings.length) {
+        <details class="im-warnings" [open]="!report.errors.length">
+          <summary>{{ report.warnings.length }} {{ report.warnings.length === 1 ? 'note' : 'notes' }} (not problems)</summary>
+          <ul>
+            @for (w of report.warnings; track $index) {
+              <li>Row {{ w.row }}@if (w.column) { · {{ w.column }}}: {{ w.message }}</li>
+            }
+          </ul>
+        </details>
+      }
+    </div>
+  }
+</div>

@@ -1,0 +1,88 @@
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
+import * as FileSaver from 'file-saver';
+import { ImportColumn, ImportKind, ImportReport, ImportService } from 'src/app/shared/services/import.service';
+import { ToastService } from 'src/app/shared/services/toast.service';
+
+/**
+ * Bringing a venue's existing data in (backlog T33): choose what, download the template if needed, choose the Excel or CSV file,
+ * check it (nothing is saved, every problem is listed by row and column), then import it once the check is clean.
+ */
+@Component({
+  selector: 'app-data-import',
+  templateUrl: './data-import.component.html',
+  styleUrls: ['./data-import.component.scss'],
+  standalone: false,
+  changeDetection: ChangeDetectionStrategy.Eager,
+})
+export class DataImportComponent implements OnInit {
+  private api = inject(ImportService);
+  private toast = inject(ToastService);
+  private cdr = inject(ChangeDetectorRef);
+
+  readonly kinds: { kind: ImportKind; label: string; hint: string }[] = [
+    { kind: 'customers', label: 'Customers', hint: 'Names and contact details. The same phone number twice is one customer.' },
+    { kind: 'rate-card', label: 'Rate card', hint: 'What you charge for, with prices before GST.' },
+    { kind: 'bookings', label: 'Bookings', hint: 'Enquiries and bookings. Halls and time slots must already be in Master data.' },
+  ];
+  kind: ImportKind = 'customers';
+  columns: Record<string, ImportColumn[]> = {};
+  file: File | null = null;
+  busy = false;
+  report: ImportReport | null = null;
+  error: string | null = null;
+
+  ngOnInit(): void {
+    this.api.columns().subscribe({ next: c => { this.columns = c; this.cdr.markForCheck(); }, error: () => {} });
+  }
+
+  choose(kind: ImportKind): void {
+    this.kind = kind;
+    this.reset();
+  }
+
+  get hint(): string {
+    return this.kinds.find(k => k.kind === this.kind)?.hint ?? '';
+  }
+
+  onFile(input: HTMLInputElement): void {
+    this.file = input.files?.[0] ?? null;
+    this.report = null;
+    this.error = null;
+  }
+
+  private reset(): void {
+    this.file = null;
+    this.report = null;
+    this.error = null;
+  }
+
+  downloadTemplate(): void {
+    this.api.template(this.kind).subscribe(blob => FileSaver.saveAs(blob, `venexa-${this.kind}-template.csv`));
+  }
+
+  /** Check (nothing saved) or import (saved only when clean). */
+  run(save: boolean): void {
+    if (!this.file || this.busy) return;
+    this.busy = true;
+    this.error = null;
+    this.api.run(this.kind, this.file, save).subscribe({
+      next: r => {
+        this.busy = false;
+        this.report = r;
+        if (r.saved) this.toast.success('Imported', `${r.created} added${r.skipped ? `, ${r.skipped} skipped` : ''}.`);
+        this.cdr.markForCheck();
+      },
+      error: (e: HttpErrorResponse) => {
+        this.busy = false;
+        this.error = typeof e.error === 'string' && e.error ? e.error : 'The file could not be checked. Please try again.';
+        this.cdr.markForCheck();
+      },
+    });
+  }
+
+  /** The check found nothing wrong: the same file can be imported. */
+  get canImport(): boolean {
+    return !!this.report && !this.report.saved && this.report.errors.length === 0 && !!this.file;
+  }
+}

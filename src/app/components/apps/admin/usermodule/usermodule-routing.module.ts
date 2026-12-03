@@ -16,6 +16,7 @@ import { ChecklistSettingsComponent } from './checklist-settings/checklist-setti
 import { PortalSettingsComponent } from './portal-settings/portal-settings.component';
 import { CancellationSettingsComponent } from './cancellation-settings/cancellation-settings.component';
 import { PrivacySettingsComponent } from './privacy-settings/privacy-settings.component';
+import { DataImportComponent } from './data-import/data-import.component';
 import { PublicEnquirySettingsComponent } from './public-enquiry-settings/public-enquiry-settings.component';
 import { RateCardComponent } from './rate-card/rate-card.component';
 import { PricingComponent } from './pricing/pricing.component';
@@ -53,6 +54,7 @@ const routes: Routes = [
   { path: 'portal', title: 'Customer portal · Venexa', component: PortalSettingsComponent, canActivate: [PermissionGuard], data: { permission: 'settings.manage' } },
   { path: 'cancellation', title: 'Cancellation policy · Venexa', component: CancellationSettingsComponent, canActivate: [PermissionGuard], data: { permission: 'settings.manage' } },
   { path: 'privacy', title: 'Privacy · Venexa', component: PrivacySettingsComponent, canActivate: [PermissionGuard], data: { permission: 'settings.manage' } },
+  { path: 'import', title: 'Import · Venexa', component: DataImportComponent, canActivate: [PermissionGuard], data: { permission: 'settings.manage' } },
   { path: 'public-enquiry', title: 'Website enquiries · Venexa', component: PublicEnquirySettingsComponent, canActivate: [PermissionGuard], data: { permission: 'settings.manage' } },
   { path: 'rooms', title: 'Rooms · Venexa', component: RoomsComponent, canActivate: [PermissionGuard], data: { permission: 'lookups.manage' } },
   { path: 'audit', title: 'Access log · Venexa', component: AuditComponent, canActivate: [PermissionGuard], data: { permission: 'audit.view' } },

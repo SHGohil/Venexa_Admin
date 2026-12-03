@@ -54,6 +54,8 @@ try {
   $env:Cors__AllowedOrigins__0 = $env:E2E_APP_URL
   # the address a portal link sent to a customer points at (T18)
   $env:Portal__BaseUrl = $env:E2E_APP_URL
+  # each response says how many database commands it ran and how long they took (QueryCounter, T37; perf.spec.ts reads them)
+  $env:Diagnostics__CountQueries = 'true'
   $started += Start-Process dotnet -ArgumentList "`"$api\bin\Debug\net10.0\VenexaConventionAPI.dll`"" -WorkingDirectory $api -PassThru -WindowStyle Hidden -RedirectStandardOutput "$env:TEMP\e2e-api.log" -RedirectStandardError "$env:TEMP\e2e-api.err"
   $started += Start-Process node -ArgumentList "e2e-pw\static-server.js dist\cuba $AppPort" -WorkingDirectory $root -PassThru -WindowStyle Hidden
   for ($i = 0; $i -lt 60; $i++) { try { if ((Invoke-WebRequest http://localhost:5096/health/live -UseBasicParsing).StatusCode -eq 200) { break } } catch { Start-Sleep 1 } }

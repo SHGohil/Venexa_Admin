@@ -14,4 +14,17 @@ API, never the live one), starts both with the simulated payment gateway and the
 everything and drops the copy. The real local database is only read (a copy-only backup).
 
 A page passes when it shows content, makes no failed API call, throws no script error, shows no error pop-up and does not scroll
-sideways. Add a page to `ROUTES` in `pages.spec.ts` when you add a menu item. Records the tests make carry "E2E" in their names.
+sideways. Add a page to `ROUTES` in `helpers.ts` when you add a menu item. Records the tests make carry "E2E" in their names.
+
+## Speed (T37)
+
+```powershell
+powershell -File e2e-pwun-e2e.ps1 -Filter perf
+```
+
+`perf.spec.ts` adds a pilot venue's bookings to the copy (`perf-load.ts`: a busy day today with eight events, their tasks, staff and
+run of show, and 50 confirmed bookings with quotes, payments, plans and invoices, all through the API, named "Perf load"), opens every
+page in `ROUTES` plus the busiest booking's detail pages, and times the calls that grow with the data directly. The API runs with
+`Diagnostics:CountQueries` on, so each response says how many database commands it ran and how long the server took. It fails when the
+slowest 5% of calls take 500 ms or more in the server, or any call runs 30 or more database commands (a list that queries once per row).
+The report is `test-results/perf/perf.md` (and `perf.json` to compare runs).

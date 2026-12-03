@@ -1,15 +1,8 @@
 import { test, expect } from '@playwright/test';
-import { signInQuick, watch } from './helpers';
+import { ROUTES, signInQuick, watch } from './helpers';
 
-// Every page in the menu, opened as an admin at a desktop width and at a phone width. A page passes when it shows content, makes no
-// failed API call, throws no script error and does not scroll sideways.
-const ROUTES = [
-  '/admin/dashboard', '/admin/daily-query', '/admin/todays-events', '/admin/daily-report', '/admin/insights', '/admin/confirmed-events', '/admin/calendar',
-  '/admin/operations', '/admin/function-sheets', '/admin/follow-ups', '/admin/customers', '/admin/assistant', '/admin/messages', '/admin/quotes',
-  '/admin/invoices', '/admin/payments', '/admin/accounting', '/admin/cancellations', '/admin/notification',
-  '/settings/rate-card', '/settings/pricing', '/settings/master-data', '/settings/assistant', '/settings/checklist', '/settings/accounting', '/settings/portal', '/settings/cancellation', '/settings/privacy', '/settings/import', '/settings/setup',
-  '/settings/documents', '/settings/public-enquiry', '/settings/rooms', '/settings/business', '/settings/specials', '/settings/users', '/settings/roles', '/settings/approvals', '/settings/audit',
-];
+// Every page in the menu (ROUTES, in helpers.ts), opened as an admin at a desktop width and at a phone width. A page passes when it
+// shows content, makes no failed API call, throws no script error and does not scroll sideways.
 
 const SIZES = [{ name: 'desktop', width: 1366, height: 800 }, { name: 'phone', width: 390, height: 844 }];
 

@@ -1,6 +1,15 @@
 import { createHmac } from 'crypto';
 import { Page, expect } from '@playwright/test';
 
+/** Every page in the menu: opened by pages.spec.ts (does it work) and perf.spec.ts (how fast is it). */
+export const ROUTES = [
+  '/admin/dashboard', '/admin/daily-query', '/admin/todays-events', '/admin/daily-report', '/admin/insights', '/admin/confirmed-events', '/admin/calendar',
+  '/admin/operations', '/admin/function-sheets', '/admin/follow-ups', '/admin/customers', '/admin/assistant', '/admin/messages', '/admin/quotes',
+  '/admin/invoices', '/admin/payments', '/admin/accounting', '/admin/cancellations', '/admin/notification',
+  '/settings/rate-card', '/settings/pricing', '/settings/master-data', '/settings/assistant', '/settings/checklist', '/settings/accounting', '/settings/portal', '/settings/cancellation', '/settings/privacy', '/settings/import', '/settings/setup',
+  '/settings/documents', '/settings/public-enquiry', '/settings/rooms', '/settings/business', '/settings/specials', '/settings/users', '/settings/roles', '/settings/approvals', '/settings/audit',
+];
+
 export const API = process.env.E2E_API_URL ?? 'http://localhost:5096/api';
 export const PASSWORD = 'E2e#Pass12345';
 const KEY = process.env.E2E_JWT_KEY ?? 'e2e-throwaway-signing-key-0123456789-abcdef';

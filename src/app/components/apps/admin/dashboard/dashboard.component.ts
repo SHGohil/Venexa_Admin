@@ -37,6 +37,8 @@ export class DashboardComponent implements OnInit {
   dues: { balance: number; overdue: number; events: number } | null = null;
   /** Security alerts this week (locked accounts, bursts of refused requests), for people who read the access log. */
   securityAlerts: number | null = null;
+  /** Background jobs failing or stopped (T40): reminders and messages are not going out while one is. */
+  failingJobs: string[] = [];
   private privacy = inject(PrivacyService);
   private setup = inject(SetupService);
   /** Setup still to finish (required steps), shown to whoever manages the settings. */
@@ -64,6 +66,7 @@ export class DashboardComponent implements OnInit {
     }
     if (this.perm.has('audit.view')) {
       this.privacy.alerts(7).subscribe({ next: a => this.securityAlerts = a.count, error: () => {} });
+      this.privacy.jobs().subscribe({ next: jobs => this.failingJobs = jobs.filter(j => !j.healthy).map(j => j.title), error: () => {} });
     }
     if (this.perm.has('quotes.view')) {
       this.billing.quotes('Sent', '', 1, 1).subscribe({ next: r => this.quotesAwaiting = r.total, error: () => {} });

@@ -95,6 +95,14 @@
     </a>
   }
 
+  @if (failingJobs.length) {
+    <div class="ui-card ui-kpi ui-lost db-alerts" role="alert">
+      <span class="ui-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg></span>
+      <span class="ui-value">{{ failingJobs.length }}</span>
+      <span class="ui-label">Background work is failing ({{ failingJobs.join(', ') }}): reminders and messages may not be going out. Tell your Venexa support contact.</span>
+    </div>
+  }
+
   @if (securityAlerts) {
     <a class="ui-card ui-kpi ui-lost db-alerts" routerLink="/settings/audit" aria-label="Security alerts this week">
       <span class="ui-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M12 8v4M12 16h.01"/></svg></span>

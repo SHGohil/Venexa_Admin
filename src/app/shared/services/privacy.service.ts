@@ -71,6 +71,11 @@ export class PrivacyService {
     return this.http.get<{ business: string; text: string; version: number; updatedAt: string | null }>(`${environment.backendAPIURL}/public/privacy`, { context: skipGlobalErrorDialog() });
   }
 
+  /** The background jobs (T40): which are failing or have stopped, for people who read the access log. */
+  jobs(): Observable<{ name: string; title: string; healthy: boolean; lastSucceeded: string | null; lastError: string | null }[]> {
+    return this.http.get<{ name: string; title: string; healthy: boolean; lastSucceeded: string | null; lastError: string | null }[]>(`${environment.backendAPIURL}/Audit/jobs`, { context: skipGlobalErrorDialog() });
+  }
+
   /** Security alerts (locked accounts, bursts of refused requests) in the last few days, for people who read the access log. */
   alerts(days = 7): Observable<{ count: number; since: string; latest: { at: string; actorName: string | null; action: string; details: string | null }[] }> {
     return this.http.get<{ count: number; since: string; latest: { at: string; actorName: string | null; action: string; details: string | null }[] }>(`${environment.backendAPIURL}/Audit/alerts`, { params: { days } });

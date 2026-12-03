@@ -1,5 +1,6 @@
 .cn-filters {
   display: flex;
+  padding: 1.25rem;
   flex-wrap: wrap;
   align-items: flex-end;
   gap: 1rem;
@@ -14,6 +15,7 @@
 .cn-card {
   display: grid;
   gap: 0.25rem;
+  padding: 1rem 1.25rem;
 }
 
 .cn-card strong {

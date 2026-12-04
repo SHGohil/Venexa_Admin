@@ -1,0 +1,21 @@
+:host { display: block; }
+
+// Table look, phone cards and row actions come from the design system (.ui-table, .ui-actions).
+// Each cell's content is one .bk-v block, so on a phone the card row is "label | value" with the value stacked on the right.
+.bk-v > span, .bk-v > b { display: block; }
+.bk-date { white-space: nowrap; }
+.bk-guest b { color: var(--text); }
+.bk-halls { max-width: 16rem; }
+.bk-status { min-width: 9rem; }
+.bk-status app-status-badge, .bk-status .ui-badge { display: inline-flex; margin-bottom: 2px; }
+.bk-owner { max-width: 11rem; overflow-wrap: anywhere; }
+.bk-row-lost td { color: var(--text-2); }
+.bk-go { gap: 2px; }
+
+@media (max-width: 700px) {
+  .bk-v { text-align: right; min-width: 0; max-width: 70%; overflow-wrap: anywhere; }
+  .bk-status app-status-badge, .bk-status .ui-badge { justify-content: flex-end; }
+  .bk-owner, .bk-halls { max-width: none; }
+  .bk-table td { align-items: flex-start; }
+  .bk-table td::before { padding-top: 3px; }
+}

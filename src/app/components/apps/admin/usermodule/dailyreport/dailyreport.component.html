@@ -1,90 +1,147 @@
 <div class="ui-stack-lg">
-  <app-page-header title="Daily Report" subtitle="Query history, status breakdown, and exports"></app-page-header>
-
-  <div class="ui-grid ui-two ui-even">
-    <section class="ui-card">
-      <div class="ui-card-head"><h3>Total events ({{total}})</h3></div>
-      <div class="ui-card-pad">
-        <div id="circlechart" *ngIf="skillStatus">
-          <apx-chart [chart]="skillStatus.chart" [plotOptions]="skillStatus.plotOptions" [series]="skillStatus.series" [labels]="skillStatus.labels" [legend]="skillStatus.legend" [colors]="skillStatus.colors" [dataLabels]="skillStatus.dataLabels" [stroke]="skillStatus.stroke" [responsive]="skillStatus.responsive"></apx-chart>
-        </div>
-      </div>
-    </section>
-
-    <section class="ui-card">
-      <div class="ui-card-head">
-        <h3>Event summary</h3>
-        <select class="ui-select dr-year" aria-label="Year" (change)="onchangeyear($event)">
-          <option *ngFor="let year of years" [selected]="currentYear==year" [value]="year">{{ year }}</option>
-        </select>
-      </div>
-      <div class="ui-card-pad">
-        <div class="chart-container progress-chart">
-          <div id="progress4" *ngIf="openpercentage">
-            <apx-chart [chart]="openpercentage.chart" [plotOptions]="openpercentage.plotOptions" [colors]="openpercentage.colors" [stroke]="openpercentage.stroke" [fill]="openpercentage.fill" [series]="openpercentage.series" [title]="openpercentage.title" [subtitle]="openpercentage.subtitle" [tooltip]="openpercentage.tooltip" [xaxis]="openpercentage.xaxis" [yaxis]="openpercentage.yaxis" [responsive]="openpercentage.responsive"></apx-chart>
-          </div>
-          <div id="progress1" *ngIf="tentativepercentage">
-            <apx-chart [chart]="tentativepercentage.chart" [plotOptions]="tentativepercentage.plotOptions" [colors]="tentativepercentage.colors" [stroke]="tentativepercentage.stroke" [fill]="tentativepercentage.fill" [series]="tentativepercentage.series" [title]="tentativepercentage.title" [subtitle]="tentativepercentage.subtitle" [tooltip]="tentativepercentage.tooltip" [xaxis]="tentativepercentage.xaxis" [yaxis]="tentativepercentage.yaxis" [responsive]="tentativepercentage.responsive"></apx-chart>
-          </div>
-          <div id="progress2" *ngIf="confirmedPercentage">
-            <apx-chart [chart]="confirmedPercentage.chart" [plotOptions]="confirmedPercentage.plotOptions" [colors]="confirmedPercentage.colors" [stroke]="confirmedPercentage.stroke" [fill]="confirmedPercentage.fill" [series]="confirmedPercentage.series" [title]="confirmedPercentage.title" [subtitle]="confirmedPercentage.subtitle" [tooltip]="confirmedPercentage.tooltip" [xaxis]="confirmedPercentage.xaxis" [yaxis]="confirmedPercentage.yaxis" [responsive]="confirmedPercentage.responsive"></apx-chart>
-          </div>
-          <div id="progress3" *ngIf="lostPercentage">
-            <apx-chart [chart]="lostPercentage.chart" [plotOptions]="lostPercentage.plotOptions" [colors]="lostPercentage.colors" [stroke]="lostPercentage.stroke" [fill]="lostPercentage.fill" [series]="lostPercentage.series" [title]="lostPercentage.title" [subtitle]="lostPercentage.subtitle" [tooltip]="lostPercentage.tooltip" [xaxis]="lostPercentage.xaxis" [yaxis]="lostPercentage.yaxis" [responsive]="lostPercentage.responsive"></apx-chart>
-          </div>
-        </div>
-      </div>
-    </section>
-  </div>
-
-  <section class="ui-card ui-card-pad dr-filters">
-    <div class="ui-field">
-      <label for="salesExecutiveFilter">Sales executive</label>
-      <select id="salesExecutiveFilter" class="ui-select" #seletedValue [(ngModel)]="seleted_value" (change)="onNameChange($event.target.value)">
-        <option value="">All sales executives</option>
-        <option *ngFor="let item of uniqueNames" [value]="item">{{ item }}</option>
-      </select>
-    </div>
-    <div class="ui-field">
-      <label for="startDate">Start date</label>
-      <input class="ui-input" type="date" id="startDate" [(ngModel)]="startDate">
-    </div>
-    <div class="ui-field">
-      <label for="endDate">End date</label>
-      <input class="ui-input" type="date" id="endDate" [(ngModel)]="endDate">
-    </div>
-    <div class="dr-filter-actions">
-      <button type="button" class="ui-btn ui-btn-primary" (click)="filterData()">Search</button>
-      <button type="button" class="ui-btn" (click)="clearFilter()">Clear</button>
+  <app-page-header title="Daily Report" subtitle="Every enquiry, hold and booking: find one, filter, open it, export">
+    @if (filteredRows.length) {
       <button type="button" class="ui-btn" (click)="exportToExcel()">Export to Excel</button>
-    </div>
+    }
+    @if (perm.has('events.create')) {
+      <a class="ui-btn ui-btn-primary" routerLink="/admin/daily-query">New enquiry</a>
+    }
+  </app-page-header>
+
+  <!-- ===== the year by status (Analytics: bookings by event date) ===== -->
+  @if (perm.has('dashboard.view')) {
+  <section class="ui-card dr-year-card" aria-label="Bookings by status">
+    <header class="ui-card-head dr-year-head">
+      <div><span class="ui-kicker">By event date</span><h2>Bookings dated {{ year }}</h2></div>
+      <select class="ui-select ui-select-sm dr-year" aria-label="Year" (change)="onchangeyear($event)">
+        @for (y of years; track y) { <option [selected]="year == y" [value]="y">{{ y }}</option> }
+      </select>
+    </header>
+    @if (analytics; as a) {
+      <div class="dr-year-body">
+        <dl class="ui-stats dr-stats">
+          <div><dt>Total</dt><dd>{{ a.total }}</dd></div>
+          <div><dt><i class="ui-key dr-k-open" aria-hidden="true"></i>Enquiries</dt><dd>{{ a.open }}</dd></div>
+          <div><dt><i class="ui-key dr-k-tentative" aria-hidden="true"></i>On hold</dt><dd>{{ a.tentative }}</dd></div>
+          <div><dt><i class="ui-key dr-k-confirmed" aria-hidden="true"></i>Confirmed</dt><dd>{{ a.confirmed }}</dd></div>
+          <div><dt><i class="ui-key dr-k-lost" aria-hidden="true"></i>Lost</dt><dd>{{ a.lost }}</dd></div>
+        </dl>
+        @if (a.total) {
+          <div class="ui-mix dr-mix" role="img" [attr.aria-label]="a.open + ' enquiries, ' + a.tentative + ' on hold, ' + a.confirmed + ' confirmed and ' + a.lost + ' lost of ' + a.total">
+            <i class="ui-open" [style.width.%]="share(a.open)"></i>
+            <i class="ui-tentative" [style.width.%]="share(a.tentative)"></i>
+            <i class="ui-confirmed" [style.width.%]="share(a.confirmed)"></i>
+            <i class="ui-lost" [style.width.%]="share(a.lost)"></i>
+          </div>
+        }
+      </div>
+    } @else if (analyticsFailed) {
+      <div class="ui-note ui-danger dr-fail" role="alert">The figures for {{ year }} could not be loaded. <button type="button" class="ui-btn ui-btn-sm" (click)="getanalytics(year)">Try again</button></div>
+    } @else {
+      <div class="dr-year-body"><div class="ui-skeleton" style="height: 56px;"></div></div>
+    }
   </section>
 
-  <div class="ui-tabs" role="tablist">
-    <button type="button" role="tab" class="ui-tab" [class.ui-active]="activeTab === 'all'" (click)="setActiveTab('all')">Queries</button>
-    <button type="button" role="tab" class="ui-tab" [class.ui-active]="activeTab === 'confirmed'" (click)="setActiveTab('confirmed')">Confirmed</button>
-    <button type="button" role="tab" class="ui-tab" [class.ui-active]="activeTab === 'tentative'" (click)="setActiveTab('tentative')">Tentative</button>
-    <button type="button" role="tab" class="ui-tab" [class.ui-active]="activeTab === 'lost'" (click)="setActiveTab('lost')">Lost</button>
-    <button type="button" role="tab" class="ui-tab" [class.ui-active]="activeTab === 'history'" (click)="setActiveTab('history')">History</button>
-  </div>
+  }
 
-  <div class="ui-card ui-empty" *ngIf="reportdata==null||reportdata.length === 0">
-    <strong>Nothing here</strong>
-    <p class="ui-small" *ngIf="searched">No events in that date range.</p>
-    <p class="ui-small" *ngIf="!searched && activeTab !== 'history'">No upcoming events in this view. Earlier ones are under History, or search a date range above.</p>
-    <p class="ui-small" *ngIf="!searched && activeTab === 'history'">No past events in this view.</p>
-  </div>
+  <!-- ===== the list ===== -->
+  <section class="ui-card dr-list" aria-label="Bookings">
+    <div class="ui-tabs dr-tabs" role="tablist">
+      <button type="button" role="tab" class="ui-tab" [class.ui-active]="activeTab === 'all'" (click)="setActiveTab('all')">Enquiries</button>
+      <button type="button" role="tab" class="ui-tab" [class.ui-active]="activeTab === 'tentative'" (click)="setActiveTab('tentative')">On hold</button>
+      <button type="button" role="tab" class="ui-tab" [class.ui-active]="activeTab === 'confirmed'" (click)="setActiveTab('confirmed')">Confirmed</button>
+      <button type="button" role="tab" class="ui-tab" [class.ui-active]="activeTab === 'lost'" (click)="setActiveTab('lost')">Lost</button>
+      <button type="button" role="tab" class="ui-tab" [class.ui-active]="activeTab === 'history'" (click)="setActiveTab('history')">History</button>
+    </div>
 
-  <div *ngIf="reportdata">
-    <app-event-card-detailed *ngFor="let item of reportdata" [item]="item"
-      [daysOpen]="(activeTab === 'all' || activeTab === 'tentative') ? noofdays(item.createdDate) : null"
-      (cardClick)="onviewdeails(item,content)"></app-event-card-detailed>
-  </div>
+    <div class="dr-filters">
+      <div class="ui-field dr-search">
+        <label for="drSearch">Find</label>
+        <input id="drSearch" type="search" class="ui-input" placeholder="Guest name or phone" [(ngModel)]="search" autocomplete="off">
+      </div>
+      <div class="ui-field">
+        <label for="drHall">Hall</label>
+        <select id="drHall" class="ui-select" [(ngModel)]="hallId">
+          <option [ngValue]="null">All halls</option>
+          @for (h of halls; track h.venueId) { <option [ngValue]="h.venueId">{{ h.venueName }}</option> }
+        </select>
+      </div>
+      <div class="ui-field">
+        <label for="salesExecutiveFilter">Sales executive</label>
+        <select id="salesExecutiveFilter" class="ui-select" #seletedValue [(ngModel)]="seleted_value" (change)="onNameChange($event.target.value)">
+          <option value="">All sales executives</option>
+          @for (item of uniqueNames; track item) { <option [value]="item">{{ item }}</option> }
+        </select>
+      </div>
+      <div class="ui-field">
+        <label for="drSort">Order</label>
+        <select id="drSort" class="ui-select" [(ngModel)]="sort">
+          <option value="date">{{ activeTab === 'history' ? 'Most recent first' : 'Soonest first' }}</option>
+          <option value="date-desc">Latest event first</option>
+          <option value="created">Newest enquiry first</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- the date range is a server search for this tab -->
+    <div class="dr-range" role="group" aria-label="Date range">
+      <div class="ui-field">
+        <label for="startDate">From</label>
+        <input class="ui-input" type="date" id="startDate" [(ngModel)]="startDate">
+      </div>
+      <div class="ui-field">
+        <label for="endDate">To</label>
+        <input class="ui-input" type="date" id="endDate" [(ngModel)]="endDate" [min]="startDate">
+      </div>
+      <div class="dr-range-actions">
+        <button type="button" class="ui-btn ui-btn-primary" (click)="filterData()">Search dates</button>
+        @if (searched || narrowed || startDate || endDate) {
+          <button type="button" class="ui-btn ui-btn-ghost" (click)="clearFilter()">Clear all</button>
+        }
+      </div>
+      @if (rangeError) { <p class="ui-err dr-range-err" role="alert">{{ rangeError }}</p> }
+    </div>
+
+    <div class="dr-count" aria-live="polite">
+      @if (reportdata) {
+        <b>{{ filteredRows.length }}</b> {{ filteredRows.length === 1 ? 'booking' : 'bookings' }}
+        @if (searched) { <span class="ui-faint">from {{ startDate | date:'dd MMM yyyy' }} to {{ endDate | date:'dd MMM yyyy' }}</span> }
+        @else { <span class="ui-faint">{{ activeTab === 'history' ? 'before today' : 'from today on' }}</span> }
+        @if (narrowed) { <span class="ui-faint">&nbsp;· filtered from {{ reportdata.length }}</span> }
+      }
+    </div>
+
+    @if (!reportdata) {
+      <div class="dr-pad"><div class="ui-skeleton" style="height: 160px;"></div></div>
+    } @else if (listFailed) {
+      <div class="ui-note ui-danger dr-fail" role="alert">This list could not be loaded, so it is not known what is in it. <button type="button" class="ui-btn ui-btn-sm" (click)="setActiveTab(activeTab)">Try again</button></div>
+    } @else if (!filteredRows.length) {
+      @if (narrowed) {
+        <app-empty-state icon="search" title="No bookings match" text="Nothing in this tab matches the name, hall or executive chosen.">
+          <button type="button" class="ui-btn ui-btn-sm" (click)="resetNarrowing()">Show every booking in this tab</button>
+        </app-empty-state>
+      } @else if (searched) {
+        <app-empty-state icon="search" title="Nothing in those dates" text="No bookings in this tab fall in that date range."></app-empty-state>
+      } @else if (activeTab === 'history') {
+        <app-empty-state icon="calender" title="No past bookings here" text="Bookings in this tab that are already over appear here."></app-empty-state>
+      } @else {
+        <app-empty-state icon="calender" title="Nothing coming up here" text="No upcoming bookings in this tab. Earlier ones are under History, or search a date range."></app-empty-state>
+      }
+    } @else {
+      <app-booking-table [rows]="shownRows" [daysOpen]="activeTab === 'all' || activeTab === 'tentative'" (open)="onviewdeails($event, content)"></app-booking-table>
+      @if (filteredRows.length > limit) {
+        <nav class="ui-pager" aria-label="More bookings">
+          <span class="ui-pager-info">Showing {{ shownRows.length }} of {{ filteredRows.length }}</span>
+          <span class="ui-pager-btns"><button type="button" class="ui-btn ui-btn-sm" (click)="limit = limit + 50">Show 50 more</button></span>
+        </nav>
+      }
+    }
+  </section>
 </div>
 
 <ng-template #content let-modal>
   <div class="ui-modal-head">
-    <h4 class="ui-modal-title">Event Details</h4>
+    <h6 class="ui-modal-title">{{ editing?.guestName || 'Booking' }}</h6>
     <button type="button" class="ui-modal-x" aria-label="Close" (click)="modal.dismiss('Cross click')"></button>
   </div>
 

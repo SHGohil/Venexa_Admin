@@ -60,10 +60,12 @@ test.describe('signing in', () => {
     await page.evaluate(t => { const u = JSON.parse(localStorage.getItem('user')!); u.token = t; localStorage.setItem('user', JSON.stringify(u)); }, broken);
     await page.goto('/#/admin/customers');
     await page.waitForLoadState('networkidle');
+    // A hash change does not reload the app, so "network idle" can come before the screen's first call: wait for the renewal itself,
+    // then check it neither signed out nor showed an error.
+    await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('user') ?? '{}').token), { timeout: 15_000 }).not.toBe(broken);
+    await page.waitForLoadState('networkidle');
     await expect(page).not.toHaveURL(/auth\/login/);
     await expect(page.locator('.swal2-popup'), 'no error pop-up while renewing').toHaveCount(0);
-    const renewed = await page.evaluate(() => JSON.parse(localStorage.getItem('user') ?? '{}').token);
-    expect(renewed).not.toBe(broken);
   });
 
   test('someone limited to the calendar sees only that, and a typed address cannot take them further', async ({ page }) => {
@@ -135,7 +137,8 @@ test.describe('editing a booking', () => {
     const id = await booking(guest, 230, 232, '2', '1');
 
     await page.goto('/#/admin/daily-report');
-    await page.locator('app-event-card-detailed', { hasText: guest }).click();
+    await page.locator('#drSearch').fill(guest);   // the list draws 50 rows at a time: find it as a person would
+    await page.locator('tr.bk-row', { hasText: guest }).click();
     await expect(page.locator('#ee-eventEndDate'), 'the last day is shown').toHaveValue(iso(232));
     await page.locator('#ee-guestName').fill(`${guest} Renamed`);
     await page.getByRole('button', { name: 'Save', exact: true }).click();
@@ -154,7 +157,8 @@ test.describe('editing a booking', () => {
 
     await page.goto('/#/admin/daily-report');
     await page.evaluate(() => ((window as any).__stillHere = true));
-    await page.locator('app-event-card-detailed', { hasText: guest }).click();
+    await page.locator('#drSearch').fill(guest);   // the list draws 50 rows at a time: find it as a person would
+    await page.locator('tr.bk-row', { hasText: guest }).click();
     await expect(page.locator('#ee-guestName')).toHaveValue(guest);
 
     // a colleague saves the same booking first

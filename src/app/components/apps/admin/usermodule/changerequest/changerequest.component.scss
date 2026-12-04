@@ -152,3 +152,9 @@
   padding: 0.15rem 0.55rem;
   border-radius: var(--r-sm);
 }
+
+// ---- the pending list (Phase 07): a table on the design system
+.cr-card { padding: 0; }
+.cr-pad { padding: var(--card-pad, 1.25rem); }
+.cr-help { display: block; padding: var(--space-4, 1rem) var(--card-pad, 1.25rem) var(--space-3, 0.75rem); margin: 0; }
+.cr-block { display: block; }

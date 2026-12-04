@@ -12,8 +12,8 @@
 | 03 | Motion and animation system | COMPLETED | APPROVED (owner started Phase 04) | 03 Dec 2026 |
 | 04 | Application shell and navigation (switch goes global) | COMPLETED | APPROVED (owner started Phase 05) | 03 Dec 2026 |
 | 05 | Premium dashboard | COMPLETED | APPROVED (owner started Phase 06) | 04 Dec 2026 |
-| 06 | Enquiries and CRM | **COMPLETED** | **PENDING** | 04 Dec 2026 |
-| 07 | Bookings and calendar | NOT STARTED | n/a | |
+| 06 | Enquiries and CRM | COMPLETED | APPROVED (owner started Phase 07) | 04 Dec 2026 |
+| 07 | Bookings and calendar | **COMPLETED** | **PENDING** | 04 Dec 2026 |
 | 08 | Finance and documents | NOT STARTED | n/a | |
 | 09 | Event operations | NOT STARTED | n/a | |
 | 10 | Reports, settings and onboarding | NOT STARTED (Business profile done as Phase 02 representative) | n/a | |
@@ -129,7 +129,7 @@
 
 ## Phase 06: Enquiries and CRM
 
-- **Status:** COMPLETED · **Approval:** PENDING
+- **Status:** COMPLETED · **Approval:** APPROVED (owner started Phase 07)
 - **Branch:** `ui/luxe-redesign` (local, not pushed): one commit for Phases 00–05, one for Phase 06.
 - **Docs:** `VENEXA_CRM_IMPLEMENTATION.md`. Screens (before and after): `prototype-review/phase06/`.
 - **Done:**
@@ -143,7 +143,25 @@
 - **Validated:** e2e **133/133** on a fresh database (`run-e2e.ps1`); New Enquiry payload identical before and after; 6 routes × 5 widths + dark with 0 overflow, 0 failed calls; lint unchanged (38/38, pre-existing); production build passes.
 - **Known limitations:** two template helpers (`statusClass`, `tagClass`) are now unused but kept (no TS changes in this phase); Notifications shows every card at once (paging is a behaviour change); "How did they hear of us?" sits alone on its row (moving it is decision 9).
 
-## Phases 07–11
+## Phase 07: Bookings and calendar
+
+- **Status:** COMPLETED · **Approval:** PENDING
+- **Branch:** `ui/luxe-redesign` (local, not pushed), its own commit.
+- **Docs:** `VENEXA_BOOKING_IMPLEMENTATION.md`, `VENEXA_CALENDAR_DESIGN.md`, `VENEXA_BOOKING_WORKFLOW_MAPPING.md`, `VENEXA_AVAILABILITY_VALIDATION.md`, `VENEXA_BOOKING_UI_VALIDATION.md`. Screens: `prototype-review/phase07/`. Two documents the brief named (`VENEXA_ENQUIRIES_IMPLEMENTATION.md`, `VENEXA_SALES_WORKFLOW_DESIGN.md`) never existed; Phase 06 is in `VENEXA_CRM_IMPLEMENTATION.md`.
+- **Done:**
+  - **Calendar:** Month, Week and Agenda views (Agenda on phones); display-only hall filter (remembered); month summary from the API's statuses; lapsed holds never shown as live; special dates in champagne; chosen-day panel with "New enquiry on <day>"; four unused calls and the whole-year download removed.
+  - **Booking list:** the Daily Report, Today's Events and Confirmed Events share one booking table (status, hold time, Cancelled, owner, Details). The Daily Report has a year status strip instead of five charts, Find / Hall / Executive / Order filters, inline date errors, a one-day range allowed, a load-failure state, paging of 50, and exports what is shown.
+  - **Booking page** `/admin/bookings/:id` (new): status, details, hold, money (`payments.view`), invoices, follow-ups, actions, cancellation, history; own-scope refusals said on the page.
+  - **Booking dialog** grouped, notes on the system. **Hold panel** says "Hold lapsed". **Approvals** as a table with a titled comparison dialog. **Special dates** explained.
+  - **New Enquiry:** calendar prefill; a failed free-slot check is now said instead of offering every slot.
+- **Validated:**
+  - e2e on fresh databases: 138/138 (five new tests in `bookings.spec.ts`); after the last fixes 137/138, the one failure being a timing flaw in the session-renewal test, fixed in the test and then passing twice (`VENEXA_BOOKING_UI_VALIDATION.md` §1, §6, §7).
+  - Sweep: 88 views (11 screens × 6 widths + dark) with 0 overflow, 0 failed calls, 0 errors. Role walk over 7 roles: 1 pop-up found and fixed.
+  - 15 scripted interaction checks (1 ordering bug found and fixed); hold extend and a lapsed hold checked on the review copy.
+  - Lint 133 → 128 on the touched folders; production build passes.
+- **Known limitations:** API gaps C1–C8 in `VENEXA_BOOKING_IMPLEMENTATION.md` §4. Most visible: a multi-day booking shows on its first day only in the calendar; no pending-approval or cancelled marker in the calendar. `Events/owners` can exceed the perf command limit as users grow. Failure states reviewed in code, not forced.
+
+## Phases 08–11
 
 - **Status:** NOT STARTED. Tasks as in `VENEXA_UI_UX_IMPLEMENTATION_PLAN.md`.
 

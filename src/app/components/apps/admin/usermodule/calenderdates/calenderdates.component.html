@@ -1,122 +1,286 @@
 <div class="ui-stack-lg">
-  <app-page-header title="Calendar" subtitle="Venue availability across all locations"></app-page-header>
-
-  <div class="cal-toolbar">
-    <div class="cal-nav">
-      <button type="button" class="ui-btn ui-btn-icon" (click)="previousMonth()" [disabled]="!canGoBack" aria-label="Previous month">
-        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"></polyline></svg>
-      </button>
-      <button type="button" class="ui-btn" (click)="goToToday()">Today</button>
-      <button type="button" class="ui-btn ui-btn-icon" (click)="nextMonth()" [disabled]="!canGoForward" aria-label="Next month">
-        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"></polyline></svg>
-      </button>
-      <h2 class="cal-month-label">{{ months[currentMonthIndex] }} {{ currentYear }}</h2>
-    </div>
-    <select class="ui-select cal-year-select" aria-label="Year" (change)="onchangeyear($event)">
-      <option selected disabled>Select year</option>
-      @for (year of years; track year) {
-        <option [selected]="currentYear==year" [value]="year">{{ year }}</option>
-      }
-    </select>
-  </div>
-
-  <div class="cal-month-strip">
-    @for (month of months; track month; let i = $index) {
-      <button type="button" class="ui-chip" [class.ui-on]="selectedIndex === i" (click)="toggleSelection(i)">{{ month.slice(0,3) }}</button>
+  <app-page-header title="Calendar" subtitle="Who has which hall, day by day. A blank day only means nothing is recorded there yet.">
+    @if (perm.has('events.create')) {
+      <a class="ui-btn ui-btn-primary" routerLink="/admin/daily-query">New enquiry</a>
     }
-  </div>
+  </app-page-header>
 
-  @if (onecalendarData) {
-    <section class="ui-card cal-grid-card">
-      <div class="cal-grid-wrap">
-        <table class="cal-grid" uiGridNav="td[data-cell]">
-          <tr>
-            <th class="cal-th cal-th-corner">Day &amp; date</th>
-            @for (day of onecalendarData.days; track day.date) {
-              <th class="cal-th" [class.cal-th-today]="isToday(day.date)" [class.cal-th-special]="isSpecialDate(day.date)" [title]="isSpecialDate(day.date) ? 'Special date' : null">
-                <div class="cal-date-num">{{ getFormattedDate(day.date) }}</div>
-              </th>
-            }
-          </tr>
-          <tr>
-            <th class="cal-th cal-th-corner">Venue</th>
-            @for (day of onecalendarData.days; track day.date) {
-              <th class="cal-th cal-th-weekday">{{ day.weekDay | slice:0:3 }}</th>
-            }
-          </tr>
-          @for (venue of onecalendarData.venuedata; track venue.venueId) {
-            <tr>
-              <th class="cal-th cal-th-venue" [title]="venue.venueName">{{ venue.venueName.length > 10 ? (venue.venueName | slice:0:10) + '...' : venue.venueName }}</th>
-              @for (day of onecalendarData.days; track day.date) {
-                <td class="cal-cell" data-cell tabindex="-1" uiKeyClick (click)="onclickdata(day, onecalendarData.month)" [title]="day.events.length > 0 ? day.events.length + ' event(s)' : null"
-                    [attr.aria-label]="cellLabel(day, venue)">
-                  @if (cellStatus(day, venue); as status) {
-                    <span class="cal-cell-dot cal-st-{{ status }}" aria-hidden="true"></span>
-                  }
-                  @if (bufferNote(day, venue); as note) {
-                    <span class="cal-cell-buffer" [title]="note" role="img" [attr.aria-label]="note"></span>
-                  }
-                </td>
-              }
-            </tr>
+  <!-- ===== controls ===== -->
+  <section class="ui-card cal-controls" aria-label="Calendar controls">
+    <div class="cal-toolbar">
+      <div class="cal-nav">
+        <button type="button" class="ui-btn ui-btn-icon" (click)="previous()" [disabled]="!canGoPrevious" [attr.aria-label]="'Previous ' + unit">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg>
+        </button>
+        <button type="button" class="ui-btn" (click)="today()">Today</button>
+        <button type="button" class="ui-btn ui-btn-icon" (click)="next()" [disabled]="!canGoNext" [attr.aria-label]="'Next ' + unit">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="9 18 15 12 9 6"></polyline></svg>
+        </button>
+        <h2 class="cal-month-label" aria-live="polite">{{ view === 'week' ? weekLabel : months[currentMonthIndex] + ' ' + currentYear }}</h2>
+      </div>
+
+      <div class="cal-tools">
+        <div class="ui-seg" role="group" aria-label="View">
+          <button type="button" [attr.aria-pressed]="view === 'month'" (click)="setView('month')">Month</button>
+          <button type="button" [attr.aria-pressed]="view === 'week'" (click)="setView('week')">Week</button>
+          <button type="button" [attr.aria-pressed]="view === 'agenda'" (click)="setView('agenda')">Agenda</button>
+        </div>
+        <select class="ui-select ui-select-sm cal-year-select" aria-label="Year" (change)="onchangeyear($event)">
+          <option selected disabled>Select year</option>
+          @for (year of years; track year) {
+            <option [selected]="currentYear==year" [value]="year">{{ year }}</option>
           }
-        </table>
+        </select>
       </div>
-      <p class="cal-scroll-hint">Swipe to see more days &rarr;</p>
-      <div class="cal-legend">
-        <span><i class="cal-dot cal-st-open"></i>Open</span>
-        <span><i class="cal-dot cal-st-tentative"></i>Tentative</span>
-        <span><i class="cal-dot cal-st-confirmed"></i>Confirmed</span>
-        <span><i class="cal-dot cal-st-lost"></i>Lost</span>
-        <span><i class="cal-dot" style="--c: #e58585"></i>Special date</span>
-        <span><i class="cal-dot cal-dot-buffer"></i>Setup or clearing up</span>
+    </div>
+
+    @if (view !== 'week') {
+      <div class="cal-month-strip" role="group" aria-label="Month">
+        @for (month of months; track month; let i = $index) {
+          <button type="button" class="ui-chip" [class.ui-on]="selectedIndex === i" [attr.aria-pressed]="selectedIndex === i" (click)="toggleSelection(i)">{{ month.slice(0,3) }}</button>
+        }
       </div>
+    }
+
+    @if (allVenues.length > 1) {
+      <div class="cal-halls" role="group" aria-label="Halls shown">
+        <span class="cal-halls-label">Halls</span>
+        @for (v of allVenues; track v.venueId) {
+          <button type="button" class="cal-hall" [class.cal-hall-off]="!isVenueShown(v.venueId)" [attr.aria-pressed]="isVenueShown(v.venueId)" (click)="toggleVenue(v.venueId)">{{ v.venueName }}</button>
+        }
+        @if (filtering) {
+          <button type="button" class="ui-btn ui-btn-sm ui-btn-ghost" (click)="showAllVenues()">Show all halls</button>
+        }
+      </div>
+    }
+  </section>
+
+  <!-- ===== the month in numbers (as the API states each booking) ===== -->
+  @if (view !== 'week' && monthSummary; as sum) {
+    <section class="ui-card cal-summary" aria-label="This month">
+      <dl class="ui-stats">
+        <div><dt><i class="cal-key cal-st-confirmed" aria-hidden="true"></i>Confirmed</dt><dd>{{ sum.confirmed }}</dd></div>
+        <div><dt><i class="cal-key cal-st-tentative" aria-hidden="true"></i>On hold</dt><dd>{{ sum.held }}@if (sum.lapsed) { <small class="cal-sum-note">+{{ sum.lapsed }} lapsed</small> }</dd></div>
+        <div><dt><i class="cal-key cal-st-open" aria-hidden="true"></i>Enquiries</dt><dd>{{ sum.open }}</dd></div>
+        <div><dt><i class="cal-key cal-st-lost" aria-hidden="true"></i>Lost</dt><dd>{{ sum.lost }}</dd></div>
+      </dl>
     </section>
   }
 
+  <!-- ===== month: venue x day ===== -->
+  @if (view === 'month') {
+    @if (onecalendarData) {
+      <section class="ui-card cal-grid-card" aria-label="Month">
+        <div class="cal-grid-wrap">
+          <table class="cal-grid" uiGridNav="td[data-cell]">
+            <tr>
+              <th class="cal-th cal-th-corner" scope="col">Day</th>
+              @for (day of onecalendarData.days; track day.date) {
+                <th class="cal-th" scope="col" [class.cal-th-today]="isToday(day.date)" [class.cal-th-selected]="isSelected(day.date)" [class.cal-th-special]="isSpecialDate(day.date)" [title]="isSpecialDate(day.date) ? 'Special date' : null">
+                  <div class="cal-date-num">{{ getFormattedDate(day.date) }}</div>
+                  <div class="cal-weekday">{{ day.weekDay | slice:0:2 }}</div>
+                </th>
+              }
+            </tr>
+            @for (venue of visibleVenues; track venue.venueId) {
+              <tr>
+                <th class="cal-th cal-th-venue" scope="row" [title]="venue.venueName"><span class="ui-ellipsis">{{ venue.venueName }}</span></th>
+                @for (day of onecalendarData.days; track day.date) {
+                  <td class="cal-cell" data-cell tabindex="-1" uiKeyClick (click)="onclickdata(day, onecalendarData.month)"
+                      [class.cal-td-today]="isToday(day.date)" [class.cal-td-selected]="isSelected(day.date)" [class.cal-td-past]="isPast(day.date)"
+                      [title]="day.events.length > 0 ? day.events.length + ' event(s)' : null"
+                      [attr.aria-label]="cellLabel(day, venue)">
+                    @if (cellStatus(day, venue); as status) {
+                      <span class="cal-cell-dot cal-st-{{ status }}" aria-hidden="true"></span>
+                      @if (cellCount(day, venue) > 1) { <span class="cal-cell-count" aria-hidden="true">{{ cellCount(day, venue) }}</span> }
+                    }
+                    @if (bufferNote(day, venue); as note) {
+                      <span class="cal-cell-buffer" [title]="note" role="img" [attr.aria-label]="note"></span>
+                    }
+                  </td>
+                }
+              </tr>
+            }
+          </table>
+        </div>
+        <p class="cal-scroll-hint">Swipe to see more days &rarr;</p>
+        <ng-container *ngTemplateOutlet="legend"></ng-container>
+      </section>
+    } @else {
+      <div class="ui-skeleton" style="height: 320px; border-radius: var(--radius-card, var(--r-lg));"></div>
+    }
+  }
+
+  <!-- ===== week: venue x seven days, each booking named ===== -->
+  @if (view === 'week') {
+    <section class="ui-card cal-grid-card" aria-label="Week">
+      @if (weekLoading && !weekDays.length) {
+        <div class="ui-skeleton" style="height: 260px;"></div>
+      } @else if (weekFailed) {
+        <div class="ui-note ui-danger cal-fail" role="alert">
+          The week could not be loaded, so nothing can be said about these days.
+          <button type="button" class="ui-btn ui-btn-sm" (click)="loadWeek()">Try again</button>
+        </div>
+      } @else {
+        <div class="cal-grid-wrap">
+          <table class="cal-grid cal-week" uiGridNav="td[data-cell]">
+            <tr>
+              <th class="cal-th cal-th-corner" scope="col">Hall</th>
+              @for (day of weekDays; track day.date) {
+                <th class="cal-th" scope="col" [class.cal-th-today]="isToday(day.date)" [class.cal-th-selected]="isSelected(day.date)" [class.cal-th-special]="isSpecialDate(day.date)">
+                  <div class="cal-weekday">{{ day.weekDay | slice:0:3 }}</div>
+                  <div class="cal-date-num">{{ getFormattedDate(day.date) }}</div>
+                </th>
+              }
+            </tr>
+            @for (venue of visibleWeekVenues; track venue.venueId) {
+              <tr>
+                <th class="cal-th cal-th-venue" scope="row" [title]="venue.venueName"><span class="ui-ellipsis">{{ venue.venueName }}</span></th>
+                @for (day of weekDays; track day.date) {
+                  <td class="cal-wcell" data-cell tabindex="-1" uiKeyClick (click)="onclickdata(day, null)"
+                      [class.cal-td-today]="isToday(day.date)" [class.cal-td-selected]="isSelected(day.date)" [class.cal-td-past]="isPast(day.date)"
+                      [attr.aria-label]="cellLabel(day, venue)">
+                    @for (e of eventsAt(day, venue); track e.eventsId) {
+                      <button type="button" class="cal-wev cal-k-{{ statusKey(e) }}" (click)="openBooking(e, content, $event)"
+                              [attr.aria-label]="(e.guestName || 'Booking') + ', ' + statusWord(e)">
+                        <span class="cal-cell-dot cal-st-{{ statusKey(e) }}" aria-hidden="true"></span>
+                        <span class="cal-wev-text">
+                          <b class="ui-ellipsis">{{ e.guestName || 'Booking ' + e.eventsId }}</b>
+                          <small class="ui-ellipsis">{{ e.eventTimeIdslist?.[0]?.eventTimeName }}@if (e.eventTimeIdslist?.length > 1) { +{{ e.eventTimeIdslist.length - 1 }}}</small>
+                        </span>
+                      </button>
+                    }
+                    @if (bufferNote(day, venue); as note) {
+                      <span class="cal-wbuffer" [title]="note">{{ note }}</span>
+                    }
+                  </td>
+                }
+              </tr>
+            }
+          </table>
+        </div>
+        <ng-container *ngTemplateOutlet="legend"></ng-container>
+      }
+    </section>
+  }
+
+  <!-- ===== agenda: the month as a list (the phone's default) ===== -->
+  @if (view === 'agenda') {
+    @if (!onecalendarData) {
+      <div class="ui-skeleton" style="height: 240px; border-radius: var(--radius-card, var(--r-lg));"></div>
+    } @else if (!agendaDays.length) {
+      <div class="ui-card">
+        <app-empty-state icon="calender" title="Nothing recorded this month" [text]="filtering ? 'No bookings at the halls shown. Show all halls to see the rest.' : 'No enquiries, holds or bookings are dated in ' + months[currentMonthIndex] + '.'"></app-empty-state>
+      </div>
+    } @else {
+      <section class="cal-agenda" aria-label="Agenda">
+        @for (day of agendaDays; track day.date) {
+          <div class="ui-card cal-aday" [class.cal-aday-today]="isToday(day.date)">
+            <div class="ui-date cal-adate" [class.ui-today]="isToday(day.date)" [attr.aria-label]="day.date | date:'EEEE, dd MMMM yyyy'">
+              <b>{{ day.date | date:'dd' }}</b><small>{{ day.date | date:'EEE' }}</small>
+            </div>
+            <ul class="cal-alist">
+              @for (e of dayEvents(day.events); track e.eventsId) {
+                <li>
+                  <button type="button" class="cal-aitem" (click)="openBooking(e, content)">
+                    <span class="cal-aitem-main">
+                      <b class="ui-ellipsis">{{ e.guestName || 'Booking ' + e.eventsId }}</b>
+                      <span class="ui-small ui-faint ui-ellipsis">
+                        @for (v of e.venuelist; track v.venueId; let last = $last) { {{ v.venueName }}@if (!last) {, } }
+                        @if (e.eventTimeIdslist?.length) { · @for (t of e.eventTimeIdslist; track t.eventTimeId; let last = $last) { {{ t.eventTimeName }}@if (!last) {, } } }
+                        @if (e.eventType?.eventTypeName) { · {{ e.eventType.eventTypeName }} }
+                      </span>
+                    </span>
+                    <span class="cal-aitem-side">
+                      <span class="ui-badge" [class.ui-confirmed]="statusKey(e) === 'confirmed'" [class.ui-tentative]="statusKey(e) === 'tentative'" [class.ui-open]="statusKey(e) === 'open'" [class.ui-lost]="statusKey(e) === 'lost'" [class.ui-neutral]="statusKey(e) === 'lapsed'">{{ statusWord(e) }}</span>
+                      @if (statusKey(e) === 'tentative' && e.holdExpiresAt) { <small class="ui-faint">until {{ e.holdExpiresAt | date:'dd MMM, h:mm a' }}</small> }
+                      @if (e.guestCount) { <small class="ui-faint">{{ e.guestCount }} guests</small> }
+                    </span>
+                  </button>
+                </li>
+              }
+            </ul>
+          </div>
+        }
+      </section>
+      <ng-container *ngTemplateOutlet="legend"></ng-container>
+    }
+  }
+
+  <!-- ===== the picked day, with the day before and after ===== -->
   @if (eventdatedata && !showedit) {
     @if (eventdatedata.previousDateEvents || eventdatedata.currentDateEvents || eventdatedata.nextDateEvents) {
-      <div class="cal-days">
-        <ng-container *ngTemplateOutlet="dayCol; context: { label: previousdate, events: eventdatedata.previousDateEvents, current: false }"></ng-container>
-        <ng-container *ngTemplateOutlet="dayCol; context: { label: currentdate, events: eventdatedata.currentDateEvents, current: true }"></ng-container>
-        <ng-container *ngTemplateOutlet="dayCol; context: { label: nextDate, events: eventdatedata.nextDateEvents, current: false }"></ng-container>
-      </div>
+      <section class="ui-card cal-daypanel" aria-label="Chosen day" animate.enter="ui-enter">
+        <header class="ui-card-head cal-daypanel-head">
+          <div><span class="ui-kicker">Chosen day</span><h2>{{ currentdate | date:'EEEE, dd MMMM yyyy' }}</h2></div>
+          <div class="ui-actions">
+            @if (perm.has('events.create') && selectedDay && !isPast(selectedDay)) {
+              <a class="ui-btn ui-btn-sm ui-btn-outline" routerLink="/admin/daily-query" [queryParams]="{ date: selectedDay }">New enquiry on {{ currentdate | date:'dd MMM' }}</a>
+            }
+            <button type="button" class="ui-btn ui-btn-sm ui-btn-ghost" (click)="closeDay()">Close</button>
+          </div>
+        </header>
+        <p class="ui-help cal-daypanel-help">Which slots are free is checked when you choose the venue on the enquiry form; a confirmed booking is the only thing that takes a slot.</p>
+        <div class="cal-days">
+          <ng-container *ngTemplateOutlet="dayCol; context: { label: previousdate, events: eventdatedata.previousDateEvents, current: false }"></ng-container>
+          <ng-container *ngTemplateOutlet="dayCol; context: { label: currentdate, events: eventdatedata.currentDateEvents, current: true }"></ng-container>
+          <ng-container *ngTemplateOutlet="dayCol; context: { label: nextDate, events: eventdatedata.nextDateEvents, current: false }"></ng-container>
+        </div>
+      </section>
     }
   }
 </div>
 
+<!-- Status key: shapes as well as colours (T38) -->
+<ng-template #legend>
+  <div class="cal-legend" aria-label="Key">
+    <span><i class="cal-dot cal-st-confirmed"></i>Confirmed</span>
+    <span><i class="cal-dot cal-st-tentative"></i>On hold</span>
+    <span><i class="cal-dot cal-st-lapsed"></i>Hold lapsed</span>
+    <span><i class="cal-dot cal-st-open"></i>Enquiry</span>
+    <span><i class="cal-dot cal-st-lost"></i>Lost or cancelled</span>
+    <span><i class="cal-dot cal-dot-special"></i>Special date</span>
+    <span><i class="cal-dot cal-dot-buffer"></i>Setup or clearing up</span>
+  </div>
+</ng-template>
+
 <!-- One day of the previous / selected / next panel -->
 <ng-template #dayCol let-label="label" let-events="events" let-current="current">
-  <section class="cal-day">
-    <h3 class="cal-day-label" [class.cal-day-current]="current">{{ label | date }}</h3>
-    @for (item of events; track item) {
-      <article class="ui-card cal-ev" tabindex="0" uiKeyClick (click)="onviewdeails(item,content)">
+  <section class="cal-day" [class.cal-day-is-current]="current">
+    <h3 class="cal-day-label" [class.cal-day-current]="current">{{ label | date:'EEE, dd MMM' }}</h3>
+    @for (item of dayEvents(events); track item.eventsId) {
+      <article class="cal-ev cal-k-{{ statusKey(item) }}" tabindex="0" uiKeyClick (click)="onviewdeails(item,content)">
         <div class="cal-ev-top">
-          <strong class="ui-ellipsis">{{ item.guestName }}</strong>
-          <app-status-badge [eventStatusId]="item.eventStatusId"></app-status-badge>
+          <strong class="ui-ellipsis">{{ item.guestName || 'Booking ' + item.eventsId }}</strong>
+          @if (statusKey(item) === 'lapsed') {
+            <span class="ui-badge ui-neutral">Hold lapsed</span>
+          } @else {
+            <app-status-badge [eventStatusId]="item.eventStatusId"></app-status-badge>
+          }
         </div>
-        <div class="ui-small ui-muted ui-ellipsis">
+        <div class="ui-small ui-faint ui-ellipsis">
           {{ item.venuelist?.[0]?.venueName }}@if (item.venuelist?.length > 1) { +{{ item.venuelist.length - 1 }}}
+          @if (item.eventTimeIdslist?.length) { · {{ item.eventTimeIdslist[0].eventTimeName }}@if (item.eventTimeIdslist.length > 1) { +{{ item.eventTimeIdslist.length - 1 }}} }
         </div>
         <div class="cal-ev-meta">
-          @if (item.eventTimeIdslist?.length) {
-            <span class="ui-chip">{{ item.eventTimeIdslist[0].eventTimeName }}@if (item.eventTimeIdslist.length > 1) { +{{ item.eventTimeIdslist.length - 1 }}}</span>
+          @if (statusKey(item) === 'tentative' && item.holdExpiresAt) {
+            <span class="ui-tag">Held until {{ item.holdExpiresAt | date:'dd MMM' }}</span>
           }
           @if (item.eventStatusId == 1 || item.eventStatusId == 0 || item.eventStatusId == null) {
-            <span class="ui-chip">{{ noofdays(item.createdDate) }} days</span>
+            <span class="ui-tag">{{ noofdays(item.createdDate) }} {{ noofdays(item.createdDate) === 1 ? 'day' : 'days' }} open</span>
           }
-          <span class="ui-small ui-muted ui-ellipsis">{{ item.personName }}</span>
+          <span class="ui-small ui-faint ui-ellipsis">{{ item.ownerName || item.personName }}</span>
         </div>
       </article>
     } @empty {
-      <div class="ui-card ui-empty ui-small">No events</div>
+      <p class="cal-none">Nothing recorded</p>
     }
   </section>
 </ng-template>
 
 <ng-template #content let-modal>
   <div class="ui-modal-head">
-    <h4 class="ui-modal-title">Event Details</h4>
+    <h6 class="ui-modal-title">{{ (editing?.guestName || viewdails?.guestName) ? (editing?.guestName || viewdails?.guestName) : 'Booking' }}</h6>
     <button type="button" class="ui-modal-x" aria-label="Close" (click)="modal.dismiss('Cross click')"></button>
   </div>
   @if (perm.canEditEvents) {

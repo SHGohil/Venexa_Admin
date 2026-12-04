@@ -1,39 +1,28 @@
 <div class="ui-stack-lg">
   <app-page-header title="Confirmed Events" subtitle="{{ reportLoading ? '' : total + ' confirmed event' + (total === 1 ? '' : 's') }}"></app-page-header>
 
-  @if (reportLoading) {
-    <div>
-      @for (i of [1,2,3]; track i) {
-        <div class="ui-skeleton" style="height: 130px; border-radius: var(--r-lg); margin-bottom: .75rem;"></div>
-      }
-    </div>
-  }
-  @if (!reportLoading && !reportdata?.length) {
-    <div class="ui-card ui-empty">
-      <strong>No confirmed events yet</strong>
-      <p class="ui-small">Confirmed bookings will appear here.</p>
-    </div>
-  }
-
-  @if (!reportLoading && reportdata?.length) {
-    <div>
-      @for (item of reportdata; track item.eventsId) {
-        <app-event-card-detailed [item]="item" (cardClick)="onviewdeails(item, content)"></app-event-card-detailed>
-      }
-    </div>
-    @if (hasMore) {
-      <div style="display:flex;justify-content:center">
-        <button type="button" class="ui-btn" [disabled]="loadingMore" (click)="loadPage()">
-          {{ loadingMore ? 'Loading...' : 'Load more (' + reportdata.length + ' of ' + total + ')' }}
-        </button>
-      </div>
+  <section class="ui-card ce-card" aria-label="Confirmed bookings">
+    @if (reportLoading) {
+      <div class="ce-pad"><div class="ui-skeleton" style="height: 160px;"></div></div>
+    } @else if (!reportdata?.length) {
+      <app-empty-state icon="check-circle" title="No confirmed bookings yet" text="A booking appears here once it is confirmed."></app-empty-state>
+    } @else {
+      <app-booking-table [rows]="reportdata" (open)="onviewdeails($event, content)"></app-booking-table>
+      <nav class="ui-pager" aria-label="More bookings">
+        <span class="ui-pager-info">Showing {{ reportdata.length }} of {{ total }}</span>
+        @if (hasMore) {
+          <span class="ui-pager-btns">
+            <button type="button" class="ui-btn ui-btn-sm" [disabled]="loadingMore" [attr.aria-busy]="loadingMore" (click)="loadPage()">{{ loadingMore ? 'Loading…' : 'Show more' }}</button>
+          </span>
+        }
+      </nav>
     }
-  }
+  </section>
 </div>
 
 <ng-template #content let-modal>
   <div class="ui-modal-head">
-    <h4 class="ui-modal-title">Event Details</h4>
+    <h6 class="ui-modal-title">{{ viewdails?.guestName || 'Booking' }}</h6>
     <button type="button" class="ui-modal-x" aria-label="Close" (click)="modal.dismiss('Cross click')"></button>
   </div>
   <div class="ui-modal-body">

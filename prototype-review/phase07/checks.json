@@ -1,0 +1,77 @@
+[
+  {
+    "name": "Month: Today returns to this month",
+    "ok": true,
+    "detail": "December 2026"
+  },
+  {
+    "name": "Week: next, previous and Today",
+    "ok": true,
+    "detail": "30 Nov – 06 Dec 2026 → 07 – 13 Dec 2026 → 23 – 29 Nov 2026 → 30 Nov – 06 Dec 2026"
+  },
+  {
+    "name": "Week: seven day columns",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "Hall filter: hiding a hall removes its row",
+    "ok": true,
+    "detail": "9 → 8"
+  },
+  {
+    "name": "Hall filter: remembered after reload",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "Hall filter: the last hall cannot be hidden",
+    "ok": true,
+    "detail": "1 shown"
+  },
+  {
+    "name": "Hall filter: Show all halls",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "Month summary equals the API answer",
+    "ok": true,
+    "detail": "{\"got\":{\"confirmed\":10,\"held\":4,\"open\":6,\"lost\":0},\"want\":{\"confirmed\":10,\"held\":4,\"lapsed\":0,\"open\":6,\"lost\":0}}"
+  },
+  {
+    "name": "Daily Report: hall filter keeps only that hall",
+    "ok": true,
+    "detail": "32 → 5 (Ball Room)"
+  },
+  {
+    "name": "Daily Report: executive filter",
+    "ok": true,
+    "detail": "32 → 2 (Website)"
+  },
+  {
+    "name": "Daily Report: order changes the first row",
+    "ok": true,
+    "detail": "04 Dec 2026 / 18 May 2028"
+  },
+  {
+    "name": "Daily Report: Show 50 more",
+    "ok": true,
+    "detail": "50 → 100"
+  },
+  {
+    "name": "Daily Report: a missing date is said beside the dates",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "Daily Report: a one-day range is searched",
+    "ok": true,
+    "detail": "1 booking from 04 Dec 2026 to 04 Dec 2026"
+  },
+  {
+    "name": "Confirmed Events: Show more loads the next page",
+    "ok": true,
+    "detail": "50 → 100"
+  }
+]

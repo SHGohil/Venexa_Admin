@@ -3,8 +3,12 @@
     <div class="hi-line">
       @if (alreadyHeld && holdExpiresAt) {
         <span>
-          <b>Hold expires</b> {{ holdExpiresAt | date:'dd MMM, h:mm a' }}
-          @if (hoursLeft !== null && hoursLeft < 24 && hoursLeft > 0) { <span class="hi-soon">(within a day)</span> }
+          @if (hoursLeft !== null && hoursLeft <= 0) {
+            <b>Hold lapsed</b> {{ holdExpiresAt | date:'dd MMM, h:mm a' }} <span class="hi-soon">(the booking goes back to Open on the server's next check)</span>
+          } @else {
+            <b>Hold expires</b> {{ holdExpiresAt | date:'dd MMM, h:mm a' }}
+            @if (hoursLeft !== null && hoursLeft < 24) { <span class="hi-soon">(within a day)</span> }
+          }
         </span>
         @if (perm.has('holds.manage') && id !== null) {
           <button type="button" class="ui-btn ui-btn-sm" (click)="extend()" [disabled]="extending">{{ extending ? 'Extending…' : 'Extend hold' }}</button>

@@ -31,6 +31,8 @@ import { DocumentActionsComponent } from './document-actions/document-actions.co
 import { EventDocumentsComponent } from './event-documents/event-documents.component';
 import { DocumentsSettingsComponent } from './documents-settings/documents-settings.component';
 import { AssistantComponent } from './assistant/assistant.component';
+import { BookingTableComponent } from './booking-table/booking-table.component';
+import { BookingDetailComponent } from './booking-detail/booking-detail.component';
 import { AssistantSettingsComponent } from './assistant-settings/assistant-settings.component';
 import { OperationsDayComponent } from './operations-day/operations-day.component';
 import { OperationsEventComponent } from './operations-event/operations-event.component';
@@ -69,6 +71,8 @@ import { SharedModule } from 'src/app/shared/shared.module';
     EventDocumentsComponent,
     DocumentsSettingsComponent,
     AssistantComponent,
+    BookingTableComponent,
+    BookingDetailComponent,
     AssistantSettingsComponent,
     OperationsDayComponent,
     OperationsEventComponent,
@@ -125,6 +129,7 @@ import { SharedModule } from 'src/app/shared/shared.module';
   ],
   exports:[
     AssistantComponent,
+    BookingDetailComponent,
     OperationsDayComponent,
     OperationsEventComponent,
     AccountingComponent,

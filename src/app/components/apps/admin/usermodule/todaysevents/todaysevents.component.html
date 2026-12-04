@@ -2,36 +2,25 @@
   <div class="ui-stack-lg">
     <app-page-header title="Today's Events" subtitle="{{currentDate}}{{ count == null ? '' : ' &middot; ' + (count === 1 ? '1 booking' : count + ' bookings') }}">
       @if (perm.has('events.create')) {
-        <button class="ui-btn ui-btn-primary" (click)="adddailyquery()">Daily query entry</button>
+        <button class="ui-btn ui-btn-primary" (click)="adddailyquery()">New enquiry</button>
       }
     </app-page-header>
 
-    @if (todaysLoading) {
-      <div>
-        @for (i of [1,2,3]; track i) {
-          <div class="ui-skeleton" style="height: 130px; border-radius: var(--r-lg); margin-bottom: .75rem;"></div>
-        }
-      </div>
-    }
-    @if (!todaysLoading && !todaysqueriesdata?.length) {
-      <div class="ui-card ui-empty">
-        <strong>No events today</strong>
-        <p class="ui-small">Bookings for today will appear here.</p>
-      </div>
-    }
-    @if (!todaysLoading && todaysqueriesdata?.length) {
-      <div>
-        @for (item of todaysqueriesdata; track item) {
-          <app-event-card-detailed [item]="item" (cardClick)="onviewdeails(item, content)"></app-event-card-detailed>
-        }
-      </div>
-    }
+    <section class="ui-card td-card" aria-label="Today's bookings">
+      @if (todaysLoading) {
+        <div class="td-pad"><div class="ui-skeleton" style="height: 160px;"></div></div>
+      } @else if (!todaysqueriesdata?.length) {
+        <app-empty-state icon="calender" title="Nothing on today" text="Enquiries, holds and bookings dated today appear here."></app-empty-state>
+      } @else {
+        <app-booking-table [rows]="todaysqueriesdata" (open)="onviewdeails($event, content)"></app-booking-table>
+      }
+    </section>
   </div>
 }
 
 <ng-template #content let-modal>
   <div class="ui-modal-head">
-    <h4 class="ui-modal-title">Event Details</h4>
+    <h6 class="ui-modal-title">{{ viewdails?.guestName || 'Booking' }}</h6>
     <button type="button" class="ui-modal-x" aria-label="Close" (click)="modal.dismiss('Cross click')"></button>
   </div>
   <div class="ui-modal-body">

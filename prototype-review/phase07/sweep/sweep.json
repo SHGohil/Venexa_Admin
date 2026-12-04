@@ -1,0 +1,1649 @@
+{
+  "views": [
+    {
+      "name": "cal-month",
+      "w": 1440,
+      "theme": "light",
+      "overflow": 0,
+      "swal": 0,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "name": "cal-week",
+      "w": 1440,
+      "theme": "light",
+      "overflow": 0,
+      "swal": 0,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "name": "cal-agenda",
+      "w": 1440,
+      "theme": "light",
+      "overflow": 0,
+      "swal": 0,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "name": "daily-report",
+      "w": 1440,
+      "theme": "light",
+      "overflow": 0,
+      "swal": 0,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "name": "todays",
+      "w": 1440,
+      "theme": "light",
+      "overflow": 0,
+      "swal": 0,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "name": "confirmed",
+      "w": 1440,
+      "theme": "light",
+      "overflow": 0,
+      "swal": 0,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "name": "booking-confirmed",
+      "w": 1440,
+      "theme": "light",
+      "overflow": 0,
+      "swal": 0,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "name": "booking-held",
+      "w": 1440,
+      "theme": "light",
+      "overflow": 0,
+      "swal": 0,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "name": "approvals",
+      "w": 1440,
+      "theme": "light",
+      "overflow": 0,
+      "swal": 0,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "name": "specials",
+      "w": 1440,
+      "theme": "light",
+      "overflow": 0,
+      "swal": 0,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "name": "enquiry-prefill",
+      "w": 1440,
+      "theme": "light",
+      "overflow": 0,
+      "swal": 0,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "name": "cal-month",
+      "w": 1280,
+      "theme": "light",
+      "overflow": 0,
+      "swal": 0,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "name": "cal-week",
+      "w": 1280,
+      "theme": "light",
+      "overflow": 0,
+      "swal": 0,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "name": "cal-agenda",
+      "w": 1280,
+      "theme": "light",
+      "overflow": 0,
+      "swal": 0,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "name": "daily-report",
+      "w": 1280,
+      "theme": "light",
+      "overflow": 0,
+      "swal": 0,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "name": "todays",
+      "w": 1280,
+      "theme": "light",
+      "overflow": 0,
+      "swal": 0,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "name": "confirmed",
+      "w": 1280,
+      "theme": "light",
+      "overflow": 0,
+      "swal": 0,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "name": "booking-confirmed",
+      "w": 1280,
+      "theme": "light",
+      "overflow": 0,
+      "swal": 0,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "name": "booking-held",
+      "w": 1280,
+      "theme": "light",
+      "overflow": 0,
+      "swal": 0,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "name": "approvals",
+      "w": 1280,
+      "theme": "light",
+      "overflow": 0,
+      "swal": 0,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "name": "specials",
+      "w": 1280,
+      "theme": "light",
+      "overflow": 0,
+      "swal": 0,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "name": "enquiry-prefill",
+      "w": 1280,
+      "theme": "light",
+      "overflow": 0,
+      "swal": 0,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "name": "cal-month",
+      "w": 1024,
+      "theme": "light",
+      "overflow": 0,
+      "swal": 0,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "name": "cal-week",
+      "w": 1024,
+      "theme": "light",
+      "overflow": 0,
+      "swal": 0,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "name": "cal-agenda",
+      "w": 1024,
+      "theme": "light",
+      "overflow": 0,
+      "swal": 0,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "name": "daily-report",
+      "w": 1024,
+      "theme": "light",
+      "overflow": 0,
+      "swal": 0,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "name": "todays",
+      "w": 1024,
+      "theme": "light",
+      "overflow": 0,
+      "swal": 0,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "name": "confirmed",
+      "w": 1024,
+      "theme": "light",
+      "overflow": 0,
+      "swal": 0,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "name": "booking-confirmed",
+      "w": 1024,
+      "theme": "light",
+      "overflow": 0,
+      "swal": 0,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "name": "booking-held",
+      "w": 1024,
+      "theme": "light",
+      "overflow": 0,
+      "swal": 0,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "name": "approvals",
+      "w": 1024,
+      "theme": "light",
+      "overflow": 0,
+      "swal": 0,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "name": "specials",
+      "w": 1024,
+      "theme": "light",
+      "overflow": 0,
+      "swal": 0,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "name": "enquiry-prefill",
+      "w": 1024,
+      "theme": "light",
+      "overflow": 0,
+      "swal": 0,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "name": "cal-month",
+      "w": 768,
+      "theme": "light",
+      "overflow": 0,
+      "swal": 0,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "name": "cal-week",
+      "w": 768,
+      "theme": "light",
+      "overflow": 0,
+      "swal": 0,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "name": "cal-agenda",
+      "w": 768,
+      "theme": "light",
+      "overflow": 0,
+      "swal": 0,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "name": "daily-report",
+      "w": 768,
+      "theme": "light",
+      "overflow": 0,
+      "swal": 0,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "name": "todays",
+      "w": 768,
+      "theme": "light",
+      "overflow": 0,
+      "swal": 0,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "name": "confirmed",
+      "w": 768,
+      "theme": "light",
+      "overflow": 0,
+      "swal": 0,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "name": "booking-confirmed",
+      "w": 768,
+      "theme": "light",
+      "overflow": 0,
+      "swal": 0,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "name": "booking-held",
+      "w": 768,
+      "theme": "light",
+      "overflow": 0,
+      "swal": 0,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "name": "approvals",
+      "w": 768,
+      "theme": "light",
+      "overflow": 0,
+      "swal": 0,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "name": "specials",
+      "w": 768,
+      "theme": "light",
+      "overflow": 0,
+      "swal": 0,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "name": "enquiry-prefill",
+      "w": 768,
+      "theme": "light",
+      "overflow": 0,
+      "swal": 0,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "name": "cal-month",
+      "w": 390,
+      "theme": "light",
+      "overflow": 0,
+      "swal": 0,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "name": "cal-week",
+      "w": 390,
+      "theme": "light",
+      "overflow": 0,
+      "swal": 0,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "name": "cal-agenda",
+      "w": 390,
+      "theme": "light",
+      "overflow": 0,
+      "swal": 0,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "name": "daily-report",
+      "w": 390,
+      "theme": "light",
+      "overflow": 0,
+      "swal": 0,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "name": "todays",
+      "w": 390,
+      "theme": "light",
+      "overflow": 0,
+      "swal": 0,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "name": "confirmed",
+      "w": 390,
+      "theme": "light",
+      "overflow": 0,
+      "swal": 0,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "name": "booking-confirmed",
+      "w": 390,
+      "theme": "light",
+      "overflow": 0,
+      "swal": 0,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "name": "booking-held",
+      "w": 390,
+      "theme": "light",
+      "overflow": 0,
+      "swal": 0,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "name": "approvals",
+      "w": 390,
+      "theme": "light",
+      "overflow": 0,
+      "swal": 0,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "name": "specials",
+      "w": 390,
+      "theme": "light",
+      "overflow": 0,
+      "swal": 0,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "name": "enquiry-prefill",
+      "w": 390,
+      "theme": "light",
+      "overflow": 0,
+      "swal": 0,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "name": "cal-month",
+      "w": 360,
+      "theme": "light",
+      "overflow": 0,
+      "swal": 0,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "name": "cal-week",
+      "w": 360,
+      "theme": "light",
+      "overflow": 0,
+      "swal": 0,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "name": "cal-agenda",
+      "w": 360,
+      "theme": "light",
+      "overflow": 0,
+      "swal": 0,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "name": "daily-report",
+      "w": 360,
+      "theme": "light",
+      "overflow": 0,
+      "swal": 0,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "name": "todays",
+      "w": 360,
+      "theme": "light",
+      "overflow": 0,
+      "swal": 0,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "name": "confirmed",
+      "w": 360,
+      "theme": "light",
+      "overflow": 0,
+      "swal": 0,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "name": "booking-confirmed",
+      "w": 360,
+      "theme": "light",
+      "overflow": 0,
+      "swal": 0,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "name": "booking-held",
+      "w": 360,
+      "theme": "light",
+      "overflow": 0,
+      "swal": 0,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "name": "approvals",
+      "w": 360,
+      "theme": "light",
+      "overflow": 0,
+      "swal": 0,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "name": "specials",
+      "w": 360,
+      "theme": "light",
+      "overflow": 0,
+      "swal": 0,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "name": "enquiry-prefill",
+      "w": 360,
+      "theme": "light",
+      "overflow": 0,
+      "swal": 0,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "name": "cal-month",
+      "w": 1440,
+      "theme": "dark",
+      "overflow": 0,
+      "swal": 0,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "name": "cal-week",
+      "w": 1440,
+      "theme": "dark",
+      "overflow": 0,
+      "swal": 0,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "name": "cal-agenda",
+      "w": 1440,
+      "theme": "dark",
+      "overflow": 0,
+      "swal": 0,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "name": "daily-report",
+      "w": 1440,
+      "theme": "dark",
+      "overflow": 0,
+      "swal": 0,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "name": "todays",
+      "w": 1440,
+      "theme": "dark",
+      "overflow": 0,
+      "swal": 0,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "name": "confirmed",
+      "w": 1440,
+      "theme": "dark",
+      "overflow": 0,
+      "swal": 0,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "name": "booking-confirmed",
+      "w": 1440,
+      "theme": "dark",
+      "overflow": 0,
+      "swal": 0,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "name": "booking-held",
+      "w": 1440,
+      "theme": "dark",
+      "overflow": 0,
+      "swal": 0,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "name": "approvals",
+      "w": 1440,
+      "theme": "dark",
+      "overflow": 0,
+      "swal": 0,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "name": "specials",
+      "w": 1440,
+      "theme": "dark",
+      "overflow": 0,
+      "swal": 0,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "name": "enquiry-prefill",
+      "w": 1440,
+      "theme": "dark",
+      "overflow": 0,
+      "swal": 0,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "name": "cal-month",
+      "w": 390,
+      "theme": "dark",
+      "overflow": 0,
+      "swal": 0,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "name": "cal-week",
+      "w": 390,
+      "theme": "dark",
+      "overflow": 0,
+      "swal": 0,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "name": "cal-agenda",
+      "w": 390,
+      "theme": "dark",
+      "overflow": 0,
+      "swal": 0,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "name": "daily-report",
+      "w": 390,
+      "theme": "dark",
+      "overflow": 0,
+      "swal": 0,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "name": "todays",
+      "w": 390,
+      "theme": "dark",
+      "overflow": 0,
+      "swal": 0,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "name": "confirmed",
+      "w": 390,
+      "theme": "dark",
+      "overflow": 0,
+      "swal": 0,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "name": "booking-confirmed",
+      "w": 390,
+      "theme": "dark",
+      "overflow": 0,
+      "swal": 0,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "name": "booking-held",
+      "w": 390,
+      "theme": "dark",
+      "overflow": 0,
+      "swal": 0,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "name": "approvals",
+      "w": 390,
+      "theme": "dark",
+      "overflow": 0,
+      "swal": 0,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "name": "specials",
+      "w": 390,
+      "theme": "dark",
+      "overflow": 0,
+      "swal": 0,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "name": "enquiry-prefill",
+      "w": 390,
+      "theme": "dark",
+      "overflow": 0,
+      "swal": 0,
+      "failed": [],
+      "errors": []
+    }
+  ],
+  "roles": [
+    {
+      "role": "Sales Executive",
+      "name": "cal-month",
+      "landed": "opened",
+      "swal": 0,
+      "money": false,
+      "cancel": false,
+      "edit": false,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "role": "Sales Executive",
+      "name": "cal-week",
+      "landed": "opened",
+      "swal": 0,
+      "money": false,
+      "cancel": false,
+      "edit": false,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "role": "Sales Executive",
+      "name": "cal-agenda",
+      "landed": "opened",
+      "swal": 0,
+      "money": false,
+      "cancel": false,
+      "edit": false,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "role": "Sales Executive",
+      "name": "daily-report",
+      "landed": "opened",
+      "swal": 0,
+      "money": false,
+      "cancel": false,
+      "edit": false,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "role": "Sales Executive",
+      "name": "todays",
+      "landed": "opened",
+      "swal": 0,
+      "money": false,
+      "cancel": false,
+      "edit": false,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "role": "Sales Executive",
+      "name": "confirmed",
+      "landed": "opened",
+      "swal": 0,
+      "money": false,
+      "cancel": false,
+      "edit": false,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "role": "Sales Executive",
+      "name": "booking-confirmed",
+      "landed": "opened",
+      "swal": 1,
+      "money": false,
+      "cancel": false,
+      "edit": false,
+      "failed": [
+        "404 GET /api/Events/1777"
+      ],
+      "errors": []
+    },
+    {
+      "role": "Sales Executive",
+      "name": "booking-held",
+      "landed": "opened",
+      "swal": 1,
+      "money": false,
+      "cancel": false,
+      "edit": false,
+      "failed": [
+        "404 GET /api/Events/1819"
+      ],
+      "errors": []
+    },
+    {
+      "role": "Sales Executive",
+      "name": "approvals",
+      "landed": "opened",
+      "swal": 0,
+      "money": false,
+      "cancel": false,
+      "edit": false,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "role": "Sales Executive",
+      "name": "specials",
+      "landed": "opened",
+      "swal": 0,
+      "money": false,
+      "cancel": false,
+      "edit": false,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "role": "Sales Executive",
+      "name": "enquiry-prefill",
+      "landed": "opened",
+      "swal": 0,
+      "money": false,
+      "cancel": false,
+      "edit": false,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "role": "Sales Manager",
+      "name": "cal-month",
+      "landed": "opened",
+      "swal": 0,
+      "money": false,
+      "cancel": false,
+      "edit": false,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "role": "Sales Manager",
+      "name": "cal-week",
+      "landed": "opened",
+      "swal": 0,
+      "money": false,
+      "cancel": false,
+      "edit": false,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "role": "Sales Manager",
+      "name": "cal-agenda",
+      "landed": "opened",
+      "swal": 0,
+      "money": false,
+      "cancel": false,
+      "edit": false,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "role": "Sales Manager",
+      "name": "daily-report",
+      "landed": "opened",
+      "swal": 0,
+      "money": false,
+      "cancel": false,
+      "edit": false,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "role": "Sales Manager",
+      "name": "todays",
+      "landed": "opened",
+      "swal": 0,
+      "money": false,
+      "cancel": false,
+      "edit": false,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "role": "Sales Manager",
+      "name": "confirmed",
+      "landed": "opened",
+      "swal": 0,
+      "money": false,
+      "cancel": false,
+      "edit": false,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "role": "Sales Manager",
+      "name": "booking-confirmed",
+      "landed": "opened",
+      "swal": 0,
+      "money": true,
+      "cancel": true,
+      "edit": false,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "role": "Sales Manager",
+      "name": "booking-held",
+      "landed": "opened",
+      "swal": 0,
+      "money": true,
+      "cancel": true,
+      "edit": true,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "role": "Sales Manager",
+      "name": "approvals",
+      "landed": "opened",
+      "swal": 0,
+      "money": false,
+      "cancel": false,
+      "edit": false,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "role": "Sales Manager",
+      "name": "specials",
+      "landed": "opened",
+      "swal": 0,
+      "money": false,
+      "cancel": false,
+      "edit": false,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "role": "Sales Manager",
+      "name": "enquiry-prefill",
+      "landed": "opened",
+      "swal": 0,
+      "money": false,
+      "cancel": false,
+      "edit": false,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "role": "Accounts",
+      "name": "cal-month",
+      "landed": "opened",
+      "swal": 0,
+      "money": false,
+      "cancel": false,
+      "edit": false,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "role": "Accounts",
+      "name": "cal-week",
+      "landed": "opened",
+      "swal": 0,
+      "money": false,
+      "cancel": false,
+      "edit": false,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "role": "Accounts",
+      "name": "cal-agenda",
+      "landed": "opened",
+      "swal": 0,
+      "money": false,
+      "cancel": false,
+      "edit": false,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "role": "Accounts",
+      "name": "daily-report",
+      "landed": "opened",
+      "swal": 0,
+      "money": false,
+      "cancel": false,
+      "edit": false,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "role": "Accounts",
+      "name": "todays",
+      "landed": "opened",
+      "swal": 0,
+      "money": false,
+      "cancel": false,
+      "edit": false,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "role": "Accounts",
+      "name": "confirmed",
+      "landed": "opened",
+      "swal": 0,
+      "money": false,
+      "cancel": false,
+      "edit": false,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "role": "Accounts",
+      "name": "booking-confirmed",
+      "landed": "opened",
+      "swal": 0,
+      "money": true,
+      "cancel": false,
+      "edit": false,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "role": "Accounts",
+      "name": "booking-held",
+      "landed": "opened",
+      "swal": 0,
+      "money": true,
+      "cancel": false,
+      "edit": false,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "role": "Accounts",
+      "name": "approvals",
+      "landed": "redirected",
+      "swal": 0,
+      "money": false,
+      "cancel": false,
+      "edit": false,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "role": "Accounts",
+      "name": "specials",
+      "landed": "opened",
+      "swal": 0,
+      "money": false,
+      "cancel": false,
+      "edit": false,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "role": "Accounts",
+      "name": "enquiry-prefill",
+      "landed": "redirected",
+      "swal": 0,
+      "money": false,
+      "cancel": false,
+      "edit": false,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "role": "Operations",
+      "name": "cal-month",
+      "landed": "opened",
+      "swal": 0,
+      "money": false,
+      "cancel": false,
+      "edit": false,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "role": "Operations",
+      "name": "cal-week",
+      "landed": "opened",
+      "swal": 0,
+      "money": false,
+      "cancel": false,
+      "edit": false,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "role": "Operations",
+      "name": "cal-agenda",
+      "landed": "opened",
+      "swal": 0,
+      "money": false,
+      "cancel": false,
+      "edit": false,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "role": "Operations",
+      "name": "daily-report",
+      "landed": "redirected",
+      "swal": 0,
+      "money": false,
+      "cancel": false,
+      "edit": false,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "role": "Operations",
+      "name": "todays",
+      "landed": "redirected",
+      "swal": 0,
+      "money": false,
+      "cancel": false,
+      "edit": false,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "role": "Operations",
+      "name": "confirmed",
+      "landed": "opened",
+      "swal": 0,
+      "money": false,
+      "cancel": false,
+      "edit": false,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "role": "Operations",
+      "name": "booking-confirmed",
+      "landed": "opened",
+      "swal": 0,
+      "money": false,
+      "cancel": false,
+      "edit": false,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "role": "Operations",
+      "name": "booking-held",
+      "landed": "opened",
+      "swal": 0,
+      "money": false,
+      "cancel": false,
+      "edit": false,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "role": "Operations",
+      "name": "approvals",
+      "landed": "redirected",
+      "swal": 0,
+      "money": false,
+      "cancel": false,
+      "edit": false,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "role": "Operations",
+      "name": "specials",
+      "landed": "opened",
+      "swal": 0,
+      "money": false,
+      "cancel": false,
+      "edit": false,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "role": "Operations",
+      "name": "enquiry-prefill",
+      "landed": "redirected",
+      "swal": 0,
+      "money": false,
+      "cancel": false,
+      "edit": false,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "role": "Floor staff",
+      "name": "cal-month",
+      "landed": "opened",
+      "swal": 0,
+      "money": false,
+      "cancel": false,
+      "edit": false,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "role": "Floor staff",
+      "name": "cal-week",
+      "landed": "opened",
+      "swal": 0,
+      "money": false,
+      "cancel": false,
+      "edit": false,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "role": "Floor staff",
+      "name": "cal-agenda",
+      "landed": "opened",
+      "swal": 0,
+      "money": false,
+      "cancel": false,
+      "edit": false,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "role": "Floor staff",
+      "name": "daily-report",
+      "landed": "redirected",
+      "swal": 0,
+      "money": false,
+      "cancel": false,
+      "edit": false,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "role": "Floor staff",
+      "name": "todays",
+      "landed": "redirected",
+      "swal": 0,
+      "money": false,
+      "cancel": false,
+      "edit": false,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "role": "Floor staff",
+      "name": "confirmed",
+      "landed": "redirected",
+      "swal": 0,
+      "money": false,
+      "cancel": false,
+      "edit": false,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "role": "Floor staff",
+      "name": "booking-confirmed",
+      "landed": "redirected",
+      "swal": 0,
+      "money": false,
+      "cancel": false,
+      "edit": false,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "role": "Floor staff",
+      "name": "booking-held",
+      "landed": "redirected",
+      "swal": 0,
+      "money": false,
+      "cancel": false,
+      "edit": false,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "role": "Floor staff",
+      "name": "approvals",
+      "landed": "redirected",
+      "swal": 0,
+      "money": false,
+      "cancel": false,
+      "edit": false,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "role": "Floor staff",
+      "name": "specials",
+      "landed": "opened",
+      "swal": 0,
+      "money": false,
+      "cancel": false,
+      "edit": false,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "role": "Floor staff",
+      "name": "enquiry-prefill",
+      "landed": "redirected",
+      "swal": 0,
+      "money": false,
+      "cancel": false,
+      "edit": false,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "role": "Calendar only",
+      "name": "cal-month",
+      "landed": "opened",
+      "swal": 0,
+      "money": false,
+      "cancel": false,
+      "edit": false,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "role": "Calendar only",
+      "name": "cal-week",
+      "landed": "opened",
+      "swal": 0,
+      "money": false,
+      "cancel": false,
+      "edit": false,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "role": "Calendar only",
+      "name": "cal-agenda",
+      "landed": "opened",
+      "swal": 0,
+      "money": false,
+      "cancel": false,
+      "edit": false,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "role": "Calendar only",
+      "name": "daily-report",
+      "landed": "redirected",
+      "swal": 0,
+      "money": false,
+      "cancel": false,
+      "edit": false,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "role": "Calendar only",
+      "name": "todays",
+      "landed": "redirected",
+      "swal": 0,
+      "money": false,
+      "cancel": false,
+      "edit": false,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "role": "Calendar only",
+      "name": "confirmed",
+      "landed": "redirected",
+      "swal": 0,
+      "money": false,
+      "cancel": false,
+      "edit": false,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "role": "Calendar only",
+      "name": "booking-confirmed",
+      "landed": "redirected",
+      "swal": 0,
+      "money": false,
+      "cancel": false,
+      "edit": false,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "role": "Calendar only",
+      "name": "booking-held",
+      "landed": "redirected",
+      "swal": 0,
+      "money": false,
+      "cancel": false,
+      "edit": false,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "role": "Calendar only",
+      "name": "approvals",
+      "landed": "redirected",
+      "swal": 0,
+      "money": false,
+      "cancel": false,
+      "edit": false,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "role": "Calendar only",
+      "name": "specials",
+      "landed": "opened",
+      "swal": 0,
+      "money": false,
+      "cancel": false,
+      "edit": false,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "role": "Calendar only",
+      "name": "enquiry-prefill",
+      "landed": "redirected",
+      "swal": 0,
+      "money": false,
+      "cancel": false,
+      "edit": false,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "role": "Seller (approval)",
+      "name": "cal-month",
+      "landed": "opened",
+      "swal": 0,
+      "money": false,
+      "cancel": false,
+      "edit": false,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "role": "Seller (approval)",
+      "name": "cal-week",
+      "landed": "opened",
+      "swal": 0,
+      "money": false,
+      "cancel": false,
+      "edit": false,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "role": "Seller (approval)",
+      "name": "cal-agenda",
+      "landed": "opened",
+      "swal": 0,
+      "money": false,
+      "cancel": false,
+      "edit": false,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "role": "Seller (approval)",
+      "name": "daily-report",
+      "landed": "opened",
+      "swal": 0,
+      "money": false,
+      "cancel": false,
+      "edit": false,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "role": "Seller (approval)",
+      "name": "todays",
+      "landed": "opened",
+      "swal": 0,
+      "money": false,
+      "cancel": false,
+      "edit": false,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "role": "Seller (approval)",
+      "name": "confirmed",
+      "landed": "opened",
+      "swal": 0,
+      "money": false,
+      "cancel": false,
+      "edit": false,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "role": "Seller (approval)",
+      "name": "booking-confirmed",
+      "landed": "opened",
+      "swal": 0,
+      "money": false,
+      "cancel": false,
+      "edit": false,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "role": "Seller (approval)",
+      "name": "booking-held",
+      "landed": "opened",
+      "swal": 0,
+      "money": false,
+      "cancel": false,
+      "edit": true,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "role": "Seller (approval)",
+      "name": "approvals",
+      "landed": "opened",
+      "swal": 0,
+      "money": false,
+      "cancel": false,
+      "edit": false,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "role": "Seller (approval)",
+      "name": "specials",
+      "landed": "opened",
+      "swal": 0,
+      "money": false,
+      "cancel": false,
+      "edit": false,
+      "failed": [],
+      "errors": []
+    },
+    {
+      "role": "Seller (approval)",
+      "name": "enquiry-prefill",
+      "landed": "opened",
+      "swal": 0,
+      "money": false,
+      "cancel": false,
+      "edit": false,
+      "failed": [],
+      "errors": []
+    }
+  ]
+}

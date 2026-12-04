@@ -139,7 +139,8 @@ test.describe('who owns a booking', () => {
     await signInQuick(page);
     const problems = watch(page);
     await page.goto('/#/admin/daily-report');
-    await page.locator('app-event-card-detailed', { hasText: guest }).click();
+    await page.locator('#drSearch').fill(guest);   // the list draws 50 rows at a time: find it as a person would
+    await page.locator('tr.bk-row', { hasText: guest }).click();
     const me = ((await a.get('/Users')) as { userId: number; userName: string }[]).find(u => u.userId === ADMIN_ID)!;
     await expect(page.locator('.ee-owner')).toContainText(me.userName);           // whoever makes a booking owns it
     await page.locator('#ee-newOwner').selectOption({ label: seller.userName });

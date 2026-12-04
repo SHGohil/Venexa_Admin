@@ -91,7 +91,7 @@ test.describe('keyboard and screen readers', () => {
     await cells.first().focus();
     await page.keyboard.press('ArrowRight');
     await expect(cells.nth(1)).toBeFocused();
-    await expect(cells.nth(1)).toHaveAttribute('aria-label', /: (nothing booked|confirmed booking|held|enquiry|lost enquiry)$/);
+    await expect(cells.nth(1)).toHaveAttribute('aria-label', /: (nothing booked|confirmed booking|held|hold lapsed|enquiry|lost enquiry)$/);
   });
 
   test('a clickable row opens with Space, and the dialog it opens is named by its title', async ({ page }) => {

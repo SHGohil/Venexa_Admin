@@ -1,6 +1,6 @@
 import { ChangeDetectorRef, Component, ElementRef, Input, OnInit, ViewChild, ChangeDetectionStrategy, inject } from '@angular/core';
 import { FormBuilder, Validators } from '@angular/forms';
-import { Observable, map, of } from 'rxjs';
+import { Observable, forkJoin, map, of } from 'rxjs';
 import {CalenderService} from '../../../../../shared/services/calender.service'
 import {EventDataService} from '../../../../../shared/services/event-data.service'
 import { ModalService } from 'src/app/shared/services/modal.service';
@@ -169,6 +169,7 @@ this.selectedIndex = this.months.indexOf(this.months[currentMonth]);
       fname: ['']
     });
   
+    this.restoreView();
     this.toggleSelection(this.selectedIndex);
       this.currentYear = new Date().getFullYear()
       var date = new Date();
@@ -178,12 +179,12 @@ var isoString = date.toISOString();
 var formattedDate  = isoString.slice(0, 10)+'T00:00:00';
       this.getoncedatedata(formattedDate)
       this.getSpecialDates(this.currentYear);
-      this.getcalenderdata(this.currentYear);
-      this.getVenues();
-      this.getType();
-      this.getStatus();
-      this.getFoodType(); 
-      this.currentMonth(); 
+      // The whole-year calendar and the four pick lists used to load here too, for a form this screen no longer has (the
+      // booking dialog loads its own lists), and the month was asked for twice. Only what the page draws is loaded now.
+      if (this.view === 'week') {
+        this.weekStart = this.mondayOf(new Date());
+        this.loadWeek();
+      }
   }
 
   onchangeyear(val){
@@ -239,6 +240,12 @@ getonecaledetdata(month){
     this.selectedIndex = m;
     if (yearChanged) this.getSpecialDates(y);
     this.getonecaledetdata(m + 1);
+    if (this.view === 'week') {
+      const now = new Date();
+      const inThisMonth = now.getFullYear() === y && now.getMonth() === m;
+      this.weekStart = this.mondayOf(inThisMonth ? now : first);
+      this.loadWeek();
+    }
  }
 
  get canGoBack(): boolean {
@@ -374,11 +381,13 @@ getonecaledetdata(month){
    * The status a day's cell shows for a venue, the strongest first: confirmed, then held, open, lost (as the colours always did).
    * Each has its own shape too (T38), so the calendar does not rely on colour alone.
    */
-  cellStatus(day: any, venue: any): 'confirmed' | 'tentative' | 'open' | 'lost' | null {
+  cellStatus(day: any, venue: any): 'confirmed' | 'tentative' | 'lapsed' | 'open' | 'lost' | null {
     const here = (day.events ?? []).filter((e: any) => (e.venuelist ?? []).some((v: any) => v.venueId === venue.venueId));
     if (!here.length) return null;
     if (here.some((e: any) => e.eventStatusId == 2)) return 'confirmed';
-    if (here.some((e: any) => e.eventStatusId == 1)) return 'tentative';
+    // a hold whose time has passed is not shown as a live hold (the server returns it to Open on its next sweep)
+    if (here.some((e: any) => e.eventStatusId == 1 && !this.isLapsed(e))) return 'tentative';
+    if (here.some((e: any) => e.eventStatusId == 1)) return 'lapsed';
     if (here.some((e: any) => e.eventStatusId == 0 || e.eventStatusId == null)) return 'open';
     if (here.some((e: any) => e.eventStatusId == 3)) return 'lost';
     return 'tentative';
@@ -388,69 +397,11 @@ getonecaledetdata(month){
   cellLabel(day: any, venue: any): string {
     const status = this.cellStatus(day, venue);
     const when = `${day.weekDay ?? ''} ${this.getFormattedDate(day.date)}`.trim();
-    const what = status === 'confirmed' ? 'confirmed booking' : status === 'tentative' ? 'held' : status === 'open' ? 'enquiry' : status === 'lost' ? 'lost enquiry' : 'nothing booked';
+    const what = status === 'confirmed' ? 'confirmed booking' : status === 'tentative' ? 'held' : status === 'lapsed' ? 'hold lapsed'
+      : status === 'open' ? 'enquiry' : status === 'lost' ? 'lost enquiry' : 'nothing booked';
     return `${venue.venueName}, ${when}: ${what}`;
   }
 
-  getCellStyle(day: any, venue: any): any {
-    if (!day.events || day.events.length === 0) {
-      return null;          
-    } else {
-      const event = day.events.find((event:any) => event.venuelist.some((venueItem:any) => venueItem.venueId === venue.venueId ));
-      if (event) {
-        const hasStatusId2 = day.events.find((event:any) => event.venuelist.some((venueItem:any) => venueItem.venueId === venue.venueId )&&event.eventStatusId==2);
-        const hasStatusId1 = day.events.find((event:any) => event.venuelist.some((venueItem:any) => venueItem.venueId === venue.venueId )&&event.eventStatusId==1);
-        const hasStatusId3 = day.events.find((event:any) => event.venuelist.some((venueItem:any) => venueItem.venueId === venue.venueId )&&event.eventStatusId==0);
-        const hasStatusId4 = day.events.find((event:any) => event.venuelist.some((venueItem:any) => venueItem.venueId === venue.venueId )&&event.eventStatusId==3);
-
-  if (!hasStatusId2&&!hasStatusId1&&!hasStatusId3&&!hasStatusId4) {
-    switch (event.eventStatusId) {
-      case 0:
-      case null: 
-        return {'background-color': '#6366f1'}; 
-      case 1:
-        return {'background-color': '#d97706'};
-      case 2:
-        return {'background-color': '#059669'};
-      case 3:
-        return {'background-color': '#e11d48'};
-      default:  
-        return {'background-color': '#d97706'};
-    }
-  }
-  else if(hasStatusId2){
-    return {'background-color': '#059669'};
-  }
-
- else if(hasStatusId1){
-    return {'background-color': '#d97706'};
-  }
-  else if(hasStatusId3){
-    return {'background-color': '#6366f1'}; 
-  }
-  else if(hasStatusId4){
-    return {'background-color': '#e11d48'};
-  }
-  else{
-    switch (event.eventStatusId) {
-      case 0:
-      case null: 
-        return {'background-color': '#6366f1'}; 
-      case 1:
-        return {'background-color': '#d97706'};
-      case 2:
-        return {'background-color': '#059669'};
-      case 3:
-        return {'background-color': '#e11d48'};
-      default:  
-        return {'background-color': '#d97706'};
-    }
-  }
-      } else {
-        return null; 
-      }
-    }
-  }
   onviewdeails(item,content)
   {
     this.editing = item;
@@ -465,9 +416,9 @@ getonecaledetdata(month){
   onEventSaved() {
     this.modalService.dismissAll();
     this.editing = null;
-    this.getcalenderdata(new Date().getFullYear());
     this.refreshDisplayedMonth();
-    this.getoncedatedata(this.currentdateselected);
+    if (this.view === 'week') this.loadWeek();
+    if (this.currentdateselected) this.getoncedatedata(this.currentdateselected);
   }
 
   geteventdetails(id: number) {
@@ -484,6 +435,7 @@ getonecaledetdata(month){
   onclickdata(day,name) {
     this.showedit=false;
    var date = day.date;
+   this.selectedDay = this.dayKey(date);
    this.currentdateselected = date;
    this.getoncedatedata(date);
    
@@ -620,4 +572,233 @@ getonecaledetdata(month){
     return days;
   }
   
+
+  // ---- views, hall filter and the month summary (Phase 07) ---------------------------------------------------------------------
+  // Everything below reads the same Calenderview month answer the grid always used; nothing here decides availability. A blank
+  // cell only means nothing is recorded there: free slots are asked of the server on the enquiry form (EventTimes/available).
+
+  view: 'month' | 'week' | 'agenda' = 'month';
+  /** Venues hidden by the hall filter (ids). Empty = every venue. */
+  hiddenVenues = new Set<number>();
+  /** The day picked in the grid (yyyy-mm-dd), for the day panel and its "New enquiry" link. */
+  selectedDay: string | null = null;
+  weekStart: Date | null = null;
+  weekDays: any[] = [];
+  weekVenues: any[] = [];
+  weekLoading = false;
+  weekFailed = false;
+  private readonly storeKey = 'vx.calendar';
+
+  /** Restores the person's last view and hall filter; a phone starts on the agenda, where a 31-column grid is unreadable. */
+  restoreView(): void {
+    try {
+      const saved = JSON.parse(localStorage.getItem(this.storeKey) ?? 'null');
+      if (saved?.view === 'month' || saved?.view === 'week' || saved?.view === 'agenda') this.view = saved.view;
+      else this.view = typeof window !== 'undefined' && window.innerWidth <= 700 ? 'agenda' : 'month';
+      if (Array.isArray(saved?.hidden)) this.hiddenVenues = new Set(saved.hidden.filter((n: any) => Number.isInteger(n)));
+    } catch { /* a damaged entry just means the defaults */ }
+  }
+
+  private persistView(): void {
+    try { localStorage.setItem(this.storeKey, JSON.stringify({ view: this.view, hidden: [...this.hiddenVenues] })); } catch { /* storage full or blocked */ }
+  }
+
+  setView(view: 'month' | 'week' | 'agenda'): void {
+    if (view === this.view) return;
+    this.view = view;
+    this.persistView();
+    if (view === 'week') {
+      const now = new Date();
+      const inShownMonth = now.getFullYear() === Number(this.currentYear) && now.getMonth() === this.currentMonthIndex;
+      const anchor = this.selectedDay ? new Date(this.selectedDay + 'T00:00:00')
+        : inShownMonth ? now : new Date(Number(this.currentYear), this.currentMonthIndex, 1);
+      this.weekStart = this.mondayOf(anchor);
+      this.loadWeek();
+    }
+  }
+
+  /** The arrows: a week at a time in week view, otherwise a month. */
+  previous(): void { this.view === 'week' ? this.shiftWeek(-7) : this.previousMonth(); }
+  next(): void { this.view === 'week' ? this.shiftWeek(7) : this.nextMonth(); }
+  get canGoPrevious(): boolean { return this.view === 'week' ? this.weekInRange(-7) : this.canGoBack; }
+  get canGoNext(): boolean { return this.view === 'week' ? this.weekInRange(7) : this.canGoForward; }
+  get unit(): string { return this.view === 'week' ? 'week' : 'month'; }
+
+  today(): void {
+    if (this.view === 'week') {
+      const now = new Date();
+      this.weekStart = this.mondayOf(now);
+      this.syncMonthTo(this.weekStart);
+      this.loadWeek();
+    } else {
+      this.goToToday();
+    }
+  }
+
+  private weekInRange(days: number): boolean {
+    if (!this.weekStart) return false;
+    const d = this.addDays(this.weekStart, days);
+    const end = this.addDays(d, 6);
+    return end.getFullYear() >= this.years[0] && d.getFullYear() <= this.years[this.years.length - 1];
+  }
+
+  private shiftWeek(days: number): void {
+    if (!this.weekStart || !this.weekInRange(days)) return;
+    this.weekStart = this.addDays(this.weekStart, days);
+    this.syncMonthTo(this.addDays(this.weekStart, 3));
+    this.loadWeek();
+  }
+
+  /** Keeps the month label, chips and year list on the month most of the week falls in, and loads that month for the summary. */
+  private syncMonthTo(day: Date): void {
+    const y = day.getFullYear();
+    const m = day.getMonth();
+    if (y === Number(this.currentYear) && m === this.currentMonthIndex) return;
+    if (y !== Number(this.currentYear)) this.getSpecialDates(y);
+    this.currentYear = y;
+    this.currentMonthIndex = m;
+    this.selectedIndex = m;
+    this.calendarService.onecalenderdates(y, m + 1).subscribe(data => this.onecalendarData = data);
+  }
+
+  /** The seven days from weekStart. A week that crosses a month end asks for both months (the same endpoint as the grid). */
+  loadWeek(): void {
+    if (!this.weekStart) return;
+    const start = this.weekStart;
+    const end = this.addDays(start, 6);
+    const months = [[start.getFullYear(), start.getMonth() + 1]];
+    if (end.getMonth() !== start.getMonth()) months.push([end.getFullYear(), end.getMonth() + 1]);
+    this.weekLoading = true;
+    this.weekFailed = false;
+    forkJoin(months.map(([y, m]) => this.calendarService.onecalenderdates(y, m))).subscribe({
+      next: (answers: any[]) => {
+        const from = this.dayKey(start);
+        const to = this.dayKey(end);
+        this.weekDays = answers.flatMap(a => a?.days ?? []).filter((d: any) => this.dayKey(d.date) >= from && this.dayKey(d.date) <= to);
+        this.weekVenues = answers[0]?.venuedata ?? [];
+        this.weekLoading = false;
+      },
+      error: () => { this.weekLoading = false; this.weekFailed = true; this.weekDays = []; },
+    });
+  }
+
+  get weekLabel(): string {
+    if (!this.weekStart) return '';
+    const end = this.addDays(this.weekStart, 6);
+    const day = (d: Date) => String(d.getDate()).padStart(2, '0');
+    const mon = (d: Date) => this.months[d.getMonth()].slice(0, 3);
+    return this.weekStart.getMonth() === end.getMonth()
+      ? `${day(this.weekStart)} – ${day(end)} ${mon(end)} ${end.getFullYear()}`
+      : `${day(this.weekStart)} ${mon(this.weekStart)} – ${day(end)} ${mon(end)} ${end.getFullYear()}`;
+  }
+
+  // ---- hall filter
+  get allVenues(): any[] { return (this.onecalendarData as any)?.venuedata ?? this.weekVenues ?? []; }
+  get visibleVenues(): any[] { return this.allVenues.filter((v: any) => !this.hiddenVenues.has(v.venueId)); }
+  get visibleWeekVenues(): any[] { return this.weekVenues.filter((v: any) => !this.hiddenVenues.has(v.venueId)); }
+  get filtering(): boolean { return this.allVenues.some((v: any) => this.hiddenVenues.has(v.venueId)); }
+  isVenueShown(id: number): boolean { return !this.hiddenVenues.has(id); }
+
+  toggleVenue(id: number): void {
+    if (this.hiddenVenues.has(id)) this.hiddenVenues.delete(id);
+    else if (this.visibleVenues.length > 1) this.hiddenVenues.add(id);   // never hide the last one: an empty grid would say nothing
+    this.hiddenVenues = new Set(this.hiddenVenues);
+    this.persistView();
+  }
+
+  showAllVenues(): void {
+    this.hiddenVenues = new Set();
+    this.persistView();
+  }
+
+  /** A booking counts as shown when one of its venues is (or it has none recorded). */
+  private shown(e: any): boolean {
+    const venues = e?.venuelist ?? [];
+    return !venues.length || venues.some((v: any) => !this.hiddenVenues.has(v.venueId));
+  }
+
+  // ---- what the cells and lists show
+  private readonly rank: Record<string, number> = { '2': 0, '1': 1, '0': 2, 'null': 2, '3': 3 };
+
+  /** The bookings at one venue on one day, confirmed first. */
+  eventsAt(day: any, venue: any): any[] {
+    return (day?.events ?? [])
+      .filter((e: any) => (e.venuelist ?? []).some((v: any) => v.venueId === venue.venueId))
+      .sort((a: any, b: any) => (this.rank[String(a.eventStatusId)] ?? 4) - (this.rank[String(b.eventStatusId)] ?? 4));
+  }
+
+  cellCount(day: any, venue: any): number { return this.eventsAt(day, venue).length; }
+
+  /** The day's bookings at the venues being shown, confirmed first (the agenda and the day panel). */
+  dayEvents(events: any[] | null | undefined): any[] {
+    return (events ?? []).filter(e => this.shown(e))
+      .sort((a: any, b: any) => (this.rank[String(a.eventStatusId)] ?? 4) - (this.rank[String(b.eventStatusId)] ?? 4));
+  }
+
+  /** Days of the shown month with at least one booking at a shown venue. */
+  get agendaDays(): any[] {
+    return ((this.onecalendarData as any)?.days ?? []).filter((d: any) => this.dayEvents(d.events).length);
+  }
+
+  /**
+   * A Tentative booking whose hold time has passed. The server returns it to Open on its next sweep (every 15 minutes); until then
+   * it must not look like a live hold. This compares the server's own expiry time with the clock, as the edit dialog's hold panel does.
+   */
+  isLapsed(e: any): boolean {
+    return Number(e?.eventStatusId) === 1 && !!e?.holdExpiresAt && Date.parse(e.holdExpiresAt) < Date.now();
+  }
+
+  statusKey(e: any): 'confirmed' | 'tentative' | 'lapsed' | 'open' | 'lost' {
+    const s = e?.eventStatusId;
+    if (s == 2) return 'confirmed';
+    if (s == 1) return this.isLapsed(e) ? 'lapsed' : 'tentative';
+    if (s == 3) return 'lost';
+    return 'open';
+  }
+
+  statusWord(e: any): string {
+    return { confirmed: 'Confirmed', tentative: 'On hold', lapsed: 'Hold lapsed', open: 'Enquiry', lost: 'Lost' }[this.statusKey(e)];
+  }
+
+  // ---- the shown month in numbers (counted from the same answer, as the API states each booking)
+  get monthSummary(): { confirmed: number; held: number; lapsed: number; open: number; lost: number } | null {
+    const days = (this.onecalendarData as any)?.days;
+    if (!days) return null;
+    const out = { confirmed: 0, held: 0, lapsed: 0, open: 0, lost: 0 };
+    for (const d of days) for (const e of d.events ?? []) {
+      if (!this.shown(e)) continue;
+      const k = this.statusKey(e);
+      if (k === 'confirmed') out.confirmed++; else if (k === 'tentative') out.held++; else if (k === 'lapsed') out.lapsed++;
+      else if (k === 'lost') out.lost++; else out.open++;
+    }
+    return out;
+  }
+
+  // ---- dates
+  /** yyyy-mm-dd: the API's dates as sent (local day), a Date by its local calendar day. */
+  dayKey(value: any): string {
+    if (value instanceof Date) {
+      return `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, '0')}-${String(value.getDate()).padStart(2, '0')}`;
+    }
+    return String(value ?? '').slice(0, 10);
+  }
+  isSelected(date: string): boolean { return !!this.selectedDay && this.dayKey(date) === this.selectedDay; }
+  isPast(date: string): boolean { const t = new Date(); t.setHours(0, 0, 0, 0); return new Date(this.dayKey(date) + 'T00:00:00') < t; }
+
+  private mondayOf(d: Date): Date {
+    const x = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+    x.setDate(x.getDate() - ((x.getDay() + 6) % 7));
+    return x;
+  }
+
+  private addDays(d: Date, n: number): Date { const x = new Date(d); x.setDate(x.getDate() + n); return x; }
+
+  /** Closes the day panel. */
+  closeDay(): void { this.showedit = true; this.selectedDay = null; }
+
+  /** Opens a booking from a week cell or the agenda without also picking the day underneath. */
+  openBooking(item: any, content: any, ev?: Event): void {
+    ev?.stopPropagation();
+    this.onviewdeails(item, content);
+  }
 }

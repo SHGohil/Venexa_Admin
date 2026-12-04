@@ -60,7 +60,8 @@ test.describe('one approval rule', () => {
     await signIn(page, 'e2e_seller');
     const problems = watch(page);
     await page.goto('/#/admin/daily-report');
-    await page.locator('app-event-card-detailed', { hasText: guest }).click();
+    await page.locator('#drSearch').fill(guest);   // the list draws 50 rows at a time: find it as a person would
+    await page.locator('tr.bk-row', { hasText: guest }).click();
     await expect(page.locator('.ee-rule-approval')).toContainText('sent for approval');
     await page.locator('#ee-comment').fill('please move us to the lawn');
     await page.getByRole('button', { name: 'Send for approval' }).click();
@@ -77,7 +78,8 @@ test.describe('one approval rule', () => {
     const admin = await context.newPage();
     await signInQuick(admin);
     await admin.goto('/#/admin/daily-report');
-    await admin.locator('app-event-card-detailed', { hasText: guest }).click();
+    await admin.locator('#drSearch').fill(guest);   // the list draws 50 rows at a time: find it as a person would
+    await admin.locator('tr.bk-row', { hasText: guest }).click();
     await expect(admin.locator('.ee-rule')).toContainText('closes that request');
     await expect(admin.locator('.ee-rule-approval')).toHaveCount(0);
     await expect(admin.getByRole('button', { name: 'Save', exact: true })).toBeVisible();

@@ -6,7 +6,7 @@ import { LeadSource, LeadSourcesService } from 'src/app/shared/services/lead-sou
 import { PermissionService } from 'src/app/shared/services/permission.service';
 import { FOLLOW_UP_TYPES, FollowUpsService } from 'src/app/shared/services/follow-ups.service';
 import { FormBuilder, Validators } from '@angular/forms';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { Observable } from 'rxjs';
 import { EventDataService } from 'src/app/shared/services/event-data.service';
 import { ToastService } from 'src/app/shared/services/toast.service';
@@ -47,6 +47,7 @@ export class AddqueryComponent implements OnInit {
   readonly todayIso = (() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; })();
   private readonly leadSourcesService = inject(LeadSourcesService);
   public readonly perm = inject(PermissionService);
+  private readonly route = inject(ActivatedRoute);
   private ownersService = inject(BookingOwnerService);
 
   /** For someone who may assign bookings: who the new enquiry belongs to (left empty, it is theirs). */
@@ -88,6 +89,7 @@ export class AddqueryComponent implements OnInit {
     })
     this.gettype();
     this.getvenues();
+    this.prefillFromCalendar();
     this.loadSlots();
 
     if (this.perm.has('events.assign')) {
@@ -105,6 +107,25 @@ export class AddqueryComponent implements OnInit {
         switchMap(phone => phone.length >= 7 ? this.customers.byPhone(phone) : of(null)),
         takeUntilDestroyed(this.destroyRef),
       ).subscribe(customer => this.knownCustomer = customer);
+    }
+  }
+
+  /**
+   * A day (and venue) chosen on the Calendar: `?date=yyyy-mm-dd&venue=id`. It only fills the form; which slots are free there is
+   * still asked of the server (loadSlots), as for a date typed by hand.
+   */
+  private prefillFromCalendar(): void {
+    const q = this.route.snapshot.queryParamMap;
+    const date = q.get('date');
+    if (date && /^\d{4}-\d{2}-\d{2}$/.test(date)) {
+      this.form.controls.eventDate.setValue(date);
+      this.eventDate = date;
+    }
+    const venue = Number(q.get('venue'));
+    if (Number.isInteger(venue) && venue > 0) {
+      this.selectedVenueIds = [venue];
+      this.venueIdsString = String(venue);
+      this.form.controls.venueIds.setValue([venue]);
     }
   }
 
@@ -212,7 +233,8 @@ loadSlots() {
         ? 'Nothing is free on that date at the chosen venues. Choose another date or venue.'
         : 'Slots already booked on that date at these venues are marked and cannot be picked.';
     },
-    error: () => { this.slotsNote = null; this.geteventtime(); },
+    // A failed check must not read as "everything is free": say so, and offer the slots without marking any.
+    error: () => { this.slotsNote = 'Could not check which slots are free on that date. Check the Calendar before promising one.'; this.geteventtime(); },
   });
 }
 

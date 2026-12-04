@@ -1,20 +1,28 @@
+// The one booking dialog (Calendar, Daily Report, booking page). Hooks used by the specs: the #ee-* ids, .ee-owner, .ee-rule,
+// .ee-rule-approval, .ee-error. Notes and required markers come from the design system (.ui-note, .ui-req).
 .ee-form {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 1rem;
+  gap: var(--field-gap-y, 1rem) var(--field-gap-x, 1rem);
+  align-items: start;
+  @media (max-width: 600px) { grid-template-columns: 1fr; }
 }
 
-.ee-wide {
-  grid-column: 1 / -1;
-}
+.ee-wide { grid-column: 1 / -1; }
 
-.ee-req {
-  color: var(--lost);
+// Small section headings inside the form: the order a person reads a booking in.
+.ee-sec {
+  margin: var(--space-2, 0.5rem) 0 calc(-1 * var(--space-1, 0.25rem));
+  padding-top: var(--space-3, 0.75rem);
+  border-top: 1px solid var(--border-subtle, var(--border));
+  font: var(--type-kicker, 600 0.6875rem/1 inherit);
+  letter-spacing: var(--ls-kicker, 0.12em);
+  text-transform: uppercase;
+  color: var(--accent-ink, var(--text-2));
 }
+.ee-sec:first-of-type { margin-top: 0; padding-top: 0; border-top: 0; }
 
-.ee-note {
-  margin: 0 0 1rem;
-}
+.ee-note { margin: 0 0 var(--space-4, 1rem); }
 
 /* Moving the booking to another date (T36): the first day is not edited in the form. */
 .ee-move {
@@ -22,56 +30,25 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 0.5rem 1rem;
-  margin: 0 0 1rem;
-}
-
-/* What the save will do, said before it happens (T18). Amber when it waits for approval. */
-.ee-rule {
-  margin-top: 1rem;
-  padding: 0.75rem 1rem;
-  border: 1px solid var(--border);
-  border-radius: var(--radius, 8px);
+  gap: var(--space-2, 0.5rem) var(--space-4, 1rem);
+  margin: 0 0 var(--space-4, 1rem);
+  padding: var(--space-3, 0.75rem) var(--space-4, 1rem);
+  border-radius: var(--radius-md, 10px);
   background: var(--surface-2);
-  color: var(--text);
 }
 
-.ee-rule-approval {
-  border-color: var(--tentative);
-  background: var(--tentative-soft);
-}
-
-.ee-error {
-  margin-top: 1rem;
-  padding: 0.75rem 1rem;
-  border: 1px solid var(--lost);
-  border-radius: var(--radius, 8px);
-  color: var(--lost);
-  background: var(--surface, transparent);
-}
-
-@media (max-width: 600px) {
-  .ee-form {
-    grid-template-columns: 1fr;
-  }
-}
+/* What the save will do, said before it happens (T18): .ui-note, amber (.ui-warn) when it waits for approval. */
+.ee-rule, .ee-error { margin-top: var(--space-4, 1rem); }
 
 .ee-owner {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem;
-  padding: 0.6rem 0.8rem;
-  border: 1px solid var(--border);
-  border-radius: 10px;
+  gap: var(--space-2, 0.5rem);
+  padding: var(--space-3, 0.6rem) var(--space-4, 0.8rem);
+  border: 1px solid var(--border-subtle, var(--border));
+  border-radius: var(--radius-md, 10px);
+  background: var(--surface-2);
 }
-
-.ee-owner-label {
-  color: var(--muted, inherit);
-}
-
-.ee-owner-select {
-  width: auto;
-  min-width: 10rem;
-  margin-left: auto;
-}
+.ee-owner-label { color: var(--text-2); }
+.ee-owner-select { width: auto; min-width: 10rem; margin-left: auto; }

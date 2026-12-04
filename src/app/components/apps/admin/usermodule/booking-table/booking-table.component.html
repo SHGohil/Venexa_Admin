@@ -1,0 +1,67 @@
+<div class="ui-table-wrap">
+  <table class="ui-table bk-table">
+    <thead>
+      <tr>
+        <th>Date</th>
+        <th>Guest</th>
+        <th>Event</th>
+        <th>Halls</th>
+        <th class="ui-num">Guests</th>
+        <th>Status</th>
+        <th>Owner</th>
+        <th><span class="ui-sr-only">Open</span></th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (e of rows; track e.eventsId) {
+        <tr class="bk-row ui-clickable" tabindex="0" uiKeyClick (click)="open.emit(e)" [class.bk-row-lost]="e.eventStatusId === 3">
+          <td data-label="Date" class="bk-date"><div class="bk-v">
+            <b class="ui-tabular">{{ e.eventDate ? (e.eventDate | date:'dd MMM yyyy') : 'No date' }}</b>
+            <span class="ui-small ui-faint">
+              @if (e.eventDate) { {{ e.eventDate | date:'EEE' }} }
+              @if (isMultiDay(e)) { · to {{ e.eventEndDate | date:'dd MMM' }} }
+            </span>
+          </div></td>
+          <td data-label="Guest" class="bk-guest"><div class="bk-v">
+            <b>{{ e.guestName || '(no guest name)' }}</b>
+            @if (e.phonenumber) { <span class="ui-small ui-faint ui-tabular">{{ e.phonenumber }}</span> }
+          </div></td>
+          <td data-label="Event"><div class="bk-v">
+            <span>{{ e.eventType?.eventTypeName?.trim() || '—' }}</span>
+            @if (e.eventTimeIdslist?.length) { <span class="ui-small ui-faint">{{ names(e.eventTimeIdslist, 'eventTimeName') }}</span> }
+          </div></td>
+          <td data-label="Halls" class="bk-halls"><div class="bk-v">{{ names(e.venuelist, 'venueName') || '—' }}</div></td>
+          <td data-label="Guests" class="ui-num ui-tabular"><div class="bk-v">{{ e.guestCount ?? '—' }}</div></td>
+          <td data-label="Status" class="bk-status"><div class="bk-v">
+            @if (isLapsed(e)) {
+              <span class="ui-badge ui-neutral">Hold lapsed</span>
+              <span class="ui-small ui-faint">since {{ e.holdExpiresAt | date:'dd MMM, h:mm a' }}</span>
+            } @else if (e.eventStatusId === 3 && e.lostReasonName === 'Booking cancelled') {
+              <span class="ui-badge ui-lost">Cancelled</span>
+            } @else {
+              <app-status-badge [eventStatusId]="e.eventStatusId"></app-status-badge>
+              @if (e.eventStatusId === 1 && e.holdExpiresAt) { <span class="ui-small ui-faint">held until {{ e.holdExpiresAt | date:'dd MMM, h:mm a' }}</span> }
+            }
+            @if (daysOpen && e.createdDate && (e.eventStatusId === 0 || e.eventStatusId === 1 || e.eventStatusId === null || e.eventStatusId === undefined)) {
+              <span class="ui-small ui-faint">{{ days(e.createdDate) }} {{ days(e.createdDate) === 1 ? 'day' : 'days' }} open</span>
+            }
+          </div></td>
+          <td data-label="Owner" class="bk-owner"><div class="bk-v">
+            <span>{{ e.ownerName?.trim() || '—' }}</span>
+            @if (e.personName && !sameName(e.personName, e.ownerName)) { <span class="ui-small ui-faint">exec {{ e.personName }}</span> }
+          </div></td>
+          <td class="ui-actions-cell">
+            @if (perm.has('events.view')) {
+              <div class="ui-actions">
+                <a class="ui-btn ui-btn-sm ui-btn-ghost bk-go" [routerLink]="['/admin/bookings', e.eventsId]" (click)="$event.stopPropagation()" [attr.aria-label]="'Open the booking page for ' + (e.guestName || 'this booking')" data-tooltip="Booking page" data-tooltip-pos="left">
+                  Details
+                  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="9 18 15 12 9 6"></polyline></svg>
+                </a>
+              </div>
+            }
+          </td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</div>

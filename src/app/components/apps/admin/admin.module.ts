@@ -20,6 +20,7 @@ import { AddqueryComponent } from './usermodule/addquery/addquery.component';
 import { TodayseventsComponent } from './usermodule/todaysevents/todaysevents.component';
 import { DailyreportComponent } from './usermodule/dailyreport/dailyreport.component';
 import { ConfirmedeventsComponent } from './usermodule/confirmedevents/confirmedevents.component';
+import { BookingDetailComponent } from './usermodule/booking-detail/booking-detail.component';
 import { CalenderdatesComponent } from './usermodule/calenderdates/calenderdates.component';
 import { CustomersComponent } from './usermodule/customers/customers.component';
 import { FollowupsComponent } from './usermodule/followups/followups.component';
@@ -58,6 +59,7 @@ const routes: Routes = [
     {path:'daily-report', title:'Daily report · Venexa', component:DailyreportComponent, canActivate:[PermissionGuard], data:{permission:'reports.view'}},
     {path:'confirmed-events', title:'Confirmed events · Venexa', component:ConfirmedeventsComponent, canActivate:[PermissionGuard], data:{permission:'events.view'}},
     {path:'calendar', title:'Calendar · Venexa', component:CalenderdatesComponent, canActivate:[PermissionGuard], data:{permission:'calendar.view'}},
+    {path:'bookings/:id', title:'Booking · Venexa', component:BookingDetailComponent, canActivate:[PermissionGuard], data:{permission:'events.view'}},
     {path:'quotes', title:'Quotes · Venexa', component:QuotesComponent, canActivate:[PermissionGuard], data:{permission:'quotes.view'}},
     {path:'function-sheets', title:'Function sheets · Venexa', component:FunctionSheetsComponent, canActivate:[PermissionGuard], data:{permission:'functionsheets.view'}},
     {path:'function-sheets/event/:id', title:'Function sheet · Venexa', component:FunctionSheetEditorComponent, canActivate:[PermissionGuard], data:{permission:'functionsheets.view'}},

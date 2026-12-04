@@ -6,7 +6,6 @@ import { EventDataService } from 'src/app/shared/services/event-data.service';
 import { ReportsService } from 'src/app/shared/services/reports.service';
 import { TodaysqueryService } from 'src/app/shared/services/todaysquery.service';
 import { ToastService } from 'src/app/shared/services/toast.service';
-import Swal from 'sweetalert2';
 import * as XLSX from 'xlsx';
 import * as FileSaver from 'file-saver';
 import { PermissionService } from 'src/app/shared/services/permission.service';
@@ -69,6 +68,7 @@ export class DailyreportComponent  implements OnInit {
   setActiveTab(tab: string) {
     this.activeTab = tab;
     this.searched = false;
+    this.limit = 50;
     if (this.activeTab == "all") {
       this.statusid = 0;
       this.getreport(this.statusid)
@@ -89,8 +89,8 @@ export class DailyreportComponent  implements OnInit {
       this.getreport(this.statusid)
     }
   }
- primary_color = "#d97706";
- secondary_color = "#059669";
+
+
  skillStatus: any ;
 year: number;
 data: any;
@@ -149,404 +149,31 @@ const currentYear = new Date().getFullYear()
  onchangeyear(val){
   this.getanalytics(val.target.value)
  }
+  /**
+   * The year's bookings by status, as the API's Analytics answer gives them (by event date). Shown as one strip; the four radial
+   * charts and the donut drew the same five numbers, with colours fixed in code.
+   */
+  analytics: { total: number; open: number; tentative: number; confirmed: number; lost: number } | null = null;
+  analyticsFailed = false;
+
   getanalytics (val){
- 
-    this.todaysservice.getanalytics(val).subscribe((apidata:any)=>{
-      const total = apidata.open + apidata.tentative + apidata.confirmed + apidata.lost;
-      var open =apidata.open;
-      var tentative = apidata.tentative;
-      var confirmed = apidata.confirmed;
-      var lost =apidata.lost;
-      this.total = apidata.total;
-      this.skillStatus = {
-        chart: { type: "donut", height: 300 },
-        plotOptions: {
-          pie: {
-            donut: {
-              size: "72%",
-              labels: {
-                show: true,
-                total: { show: true, label: "Total", formatter: () => String(apidata.total) },
-              },
-            },
-          },
-        },
-        series: [open, tentative, confirmed, lost],
-        labels: ["Open", "Tentative", "Confirmed", "Lost"],
-        legend: { show: true, position: "bottom", fontSize: "14px", fontFamily: "inherit" },
-        dataLabels: { enabled: false },
-        stroke: { width: 0 },
-        colors: ["#6366f1", "#d97706", "#059669", "#e11d48"],
-        responsive: [
-          {
-            breakpoint: 767,
-            options: {
-              title: {
-                style: {
-                  fontSize: "16px",
-                },
-              },
-            },
-          },
-        ],
-      };
-      if (total > 0) {
-        this.data = {
-          chartType: 'PieChart',
-          dataTable: [
-            ['Task', 'Count'],
-            ['Open' + ` (${open})`, open],
-            ['Tentative' + ` (${tentative})`, tentative],
-            ['Confirmed' + ` (${confirmed})`, confirmed],
-            ['Lost' + ` (${lost})`, lost],
-          ],
-          options: {
-            is3D: true,
-            width: '100%',
-            height: 400,
-            colors: ["#6366f1", "#d97706", "#059669", "#e11d48"],
-            backgroundColor: 'transparent'
-          },
-        };
-      } else {
-        this.data = {
-          chartType: 'PieChart',
-          dataTable: [
-            ['Task', 'Count'],
-            ['No Data Available', 1],
-          ],
-          options: {
-            is3D: true,
-            width: '100%',
-            height: 400,
-            colors: ["rgba(127,127,127,0.35)"],
-            backgroundColor: 'transparent'
-          },
-        };
-      }
-
-      this.tentativepercentage= {
-        chart: {
-          height: 70,
-          type: "bar",
-          stacked: true,
-          sparkline: {
-            enabled: true,
-          },
-        },
-        plotOptions: {
-          bar: {
-            horizontal: true,
-            barHeight: "15%",
-            colors: {
-              backgroundBarColors: [this.primary_color],
-              backgroundBarOpacity: 0.2,
-            },
-          },
-        },
-        colors: [this.primary_color],
-        stroke: {
-          width: 0,
-        },
-        fill: {
-          colors: [this.primary_color],
-          type: "gradient",
-          gradient: {
-            gradientToColors: [this.primary_color],
-          },
-        },
-        series: [
-          {
-            name: "Process 1",
-            data: [apidata.tentativePercentage],
-          },
-        ],
-        title: {
-          floating: true,
-          offsetX: -10,
-          offsetY: 5,
-          text: "Tentative"+` (${tentative})`,
-          style: {
-            fontSize: "18px",
-            fontFamily: "Roboto, sans-serif",
-            fontWeight: 500,
-          },
-        },
-        subtitle: {
-          floating: true,
-          align: "right",
-          offsetY: 0,
-          text: `${apidata.tentativePercentage}`+"%",
-          style: {
-            fontSize: "14px",
-          },
-        },
-        tooltip: {
-          enabled: false,
-        },
-        xaxis: {
-          categories: ["Packed"],
-        },
-        yaxis: {
-          max: 100,
-        },
-        responsive: [
-          {
-            breakpoint: 767,
-            options: {
-              title: {
-                style: {
-                  fontSize: "16px",
-                },
-              },
-            },
-          },
-        ],
-      };
-
-      this.confirmedPercentage={
-        chart: {
-          height: 70,
-          type: "bar",
-          stacked: true,
-          sparkline: {
-            enabled: true,
-          },
-        },
-        plotOptions: {
-          bar: {
-            horizontal: true,
-            barHeight: "15%",
-            colors: {
-              backgroundBarColors: [this.secondary_color],
-              backgroundBarOpacity: 0.2,
-              backgroundBarRadius: 10,
-            },
-          },
-        },
-        colors: [this.secondary_color],
-        stroke: {
-          width: 0,
-        },
-        series: [
-          {
-            name: "Confirmed",
-            data: [apidata.confirmedPercentage],
-          },
-        ],
-        title: {
-          floating: true,
-          offsetX: -10,
-          offsetY: 5,
-          text: "Confirmed" +` (${confirmed})`,
-          style: {
-            fontSize: "18px",
-            fontFamily: "Roboto, sans-serif",
-            fontWeight: 500,
-          },
-        },
-        subtitle: {
-          floating: true,
-          align: "right",
-          offsetY: 0,
-          text: `${apidata.confirmedPercentage}`+"%",
-          style: {
-            fontSize: "14px",
-          },
-        },
-        tooltip: {
-          enabled: false,
-        },
-        xaxis: {
-          categories: ["Process 2"],
-        },
-        yaxis: {
-          max: 100,
-        },
-        fill: {
-          colors: [this.secondary_color],
-          type: "gradient",
-          gradient: {
-            inverseColors: false,
-            gradientToColors: [this.secondary_color],
-          },
-        },
-        responsive: [
-          {
-            breakpoint: 767,
-            options: {
-              title: {
-                style: {
-                  fontSize: "16px",
-                },
-              },
-            },
-          },
-        ],
-      };
-
-      this.lostPercentage = {
-        chart: {
-          height: 70,
-          type: "bar",
-          stacked: true,
-          sparkline: {
-            enabled: true,
-          },
-        },
-        plotOptions: {
-          bar: {
-            horizontal: true,
-            barHeight: "15%",
-            colors: {
-              backgroundBarColors: ["#e11d48"],
-              backgroundBarOpacity: 0.2,
-              backgroundBarRadius: 10,
-            },
-          },
-        },
-        colors: ["#e11d48"],
-        stroke: {
-          width: 0,
-        },
-        series: [
-          {
-            name: "Lost",
-            data: [apidata.lostPercentage],
-          },
-        ],
-        fill: {
-          colors: ["#e11d48"],
-          type: "gradient",
-          gradient: {
-            gradientToColors: ["#e11d48"],
-          },
-        },
-        title: {
-          floating: true,
-          offsetX: -10,
-          offsetY: 5,
-          text: "Lost"+` (${lost})`,
-          style: {
-            fontSize: "18px",
-            fontFamily: "Roboto, sans-serif",
-            fontWeight: 500,
-          },
-        },
-        subtitle: {
-          floating: true,
-          align: "right",
-          offsetY: 0,
-          text: `${apidata.lostPercentage}`+"%",
-          style: {
-            fontSize: "14px",
-          },
-        },
-        tooltip: {
-          enabled: false,
-        },
-        xaxis: {
-          categories: ["Reach Station"],
-        },
-        yaxis: {
-          max: 100,
-        },
-        responsive: [
-          {
-            breakpoint: 767,
-            options: {
-              title: {
-                style: {
-                  fontSize: "16px",
-                },
-              },
-            },
-          },
-        ],
-      };
-
-      this.openpercentage= {
-        chart: {
-          height: 70,
-          type: "bar",
-          stacked: true,
-          sparkline: {
-            enabled: true,
-          },
-        },
-        plotOptions: {
-          bar: {
-            horizontal: true,
-            barHeight: "15%",
-            colors: {
-              backgroundBarColors: ["#6366f1"],
-              backgroundBarOpacity: 0.2,
-              backgroundBarRadius: 10,
-            },
-          },
-        },
-        colors: ["#6366f1"],
-        stroke: {
-          width: 0,
-        },
-        series: [
-          {
-            name: "Open",
-            data: [apidata.openPercentage],
-          },
-        ],
-        fill: {
-          colors: ["#6366f1"],
-          type: "gradient",
-          gradient: {
-            gradientToColors: ["#6366f1"],
-          },
-        },
-        title: {
-          floating: true,
-          offsetX: -10,
-          offsetY: 5,
-          text: "Open"+` (${open})`,
-          style: {
-            fontSize: "18px",
-            fontFamily: "Roboto, sans-serif",
-            fontWeight: 500,
-          },
-        },
-        subtitle: {
-          floating: true,
-          align: "right",
-          offsetY: 0,
-          text: `${apidata.openPercentage}`+"%",
-          style: {
-            fontSize: "14px",
-          },
-        },
-        tooltip: {
-          enabled: false,
-        },
-        xaxis: {
-          categories: ["Out for delivery"],
-        },
-        yaxis: {
-          max: 100,
-        },
-        responsive: [
-          {
-            breakpoint: 767,
-            options: {
-              title: {
-                style: {
-                  fontSize: "16px",
-                },
-              },
-            },
-          },
-        ],
-      };
-      this.cdr.detectChanges();
-    })
+    this.year = Number(val);
+    // Analytics needs dashboard.view; this page needs reports.view. Without the first, skip the call (no "Not allowed" pop-up).
+    if (!this.perm.has('dashboard.view')) { this.analytics = null; return; }
+    this.analyticsFailed = false;
+    this.todaysservice.getanalytics(val).subscribe({
+      next: (apidata: any) => {
+        this.analytics = { total: apidata.total, open: apidata.open, tentative: apidata.tentative, confirmed: apidata.confirmed, lost: apidata.lost };
+        this.total = apidata.total;
+      },
+      error: () => { this.analytics = null; this.analyticsFailed = true; },
+    });
   }
+
+  share(n: number): number {
+    return this.analytics?.total ? (n / this.analytics.total) * 100 : 0;
+  }
+
  phoneNumberValidator(): ValidatorFn {
   return (control: AbstractControl): {[key: string]: any} | null => {
     const value: string = control.value;
@@ -680,6 +307,8 @@ noofdays(val: string): number {
   /** An upcoming-events tab. The API returns only this status (0 = Open) and only today onwards. */
   getreport(id){
     this.currentstate = id;
+    this.listFailed = false;
+    this.reportdata = null;
     this.service.getDailyquery(id, { when: 'upcoming' }).subscribe({
       next: (apidata: any[]) => {
         this.filtered_data = apidata;
@@ -687,9 +316,7 @@ noofdays(val: string): number {
         this.dateFilter();
         this.uniqueNames = this.uniqueExecutives(this.reportdata);
       },
-      error: (error) => {
-        console.error('Could not load the report:', error);
-      },
+      error: () => { this.reportdata = []; this.filtered_data = []; this.listFailed = true; },
     });
   }
   onNameChange(value) {
@@ -702,6 +329,8 @@ noofdays(val: string): number {
   /** The History tab: events before today, newest first. */
   fullhistory(id) {
     this.currentstate = id;
+    this.listFailed = false;
+    this.reportdata = null;
     this.service.getDailyquery(id, { when: 'past' }).subscribe({
       next: (apidata: any[]) => {
         this.filtered_data = apidata;
@@ -713,38 +342,22 @@ noofdays(val: string): number {
           .sort((a, b) => new Date(b.eventDate).getTime() - new Date(a.eventDate).getTime());
         this.uniqueNames = this.uniqueExecutives(this.reportdata);
       },
-      error: (error) => {
-        console.error('Could not load the report:', error);
-      },
+      error: () => { this.reportdata = []; this.filtered_data = []; this.listFailed = true; },
     });
   }
 
   filterData() {
      this.seleted_value='';
+    // Said beside the dates, not in a pop-up. One day is a valid range (from and to are inclusive on the server).
+    this.rangeError = null;
     if (!this.startDate || !this.endDate) {
-      Swal.fire({
-        icon: 'warning',
-        title: 'Oops...',
-        text: 'Please select both start and end dates.',
-      });
+      this.rangeError = 'Choose both a start and an end date.';
       return;
     }
     const start = new Date(this.startDate);
     const end = new Date(this.endDate);
-    if (start.toDateString() === end.toDateString()) {
-       Swal.fire({
-        icon: 'warning',
-        title: 'Oops...',
-        text: 'Start date and end date cannot be the same.',
-      });
-      return;
-    }
     if (start > end) {
-       Swal.fire({
-        icon: 'warning',
-        title: 'Oops...',
-        text: 'Start date cannot be after end date.',
-      });
+      this.rangeError = 'The start date is after the end date.';
       return;
     }
     const today = new Date();
@@ -773,15 +386,17 @@ noofdays(val: string): number {
           return dateA.getTime() - dateB.getTime();
         });
       },
-      error: (error) => {
-        console.error('Could not search the report:', error);
-      },
+      error: () => { this.reportdata = []; this.filtered_data = []; this.listFailed = true; },
     });
   }
   clearFilter() {
     this.startDate = '';
     this.endDate = '';
     this.seleted_value = '';
+    this.rangeError = null;
+    this.search = '';
+    this.hallId = null;
+    this.limit = 50;
     this.setActiveTab('all');
   }
 getStatus(){
@@ -820,7 +435,8 @@ geteventdetails(id: number) {
   });
 }
   exportToExcel(): void {
-    const exportData = this.reportdata.map(event => ({
+    // What is on the screen: this tab, the executive, hall and search filters (every matching row, not only the first page).
+    const exportData = this.filteredRows.map(event => ({
       Date:new Date(event?.eventDate),
       Name: event?.personName,
       Guest: event?.guestName,
@@ -896,5 +512,53 @@ const futureOtherMonths = this.reportdata
 // Combine all: Today first, then rest
 this.reportdata = [...todayRecords, ...futureThisMonth, ...futureOtherMonths];
 
+  }
+
+  // ---- the list: search, hall and order over the rows the tab loaded (as the executive filter always worked) ---------------------
+  rangeError: string | null = null;
+  /** The tab's list could not be loaded: said as such, never shown as an empty list. */
+  listFailed = false;
+  search = '';
+  hallId: number | null = null;
+  sort: 'date' | 'date-desc' | 'created' = 'date';
+  /** Rows drawn so far; a long tab (History) is drawn 50 at a time. */
+  limit = 50;
+  private cache: { key: string; src: any[]; rows: any[] } | null = null;
+
+  /** The tab's rows after the executive, hall and search filters, in the chosen order. */
+  get filteredRows(): any[] {
+    const src = this.reportdata ?? [];
+    const key = [this.search.trim().toLowerCase(), this.hallId, this.sort, this.activeTab, this.searched].join('|');
+    if (this.cache && this.cache.src === src && this.cache.key === key) return this.cache.rows;
+    const term = this.search.trim().toLowerCase();
+    const digits = term.replace(/\D/g, '');
+    let rows = src.filter((e: any) =>
+      (!this.hallId || (e.venuelist ?? []).some((v: any) => v.venueId === this.hallId)) &&
+      (!term || (e.guestName ?? '').toLowerCase().includes(term) || (digits.length >= 3 && String(e.phonenumber ?? '').includes(digits))));
+    // The order is always applied here: the server's order is not the one shown, and clearing the executive filter used to
+    // bring the server's order back. "Soonest first" for upcoming tabs and searches, most recent first on History.
+    const t = (v: any) => (v ? new Date(v).getTime() : 0);
+    const newestFirst = this.sort === 'date-desc' || (this.sort === 'date' && this.activeTab === 'history' && !this.searched);
+    rows = [...rows].sort((a: any, b: any) =>
+      this.sort === 'created' ? t(b.createdDate) - t(a.createdDate)
+        : newestFirst ? t(b.eventDate) - t(a.eventDate) : t(a.eventDate) - t(b.eventDate));
+    this.cache = { key, src, rows };
+    return rows;
+  }
+
+  get shownRows(): any[] { return this.filteredRows.slice(0, this.limit); }
+  get narrowed(): boolean { return !!this.search.trim() || !!this.hallId || !!this.seleted_value; }
+
+  /** The halls in the loaded rows, for the hall filter. */
+  get halls(): { venueId: number; venueName: string }[] {
+    const seen = new Map<number, string>();
+    for (const e of this.reportdata ?? []) for (const v of e.venuelist ?? []) if (!seen.has(v.venueId)) seen.set(v.venueId, v.venueName);
+    return [...seen].map(([venueId, venueName]) => ({ venueId, venueName })).sort((a, b) => a.venueName.localeCompare(b.venueName));
+  }
+
+  resetNarrowing(): void {
+    this.search = '';
+    this.hallId = null;
+    this.onNameChange('');
   }
 }

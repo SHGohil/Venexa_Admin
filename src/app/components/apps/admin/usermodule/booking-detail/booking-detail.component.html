@@ -1,0 +1,197 @@
+@if (loading) {
+  <div class="ui-stack-lg">
+    <div class="ui-skeleton" style="height: 72px; border-radius: var(--radius-card, var(--r-lg));"></div>
+    <div class="ui-skeleton" style="height: 280px; border-radius: var(--radius-card, var(--r-lg));"></div>
+  </div>
+} @else if (failed) {
+  <div class="ui-stack-lg">
+    <app-page-header kicker="Bookings" title="Booking" [subtitle]="'Booking ' + (id || '')"></app-page-header>
+    <div class="ui-card">
+      @if (failed === 'missing') {
+        <app-empty-state icon="search" title="This booking cannot be shown" text="It does not exist, or it is not one of the bookings you may see.">
+          <a class="ui-btn ui-btn-sm" routerLink="/admin/calendar">Open the calendar</a>
+        </app-empty-state>
+      } @else {
+        <div class="ui-note ui-danger bd-fail" role="alert">The booking could not be loaded. <button type="button" class="ui-btn ui-btn-sm" (click)="load()">Try again</button></div>
+      }
+    </div>
+  </div>
+} @else if (event) {
+  <div class="ui-stack-lg">
+    <app-page-header kicker="Bookings" [title]="event.guestName || ('Booking ' + id)" [subtitle]="'Booking ' + id + (event.eventType?.eventTypeName ? ' · ' + event.eventType.eventTypeName.trim() : '')">
+      @if (perm.has('payments.view')) {
+        <a class="ui-btn" [routerLink]="['/admin/payments/event', id]">Payments and documents</a>
+      }
+      @if (perm.canEditEvents && !confirmed) {
+        <button type="button" class="ui-btn ui-btn-primary" (click)="edit(editDialog)">{{ rule?.needsApproval ? 'Request a change' : 'Edit booking' }}</button>
+      }
+    </app-page-header>
+
+    <!-- ===== where it stands ===== -->
+    <section class="ui-card bd-status" aria-label="Status">
+      <div class="bd-status-main">
+        @if (lapsed) {
+          <span class="ui-badge ui-neutral bd-badge">Hold lapsed</span>
+        } @else if (cancelled) {
+          <span class="ui-badge ui-lost bd-badge">Cancelled</span>
+        } @else {
+          <app-status-badge class="bd-badge" [eventStatusId]="event.eventStatusId"></app-status-badge>
+        }
+        <div class="bd-when">
+          <b class="ui-tabular">{{ event.eventDate ? (event.eventDate | date:'EEEE, dd MMMM yyyy') : 'No date yet' }}</b>
+          @if (multiDay) { <span class="ui-faint"> to {{ event.eventEndDate | date:'EEEE, dd MMMM yyyy' }}</span> }
+          <span class="ui-small ui-faint bd-sub">{{ names(event.venuelist, 'venueName') || 'No hall chosen' }}@if (event.eventTimeIdslist?.length) { · {{ names(event.eventTimeIdslist, 'eventTimeName') }} }</span>
+        </div>
+      </div>
+      <dl class="bd-people">
+        <div><dt>Owner</dt><dd>{{ event.ownerName?.trim() || 'Nobody' }}</dd></div>
+        <div><dt>Sales executive</dt><dd>{{ event.personName || '—' }}</dd></div>
+      </dl>
+    </section>
+
+    @if (statusId === 1 && lapsed) {
+      <div class="ui-note ui-warn" role="status">The hold on this date ran out on {{ event.holdExpiresAt | date:'dd MMM yyyy, h:mm a' }}. The booking goes back to Open on the server's next check unless the hold is extended.</div>
+    }
+    @if (rule?.hasPendingRequest || rule?.needsApproval || rule?.canEdit === false) {
+      <div class="ui-note" [class.ui-warn]="rule?.hasPendingRequest || rule?.needsApproval" role="note">{{ rule?.message }}
+        @if (rule?.hasPendingRequest && perm.has('changerequests.view')) { <a routerLink="/settings/approvals">Open change requests</a> }
+      </div>
+    }
+
+    <div class="bd-grid">
+      <div class="ui-stack-lg bd-main">
+        <!-- ===== the booking ===== -->
+        <section class="ui-card ui-panel" aria-label="Booking details">
+          <header class="ui-card-head"><div><span class="ui-kicker">The event</span><h2>Booking details</h2></div></header>
+          <dl class="bd-facts">
+            <div><dt>Guest</dt><dd><b>{{ event.guestName || '—' }}</b>@if (event.phonenumber) { <span class="ui-faint ui-tabular"> · {{ event.phonenumber }}</span> }</dd></div>
+            <div><dt>Event type</dt><dd>{{ event.eventType?.eventTypeName?.trim() || '—' }}</dd></div>
+            <div><dt>Halls</dt><dd>{{ names(event.venuelist, 'venueName') || '—' }}</dd></div>
+            <div><dt>Slots</dt><dd>{{ names(event.eventTimeIdslist, 'eventTimeName') || '—' }}</dd></div>
+            <div><dt>Expected guests</dt><dd class="ui-tabular">{{ event.guestCount ?? '—' }}</dd></div>
+            <div><dt>Menu</dt><dd>{{ event.eventFoodTypeName || '—' }}</dd></div>
+            @if (event.budget !== null && event.budget !== undefined) { <div><dt>Budget</dt><dd class="ui-tabular">₹{{ event.budget | number:'1.0-0' }}</dd></div> }
+            <div><dt>How they heard of us</dt><dd>{{ event.leadSourceName || 'Not recorded' }}</dd></div>
+            @if (statusId === 3 && event.lostReasonName) { <div><dt>Why it was lost</dt><dd>{{ event.lostReasonName }}</dd></div> }
+            <div><dt>Entered</dt><dd>{{ event.createdDate | date:'dd MMM yyyy' }}@if (event.createdByName) { by {{ event.createdByName }} }</dd></div>
+            @if (event.modifiedDate) { <div><dt>Last changed</dt><dd>{{ event.modifiedDate | date:'dd MMM yyyy, h:mm a' }}@if (event.modifiedByName) { by {{ event.modifiedByName }} }</dd></div> }
+            @if (event.comment) { <div class="bd-wide"><dt>Comment</dt><dd class="bd-comment">{{ event.comment }}</dd></div> }
+          </dl>
+        </section>
+
+        <!-- ===== the hold (Tentative) ===== -->
+        @if (statusId === 1) {
+          <section class="ui-card ui-panel" aria-label="Hold">
+            <header class="ui-card-head"><div><span class="ui-kicker">Tentative</span><h2>The hold on this date</h2></div></header>
+            <p class="ui-help bd-help">A hold only warns colleagues; it never blocks the slot. The first booking to be confirmed gets it.</p>
+            <app-hold-info [status]="1" [savedStatus]="1" [eventId]="id" [holdExpiresAt]="event.holdExpiresAt ?? null" [venueIds]="venueIds" [timeIds]="timeIds" [date]="day"></app-hold-info>
+          </section>
+        }
+
+        <!-- ===== money (payments.view) ===== -->
+        @if (perm.has('payments.view')) {
+          <section class="ui-card ui-panel" aria-label="Money">
+            <header class="ui-card-head">
+              <div><span class="ui-kicker">Finance</span><h2>Money</h2></div>
+              <a class="ui-btn ui-btn-sm ui-btn-outline" [routerLink]="['/admin/payments/event', id]">Open the ledger</a>
+            </header>
+            @if (ledger; as l) {
+              <dl class="ui-stats bd-money">
+                <div><dt>{{ l.billed ? 'Invoiced' : 'Quoted' }}</dt><dd>{{ owed !== null ? '₹' + (owed | number:'1.2-2') : 'Nothing yet' }}</dd></div>
+                <div><dt>Received</dt><dd>₹{{ l.received | number:'1.2-2' }}</dd></div>
+                <div [class.bd-alert]="l.overdue > 0"><dt>Still to pay</dt><dd>₹{{ l.balance | number:'1.2-2' }}</dd></div>
+                <div><dt>Payment</dt><dd><span class="ui-badge" [class.ui-confirmed]="l.status === 'Paid'" [class.ui-tentative]="l.status === 'Part paid'" [class.ui-lost]="l.status === 'Overdue'" [class.ui-neutral]="l.status === 'Unpaid'">{{ l.status }}</span></dd></div>
+              </dl>
+              @if (l.overdue > 0) { <p class="ui-note ui-danger bd-help">₹{{ l.overdue | number:'1.2-2' }} of it is overdue.</p> }
+              @if (l.depositHeld > 0) { <p class="ui-help bd-help">Deposit held: ₹{{ l.depositHeld | number:'1.2-2' }}</p> }
+              @if (l.refunded > 0) { <p class="ui-help bd-help">Refunded so far: ₹{{ l.refunded | number:'1.2-2' }}</p> }
+            } @else if (ledgerFailed) {
+              <p class="ui-note ui-danger bd-help" role="alert">The money for this booking could not be loaded.</p>
+            } @else {
+              <div class="ui-skeleton" style="height: 64px;"></div>
+            }
+            @if (invoices?.length) {
+              <ul class="bd-docs">
+                @for (inv of invoices; track inv.invoiceId) {
+                  <li><a [routerLink]="['/admin/invoices', inv.invoiceId]">{{ inv.number }}</a> <span class="ui-faint ui-small">{{ inv.invoiceDate | date:'dd MMM yyyy' }} · {{ inv.status }}</span> <span class="ui-tabular">₹{{ inv.total | number:'1.2-2' }}</span></li>
+                }
+              </ul>
+            }
+          </section>
+        }
+
+        <!-- ===== follow-ups ===== -->
+        @if (perm.has('followups.view')) {
+          <section class="ui-card ui-card-pad bd-fu" aria-label="Follow-ups panel">
+            <app-event-followups [eventId]="id" [canAdd]="statusId !== 2 && statusId !== 3"></app-event-followups>
+          </section>
+        }
+      </div>
+
+      <aside class="ui-stack-lg bd-side">
+        <!-- ===== actions ===== -->
+        <section class="ui-card ui-panel" aria-label="Actions">
+          <header class="ui-card-head"><div><span class="ui-kicker">Do next</span><h2>Actions</h2></div></header>
+          <div class="bd-actions">
+            @if (perm.canEditEvents && !confirmed) {
+              <button type="button" class="ui-btn ui-btn-block" (click)="edit(editDialog)">{{ rule?.needsApproval ? 'Request a change…' : 'Edit booking…' }}</button>
+            }
+            @if (statusId !== 3) {
+              <app-move-booking [eventId]="id" [rowVersion]="event.rowVersion" (moved)="load()"></app-move-booking>
+            }
+            @if (confirmed && perm.has('functionsheets.view')) {
+              <a class="ui-btn ui-btn-block" [routerLink]="['/admin/function-sheets/event', id]">Function sheet</a>
+            }
+            @if (confirmed && perm.has('operations.view')) {
+              <a class="ui-btn ui-btn-block" [routerLink]="['/admin/operations/event', id]">Event operations</a>
+            }
+            @if (perm.has('assist.use')) {
+              <a class="ui-btn ui-btn-block ui-btn-ghost" [routerLink]="['/admin/assistant', id]">Ask the assistant</a>
+            }
+            @if (perm.has('calendar.view')) {
+              <a class="ui-btn ui-btn-block ui-btn-ghost" routerLink="/admin/calendar">Calendar</a>
+            }
+          </div>
+          @if (confirmed) {
+            <p class="ui-help bd-help">A confirmed booking is not edited directly: move it to another date, cancel it, or ask for a change through Approvals.</p>
+          }
+        </section>
+
+        <!-- ===== cancellation (shows the Cancelled card once done) ===== -->
+        <section class="ui-card ui-panel bd-cancel" aria-label="Cancellation">
+          <header class="ui-card-head"><div><span class="ui-kicker">If plans change</span><h2>Cancellation</h2></div></header>
+          <app-cancel-booking [eventId]="id" (cancelled)="load()"></app-cancel-booking>
+        </section>
+
+        <!-- ===== history ===== -->
+        <section class="ui-card ui-panel" aria-label="History">
+          <header class="ui-card-head"><div><span class="ui-kicker">Activity</span><h2>History</h2></div></header>
+          @if (activity === null) {
+            <div class="ui-skeleton" style="height: 80px;"></div>
+          } @else if (activityFailed) {
+            <p class="ui-note ui-danger" role="alert">The history could not be loaded.</p>
+          } @else if (!activity.length) {
+            <p class="ui-help">Nothing recorded yet.</p>
+          } @else {
+            <ol class="bd-history">
+              @for (h of activity; track h.eventHistoryId) {
+                <li>
+                  <b>{{ h.changeType }}</b>
+                  <span class="ui-small ui-faint">{{ h.changedDate | date:'dd MMM yyyy, h:mm a' }}@if (h.changedByName?.trim()) { · {{ h.changedByName }} }</span>
+                </li>
+              }
+            </ol>
+          }
+        </section>
+      </aside>
+    </div>
+  </div>
+}
+
+<ng-template #editDialog let-modal>
+  <div class="ui-modal-head">
+    <h6 class="ui-modal-title">{{ event?.guestName || 'Booking' }}</h6>
+    <button type="button" class="ui-modal-x" aria-label="Close" (click)="modal.dismiss('Cross click')"></button>
+  </div>
+  <app-editevent [event]="event" (saved)="onSaved()" (cancelled)="modal.dismiss('cancel')"></app-editevent>
+</ng-template>

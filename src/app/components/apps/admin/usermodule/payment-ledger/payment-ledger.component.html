@@ -40,10 +40,14 @@
       }
       <dl class="ui-stats pl-stats">
         <div><dt>Received</dt><dd>₹{{ ledger.received | number:'1.2-2' }}</dd>
-          @if (ledger.refunded > 0) { <span class="pl-note-line">₹{{ ledger.refunded | number:'1.2-2' }} refunded</span> }</div>
-        <div><dt>Still to pay</dt><dd>₹{{ ledger.balance | number:'1.2-2' }}</dd></div>
+          @if (ledger.refunded > 0) { <span class="pl-note-line pl-refunded">after ₹{{ ledger.refunded | number:'1.2-2' }} refunded</span> }</div>
+        @if (ledger.balance < 0) {
+          <div class="pl-over"><dt>Still to pay</dt><dd>Nothing</dd><span class="pl-note-line">₹{{ -ledger.balance | number:'1.2-2' }} received over what is owed (the ledger's balance is −₹{{ -ledger.balance | number:'1.2-2' }})</span></div>
+        } @else {
+          <div><dt>Still to pay</dt><dd>₹{{ ledger.balance | number:'1.2-2' }}</dd></div>
+        }
         <div [class.pl-alert]="ledger.overdue > 0"><dt>Overdue</dt><dd>₹{{ ledger.overdue | number:'1.2-2' }}</dd>
-          @if (ledger.overdue > 0) { <span class="pl-note-line">part of what is still to pay</span> }</div>
+          @if (ledger.overdue > 0) { <span class="pl-note-line pl-overdue-cap">unpaid instalments past their due date</span> }</div>
         <div><dt>Deposit held</dt><dd>₹{{ ledger.depositHeld | number:'1.2-2' }}</dd>
           @if (ledger.depositHeld > 0) { <span class="pl-note-line">not counted as paid</span> }</div>
       </dl>
@@ -101,7 +105,7 @@
                     <tr [class.pl-off]="row.status === 'Reversed'">
                       <td data-label="Date" class="ui-tabular">{{ row.receivedOn | date:'dd MMM yyyy' }}</td>
                       <td data-label="What" class="ui-td-stack">
-                        <div class="pl-what">{{ kindLabel(row.kind) }}@if (row.status === 'Reversed') { <app-fin-status status="Reversed"></app-fin-status> }</div>
+                        <div class="pl-what">{{ kindLabel(row.kind) }}@if (row.kind === 'Deposit' || row.kind === 'DepositRefund') { <span class="ui-tag pl-held">{{ row.kind === 'Deposit' ? 'held, not counted as paid' : 'deposit returned' }}</span> }@if (row.status === 'Reversed') { <app-fin-status status="Reversed"></app-fin-status> }</div>
                         <span class="ui-small ui-faint pl-block">{{ row.modeName }}@if (row.reference) { · {{ row.reference }} }@if (row.invoiceNumber) { · against {{ row.invoiceNumber }} }</span>
                         @if (row.status === 'Reversed') { <span class="ui-small ui-faint pl-block">Reason: {{ row.reverseReason }}</span> }
                       </td>

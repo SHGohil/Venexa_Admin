@@ -69,3 +69,7 @@
   @media (max-width: 640px) { grid-template-columns: 1fr 1fr; }
 }
 .pl-plan-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4, 1rem); margin-top: var(--space-3, 0.75rem); flex-wrap: wrap; }
+
+// Phase 08.1: deposits held (I22), overpayment (I23)
+.pl-held { font-size: 0.6875rem; }
+.pl-over dd { color: var(--text-2); }

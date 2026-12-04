@@ -14,7 +14,7 @@
 | 05 | Premium dashboard | COMPLETED | APPROVED (owner started Phase 06) | 04 Dec 2026 |
 | 06 | Enquiries and CRM | COMPLETED | APPROVED (owner started Phase 07) | 04 Dec 2026 |
 | 07 | Bookings and calendar | COMPLETED | APPROVED (owner started Phase 08) | 04 Dec 2026 |
-| 08 | Finance and documents | **IN PROGRESS** (built; final verification pending) | n/a | 04 Dec 2026 |
+| 08 | Finance and documents (with 08.1 corrections) | **COMPLETED** | **PENDING** | 04 Dec 2026 |
 | 09 | Event operations | NOT STARTED | n/a | |
 | 10 | Reports, settings and onboarding | NOT STARTED (Business profile done as Phase 02 representative) | n/a | |
 | 11 | Final QA and polish | NOT STARTED | n/a | |
@@ -163,7 +163,7 @@
 
 ## Phase 08: Finance, payments and documents
 
-- **Status:** IN PROGRESS: the work is built and committed locally; final verification is pending (below). · **Approval:** n/a until verified
+- **Status:** COMPLETED (after the Phase 08.1 corrections and verification below) · **Approval:** PENDING
 - **Docs:** `VENEXA_FINANCE_IMPLEMENTATION.md`, `VENEXA_FINANCE_API_MAPPING.md`, `VENEXA_PAYMENT_WORKFLOW_VALIDATION.md`, `VENEXA_DOCUMENT_DESIGN_VALIDATION.md`, `VENEXA_FINANCE_UI_REVIEW.md`. Screens: `prototype-review/phase08/`.
 - **Done:**
   - **Shared:** one status badge for every money and document state (`<app-fin-status>`); a screen-only document frame (sticky bar, framed sheet, the line table scrolling inside the sheet up to 1100px).
@@ -189,6 +189,34 @@
 
   `VenexaE2E` (the e2e throwaway database) was left behind by the stopped run; the next `run-e2e.ps1` drops it first.
 - **Known limitations:** F1–F8 in `VENEXA_FINANCE_API_MAPPING.md` §3 (no cross-booking payments, receipts or credit-note lists, no document centre, no refund states, no WhatsApp PDFs, the own-scope pop-up); the customer portal is not redesigned (Phase 10); Razorpay not tested (no credentials).
+
+## Phase 08.1: financial accuracy, bug fixes and final verification
+
+- **Status:** COMPLETED · **Approval:** PENDING (with Phase 08)
+- **Docs:** `VENEXA_PHASE_08_FINAL_REVIEW.md` (the review), `VENEXA_PHASE_08_1_CORRECTION_REPORT.md` (the corrections). Evidence: `prototype-review/phase08-1/`.
+- **Fixed and verified:**
+  - **I2:** quote totals are never shown stale (pending, incomplete and failed states, Try again, out-of-order answers ignored; plus three stale paths the review missed and a wrong IGST hint).
+  - **I3, I4, I5:** captions match `PaymentLedger.Compute`.
+  - **I9:** six destructive confirmations are red.
+  - **I11:** the booking's payments on the invoice page, labelled as whole-booking figures.
+  - **I22:** deposits marked as held.
+  - **I23:** an overpayment is explained, not shown as a negative amount.
+- **Verification:**
+  - Full e2e on a fresh database: **143/143** (sharing, pricing, perf (p95 17 ms) and a11y included; 5 new `finance.spec` tests).
+  - Production build passes.
+  - Lint on the finance folders: 105, unchanged from before Phase 08.
+  - Responsive sweep after the final changes: 96 views, 0 problems.
+  - Danger confirmations: 6/6.
+- **Deferred:**
+  - **F8** (the global pop-up beside a page's own "not found"): needs shared-service flags and one error handler in `QuotesComponent.open`; ready fix in the report, needs approval.
+  - **I18** (unsaved-change warning): needs a dialog close guard in shared code.
+- **Remaining:**
+  - F1–F7 (API).
+  - The customer portal (Phase 10).
+  - Razorpay untested.
+  - Credit-note and agreement PDFs not downloaded.
+  - The 25-second server stalls: investigated (likely contributors: no read-committed snapshot, EF retry delays, possible thread-pool starvation); a backend item.
+- **Recommended next:** approve Phase 08 and decide F8; then Phase 09 (event operations).
 
 ## Phases 09–11
 

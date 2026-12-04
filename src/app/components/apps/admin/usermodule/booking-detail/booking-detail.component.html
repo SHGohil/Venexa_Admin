@@ -98,12 +98,12 @@
             @if (ledger; as l) {
               <dl class="ui-stats bd-money">
                 <div><dt>{{ l.billed ? 'Invoiced' : 'Quoted' }}</dt><dd>{{ owed !== null ? '₹' + (owed | number:'1.2-2') : 'Nothing yet' }}</dd></div>
-                <div><dt>Received</dt><dd>₹{{ l.received | number:'1.2-2' }}</dd></div>
-                <div [class.bd-alert]="l.overdue > 0"><dt>Still to pay</dt><dd>₹{{ l.balance | number:'1.2-2' }}</dd></div>
+                <div><dt>Received{{ l.refunded > 0 ? ' (after refunds)' : '' }}</dt><dd>₹{{ l.received | number:'1.2-2' }}</dd></div>
+                <div [class.bd-alert]="l.overdue > 0"><dt>Still to pay</dt><dd>{{ l.balance < 0 ? 'Nothing' : '₹' + (l.balance | number:'1.2-2') }}</dd>@if (l.balance < 0) { <span class="ui-small ui-faint">₹{{ -l.balance | number:'1.2-2' }} received over what is owed</span> }</div>
                 <div><dt>Payment</dt><dd><span class="ui-badge" [class.ui-confirmed]="l.status === 'Paid'" [class.ui-tentative]="l.status === 'Part paid'" [class.ui-lost]="l.status === 'Overdue'" [class.ui-neutral]="l.status === 'Unpaid'">{{ l.status }}</span></dd></div>
               </dl>
-              @if (l.overdue > 0) { <p class="ui-note ui-danger bd-help">₹{{ l.overdue | number:'1.2-2' }} of it is overdue.</p> }
-              @if (l.depositHeld > 0) { <p class="ui-help bd-help">Deposit held: ₹{{ l.depositHeld | number:'1.2-2' }}</p> }
+              @if (l.overdue > 0) { <p class="ui-note ui-danger bd-help">₹{{ l.overdue | number:'1.2-2' }} in unpaid instalments is past its due date.</p> }
+              @if (l.depositHeld > 0) { <p class="ui-help bd-help">Deposit held: ₹{{ l.depositHeld | number:'1.2-2' }} (not counted as paid)</p> }
               @if (l.refunded > 0) { <p class="ui-help bd-help">Refunded so far: ₹{{ l.refunded | number:'1.2-2' }}</p> }
             } @else if (ledgerFailed) {
               <p class="ui-note ui-danger bd-help" role="alert">The money for this booking could not be loaded.</p>

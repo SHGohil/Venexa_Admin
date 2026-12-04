@@ -123,7 +123,7 @@
           <select id="qtPlace" class="ui-select" formControlName="placeOfSupplyState" [attr.disabled]="editable ? null : true">
             @for (s of states; track s.code) { <option [value]="s.code">{{ s.name }}</option> }
           </select>
-          <span class="ui-help">{{ totals?.intra ? 'Same state: CGST + SGST' : 'Another state: IGST' }}</span>
+          <span class="ui-help">{{ totals ? (totals.intra ? 'Same state: CGST + SGST' : 'Another state: IGST') : 'CGST + SGST or IGST is decided with the totals' }}</span>
         </div>
         <div class="ui-field qt-wide">
           <label for="qtAddress">Billing address</label>
@@ -197,6 +197,25 @@
           @if (t.roundOff) { <div><dt>Round off</dt><dd>{{ t.roundOff | number:'1.2-2' }}</dd></div> }
           <div class="qt-grand"><dt>Total payable (₹)</dt><dd>{{ t.total | number:'1.2-2' }}</dd></div>
         </dl>
+      }
+      @else if (editable) {
+        <!-- I2: never old totals for lines that have changed -->
+        <div class="qt-totals qt-totals-state" aria-live="polite">
+          @switch (previewState) {
+            @case ('failed') {
+              <div class="ui-note ui-danger qt-preview-failed" role="alert">
+                <p class="qt-preview-msg"><b>The totals could not be worked out just now</b>, so none are shown.@if (previewError) { {{ previewError }} } Saving still works them out on the server.</p>
+                <button type="button" class="ui-btn ui-btn-sm" (click)="refreshPreview()">Try again</button>
+              </div>
+            }
+            @case ('incomplete') {
+              <p class="ui-help">Totals appear once every line has a description, a quantity and a price.</p>
+            }
+            @default {
+              <p class="ui-help qt-working">Working out the totals…</p>
+            }
+          }
+        </div>
       }
 
       <h3 class="qt-sec">Notes and terms</h3>

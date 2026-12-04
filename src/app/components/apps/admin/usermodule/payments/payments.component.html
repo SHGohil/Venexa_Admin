@@ -8,7 +8,7 @@
     } @else if (!failed) {
       <dl class="ui-stats pay-stats">
         <div><dt>Still to collect</dt><dd>₹{{ totalBalance | number:'1.2-2' }}</dd></div>
-        <div [class.pay-alert]="totalOverdue > 0"><dt>Overdue</dt><dd>₹{{ totalOverdue | number:'1.2-2' }}</dd><span class="pay-cap">part of what is still to collect</span></div>
+        <div [class.pay-alert]="totalOverdue > 0"><dt>Overdue</dt><dd>₹{{ totalOverdue | number:'1.2-2' }}</dd><span class="pay-cap">unpaid instalments past their due date</span></div>
         <div><dt>Bookings with money owed</dt><dd>{{ rows.length }}</dd></div>
       </dl>
     }

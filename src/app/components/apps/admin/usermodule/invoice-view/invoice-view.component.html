@@ -21,7 +21,7 @@
     </div>
   </div>
   @if (invoice.status === 'Cancelled') {
-    <p class="ui-note ui-danger ui-docbar-note iv-note no-print" role="status">Cancelled on {{ invoice.cancelledAt | date:'dd MMM yyyy' }}: {{ invoice.cancelReason }}. A cancelled invoice is kept as it was; it no longer counts towards what is owed.</p>
+    <p class="ui-note ui-danger ui-docbar-note iv-note no-print" role="status">Cancelled on {{ invoice.cancelledAt | date:'dd MMM yyyy' }}: {{ invoice.cancelReason }}. A cancelled invoice is kept as it was and no longer counts as invoiced. If no other invoice for this booking is still live, what is owed goes back to the accepted quote, if there is one.</p>
   }
 
   <article class="qp-sheet" [class.iv-void]="invoice.status === 'Cancelled'">
@@ -99,6 +99,29 @@
       <div>For {{ invoice.sellerName }}<br><br><br>Authorised signatory</div>
     </footer>
   </article>
+
+  <!-- I11: the booking's money, clearly not this invoice's settlement -->
+  @if (perm.has('payments.view')) {
+    <section class="ui-card iv-booking no-print" aria-label="This booking's payments">
+      <header class="ui-card-head iv-booking-head">
+        <div><span class="ui-kicker">Whole booking, not this invoice alone</span><h2>This booking's payments</h2></div>
+        <a class="ui-btn ui-btn-sm ui-btn-outline" [routerLink]="['/admin/payments/event', invoice.eventsId]">Open the ledger</a>
+      </header>
+      @if (bookingLedger; as l) {
+        <dl class="ui-stats iv-booking-stats">
+          <div><dt>Owed for the booking</dt><dd>₹{{ l.billed | number:'1.2-2' }}</dd></div>
+          <div><dt>Received{{ l.refunded > 0 ? ' (after refunds)' : '' }}</dt><dd>₹{{ l.received | number:'1.2-2' }}</dd></div>
+          <div><dt>Still to pay</dt><dd>{{ l.balance < 0 ? 'Nothing' : '₹' + (l.balance | number:'1.2-2') }}</dd>@if (l.balance < 0) { <span class="iv-cap">₹{{ -l.balance | number:'1.2-2' }} received over what is owed</span> }</div>
+          <div><dt>Payment</dt><dd><app-fin-status [status]="l.status"></app-fin-status></dd></div>
+        </dl>
+        <p class="ui-help iv-booking-help">Payments are recorded against the booking, which can have more than one invoice, so these figures are not a settlement of {{ invoice.number }} on its own.</p>
+      } @else if (bookingLedgerFailed) {
+        <p class="ui-note ui-danger iv-booking-help" role="alert">The booking's payments could not be loaded, so nothing is said about them here. The ledger has them.</p>
+      } @else {
+        <div class="iv-booking-pad"><div class="ui-skeleton" style="height: 56px;"></div></div>
+      }
+    </section>
+  }
 
   <app-credit-notes [invoice]="invoice"></app-credit-notes>
 }

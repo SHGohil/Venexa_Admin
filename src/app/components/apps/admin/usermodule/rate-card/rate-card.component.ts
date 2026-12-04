@@ -112,6 +112,7 @@ export class RateCardComponent implements OnInit {
       text: 'Quotes already made keep their own copy. To stop offering it without deleting, untick Active instead.',
       showCancelButton: true,
       confirmButtonText: 'Delete',
+      customClass: { confirmButton: 'ui-swal-danger' },   // destructive (Phase 08.1, I9)
     }).then(answer => {
       if (answer.isConfirmed) {
         this.billing.deleteRateItem(item.rateItemId).subscribe({ next: () => { this.toast.success('Deleted', 'Item removed.'); this.load(); } });

@@ -1,7 +1,8 @@
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { BillingService, InvoiceDetail } from 'src/app/shared/services/billing.service';
 import { PermissionService } from 'src/app/shared/services/permission.service';
+import { EventLedger, PaymentsService } from 'src/app/shared/services/payments.service';
 import { ToastService } from 'src/app/shared/services/toast.service';
 import Swal from 'sweetalert2';
 
@@ -18,6 +19,12 @@ export class InvoiceViewComponent implements OnInit {
   loading = true;
   failed = false;
   working = false;
+  /**
+   * The booking's money (Phase 08.1, review I11): the booking-level ledger, not a settlement of this invoice. Payments are
+   * recorded against the booking (optionally naming an invoice), and a booking can have more than one invoice, so the page says so.
+   */
+  bookingLedger: EventLedger | null = null;
+  bookingLedgerFailed = false;
 
   constructor(
     private route: ActivatedRoute,
@@ -27,6 +34,8 @@ export class InvoiceViewComponent implements OnInit {
     public perm: PermissionService,
   ) {}
 
+  private readonly payments = inject(PaymentsService);
+
   ngOnInit(): void {
     this.load();
   }
@@ -34,8 +43,18 @@ export class InvoiceViewComponent implements OnInit {
   private load(): void {
     const id = Number(this.route.snapshot.paramMap.get('id'));
     this.billing.invoice(id).subscribe({
-      next: invoice => { this.invoice = invoice; this.loading = false; this.cdr.markForCheck(); },
+      next: invoice => { this.invoice = invoice; this.loading = false; this.loadBookingLedger(); this.cdr.markForCheck(); },
       error: () => { this.failed = true; this.loading = false; this.cdr.markForCheck(); },
+    });
+  }
+
+  /** Only for people who may see payments (the endpoint's own permission). */
+  private loadBookingLedger(): void {
+    if (!this.invoice || !this.perm.has('payments.view')) { return; }
+    this.bookingLedgerFailed = false;
+    this.payments.ledger(this.invoice.eventsId).subscribe({
+      next: l => { this.bookingLedger = l; this.cdr.markForCheck(); },
+      error: () => { this.bookingLedger = null; this.bookingLedgerFailed = true; this.cdr.markForCheck(); },
     });
   }
 
@@ -58,6 +77,7 @@ export class InvoiceViewComponent implements OnInit {
       inputAttributes: { maxlength: '500' },
       showCancelButton: true,
       confirmButtonText: 'Cancel invoice',
+      customClass: { confirmButton: 'ui-swal-danger' },   // destructive (Phase 08.1, I9)
       cancelButtonText: 'Keep it',
       inputValidator: value => (value && value.trim() ? null : 'A reason is required.'),
     }).then(answer => {

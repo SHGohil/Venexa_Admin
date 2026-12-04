@@ -193,6 +193,7 @@ export class PaymentLedgerComponent implements OnInit {
       inputAttributes: { maxlength: '500' },
       showCancelButton: true,
       confirmButtonText: 'Reverse entry',
+      customClass: { confirmButton: 'ui-swal-danger' },   // destructive (Phase 08.1, I9)
       inputValidator: value => (value && value.trim() ? null : 'A reason is required.'),
     }).then(answer => {
       if (!answer.isConfirmed) { return; }

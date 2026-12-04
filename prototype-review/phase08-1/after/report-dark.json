@@ -1,0 +1,194 @@
+[
+  {
+    "name": "quotes",
+    "w": 1440,
+    "theme": "dark",
+    "overflow": 0,
+    "swal": 0,
+    "problems": []
+  },
+  {
+    "name": "quote-print",
+    "w": 1440,
+    "theme": "dark",
+    "overflow": 0,
+    "swal": 0,
+    "problems": []
+  },
+  {
+    "name": "invoices",
+    "w": 1440,
+    "theme": "dark",
+    "overflow": 0,
+    "swal": 0,
+    "problems": []
+  },
+  {
+    "name": "invoice",
+    "w": 1440,
+    "theme": "dark",
+    "overflow": 0,
+    "swal": 0,
+    "problems": []
+  },
+  {
+    "name": "payments",
+    "w": 1440,
+    "theme": "dark",
+    "overflow": 0,
+    "swal": 0,
+    "problems": []
+  },
+  {
+    "name": "ledger",
+    "w": 1440,
+    "theme": "dark",
+    "overflow": 0,
+    "swal": 0,
+    "problems": []
+  },
+  {
+    "name": "receipt",
+    "w": 1440,
+    "theme": "dark",
+    "overflow": 0,
+    "swal": 0,
+    "problems": []
+  },
+  {
+    "name": "accounting",
+    "w": 1440,
+    "theme": "dark",
+    "overflow": 0,
+    "swal": 0,
+    "problems": []
+  },
+  {
+    "name": "cancellations",
+    "w": 1440,
+    "theme": "dark",
+    "overflow": 0,
+    "swal": 0,
+    "problems": []
+  },
+  {
+    "name": "rate-card",
+    "w": 1440,
+    "theme": "dark",
+    "overflow": 0,
+    "swal": 0,
+    "problems": []
+  },
+  {
+    "name": "pricing",
+    "w": 1440,
+    "theme": "dark",
+    "overflow": 0,
+    "swal": 0,
+    "problems": []
+  },
+  {
+    "name": "booking",
+    "w": 1440,
+    "theme": "dark",
+    "overflow": 0,
+    "swal": 0,
+    "problems": []
+  },
+  {
+    "name": "quotes",
+    "w": 390,
+    "theme": "dark",
+    "overflow": 0,
+    "swal": 0,
+    "problems": []
+  },
+  {
+    "name": "quote-print",
+    "w": 390,
+    "theme": "dark",
+    "overflow": 0,
+    "swal": 0,
+    "problems": []
+  },
+  {
+    "name": "invoices",
+    "w": 390,
+    "theme": "dark",
+    "overflow": 0,
+    "swal": 0,
+    "problems": []
+  },
+  {
+    "name": "invoice",
+    "w": 390,
+    "theme": "dark",
+    "overflow": 0,
+    "swal": 0,
+    "problems": []
+  },
+  {
+    "name": "payments",
+    "w": 390,
+    "theme": "dark",
+    "overflow": 0,
+    "swal": 0,
+    "problems": []
+  },
+  {
+    "name": "ledger",
+    "w": 390,
+    "theme": "dark",
+    "overflow": 0,
+    "swal": 0,
+    "problems": []
+  },
+  {
+    "name": "receipt",
+    "w": 390,
+    "theme": "dark",
+    "overflow": 0,
+    "swal": 0,
+    "problems": []
+  },
+  {
+    "name": "accounting",
+    "w": 390,
+    "theme": "dark",
+    "overflow": 0,
+    "swal": 0,
+    "problems": []
+  },
+  {
+    "name": "cancellations",
+    "w": 390,
+    "theme": "dark",
+    "overflow": 0,
+    "swal": 0,
+    "problems": []
+  },
+  {
+    "name": "rate-card",
+    "w": 390,
+    "theme": "dark",
+    "overflow": 0,
+    "swal": 0,
+    "problems": []
+  },
+  {
+    "name": "pricing",
+    "w": 390,
+    "theme": "dark",
+    "overflow": 0,
+    "swal": 0,
+    "problems": []
+  },
+  {
+    "name": "booking",
+    "w": 390,
+    "theme": "dark",
+    "overflow": 0,
+    "swal": 0,
+    "problems": []
+  }
+]

@@ -44,6 +44,15 @@ export class QuotesComponent implements OnInit {
   quote: QuoteDetail | null = null;
   lines: QuoteLineWrite[] = [];
   preview: QuotePreview | null = null;
+  /**
+   * Where the draft's totals stand (Phase 08.1, review I2). Totals are shown only when 'ok': the newest request for the lines on the
+   * screen came back from the server. Any change makes them 'pending' at once (no old totals during the debounce); a line that cannot
+   * be priced yet makes them 'incomplete'; a refused or failed request makes them 'failed', with Try again. Saving still sends the
+   * lines and the server works the quote out again, so the saved quote and its PDF never depend on this.
+   */
+  previewState: 'pending' | 'incomplete' | 'ok' | 'failed' = 'pending';
+  previewError: string | null = null;
+  private previewSeq = 0;
   working = false;
 
   /** Event choice dialog. */
@@ -79,6 +88,8 @@ export class QuotesComponent implements OnInit {
   ngOnInit(): void {
     this.searchTyped$.pipe(debounceTime(300), distinctUntilChanged(), takeUntilDestroyed(this.destroyRef)).subscribe(() => this.load(1));
     this.eventTyped$.pipe(debounceTime(300), distinctUntilChanged(), takeUntilDestroyed(this.destroyRef)).subscribe(term => this.findEvents(term));
+    // the moment anything changes, the totals on screen no longer describe the lines (until the server answers again)
+    this.previewNeeded$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => { if (this.editable) { this.previewState = 'pending'; this.previewSeq++; } });
     this.previewNeeded$.pipe(debounceTime(300), takeUntilDestroyed(this.destroyRef)).subscribe(() => this.refreshPreview());
     this.form.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.previewNeeded$.next());
 
@@ -104,8 +115,9 @@ export class QuotesComponent implements OnInit {
 
   /** Totals to show: the live working-out for a draft, the saved figures otherwise. */
   get totals() {
-    if (this.editable && this.preview) {
-      return { ...this.preview.totals, intra: this.preview.intraState };
+    if (this.editable) {
+      // a draft shows only totals the server worked out for exactly these lines
+      return this.previewState === 'ok' && this.preview ? { ...this.preview.totals, intra: this.preview.intraState } : null;
     }
     return this.quote
       ? { subtotal: this.quote.subtotal, cgst: this.quote.cgst, sgst: this.quote.sgst, igst: this.quote.igst, roundOff: this.quote.roundOff, total: this.quote.total, intra: this.quote.intraState }
@@ -113,7 +125,7 @@ export class QuotesComponent implements OnInit {
   }
 
   lineTotal(index: number): number | null {
-    const result = this.preview?.lines[index];
+    const result = this.previewState === 'ok' ? this.preview?.lines[index] : null;
     return result ? result.taxable + result.cgst + result.sgst + result.igst : null;
   }
 
@@ -184,6 +196,8 @@ export class QuotesComponent implements OnInit {
       validUntil: detail.validUntil.slice(0, 10), placeOfSupplyState: detail.placeOfSupplyState, notes: detail.notes ?? '', terms: detail.terms ?? '',
     }, { emitEvent: false });
     this.preview = null;
+    this.previewState = 'pending';
+    this.previewError = null;
     this.refreshPreview();
     this.modal.open(editor, { size: 'xl' });
     this.cdr.markForCheck();
@@ -240,15 +254,34 @@ export class QuotesComponent implements OnInit {
   }
 
   /** Works the totals out on the server (the browser never does the tax maths) for a draft being edited. */
-  private refreshPreview(): void {
+  refreshPreview(): void {
     if (!this.quote || !this.editable) {
       return;
     }
+    const seq = ++this.previewSeq;
     const complete = this.lines.every(l => l.description?.trim() && l.unitPrice != null && Number(l.quantity) > 0);
     if (!complete) {
+      this.previewState = 'incomplete';
+      this.cdr.markForCheck();
       return;
     }
-    this.billing.previewQuote(this.body()).subscribe({ next: p => { this.preview = p; this.cdr.markForCheck(); }, error: () => {} });
+    this.previewState = 'pending';
+    this.previewError = null;
+    this.billing.previewQuote(this.body()).subscribe({
+      next: p => {
+        if (seq !== this.previewSeq) { return; }   // an older answer: the lines have changed since
+        this.preview = p;
+        this.previewState = 'ok';
+        this.previewError = null;
+        this.cdr.markForCheck();
+      },
+      error: err => {
+        if (seq !== this.previewSeq) { return; }
+        this.previewState = 'failed';
+        this.previewError = typeof err?.error === 'string' && err.error.length < 300 ? err.error : null;
+        this.cdr.markForCheck();
+      },
+    });
   }
 
   save(andThen?: () => void): void {
@@ -343,7 +376,7 @@ export class QuotesComponent implements OnInit {
     if (!this.quote) {
       return;
     }
-    Swal.fire({ icon: 'warning', title: 'Delete this draft?', text: 'A draft that was never sent can be removed.', showCancelButton: true, confirmButtonText: 'Delete' })
+    Swal.fire({ icon: 'warning', title: 'Delete this draft?', text: 'A draft that was never sent can be removed.', showCancelButton: true, confirmButtonText: 'Delete', customClass: { confirmButton: 'ui-swal-danger' } })
       .then(answer => {
         if (answer.isConfirmed && this.quote) {
           this.billing.deleteQuote(this.quote.quoteId).subscribe({

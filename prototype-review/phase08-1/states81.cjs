@@ -1,0 +1,22 @@
+const { chromium } = require('D:/A -Sumita/Sumi/Project/Venexa/Venexa_Admin/node_modules/playwright');
+const t = require('child_process').execSync('node tok.cjs').toString().trim();
+(async () => {
+  const b = await chromium.launch({ channel: 'chrome' });
+  const ctx = await b.newContext({ viewport: { width: 1440, height: 900 } });
+  await ctx.addInitScript(t => localStorage.setItem('user', JSON.stringify({ token: t, userdata: { userId: 29 } })), t);
+  const p = await ctx.newPage();
+  await p.goto('http://localhost:4300/#/admin/quotes'); await p.waitForLoadState('networkidle');
+  await p.getByLabel('Search quotes').fill('QT/2026-27/0027'); await p.waitForTimeout(1200);
+  await p.locator('.qt-row').first().click(); await p.waitForTimeout(1500);
+  await p.getByRole('button', { name: '+ Custom line' }).click(); await p.waitForTimeout(800);
+  await p.screenshot({ path: 'p81/after/quote-totals-incomplete.png' });
+  await p.route('**/api/Quotes/preview', r => r.fulfill({ status: 500, contentType: 'text/plain', body: 'x' }));
+  await p.getByLabel('Description').last().fill('Decor'); await p.getByLabel('Price').last().fill('5000'); await p.waitForTimeout(1200);
+  await p.screenshot({ path: 'p81/after/quote-totals-failed.png' });
+  await p.unroute('**/api/Quotes/preview');
+  await p.locator('.qt-preview-failed').getByRole('button', { name: 'Try again' }).click(); await p.waitForTimeout(1200);
+  await p.screenshot({ path: 'p81/after/quote-totals-retried.png' });
+  await p.goto('http://localhost:4300/#/admin/invoices/19'); await p.waitForLoadState('networkidle'); await p.waitForTimeout(1000);
+  await p.locator('.iv-booking').scrollIntoViewIfNeeded(); await p.screenshot({ path: 'p81/after/invoice-booking-panel.png' });
+  await b.close();
+})();

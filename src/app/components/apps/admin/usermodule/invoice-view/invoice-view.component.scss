@@ -112,3 +112,16 @@
   padding: 0.25rem 1.5rem;
   pointer-events: none;
 }
+
+// Phase 08.1 (I11): the booking's money under the invoice, labelled as booking-level
+.iv-booking { max-width: 860px; margin: var(--space-5, 1.25rem) auto 0; padding: 0; }
+.iv-booking-head { align-items: flex-end; justify-content: space-between; }
+.iv-booking .iv-booking-stats { margin: 0; padding: 0 var(--card-pad, 1.25rem); border-top: 0; }
+.iv-booking-help { display: block; margin: 0; padding: var(--space-3, 0.75rem) var(--card-pad, 1.25rem) var(--space-4, 1rem); }
+.iv-booking-pad { padding: var(--card-pad, 1.25rem); }
+.iv-cap { display: block; margin-top: 3px; font-size: 0.75rem; color: var(--text-2); }
+@media (max-width: 600px) {
+  .iv-booking .iv-booking-stats { grid-template-columns: 1fr 1fr; }
+  .iv-booking .iv-booking-stats > div:nth-child(3) { border-left: 0; padding-left: 0; }
+  .iv-booking .iv-booking-stats > div:nth-child(n + 3) { border-top: 1px solid var(--border-subtle, var(--border)); }
+}

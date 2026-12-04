@@ -1,0 +1,114 @@
+import { test, expect } from '@playwright/test';
+import { api, iso, signInQuick, watch } from './helpers';
+
+// Phase 09: event operations. The screens only arrange what the Operations and FunctionSheets endpoints send; these tests read
+// that the arrangement says the right thing (the clock's Now mark, unsaved changes, seats against guests, sheet groups).
+
+const a = api();
+let counter = 0;
+const unique = (): number => (Date.now() % 100000) * 10 + (counter++ % 10);
+
+/** A confirmed booking on the day; tries other halls and slots when one is already taken (other specs book the same days). */
+async function confirmedEvent(guest: string, day: number, guestCount = 120): Promise<number> {
+  let last: unknown;
+  for (const venue of ['6', '5', '4', '3', '2']) {
+    for (const slot of ['3', '1', '2', '4']) {
+      try {
+        const e = await a.post('/Events', {
+          eventDate: `${iso(day)}T00:00:00`, eventEndDate: `${iso(day)}T00:00:00`, personName: 'E2E Exec', guestName: guest,
+          phonenumber: `93${String(unique()).padStart(8, '0')}`, venueIds: venue, eventTypeId: 1, eventTimeIds: slot, eventStatusId: 2, eventFoodtypeId: 1, comment: 'e2e', guestCount,
+        });
+        return e.eventsId;
+      } catch (e) { last = e; if (!/already booked/i.test(String(e))) { throw e; } }
+    }
+  }
+  throw last;
+}
+
+test.describe('the day view', () => {
+  test('marks the run of show line that is on now, by the clock, and counts the day', async ({ page }) => {
+    const guest = `E2E Ops Day ${unique()}`;
+    const id = await confirmedEvent(guest, 0);
+    await a.put(`/Operations/event/${id}/run-of-show`, [{ day: iso(0), startTime: '00:00', endTime: '23:59', title: 'All-day line' }]);
+
+    await signInQuick(page);
+    const problems = watch(page);
+    await page.goto('/#/admin/operations');
+    const card = page.locator('.od-event', { hasText: guest });
+    await expect(card).toBeVisible({ timeout: 15_000 });
+    await expect(card.locator('.od-now')).toContainText('All-day line');
+    await expect(card.locator('.od-now .od-mark')).toHaveText('Now');
+    await expect(card.locator('.od-clock')).toContainText('follow the clock');
+    await expect(page.locator('.od-stats')).toContainText('Events');
+    expect(problems.failed).toEqual([]);
+  });
+});
+
+test.describe('the event page', () => {
+  test('says when a list has unsaved changes, warns of too few seats and asks before deleting a task', async ({ page }) => {
+    const id = await confirmedEvent(`E2E Ops Event ${unique()}`, 5, 120);
+    await a.post(`/Operations/event/${id}/tasks`, { title: 'E2E task to keep', dueDate: iso(4) });
+
+    await signInQuick(page);
+    const problems = watch(page);
+    await page.goto(`/#/admin/operations/event/${id}`);
+
+    // run of show: a new line is unsaved until saved
+    await page.getByRole('button', { name: '+ Add a line' }).click();
+    await expect(page.locator('.oe-unsaved')).toBeVisible();
+    await page.getByLabel('Start time for line 1').fill('18:00');
+    await page.getByLabel('What happens in line 1').fill('Guests arrive');
+    await page.getByRole('button', { name: 'Save run of show' }).click();
+    await expect(page.locator('.oe-unsaved')).toHaveCount(0, { timeout: 10_000 });
+    const pack = await a.get(`/Operations/event/${id}`);
+    expect(pack.runOfShow.map((r: any) => r.title)).toEqual(['Guests arrive']);
+
+    // layout: 5 tables of 10 for 120 guests
+    await page.getByRole('tab', { name: /Layout/ }).click();
+    await page.locator('#lyTables').fill('5');
+    await page.locator('#lySeats').fill('10');
+    await expect(page.locator('.oe-gap')).toContainText('70 seats fewer than the guests booked');
+    await expect(page.locator('.oe-unsaved')).toBeVisible();
+
+    // tasks: delete asks with a danger button, and Keep it keeps the task
+    await page.getByRole('tab', { name: /Tasks/ }).click();
+    await page.getByRole('button', { name: 'Delete E2E task to keep' }).click();
+    await expect(page.locator('.swal2-confirm.ui-swal-danger')).toBeVisible();
+    await page.getByRole('button', { name: 'Keep it' }).click();
+    await expect(page.locator('.oe-tasks li', { hasText: 'E2E task to keep' })).toBeVisible();
+    expect(problems.failed).toEqual([]);
+  });
+});
+
+test.describe('function sheets', () => {
+  test('the list groups sheets by state and the editor shows the state as a badge', async ({ page }) => {
+    const guest = `E2E Sheet ${unique()}`;
+    const id = await confirmedEvent(guest, 6);
+
+    await signInQuick(page);
+    await page.goto('/#/admin/function-sheets');
+    const row = page.locator('.fs-row', { hasText: guest });
+    await expect(row).toBeVisible({ timeout: 15_000 });
+    await expect(row.locator('.ui-badge')).toHaveText('Not started');
+
+    await page.getByRole('button', { name: /^Issued/ }).click();
+    await expect(row).toHaveCount(0);
+    await page.getByRole('button', { name: /^Needs attention/ }).click();
+    await expect(row).toBeVisible();
+
+    await row.click();
+    await expect(page).toHaveURL(new RegExp(`function-sheets/event/${id}`));
+    await expect(page.locator('.fe-state .ui-badge')).toHaveText('Not started', { timeout: 15_000 });
+  });
+
+  test('the standard checklist says when it has unsaved changes', async ({ page }) => {
+    await signInQuick(page);
+    await page.goto('/#/settings/checklist');
+    await expect(page.getByRole('button', { name: 'Save checklist' })).toBeVisible({ timeout: 15_000 });
+    await expect(page.locator('.cl-unsaved')).toHaveCount(0);
+    await page.getByRole('button', { name: '+ Add a line' }).click();
+    await expect(page.locator('.cl-unsaved')).toBeVisible();
+    await page.locator('.cl-row').last().getByRole('button', { name: /^Remove task/ }).click();
+    await expect(page.locator('.cl-unsaved')).toHaveCount(0);
+  });
+});

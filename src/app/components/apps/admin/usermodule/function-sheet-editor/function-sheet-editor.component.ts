@@ -163,6 +163,7 @@ export class FunctionSheetEditorComponent implements OnInit {
   }
 
   stateClass(state: string): string {
-    return state === 'Issued' ? 'fe-good' : state === 'Needs reissue' ? 'fe-bad' : state === 'Draft' ? 'fe-mid' : 'fe-off';
+    const tone = state === 'Issued' ? 'ui-confirmed' : state === 'Needs reissue' ? 'ui-lost' : state === 'Draft' ? 'ui-tentative' : 'ui-neutral';
+    return `ui-badge ${tone}`;
   }
 }

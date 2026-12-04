@@ -1,37 +1,86 @@
 :host { display: block; }
 
-.oe-note { padding: 0.8rem 1.25rem; border-color: var(--tentative); }
-.oe-card { padding: 1.1rem 1.25rem; }
-.oe-row { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; padding: 0.55rem 0; border-bottom: 1px solid var(--border); }
-.oe-row > select { width: auto; min-width: 9rem; max-width: 16rem; }
-.oe-run > select:first-child { min-width: 7.5rem; }
-.oe-time { width: 7.5rem; flex: none; }
-.oe-date { width: 10rem; flex: none; }
-.oe-grow { flex: 1 1 12rem; min-width: 8rem; width: auto; }
-.oe-wide { grid-column: 1 / -1; }
-.oe-foot { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 1rem; }
-.oe-top { margin: 0 0 1rem; }
+// The booking strip
+.oe-summary { padding: var(--space-4, 1rem) var(--card-pad, 1.25rem); }
+.oe-facts { margin: 0; display: flex; flex-wrap: wrap; gap: var(--space-3, .75rem) var(--space-6, 1.5rem); }
+.oe-facts > div { min-width: 0; }
+.oe-facts dt { font: 500 .75rem/1.2 var(--font-body, inherit); color: var(--text-2); margin-bottom: 4px; }
+.oe-facts dd { margin: 0; font-weight: var(--fw-semibold, 600); font-size: .9rem; overflow-wrap: anywhere; }
+.oe-note { margin: 0; }
+.oe-readonly { margin: 0; }
 
-.oe-taskform { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; padding: 0.8rem; margin-bottom: 1rem; border: 1px dashed var(--border-strong); border-radius: var(--r-md); }
-.oe-taskform select { width: auto; min-width: 9rem; }
+.oe-count { margin-left: 4px; font-variant-numeric: tabular-nums; color: var(--text-2); font-weight: 500; }
+.oe-dot { display: inline-block; width: 7px; height: 7px; margin-left: 6px; border-radius: 50%; background: var(--tentative); vertical-align: middle; }
+
+// Cards
+.oe-card { padding: var(--card-pad, 1.25rem); }
+.oe-card-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: var(--space-3, .75rem) var(--space-4, 1rem); margin-bottom: var(--space-4, 1rem); }
+.oe-card-head .ui-help { margin: 2px 0 0; }
+.oe-h { margin: 0; font: var(--type-card-title, 600 1.05rem/1.3 inherit); }
+.oe-head-act { display: flex; flex-wrap: wrap; gap: var(--space-2, .5rem); }
+.oe-foot { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2, .5rem) var(--space-3, .75rem); margin-top: var(--space-4, 1rem); padding-top: var(--space-4, 1rem); border-top: 1px solid var(--border-subtle, var(--border)); }
+.oe-foot-tight { margin-top: var(--space-3, .75rem); padding-top: 0; border-top: 0; justify-content: flex-end; }
+.oe-grow { flex: 1 1 auto; }
+.oe-unsaved { font-size: .8125rem; font-weight: var(--fw-semibold, 600); color: var(--tentative-ink, var(--text)); display: inline-flex; align-items: center; gap: 6px;
+  &::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--tentative); }
+}
+.oe-wide { grid-column: 1 / -1; }
+
+// The line editors (run of show, roster): a table on a wide screen, a stack of labelled fields on a narrow one
+.oe-grid { display: grid; }
+.oe-headrow, .oe-row { display: grid; gap: var(--space-2, .5rem); align-items: center; }
+.oe-run-grid .oe-headrow, .oe-run-grid .oe-row { grid-template-columns: 7.5rem 7.5rem minmax(10rem, 1.4fr) minmax(9rem, 1fr) minmax(9rem, 1.2fr) 5.5rem; }
+.oe-run-grid.oe-multi .oe-headrow, .oe-run-grid.oe-multi .oe-row { grid-template-columns: 8.5rem 7.5rem 7.5rem minmax(10rem, 1.4fr) minmax(9rem, 1fr) minmax(9rem, 1.2fr) 5.5rem; }
+.oe-staff-grid .oe-headrow, .oe-staff-grid .oe-row { grid-template-columns: minmax(12rem, 1.3fr) minmax(9rem, 1fr) 7.5rem 7.5rem minmax(9rem, 1.2fr) 5.5rem; }
+.oe-headrow { padding: 0 0 var(--space-2, .5rem); border-bottom: 1px solid var(--border-subtle, var(--border)); font: 600 .75rem/1.2 var(--font-body, inherit); color: var(--text-2); }
+.oe-row { padding: var(--space-2, .5rem) 0; border-bottom: 1px solid var(--border-subtle, var(--border)); }
+.oe-row:last-child { border-bottom: 0; }
+.oe-f { display: grid; gap: 4px; min-width: 0; margin: 0; }
+.oe-f > .ui-input, .oe-f > .ui-select { width: 100%; min-width: 0; }
+.oe-person { gap: var(--space-2, .5rem); }
+.oe-lbl { display: none; font: 600 .75rem/1.2 var(--font-body, inherit); color: var(--text-2); }
+.oe-rowact { display: flex; justify-content: flex-end; }
+
+// Tasks
+.oe-taskcount { margin: 4px 0 0; display: flex; flex-wrap: wrap; gap: var(--space-2, .5rem) var(--space-3, .75rem); align-items: center; font-size: .875rem; color: var(--text-2); b { color: var(--text); font-variant-numeric: tabular-nums; } }
+.oe-taskform { padding: var(--space-4, 1rem); margin-bottom: var(--space-4, 1rem); border: 1px solid var(--border); border-radius: var(--radius-md, 10px); background: color-mix(in srgb, var(--bg) 50%, var(--surface)); }
+.oe-formtitle { margin: 0 0 var(--space-3, .75rem); font-weight: var(--fw-semibold, 600); }
+.oe-taskgrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-3, .75rem); }
+.oe-taskgrid .oe-f-wide { grid-column: 1 / -1; }
 
 .oe-tasks { list-style: none; margin: 0; padding: 0; }
-.oe-tasks li { display: flex; gap: 0.8rem; align-items: flex-start; padding: 0.75rem 0.25rem; border-bottom: 1px solid var(--border); }
+.oe-tasks li { display: flex; gap: var(--space-3, .75rem); align-items: flex-start; padding: var(--space-3, .75rem) var(--space-2, .5rem); border-bottom: 1px solid var(--border-subtle, var(--border)); }
 .oe-tasks li:last-child { border-bottom: 0; }
-.oe-task { display: flex; flex-direction: column; gap: 0.1rem; flex: 1; min-width: 0; }
+.oe-task { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; b { font-weight: var(--fw-semibold, 600); overflow-wrap: anywhere; } }
+.oe-task-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 2px var(--space-2, .5rem); font-size: .8125rem; color: var(--text-2); font-variant-numeric: tabular-nums; .ui-badge { height: 20px; padding: 0 8px; font-size: .6875rem; } }
+.oe-note-text { font-size: .8125rem; color: var(--text-2); }
+.oe-task-act { flex: none; display: flex; gap: 2px; }
 .oe-box {
-  flex: none; width: 1.7rem; height: 1.7rem; border: 2px solid var(--border-strong); border-radius: 8px; background: var(--surface); cursor: pointer;
+  flex: none; width: 1.9rem; height: 1.9rem; border: 2px solid var(--control-border, var(--border-strong)); border-radius: 8px; background: var(--surface); cursor: pointer; position: relative;
   &:disabled { cursor: default; opacity: 0.6; }
   &:not(:disabled):hover { border-color: var(--primary); }
 }
-.oe-box-on { background: var(--confirmed); border-color: var(--confirmed); position: relative;
-  &::after { content: ""; position: absolute; left: 0.48rem; top: 0.18rem; width: 0.45rem; height: 0.85rem; border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.oe-box-on { background: var(--confirmed); border-color: var(--confirmed);
+  &::after { content: ""; position: absolute; left: 0.52rem; top: 0.18rem; width: 0.45rem; height: 0.9rem; border: solid var(--on-status, #fff); border-width: 0 2px 2px 0; transform: rotate(45deg); }
 }
-.oe-late { background: color-mix(in srgb, var(--lost) 6%, transparent); }
-.oe-late-text { color: var(--lost); font-weight: 600; }
-.oe-done b { text-decoration: line-through; color: var(--text-3); }
+.oe-late { box-shadow: inset 3px 0 0 var(--lost); }
+.oe-late-text { color: var(--lost-ink, var(--lost)); font-weight: var(--fw-semibold, 600); }
+.oe-done { b { text-decoration: line-through; color: var(--text-2); } }
+.oe-del:hover { color: var(--lost-ink, var(--lost)); }
 
-.oe-layout { display: grid; grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr)); gap: 1rem; align-items: start; }
+// Layout (the SVG plan and its classes are unchanged)
+.oe-layout { display: grid; grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr)); gap: var(--space-4, 1rem); align-items: start; }
+.oe-seats { display: flex; gap: var(--space-6, 1.5rem); margin: var(--space-4, 1rem) 0 0; dt { font: 500 .75rem/1.2 var(--font-body, inherit); color: var(--text-2); } dd { margin: 2px 0 0; font: var(--type-stat, 600 1.25rem/1.2 inherit); font-variant-numeric: tabular-nums; } }
+.oe-gap { margin: var(--space-3, .75rem) 0 0; }
+.oe-plan-card .ui-help { margin: var(--space-2, .5rem) 0 0; }
+.oe-legend { list-style: none; margin: var(--space-3, .75rem) 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--space-2, .5rem) var(--space-4, 1rem); font-size: .8125rem; color: var(--text-2);
+  li { display: inline-flex; align-items: center; gap: 6px; }
+}
+.oe-k { width: 14px; height: 10px; border-radius: 3px; border: 1px solid; display: inline-block; }
+.oe-k-table { background: color-mix(in srgb, var(--confirmed) 25%, var(--surface)); border-color: var(--confirmed); border-radius: 50%; width: 11px; height: 11px; }
+.oe-k-stage { background: var(--primary-soft); border-color: var(--primary); }
+.oe-k-dance { background: color-mix(in srgb, var(--tentative) 18%, transparent); border-color: var(--tentative); border-style: dashed; }
+.oe-k-buffet { background: color-mix(in srgb, var(--open) 30%, var(--surface)); border-color: var(--open); }
 .oe-plan { width: 100%; height: auto; display: block; }
 .oe-room { fill: var(--surface); stroke: var(--border-strong); stroke-width: 1.5; }
 .oe-stage { fill: var(--primary-soft); stroke: var(--primary); }
@@ -40,3 +89,24 @@
 .oe-seat { fill: var(--text-3); }
 .oe-buffet { fill: color-mix(in srgb, var(--open) 30%, var(--surface)); stroke: var(--open); }
 .oe-label { font-size: 11px; fill: var(--text-2); }
+
+// Below a laptop the line editors become labelled cards
+@media (max-width: 1100px) {
+  .oe-headrow { display: none; }
+  .oe-lbl { display: block; }
+  .oe-run-grid .oe-row, .oe-run-grid.oe-multi .oe-row, .oe-staff-grid .oe-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; gap: var(--space-3, .75rem);
+    padding: var(--space-4, 1rem) 0;
+  }
+  .oe-f-wide, .oe-person { grid-column: 1 / -1; }
+  .oe-rowact { grid-column: 1 / -1; justify-content: flex-start; }
+  .oe-time { width: 100%; }
+}
+@media (max-width: 600px) {
+  .oe-taskgrid { grid-template-columns: 1fr 1fr; }
+  .oe-taskgrid .ui-field:nth-child(4) { grid-column: 1 / -1; }
+  .oe-head-act { width: 100%; > .ui-btn { flex: 1 1 auto; } }
+  .oe-tasks li { flex-wrap: wrap; padding-left: 0; padding-right: 0; }
+  .oe-task-act { width: 100%; padding-left: calc(1.9rem + var(--space-3, .75rem)); }
+  .oe-foot > .ui-btn-primary { flex: 1 1 100%; }
+}

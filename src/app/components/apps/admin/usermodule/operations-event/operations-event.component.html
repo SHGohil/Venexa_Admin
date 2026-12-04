@@ -1,49 +1,87 @@
 @if (loading) {
   <div class="ui-skeleton" style="height: 320px; border-radius: var(--r-lg);"></div>
 } @else if (failed || !pack) {
-  <div class="ui-card"><app-empty-state icon="search" title="This event could not be opened" text="It may have been deleted, or you may not be allowed to see it."></app-empty-state></div>
+  <div class="ui-card"><app-empty-state icon="search" title="This event could not be opened" text="It may have been deleted, or you may not be allowed to see it.">
+    <a class="ui-btn" routerLink="/admin/operations">Back to day operations</a>
+  </app-empty-state></div>
 } @else {
-  <div class="ui-stack-lg">
+  <div class="ui-stack-lg oe">
     <app-page-header [title]="pack.event.guestName || 'Event'" [subtitle]="dateText + (pack.event.venues.length ? ' · ' + pack.event.venues.join(', ') : '')">
       <a class="ui-btn ui-btn-ghost" routerLink="/admin/operations">Day operations</a>
+      @if (perm.has('functionsheets.view')) { <a class="ui-btn" [routerLink]="['/admin/function-sheets/event', eventId]">Function sheet</a> }
     </app-page-header>
 
+    <!-- the booking, as the floor team needs it -->
+    <section class="ui-card oe-summary" aria-label="The booking">
+      <dl class="oe-facts">
+        <div><dt>Status</dt><dd><span class="ui-badge" [class.ui-confirmed]="pack.event.confirmed" [class.ui-tentative]="!pack.event.confirmed">{{ pack.event.status || (pack.event.confirmed ? 'Confirmed' : 'Not confirmed') }}</span></dd></div>
+        <div><dt>When</dt><dd>{{ dateText }}</dd></div>
+        @if (pack.event.slots.length) { <div class="oe-fact-wide"><dt>Slot</dt><dd>{{ pack.event.slots.join(' · ') }}</dd></div> }
+        <div><dt>Guests</dt><dd class="ui-tabular">{{ pack.event.guestCount || '—' }}</dd></div>
+        @if (pack.event.eventType) { <div><dt>Type</dt><dd>{{ pack.event.eventType }}</dd></div> }
+        @if (pack.event.salesPerson) { <div><dt>Booked by</dt><dd>{{ pack.event.salesPerson }}</dd></div> }
+      </dl>
+    </section>
+
     @if (!pack.event.confirmed) {
-      <div class="ui-card oe-note" role="status">This booking is not confirmed yet ({{ pack.event.status }}), so it does not appear in the day view. You can plan ahead here.</div>
+      <div class="ui-note ui-warn oe-note" role="status">This booking is not confirmed yet ({{ pack.event.status }}), so it does not appear in the day view. You can plan ahead here.</div>
+    }
+    @if (!canManage) {
+      <p class="ui-help oe-readonly">You can see this plan but not change it.@if (canTick) { You can tick tasks done. }</p>
     }
 
-    <div class="ui-tabs" role="tablist">
-      <button type="button" role="tab" class="ui-tab" [class.ui-active]="tab === 'run'" (click)="tab = 'run'">Run of show</button>
+    <div class="ui-tabs oe-tabs" role="tablist" aria-label="Event operations">
+      <button type="button" role="tab" class="ui-tab" [class.ui-active]="tab === 'run'" (click)="tab = 'run'">Run of show <span class="oe-count">{{ run.length }}</span>@if (runDirty) { <span class="oe-dot" aria-hidden="true"></span><span class="ui-sr-only">, unsaved changes</span> }</button>
       <button type="button" role="tab" class="ui-tab" [class.ui-active]="tab === 'tasks'" (click)="tab = 'tasks'">Tasks @if (openTasks.length) { ({{ openTasks.length }}) }</button>
-      <button type="button" role="tab" class="ui-tab" [class.ui-active]="tab === 'staff'" (click)="tab = 'staff'">Roster</button>
-      <button type="button" role="tab" class="ui-tab" [class.ui-active]="tab === 'layout'" (click)="tab = 'layout'">Layout</button>
+      <button type="button" role="tab" class="ui-tab" [class.ui-active]="tab === 'staff'" (click)="tab = 'staff'">Roster <span class="oe-count">{{ staff.length }}</span>@if (staffDirty) { <span class="oe-dot" aria-hidden="true"></span><span class="ui-sr-only">, unsaved changes</span> }</button>
+      <button type="button" role="tab" class="ui-tab" [class.ui-active]="tab === 'layout'" (click)="tab = 'layout'">Layout@if (layoutDirty) { <span class="oe-dot" aria-hidden="true"></span><span class="ui-sr-only">, unsaved changes</span> }</button>
     </div>
 
     <!-- ===== run of show ===== -->
     @if (tab === 'run') {
       <div class="ui-card oe-card">
+        <header class="oe-card-head">
+          <div>
+            <h2 class="oe-h">Run of show</h2>
+            <p class="ui-help">What happens at what time, and who looks after it. Lines are put in time order when saved.</p>
+          </div>
+        </header>
         @if (!run.length) { <app-empty-state icon="clock" title="No run of show yet" text="List what happens at what time, and who looks after it."></app-empty-state> }
-        @for (r of run; track $index; let i = $index) {
-          <div class="oe-row oe-run">
-            @if (days.length > 1) {
-              <select class="ui-select" [(ngModel)]="r.day" [disabled]="!canManage" [attr.aria-label]="'Day for line ' + (i + 1)">
-                @for (d of days; track d.value) { <option [value]="d.value">{{ d.label }}</option> }
-              </select>
+        @else {
+          <div class="oe-grid oe-run-grid" [class.oe-multi]="days.length > 1">
+            <div class="oe-headrow" aria-hidden="true">
+              @if (days.length > 1) { <span>Day</span> }
+              <span>Start</span><span>End</span><span>What happens</span><span>Who</span><span>Note</span><span></span>
+            </div>
+            @for (r of run; track $index; let i = $index) {
+              <div class="oe-row oe-run">
+                @if (days.length > 1) {
+                  <label class="oe-f"><span class="oe-lbl">Day</span>
+                    <select class="ui-select" [(ngModel)]="r.day" [disabled]="!canManage" [attr.aria-label]="'Day for line ' + (i + 1)">
+                      @for (d of days; track d.value) { <option [value]="d.value">{{ d.label }}</option> }
+                    </select>
+                  </label>
+                }
+                <label class="oe-f"><span class="oe-lbl">Start</span><input class="ui-input oe-time" type="time" [(ngModel)]="r.startTime" [disabled]="!canManage" [attr.aria-label]="'Start time for line ' + (i + 1)"></label>
+                <label class="oe-f"><span class="oe-lbl">End</span><input class="ui-input oe-time" type="time" [(ngModel)]="r.endTime" [disabled]="!canManage" [attr.aria-label]="'End time for line ' + (i + 1)"></label>
+                <label class="oe-f oe-f-wide"><span class="oe-lbl">What happens</span><input class="ui-input" [(ngModel)]="r.title" maxlength="200" placeholder="What happens" [disabled]="!canManage" [attr.aria-label]="'What happens in line ' + (i + 1)"></label>
+                <label class="oe-f oe-f-wide"><span class="oe-lbl">Who</span>
+                  <select class="ui-select" [(ngModel)]="r.ownerUserId" [disabled]="!canManage" [attr.aria-label]="'Who looks after line ' + (i + 1)">
+                    <option [ngValue]="null">Nobody in particular</option>
+                    @for (p of people; track p.userId) { <option [ngValue]="p.userId">{{ p.name }}</option> }
+                  </select>
+                </label>
+                <label class="oe-f oe-f-wide"><span class="oe-lbl">Note</span><input class="ui-input" [(ngModel)]="r.notes" maxlength="500" placeholder="Note (optional)" [disabled]="!canManage" [attr.aria-label]="'Note for line ' + (i + 1)"></label>
+                <span class="oe-rowact">@if (canManage) { <button type="button" class="ui-btn ui-btn-sm ui-btn-ghost" (click)="removeRun(i)" [attr.aria-label]="'Remove line ' + (i + 1)">Remove</button> }</span>
+              </div>
             }
-            <input class="ui-input oe-time" type="time" [(ngModel)]="r.startTime" [disabled]="!canManage" [attr.aria-label]="'Start time for line ' + (i + 1)">
-            <input class="ui-input oe-time" type="time" [(ngModel)]="r.endTime" [disabled]="!canManage" [attr.aria-label]="'End time for line ' + (i + 1)">
-            <input class="ui-input oe-grow" [(ngModel)]="r.title" maxlength="200" placeholder="What happens" [disabled]="!canManage" [attr.aria-label]="'What happens in line ' + (i + 1)">
-            <select class="ui-select" [(ngModel)]="r.ownerUserId" [disabled]="!canManage" [attr.aria-label]="'Who looks after line ' + (i + 1)">
-              <option [ngValue]="null">Nobody in particular</option>
-              @for (p of people; track p.userId) { <option [ngValue]="p.userId">{{ p.name }}</option> }
-            </select>
-            <input class="ui-input oe-grow" [(ngModel)]="r.notes" maxlength="500" placeholder="Note (optional)" [disabled]="!canManage" [attr.aria-label]="'Note for line ' + (i + 1)">
-            @if (canManage) { <button type="button" class="ui-btn ui-btn-sm ui-btn-ghost" (click)="removeRun(i)">Remove</button> }
           </div>
         }
         @if (canManage) {
           <div class="oe-foot">
             <button type="button" class="ui-btn" (click)="addRun()">+ Add a line</button>
+            <span class="oe-grow"></span>
+            @if (runDirty) { <span class="oe-unsaved" role="status">Unsaved changes</span> }
             <button type="button" class="ui-btn ui-btn-primary" (click)="saveRun()" [disabled]="saving">{{ saving ? 'Saving…' : 'Save run of show' }}</button>
           </div>
         }
@@ -53,25 +91,42 @@
     <!-- ===== tasks ===== -->
     @if (tab === 'tasks') {
       <div class="ui-card oe-card">
-        @if (canManage) {
-          <div class="oe-foot oe-top">
-            <button type="button" class="ui-btn ui-btn-primary" (click)="startTask(null)">+ Add a task</button>
-            <button type="button" class="ui-btn" (click)="addChecklist()">Add the standard checklist</button>
+        <header class="oe-card-head">
+          <div>
+            <h2 class="oe-h">Tasks</h2>
+            <p class="oe-taskcount">
+              <span><b>{{ openTasks.length }}</b> to do</span>
+              @if (lateCount) { <span class="ui-badge ui-lost">{{ lateCount }} overdue</span> }
+              <span><b>{{ doneTasks.length }}</b> done</span>
+            </p>
           </div>
-        }
+          @if (canManage) {
+            <div class="oe-head-act">
+              <button type="button" class="ui-btn" (click)="addChecklist()">Add the standard checklist</button>
+              <button type="button" class="ui-btn ui-btn-primary" (click)="startTask(null)">+ Add a task</button>
+            </div>
+          }
+        </header>
 
         @if (showTaskForm) {
-          <form class="oe-taskform" (ngSubmit)="saveTask()">
-            <input class="ui-input oe-grow" name="title" [(ngModel)]="taskForm.title" maxlength="200" placeholder="What has to be done" aria-label="Task">
-            <input class="ui-input oe-date" type="date" name="dueDate" [(ngModel)]="taskForm.dueDate" aria-label="Due day">
-            <input class="ui-input oe-time" type="time" name="dueTime" [(ngModel)]="taskForm.dueTime" aria-label="Due time (optional)">
-            <select class="ui-select" name="assignee" [(ngModel)]="taskForm.assigneeUserId" aria-label="Who is responsible">
-              <option [ngValue]="null">Unassigned</option>
-              @for (p of people; track p.userId) { <option [ngValue]="p.userId">{{ p.name }}</option> }
-            </select>
-            <input class="ui-input oe-grow" name="notes" [(ngModel)]="taskForm.notes" maxlength="500" placeholder="Note (optional)" aria-label="Note">
-            <button type="submit" class="ui-btn ui-btn-primary" [disabled]="saving">{{ editing ? 'Save task' : 'Add task' }}</button>
-            <button type="button" class="ui-btn ui-btn-ghost" (click)="showTaskForm = false">Cancel</button>
+          <form class="oe-taskform" (ngSubmit)="saveTask()" aria-label="Task">
+            <p class="oe-formtitle">{{ editing ? 'Change the task' : 'New task' }}</p>
+            <div class="oe-taskgrid">
+              <div class="ui-field oe-f-wide"><label for="tkTitle">What has to be done <span class="ui-req" aria-hidden="true">*</span></label><input id="tkTitle" class="ui-input" name="title" [(ngModel)]="taskForm.title" maxlength="200" placeholder="What has to be done" aria-label="Task"></div>
+              <div class="ui-field"><label for="tkDue">Due day</label><input id="tkDue" class="ui-input" type="date" name="dueDate" [(ngModel)]="taskForm.dueDate" aria-label="Due day"></div>
+              <div class="ui-field"><label for="tkTime">Due time</label><input id="tkTime" class="ui-input" type="time" name="dueTime" [(ngModel)]="taskForm.dueTime" aria-label="Due time (optional)"></div>
+              <div class="ui-field"><label for="tkWho">Who is responsible</label>
+                <select id="tkWho" class="ui-select" name="assignee" [(ngModel)]="taskForm.assigneeUserId" aria-label="Who is responsible">
+                  <option [ngValue]="null">Unassigned</option>
+                  @for (p of people; track p.userId) { <option [ngValue]="p.userId">{{ p.name }}</option> }
+                </select>
+              </div>
+              <div class="ui-field oe-f-wide"><label for="tkNote">Note</label><input id="tkNote" class="ui-input" name="notes" [(ngModel)]="taskForm.notes" maxlength="500" placeholder="Note (optional)" aria-label="Note"></div>
+            </div>
+            <div class="oe-foot oe-foot-tight">
+              <button type="button" class="ui-btn ui-btn-ghost" (click)="showTaskForm = false">Cancel</button>
+              <button type="submit" class="ui-btn ui-btn-primary" [disabled]="saving">{{ editing ? 'Save task' : 'Add task' }}</button>
+            </div>
           </form>
         }
 
@@ -84,12 +139,18 @@
               <button type="button" class="oe-box" (click)="tick(t)" [disabled]="!canTick" [attr.aria-label]="'Mark done: ' + t.title"></button>
               <div class="oe-task">
                 <b>{{ t.title }}</b>
-                <span class="ui-small ui-faint">{{ t.assigneeName || 'Unassigned' }} · <span [class.oe-late-text]="t.overdue">{{ t.overdue ? 'overdue, ' : '' }}due {{ dueText(t) }}</span></span>
-                @if (t.notes) { <span class="ui-small">{{ t.notes }}</span> }
+                <span class="oe-task-meta">
+                  <span>{{ t.assigneeName || 'Unassigned' }}</span>
+                  @if (t.overdue) { <span class="ui-badge ui-lost">Overdue</span> }
+                  <span [class.oe-late-text]="t.overdue">due {{ dueText(t) }}</span>
+                </span>
+                @if (t.notes) { <span class="oe-note-text">{{ t.notes }}</span> }
               </div>
               @if (canManage) {
-                <button type="button" class="ui-btn ui-btn-sm ui-btn-ghost" (click)="startTask(t)">Edit</button>
-                <button type="button" class="ui-btn ui-btn-sm ui-btn-ghost" (click)="removeTask(t)">Delete</button>
+                <span class="ui-actions-cell oe-task-act">
+                  <button type="button" class="ui-btn ui-btn-sm ui-btn-ghost" (click)="startTask(t)" [attr.aria-label]="'Edit ' + t.title">Edit</button>
+                  <button type="button" class="ui-btn ui-btn-sm ui-btn-ghost oe-del" (click)="removeTask(t)" [attr.aria-label]="'Delete ' + t.title">Delete</button>
+                </span>
               }
             </li>
           }
@@ -98,9 +159,9 @@
               <button type="button" class="oe-box oe-box-on" (click)="tick(t)" [disabled]="!canTick" [attr.aria-label]="'Mark not done: ' + t.title"></button>
               <div class="oe-task">
                 <b>{{ t.title }}</b>
-                <span class="ui-small ui-faint">done @if (t.doneAt) { {{ t.doneAt | date:'dd MMM, h:mm a' }} }@if (t.doneByName) { by {{ t.doneByName }} }</span>
+                <span class="oe-task-meta">done @if (t.doneAt) { {{ t.doneAt | date:'dd MMM, h:mm a' }} }@if (t.doneByName) { by {{ t.doneByName }} }</span>
               </div>
-              @if (canManage) { <button type="button" class="ui-btn ui-btn-sm ui-btn-ghost" (click)="removeTask(t)">Delete</button> }
+              @if (canManage) { <span class="ui-actions-cell oe-task-act"><button type="button" class="ui-btn ui-btn-sm ui-btn-ghost oe-del" (click)="removeTask(t)" [attr.aria-label]="'Delete ' + t.title">Delete</button></span> }
             </li>
           }
         </ul>
@@ -110,24 +171,40 @@
     <!-- ===== roster ===== -->
     @if (tab === 'staff') {
       <div class="ui-card oe-card">
+        <header class="oe-card-head">
+          <div>
+            <h2 class="oe-h">Roster</h2>
+            <p class="ui-help">Who works this event, in what role and on which shift. People without a login can be typed in by name.</p>
+          </div>
+        </header>
         @if (!staff.length) { <app-empty-state icon="users" title="Nobody on the roster yet" text="Add the captain, the service staff and anyone hired for the day."></app-empty-state> }
-        @for (s of staff; track $index; let i = $index) {
-          <div class="oe-row">
-            <select class="ui-select" [(ngModel)]="s.userId" [disabled]="!canManage" [attr.aria-label]="'Person ' + (i + 1)">
-              <option [ngValue]="null">Someone without a login (type the name)</option>
-              @for (p of people; track p.userId) { <option [ngValue]="p.userId">{{ p.name }}</option> }
-            </select>
-            @if (!s.userId) { <input class="ui-input" [(ngModel)]="s.name" maxlength="100" placeholder="Name" [disabled]="!canManage" [attr.aria-label]="'Name ' + (i + 1)"> }
-            <input class="ui-input" [(ngModel)]="s.roleLabel" maxlength="60" placeholder="Role, e.g. Captain" [disabled]="!canManage" [attr.aria-label]="'Role ' + (i + 1)">
-            <input class="ui-input oe-time" type="time" [(ngModel)]="s.shiftStart" [disabled]="!canManage" [attr.aria-label]="'Shift start ' + (i + 1)">
-            <input class="ui-input oe-time" type="time" [(ngModel)]="s.shiftEnd" [disabled]="!canManage" [attr.aria-label]="'Shift end ' + (i + 1)">
-            <input class="ui-input oe-grow" [(ngModel)]="s.notes" maxlength="300" placeholder="Note (optional)" [disabled]="!canManage" [attr.aria-label]="'Note ' + (i + 1)">
-            @if (canManage) { <button type="button" class="ui-btn ui-btn-sm ui-btn-ghost" (click)="removeStaff(i)">Remove</button> }
+        @else {
+          <div class="oe-grid oe-staff-grid">
+            <div class="oe-headrow" aria-hidden="true"><span>Person</span><span>Role</span><span>Shift starts</span><span>Shift ends</span><span>Note</span><span></span></div>
+            @for (s of staff; track $index; let i = $index) {
+              <div class="oe-row oe-staff">
+                <div class="oe-f oe-person">
+                  <span class="oe-lbl">Person</span>
+                  <select class="ui-select" [(ngModel)]="s.userId" [disabled]="!canManage" [attr.aria-label]="'Person ' + (i + 1)">
+                    <option [ngValue]="null">Someone without a login (type the name)</option>
+                    @for (p of people; track p.userId) { <option [ngValue]="p.userId">{{ p.name }}</option> }
+                  </select>
+                  @if (!s.userId) { <input class="ui-input" [(ngModel)]="s.name" maxlength="100" placeholder="Name" [disabled]="!canManage" [attr.aria-label]="'Name ' + (i + 1)"> }
+                </div>
+                <label class="oe-f"><span class="oe-lbl">Role</span><input class="ui-input" [(ngModel)]="s.roleLabel" maxlength="60" placeholder="Role, e.g. Captain" [disabled]="!canManage" [attr.aria-label]="'Role ' + (i + 1)"></label>
+                <label class="oe-f"><span class="oe-lbl">Shift starts</span><input class="ui-input oe-time" type="time" [(ngModel)]="s.shiftStart" [disabled]="!canManage" [attr.aria-label]="'Shift start ' + (i + 1)"></label>
+                <label class="oe-f"><span class="oe-lbl">Shift ends</span><input class="ui-input oe-time" type="time" [(ngModel)]="s.shiftEnd" [disabled]="!canManage" [attr.aria-label]="'Shift end ' + (i + 1)"></label>
+                <label class="oe-f oe-f-wide"><span class="oe-lbl">Note</span><input class="ui-input" [(ngModel)]="s.notes" maxlength="300" placeholder="Note (optional)" [disabled]="!canManage" [attr.aria-label]="'Note ' + (i + 1)"></label>
+                <span class="oe-rowact">@if (canManage) { <button type="button" class="ui-btn ui-btn-sm ui-btn-ghost" (click)="removeStaff(i)" [attr.aria-label]="'Remove person ' + (i + 1)">Remove</button> }</span>
+              </div>
+            }
           </div>
         }
         @if (canManage) {
           <div class="oe-foot">
             <button type="button" class="ui-btn" (click)="addStaff()">+ Add a person</button>
+            <span class="oe-grow"></span>
+            @if (staffDirty) { <span class="oe-unsaved" role="status">Unsaved changes</span> }
             <button type="button" class="ui-btn ui-btn-primary" (click)="saveStaff()" [disabled]="saving">{{ saving ? 'Saving…' : 'Save roster' }}</button>
           </div>
         }
@@ -138,6 +215,12 @@
     @if (tab === 'layout') {
       <div class="oe-layout">
         <div class="ui-card oe-card">
+          <header class="oe-card-head">
+            <div>
+              <h2 class="oe-h">Room layout</h2>
+              <p class="ui-help">How the room is set: the plan beside it is drawn from these numbers.</p>
+            </div>
+          </header>
           <div class="ui-formgrid">
             <div class="ui-field">
               <label for="lyStyle">Style</label>
@@ -152,13 +235,22 @@
             <label class="ui-check"><input class="ui-check-input" type="checkbox" [(ngModel)]="layout.hasDanceFloor" [disabled]="!canManage"> <span>Dance floor</span></label>
             <div class="ui-field oe-wide"><label for="lyNotes">Notes for the set-up team</label><textarea id="lyNotes" class="ui-textarea" rows="3" maxlength="1000" [(ngModel)]="layout.notes" [disabled]="!canManage"></textarea></div>
           </div>
-          <p class="ui-small ui-faint">{{ seats }} seats in all@if (pack.event.guestCount) { for {{ pack.event.guestCount }} guests }.</p>
+          <dl class="oe-seats">
+            <div><dt>Seats</dt><dd>{{ seats }}</dd></div>
+            <div><dt>Guests booked</dt><dd>{{ pack.event.guestCount || '—' }}</dd></div>
+          </dl>
+          @if (seatGap > 0) { <p class="ui-note ui-warn oe-gap" role="status">{{ seatGap }} seat{{ seatGap === 1 ? '' : 's' }} fewer than the guests booked.</p> }
           @if (canManage) {
-            <div class="oe-foot"><button type="button" class="ui-btn ui-btn-primary" (click)="saveLayout()" [disabled]="saving">{{ saving ? 'Saving…' : 'Save layout' }}</button></div>
+            <div class="oe-foot">
+              <span class="oe-grow"></span>
+              @if (layoutDirty) { <span class="oe-unsaved" role="status">Unsaved changes</span> }
+              <button type="button" class="ui-btn ui-btn-primary" (click)="saveLayout()" [disabled]="saving">{{ saving ? 'Saving…' : 'Save layout' }}</button>
+            </div>
           }
         </div>
 
-        <div class="ui-card oe-card">
+        <div class="ui-card oe-card oe-plan-card">
+          <p class="ui-kicker">Plan</p>
           <svg viewBox="0 0 400 270" class="oe-plan" role="img" [attr.aria-label]="'Plan of the room: ' + layout.style + ', ' + layout.tables + ' ' + (layout.style === 'Theatre' ? 'rows' : 'tables')">
             <rect x="2" y="2" width="396" height="266" rx="8" class="oe-room"></rect>
             @if (layout.hasStage) { <rect x="110" y="8" width="180" height="26" rx="4" class="oe-stage"></rect><text x="200" y="26" text-anchor="middle" class="oe-label">Stage</text> }
@@ -169,7 +261,13 @@
             }
             @for (b of buffets; track b) { <rect [attr.x]="20 + b * (360 / buffets.length)" y="240" [attr.width]="buffetWidth" height="14" rx="3" class="oe-buffet"></rect> }
           </svg>
-          <p class="ui-small ui-faint">A rough plan drawn from the numbers, to show the team the idea.</p>
+          <ul class="oe-legend" aria-label="Key">
+            <li><i class="oe-k oe-k-table"></i>{{ layout.style === 'Theatre' ? 'Seats' : 'Tables' }}</li>
+            @if (layout.hasStage) { <li><i class="oe-k oe-k-stage"></i>Stage</li> }
+            @if (layout.hasDanceFloor) { <li><i class="oe-k oe-k-dance"></i>Dance floor</li> }
+            @if (buffets.length) { <li><i class="oe-k oe-k-buffet"></i>Buffet</li> }
+          </ul>
+          <p class="ui-help">A rough plan drawn from the numbers, to show the team the idea. It is not to scale.</p>
         </div>
       </div>
     }

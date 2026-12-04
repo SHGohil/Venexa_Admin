@@ -1,11 +1,12 @@
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit } from '@angular/core';
-import { OperationsService, OpsDay, OpsTask } from 'src/app/shared/services/operations.service';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnDestroy, OnInit } from '@angular/core';
+import { OperationsService, OpsDay, OpsRunItem, OpsTask } from 'src/app/shared/services/operations.service';
 import { PermissionService } from 'src/app/shared/services/permission.service';
 import { ToastService } from 'src/app/shared/services/toast.service';
 import Swal from 'sweetalert2';
 
 function pad(n: number): string { return String(n).padStart(2, '0'); }
 function iso(d: Date): string { return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; }
+function hm(d: Date): string { return `${pad(d.getHours())}:${pad(d.getMinutes())}`; }
 
 /** The floor team's page for one day, built for a phone: what is on, the run of show, the roster, and the tasks to tick. */
 @Component({
@@ -15,17 +16,28 @@ function iso(d: Date): string { return `${d.getFullYear()}-${pad(d.getMonth() + 
   standalone: false,
   changeDetection: ChangeDetectionStrategy.Eager,
 })
-export class OperationsDayComponent implements OnInit {
+export class OperationsDayComponent implements OnInit, OnDestroy {
   date = iso(new Date());
   mine = false;
   data: OpsDay | null = null;
   loading = true;
   failed = false;
   busy = new Set<number>();
+  /** The clock, for the Now / Next marks on today's run of show. The API keeps no progress for a line. */
+  nowHm = hm(new Date());
+  private clock: ReturnType<typeof setInterval> | null = null;
 
   constructor(private api: OperationsService, private toast: ToastService, private cdr: ChangeDetectorRef, public perm: PermissionService) {}
 
-  ngOnInit(): void { this.load(); }
+  ngOnInit(): void {
+    this.load();
+    this.clock = setInterval(() => {
+      const now = hm(new Date());
+      if (now !== this.nowHm) { this.nowHm = now; this.cdr.markForCheck(); }
+    }, 30_000);
+  }
+
+  ngOnDestroy(): void { if (this.clock) { clearInterval(this.clock); } }
 
   load(): void {
     this.loading = !this.data;
@@ -59,6 +71,27 @@ export class OperationsDayComponent implements OnInit {
 
   get openTasks(): OpsTask[] { return (this.data?.tasks ?? []).filter(t => !t.done); }
   get doneTasks(): OpsTask[] { return (this.data?.tasks ?? []).filter(t => t.done); }
+  get lateCount(): number { return (this.data?.tasks ?? []).filter(t => !t.done && t.overdue).length; }
+  /** The sum of the guest counts the bookings carry; a booking without one adds nothing. */
+  get guests(): number { return (this.data?.events ?? []).reduce((n, e) => n + (e.event.guestCount || 0), 0); }
+
+  // ---- run of show ----------------------------------------------------------------------------------
+
+  /**
+   * Where a line stands against the clock, today only: 'past', 'now' (started, and not yet at its end or at the next line's
+   * start) or 'next' (the first line still to start). Lines are in time order as the API returns them.
+   */
+  phase(list: OpsRunItem[], i: number): 'past' | 'now' | 'next' | 'plan' {
+    if (!this.isToday) { return 'plan'; }
+    const now = this.nowHm;
+    const r = list[i];
+    if (!r.startTime || r.startTime > now) {
+      const firstAhead = list.findIndex(x => !!x.startTime && x.startTime > now);
+      return firstAhead === i ? 'next' : 'plan';
+    }
+    const end = r.endTime || list[i + 1]?.startTime || null;
+    return end && end <= now ? 'past' : 'now';
+  }
 
   tick(task: OpsTask): void {
     if (!this.perm.has('operations.tasks') || this.busy.has(task.eventTaskId)) { return; }

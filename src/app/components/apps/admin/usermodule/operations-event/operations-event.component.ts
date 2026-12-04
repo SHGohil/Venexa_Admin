@@ -45,6 +45,11 @@ export class OperationsEventComponent implements OnInit {
   taskForm = { title: '', dueDate: '', dueTime: '', assigneeUserId: null as number | null, notes: '' };
   showTaskForm = false;
 
+  // What was last loaded, so the page can say when a list has changes that are not saved yet.
+  private runSnap = '';
+  private staffSnap = '';
+  private layoutSnap = '';
+
   constructor(private route: ActivatedRoute, private api: OperationsService, private toast: ToastService, private cdr: ChangeDetectorRef, public perm: PermissionService) {}
 
   ngOnInit(): void {
@@ -68,6 +73,18 @@ export class OperationsEventComponent implements OnInit {
     this.run = p.runOfShow.map(r => ({ day: r.day.slice(0, 10), startTime: r.startTime, endTime: r.endTime ?? '', title: r.title, notes: r.notes ?? '', ownerUserId: r.ownerUserId }));
     this.staff = p.staff.map(s => ({ userId: s.userId, name: s.userId ? '' : (s.name ?? ''), roleLabel: s.roleLabel, shiftStart: s.shiftStart ?? '', shiftEnd: s.shiftEnd ?? '', notes: s.notes ?? '' }));
     if (p.layout) { this.layout = { ...p.layout }; }
+    this.runSnap = JSON.stringify(this.run);
+    this.staffSnap = JSON.stringify(this.staff);
+    this.layoutSnap = this.layoutKey();
+  }
+
+  get runDirty(): boolean { return !!this.pack && JSON.stringify(this.run) !== this.runSnap; }
+  get staffDirty(): boolean { return !!this.pack && JSON.stringify(this.staff) !== this.staffSnap; }
+  get layoutDirty(): boolean { return !!this.pack && this.layoutKey() !== this.layoutSnap; }
+
+  private layoutKey(): string {
+    const l = this.layout;
+    return JSON.stringify([l.style, Number(l.tables) || 0, Number(l.seatsPerTable) || 0, Number(l.buffetStations) || 0, !!l.hasStage, !!l.hasDanceFloor, l.notes || '']);
   }
 
   /** The calendar days the event runs, for choosing which day a line belongs to. */
@@ -119,6 +136,7 @@ export class OperationsEventComponent implements OnInit {
 
   get openTasks(): OpsTask[] { return (this.pack?.tasks ?? []).filter(t => !t.done); }
   get doneTasks(): OpsTask[] { return (this.pack?.tasks ?? []).filter(t => t.done); }
+  get lateCount(): number { return (this.pack?.tasks ?? []).filter(t => !t.done && t.overdue).length; }
 
   startTask(task: OpsTask | null): void {
     this.editing = task;
@@ -148,7 +166,10 @@ export class OperationsEventComponent implements OnInit {
   }
 
   removeTask(task: OpsTask): void {
-    Swal.fire({ title: 'Delete this task?', text: task.title, icon: 'warning', showCancelButton: true, confirmButtonText: 'Delete' }).then(r => {
+    Swal.fire({
+      title: 'Delete this task?', text: task.title, icon: 'warning', showCancelButton: true,
+      confirmButtonText: 'Delete', cancelButtonText: 'Keep it', customClass: { confirmButton: 'ui-swal-danger' },
+    }).then(r => {
       if (!r.isConfirmed) { return; }
       this.api.deleteTask(task.eventTaskId).subscribe({ next: () => this.load(), error: e => this.fail(e, 'Could not delete the task.') });
     });
@@ -196,6 +217,9 @@ export class OperationsEventComponent implements OnInit {
   }
 
   get seats(): number { return (Number(this.layout.tables) || 0) * (Number(this.layout.seatsPerTable) || 0); }
+
+  /** How many guests the planned seats leave without one (0 when there are enough, or no guest count). */
+  get seatGap(): number { return Math.max(0, (this.pack?.event.guestCount || 0) - this.seats); }
 
   /** The plan drawn from the numbers: a stage along the top, tables in a grid (or seats in rows for theatre), buffet stations along the bottom. */
   get shapes(): Shape[] {

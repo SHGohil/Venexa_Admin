@@ -14,8 +14,8 @@
 | 05 | Premium dashboard | COMPLETED | APPROVED (owner started Phase 06) | 04 Dec 2026 |
 | 06 | Enquiries and CRM | COMPLETED | APPROVED (owner started Phase 07) | 04 Dec 2026 |
 | 07 | Bookings and calendar | COMPLETED | APPROVED (owner started Phase 08) | 04 Dec 2026 |
-| 08 | Finance and documents (with 08.1 corrections) | **COMPLETED** | **PENDING** | 04 Dec 2026 |
-| 09 | Event operations | NOT STARTED | n/a | |
+| 08 | Finance and documents (with 08.1 corrections) | COMPLETED | APPROVED (owner started Phase 09) | 04 Dec 2026 |
+| 09 | Event operations | COMPLETED | PENDING | 04 Dec 2026 |
 | 10 | Reports, settings and onboarding | NOT STARTED (Business profile done as Phase 02 representative) | n/a | |
 | 11 | Final QA and polish | NOT STARTED | n/a | |
 
@@ -163,7 +163,7 @@
 
 ## Phase 08: Finance, payments and documents
 
-- **Status:** COMPLETED (after the Phase 08.1 corrections and verification below) · **Approval:** PENDING
+- **Status:** COMPLETED (after the Phase 08.1 corrections and verification below) · **Approval:** APPROVED (owner started Phase 09)
 - **Docs:** `VENEXA_FINANCE_IMPLEMENTATION.md`, `VENEXA_FINANCE_API_MAPPING.md`, `VENEXA_PAYMENT_WORKFLOW_VALIDATION.md`, `VENEXA_DOCUMENT_DESIGN_VALIDATION.md`, `VENEXA_FINANCE_UI_REVIEW.md`. Screens: `prototype-review/phase08/`.
 - **Done:**
   - **Shared:** one status badge for every money and document state (`<app-fin-status>`); a screen-only document frame (sticky bar, framed sheet, the line table scrolling inside the sheet up to 1100px).
@@ -192,7 +192,7 @@
 
 ## Phase 08.1: financial accuracy, bug fixes and final verification
 
-- **Status:** COMPLETED · **Approval:** PENDING (with Phase 08)
+- **Status:** COMPLETED · **Approval:** APPROVED (with Phase 08)
 - **Docs:** `VENEXA_PHASE_08_FINAL_REVIEW.md` (the review), `VENEXA_PHASE_08_1_CORRECTION_REPORT.md` (the corrections). Evidence: `prototype-review/phase08-1/`.
 - **Fixed and verified:**
   - **I2:** quote totals are never shown stale (pending, incomplete and failed states, Try again, out-of-order answers ignored; plus three stale paths the review missed and a wrong IGST hint).
@@ -218,7 +218,32 @@
   - The 25-second server stalls: investigated (likely contributors: no read-committed snapshot, EF retry delays, possible thread-pool starvation); a backend item.
 - **Recommended next:** approve Phase 08 and decide F8; then Phase 09 (event operations).
 
-## Phases 09–11
+## Phase 09: Event operations
+
+- **Status:** COMPLETED · **Approval:** PENDING
+- **Report:** `VENEXA_PHASE_09_EVENT_OPERATIONS_REPORT.md` (screenshots in `ui-review/phase-09/`).
+- **Screens:**
+  - Day operations: a day-at-a-glance strip, event cards with a run-of-show timeline and clock-based Now/Next for today, team and layout panels, and a sticky task list.
+  - Event operations page: booking strip, tab counts, labelled line editors, unsaved-changes markers, task header and form, danger delete, seats-against-guests warning, plan key. The SVG plan is unchanged.
+  - Function sheets list: badges, stats, state groups and a failure state.
+  - Function sheet editor: state panel, numbered sections, totals against the booking, a bottom action bar.
+  - Function sheet print: document bar only, plus an "Earlier version" badge and note. The paper is unchanged.
+  - Standard checklist: rows, badges, unsaved indicator, and a failure state that no longer offers Save over an empty list.
+- **Unchanged:** no backend, API, schema, auth or permission change, and no shared service or design-system file changed.
+- **Verified:**
+  - Responsive sweep: 72 views (6 widths light, 2 dark) with 0 overflow, 0 failed calls and 0 script errors.
+  - New `e2e-pw/operations.spec.ts`: 4 / 4 on the review stack.
+  - Production build passed.
+  - Lint: only pre-existing rule types.
+  - Full e2e on a fresh database: 147 / 147 passed. After the final accessibility fix, operations, flows, pages and a11y were re-run: 105 / 105 passed.
+- **Open:**
+  - Now/Next uses the browser clock: there is no venue time zone in the API.
+  - No leave-page guard for unsaved changes (I18).
+  - The phone run-of-show editor is long.
+  - Multi-day Day select and Issue not exercised this phase.
+- **Recommended next:** owner review of Phase 09; then Phase 10 (reports, settings and onboarding).
+
+## Phases 10–11
 
 - **Status:** NOT STARTED. Tasks as in `VENEXA_UI_UX_IMPLEMENTATION_PLAN.md`.
 

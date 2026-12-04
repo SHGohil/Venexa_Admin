@@ -15,16 +15,29 @@ import Swal from 'sweetalert2';
 export class ChecklistSettingsComponent implements OnInit {
   items: OpsTemplateItem[] = [];
   loading = true;
+  failed = false;
   saving = false;
+  /** The list as last loaded or saved, to say when there are changes not saved yet. */
+  private snap = '[]';
 
   constructor(private api: OperationsService, private toast: ToastService, private cdr: ChangeDetectorRef, public perm: PermissionService) {}
 
-  ngOnInit(): void {
+  ngOnInit(): void { this.load(); }
+
+  load(): void {
+    this.loading = true;
+    this.failed = false;
     this.api.template().subscribe({
-      next: t => { this.items = t; this.loading = false; this.cdr.markForCheck(); },
-      error: () => { this.loading = false; this.cdr.markForCheck(); },
+      next: t => { this.keep(t); this.loading = false; this.cdr.markForCheck(); },
+      error: () => { this.loading = false; this.failed = true; this.cdr.markForCheck(); },
     });
   }
+
+  private keep(t: OpsTemplateItem[]): void { this.items = t; this.snap = this.key(); }
+  private key(): string { return JSON.stringify(this.items.map(i => [i.title, Number(i.dueOffsetDays) || 0])); }
+
+  get canManage(): boolean { return this.perm.has('operations.manage'); }
+  get dirty(): boolean { return this.key() !== this.snap; }
 
   add(): void { this.items.push({ title: '', dueOffsetDays: -1 }); }
   remove(i: number): void { this.items.splice(i, 1); }
@@ -45,7 +58,7 @@ export class ChecklistSettingsComponent implements OnInit {
   save(): void {
     this.saving = true;
     this.api.saveTemplate(this.items.map(i => ({ title: i.title, dueOffsetDays: Number(i.dueOffsetDays) || 0 }))).subscribe({
-      next: t => { this.saving = false; this.items = t; this.toast.success('Saved', 'New events get this checklist when you add it.'); this.cdr.markForCheck(); },
+      next: t => { this.saving = false; this.keep(t); this.toast.success('Saved', 'New events get this checklist when you add it.'); this.cdr.markForCheck(); },
       error: e => {
         this.saving = false;
         Swal.fire({ icon: 'error', title: 'Could not save', text: typeof e?.error === 'string' ? e.error : 'Please check the lines.' });

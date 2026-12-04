@@ -1,15 +1,16 @@
-<div class="ui-stack-lg">
+<div class="ui-stack-lg od">
   <app-page-header title="Day operations" [subtitle]="title"></app-page-header>
 
-  <div class="od-bar">
-    <div class="od-nav">
-      <button type="button" class="ui-btn" (click)="move(-1)" aria-label="Previous day">‹</button>
+  <div class="ui-card od-bar">
+    <div class="od-nav" role="group" aria-label="Choose the day">
+      <button type="button" class="ui-btn ui-btn-icon" (click)="move(-1)" aria-label="Previous day">‹</button>
       <input class="ui-input od-date" type="date" [(ngModel)]="date" (ngModelChange)="load()" aria-label="Day">
-      <button type="button" class="ui-btn" (click)="move(1)" aria-label="Next day">›</button>
-      @if (!isToday) { <button type="button" class="ui-btn ui-btn-ghost" (click)="today()">Today</button> }
+      <button type="button" class="ui-btn ui-btn-icon" (click)="move(1)" aria-label="Next day">›</button>
+      @if (isToday) { <span class="ui-badge ui-confirmed od-today">Today</span> }
+      @else { <button type="button" class="ui-btn ui-btn-ghost" (click)="today()">Back to today</button> }
     </div>
-    <label class="ui-check od-mine">
-      <input class="ui-check-input" type="checkbox" [checked]="mine" (change)="toggleMine()">
+    <label class="od-mine">
+      <input type="checkbox" class="ui-switch" role="switch" [checked]="mine" (change)="toggleMine()">
       <span>Only my tasks</span>
     </label>
   </div>
@@ -17,77 +18,129 @@
   @if (loading) {
     <div class="ui-skeleton" style="height: 260px; border-radius: var(--r-lg);"></div>
   } @else if (failed || !data) {
-    <div class="ui-card"><app-empty-state icon="search" title="This day could not be opened" text="Please check your connection and try again."></app-empty-state></div>
+    <div class="ui-card od-fail">
+      <app-empty-state icon="search" title="This day could not be opened" text="Please check your connection and try again.">
+        <button type="button" class="ui-btn" (click)="load()">Try again</button>
+      </app-empty-state>
+    </div>
   } @else {
-    <section aria-label="Events">
-      <h2 class="od-h">On this day <span class="ui-small ui-faint">{{ data.events.length }}</span></h2>
-      @if (!data.events.length) {
-        <div class="ui-card"><app-empty-state icon="calender" title="No confirmed events on this day" text="Confirmed bookings appear here with their run of show, roster and layout."></app-empty-state></div>
-      }
-      @for (e of data.events; track e.event.eventsId) {
-        <article class="ui-card od-event">
-          <header class="od-event-head">
-            <div>
-              <h3>{{ e.event.guestName || 'Guest' }}</h3>
-              <p class="ui-small ui-faint">
-                {{ e.event.venues.join(', ') }}@if (e.event.eventType) { · {{ e.event.eventType }} }@if (e.event.guestCount) { · {{ e.event.guestCount }} guests }
-              </p>
-              @if (e.event.slots.length) { <p class="ui-small">{{ e.event.slots.join(' · ') }}</p> }
-            </div>
-            <a class="ui-btn ui-btn-sm" [routerLink]="['/admin/operations/event', e.event.eventsId]">Open</a>
-          </header>
-
-          @if (e.layout) { <p class="od-layout"><b>Layout:</b> {{ layoutText(e.layout) }}@if (e.layout.hasStage) { · stage }@if (e.layout.hasDanceFloor) { · dance floor }@if (e.layout.notes) { <span class="ui-faint"> ({{ e.layout.notes }})</span> }</p> }
-
-          @if (e.runOfShow.length) {
-            <ol class="od-run">
-              @for (r of e.runOfShow; track $index) {
-                <li>
-                  <span class="od-time">{{ r.startTime }}@if (r.endTime) { <small>to {{ r.endTime }}</small> }</span>
-                  <span class="od-what"><b>{{ r.title }}</b>@if (r.ownerName) { <span class="ui-small ui-faint"> · {{ r.ownerName }}</span> }@if (r.notes) { <br><span class="ui-small">{{ r.notes }}</span> }</span>
-                </li>
-              }
-            </ol>
-          } @else {
-            <p class="ui-small ui-faint">No run of show written for this day.</p>
-          }
-
-          @if (e.staff.length) {
-            <div class="od-staff">
-              @for (s of e.staff; track $index) { <span class="od-chip">{{ who(s) }}</span> }
-            </div>
-          }
-        </article>
-      }
+    <!-- the day at a glance: every figure is counted from the API's answer for this day -->
+    <section class="ui-card od-summary" aria-label="The day at a glance">
+      <dl class="ui-stats od-stats">
+        <div><dt>Events</dt><dd>{{ data.events.length }}</dd></div>
+        <div><dt>Guests expected</dt><dd>{{ guests }}</dd></div>
+        <div><dt>Tasks to do</dt><dd>{{ openTasks.length }}</dd></div>
+        <div [class.od-alert]="lateCount > 0"><dt>Overdue</dt><dd>{{ lateCount }}</dd></div>
+        <div><dt>Done</dt><dd>{{ doneTasks.length }}</dd></div>
+      </dl>
     </section>
 
-    <section aria-label="Tasks">
-      <h2 class="od-h">Tasks <span class="ui-small ui-faint">{{ openTasks.length }} to do</span></h2>
-      @if (!data.tasks.length) {
-        <div class="ui-card"><app-empty-state icon="check-circle" title="Nothing to do" text="Tasks due by this day, and any finished on it, are listed here."></app-empty-state></div>
-      } @else {
-        <ul class="ui-card od-tasks">
-          @for (t of openTasks; track t.eventTaskId) {
-            <li [class.od-late]="t.overdue">
-              <button type="button" class="od-box" (click)="tick(t)" [disabled]="!perm.has('operations.tasks') || busy.has(t.eventTaskId)" [attr.aria-label]="'Mark done: ' + t.title"></button>
-              <div class="od-task">
-                <b>{{ t.title }}</b>
-                <span class="ui-small ui-faint">{{ t.guestName }} · {{ t.assigneeName || 'Unassigned' }} · <span [class.od-late-text]="t.overdue">{{ t.overdue ? 'overdue, ' : '' }}due {{ dueText(t) }}</span></span>
-                @if (t.notes) { <span class="ui-small">{{ t.notes }}</span> }
+    <div class="od-grid">
+      <section class="od-events" aria-label="Events">
+        <h2 class="od-h">On this day <span class="od-n">{{ data.events.length }}</span></h2>
+        @if (!data.events.length) {
+          <div class="ui-card"><app-empty-state icon="calender" title="No confirmed events on this day" text="Confirmed bookings appear here with their run of show, roster and layout."></app-empty-state></div>
+        }
+        @for (e of data.events; track e.event.eventsId) {
+          <article class="ui-card od-event">
+            <header class="od-event-head">
+              <div class="od-event-id">
+                <h3>{{ e.event.guestName || 'Guest' }}</h3>
+                <p class="od-meta">
+                  {{ e.event.venues.join(', ') }}@if (e.event.eventType) { · {{ e.event.eventType }} }@if (e.event.guestCount) { · <b>{{ e.event.guestCount }}</b> guests }
+                </p>
+                @if (e.event.slots.length) { <p class="od-slots">{{ e.event.slots.join(' · ') }}</p> }
               </div>
-            </li>
-          }
-          @for (t of doneTasks; track t.eventTaskId) {
-            <li class="od-done">
-              <button type="button" class="od-box od-box-on" (click)="tick(t)" [disabled]="!perm.has('operations.tasks') || busy.has(t.eventTaskId)" [attr.aria-label]="'Mark not done: ' + t.title"></button>
-              <div class="od-task">
-                <b>{{ t.title }}</b>
-                <span class="ui-small ui-faint">{{ t.guestName }}@if (t.doneByName) { · done by {{ t.doneByName }} }</span>
+              <div class="od-event-act">
+                @if (e.openTasks) { <span class="ui-badge ui-tentative">{{ e.openTasks }} task{{ e.openTasks === 1 ? '' : 's' }} open</span> }
+                <a class="ui-btn ui-btn-sm" [routerLink]="['/admin/operations/event', e.event.eventsId]" [attr.aria-label]="'Open the event page for ' + (e.event.guestName || 'this event')">Open event</a>
               </div>
-            </li>
-          }
-        </ul>
-      }
-    </section>
+            </header>
+
+            <div class="od-event-body">
+              <div class="od-block od-run-block">
+                <h4 class="ui-kicker">Run of show</h4>
+                @if (e.runOfShow.length) {
+                  <ol class="od-run">
+                    @for (r of e.runOfShow; track $index) {
+                      <li [class]="'od-step od-' + phase(e.runOfShow, $index)">
+                        <span class="od-time">{{ r.startTime }}@if (r.endTime) { <small>to {{ r.endTime }}</small> }</span>
+                        <span class="od-what">
+                          <b>{{ r.title }}</b>
+                          @if (phase(e.runOfShow, $index) === 'now') { <span class="ui-badge ui-confirmed od-mark">Now</span> }
+                          @if (phase(e.runOfShow, $index) === 'next') { <span class="ui-badge ui-open od-mark">Next</span> }
+                          @if (r.ownerName) { <span class="od-owner">{{ r.ownerName }}</span> }
+                          @if (r.notes) { <span class="od-note">{{ r.notes }}</span> }
+                        </span>
+                      </li>
+                    }
+                  </ol>
+                  @if (isToday) { <p class="ui-help od-clock">Now and Next follow the clock ({{ nowHm }}), not reports from the floor.</p> }
+                } @else {
+                  <p class="od-empty">No run of show written for this day.</p>
+                }
+              </div>
+
+              <div class="od-side">
+                <div class="od-block">
+                  <h4 class="ui-kicker">Team</h4>
+                  @if (e.staff.length) {
+                    <ul class="od-team">
+                      @for (s of e.staff; track $index) {
+                        <li class="od-chip">
+                          <b>{{ s.name || 'Unnamed' }}</b>
+                          <span>{{ s.roleLabel }}@if (s.shiftStart) { · <span class="od-shift">{{ s.shiftStart }}@if (s.shiftEnd) { to {{ s.shiftEnd }} }</span> }</span>
+                        </li>
+                      }
+                    </ul>
+                  } @else { <p class="od-empty">No roster yet.</p> }
+                </div>
+                <div class="od-block">
+                  <h4 class="ui-kicker">Layout</h4>
+                  @if (e.layout) {
+                    <p class="od-layout"><b>{{ layoutText(e.layout) }}</b>@if (e.layout.hasStage) { · stage }@if (e.layout.hasDanceFloor) { · dance floor }</p>
+                    @if (e.layout.notes) { <p class="od-note">{{ e.layout.notes }}</p> }
+                  } @else { <p class="od-empty">No layout yet.</p> }
+                </div>
+              </div>
+            </div>
+          </article>
+        }
+      </section>
+
+      <section class="od-tasks-col" aria-label="Tasks">
+        <h2 class="od-h">Tasks <span class="od-n">{{ openTasks.length }} to do</span></h2>
+        @if (!data.tasks.length) {
+          <div class="ui-card"><app-empty-state icon="check-circle" title="Nothing to do" text="Tasks due by this day, and any finished on it, are listed here."></app-empty-state></div>
+        } @else {
+          <ul class="ui-card od-tasks">
+            @for (t of openTasks; track t.eventTaskId) {
+              <li [class.od-late]="t.overdue">
+                <button type="button" class="od-box" (click)="tick(t)" [disabled]="!perm.has('operations.tasks') || busy.has(t.eventTaskId)" [attr.aria-label]="'Mark done: ' + t.title"></button>
+                <div class="od-task">
+                  <b>{{ t.title }}</b>
+                  <span class="od-task-meta">{{ t.guestName }} · {{ t.assigneeName || 'Unassigned' }}</span>
+                  <span class="od-due">
+                    @if (t.overdue) { <span class="ui-badge ui-lost">Overdue</span> }
+                    <span [class.od-late-text]="t.overdue">due {{ dueText(t) }}</span>
+                  </span>
+                  @if (t.notes) { <span class="od-note">{{ t.notes }}</span> }
+                </div>
+              </li>
+            }
+            @for (t of doneTasks; track t.eventTaskId) {
+              <li class="od-done">
+                <button type="button" class="od-box od-box-on" (click)="tick(t)" [disabled]="!perm.has('operations.tasks') || busy.has(t.eventTaskId)" [attr.aria-label]="'Mark not done: ' + t.title"></button>
+                <div class="od-task">
+                  <b>{{ t.title }}</b>
+                  <span class="od-task-meta">{{ t.guestName }}@if (t.doneByName) { · done by {{ t.doneByName }} }</span>
+                </div>
+              </li>
+            }
+          </ul>
+          @if (!perm.has('operations.tasks')) { <p class="ui-help">You can see the tasks but not tick them.</p> }
+        }
+      </section>
+    </div>
   }
 </div>

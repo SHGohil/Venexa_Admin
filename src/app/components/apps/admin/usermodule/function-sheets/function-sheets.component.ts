@@ -19,7 +19,16 @@ export class FunctionSheetsComponent implements OnInit {
   from = iso(new Date());
   to = iso(new Date(Date.now() + 60 * 864e5));
   rows: SheetListRow[] = [];
+  /** The rows the chosen group shows; set on load and when the group changes, never rebuilt by a getter. */
+  shown: SheetListRow[] = [];
   loading = true;
+  failed = false;
+  private group = 'all';
+
+  /** Groups of the states the API sends. "Needs attention" is Not started or Needs reissue, as in the subtitle. */
+  readonly filters = [
+    { key: 'all', label: 'All' }, { key: 'attention', label: 'Needs attention' }, { key: 'Draft', label: 'Draft' }, { key: 'Issued', label: 'Issued' },
+  ];
 
   constructor(private sheets: FunctionSheetsService, private router: Router, private cdr: ChangeDetectorRef) {}
 
@@ -29,11 +38,25 @@ export class FunctionSheetsComponent implements OnInit {
 
   load(): void {
     this.loading = true;
+    this.failed = false;
     this.sheets.list(this.from, this.to).subscribe({
-      next: rows => { this.rows = rows; this.loading = false; this.cdr.markForCheck(); },
-      error: () => { this.rows = []; this.loading = false; this.cdr.markForCheck(); },
+      next: rows => { this.rows = rows; this.refilter(); this.loading = false; this.cdr.markForCheck(); },
+      error: () => { this.rows = []; this.refilter(); this.failed = true; this.loading = false; this.cdr.markForCheck(); },
     });
   }
+
+  get show(): string { return this.group; }
+  set show(key: string) { this.group = key; this.refilter(); }
+
+  private matches(row: SheetListRow, key: string): boolean {
+    if (key === 'all') { return true; }
+    if (key === 'attention') { return row.state === 'Not started' || row.state === 'Needs reissue'; }
+    return row.state === key;
+  }
+
+  private refilter(): void { this.shown = this.rows.filter(r => this.matches(r, this.group)); }
+
+  count(key: string): number { return this.rows.filter(r => this.matches(r, key)).length; }
 
   get attention(): number {
     return this.rows.filter(r => r.state === 'Not started' || r.state === 'Needs reissue').length;
@@ -44,6 +67,7 @@ export class FunctionSheetsComponent implements OnInit {
   }
 
   tagClass(state: string): string {
-    return state === 'Issued' ? 'fs-good' : state === 'Needs reissue' ? 'fs-bad' : state === 'Draft' ? 'fs-mid' : 'fs-off';
+    const tone = state === 'Issued' ? 'ui-confirmed' : state === 'Needs reissue' ? 'ui-lost' : state === 'Draft' ? 'ui-tentative' : 'ui-neutral';
+    return `ui-badge ${tone}`;
   }
 }

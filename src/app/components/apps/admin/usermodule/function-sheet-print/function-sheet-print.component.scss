@@ -94,7 +94,7 @@
 
 // One A4 page: tighter than a quote or invoice.
 .fs-sheet { font-size: 0.8125rem; line-height: 1.4; position: relative; overflow: hidden; }
-.fs-warn { color: var(--lost); }
+.fs-warn { margin-top: 0; }
 .fs-change { margin: 0.75rem 0 0; padding: 0.5rem 0.75rem; border: 1px solid #111; background: #fff7d6; color: #111; }
 .fs-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.35rem 1.5rem; margin: 0.9rem 0; div { display: block; } }
 .fs-label { display: block; font-size: 0.6875rem; text-transform: uppercase; letter-spacing: 0.06em; color: #555; }

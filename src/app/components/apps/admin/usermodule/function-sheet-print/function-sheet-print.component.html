@@ -4,11 +4,21 @@
   <div class="ui-card ui-empty"><strong>This function sheet could not be opened.</strong></div>
 } @else {
   <div class="qp-actions no-print">
-    <button type="button" class="ui-btn ui-btn-primary" (click)="print()">Print / Save as PDF</button>
-    <a class="ui-btn ui-btn-ghost" [routerLink]="['/admin/function-sheets/event', eventId]">Back to the sheet</a>
-    @if (!issued) { <span class="ui-small fs-warn">Draft: nothing has been issued to the team yet.</span> }
-    @if (outOfDate) { <span class="ui-small fs-warn">The booking or the working copy has changed since this version. Issue it again before printing for the team.</span> }
+    <div class="ui-docbar-id">
+      <a class="ui-btn ui-btn-ghost ui-btn-icon" [routerLink]="['/admin/function-sheets/event', eventId]" aria-label="Back to the sheet" data-tooltip="Back to the sheet">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg>
+      </a>
+      <div><span class="ui-kicker">Function sheet</span><span class="ui-docbar-num">{{ issued ? 'Version ' + issued.version : 'Working copy' }}</span></div>
+      <span class="ui-badge" [class.ui-confirmed]="issued && !outOfDate && !olderVersion" [class.ui-lost]="outOfDate" [class.ui-neutral]="olderVersion" [class.ui-tentative]="!issued">{{ !issued ? 'Draft' : outOfDate ? 'Needs reissue' : olderVersion ? 'Earlier version' : 'Issued' }}</span>
+    </div>
+    <div class="ui-docbar-actions">
+      <a class="ui-btn ui-btn-ghost" [routerLink]="['/admin/function-sheets/event', eventId]">Back to the sheet</a>
+      <button type="button" class="ui-btn ui-btn-primary" (click)="print()">Print / Save as PDF</button>
+    </div>
   </div>
+  @if (!issued) { <p class="ui-note ui-warn ui-docbar-note no-print fs-warn" role="status">Draft: nothing has been issued to the team yet.</p> }
+  @if (olderVersion) { <p class="ui-note ui-docbar-note no-print fs-warn" role="status">This is version {{ issued?.version }}. Version {{ detail.issuedVersion }} is the latest one issued.</p> }
+  @if (outOfDate) { <p class="ui-note ui-danger ui-docbar-note no-print fs-warn" role="status">The booking or the working copy has changed since this version. Issue it again before printing for the team.</p> }
 
   <article class="qp-sheet fs-sheet">
     @if (!issued) { <div class="fs-stamp" aria-hidden="true">DRAFT</div> }

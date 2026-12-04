@@ -58,6 +58,9 @@ export class FunctionSheetPrintComponent implements OnInit {
     return [this.business?.city, this.business?.pincode].filter(part => !!part).join(' ');
   }
 
+  /** True when an older issued version is shown (?version=n below the latest). */
+  get olderVersion(): boolean { return !!this.detail && !!this.issued && this.issued.version < this.detail.issuedVersion; }
+
   /** True when this is the latest issued version but the booking or working copy has moved on since. */
   get outOfDate(): boolean {
     return !!this.detail && !!this.issued && this.issued.version === this.detail.issuedVersion && this.detail.changes.length > 0;

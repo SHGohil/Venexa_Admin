@@ -1,35 +1,66 @@
-<div class="ui-stack-lg">
+<div class="ui-stack-lg fs">
   <app-page-header title="Function sheets" subtitle="{{ loading ? '' : rows.length + ' confirmed booking' + (rows.length === 1 ? '' : 's') + (attention ? ' · ' + attention + ' need attention' : '') }}"></app-page-header>
 
-  <div class="ui-card">
-    <div class="ui-card-head fs-filter">
-      <div class="ui-field"><label for="fsFrom">From</label><input id="fsFrom" class="ui-input" type="date" [(ngModel)]="from" (change)="load()"></div>
-      <div class="ui-field"><label for="fsTo">To</label><input id="fsTo" class="ui-input" type="date" [(ngModel)]="to" (change)="load()"></div>
+  <div class="ui-card fs-card">
+    <div class="ui-card-head fs-head">
+      <div class="fs-filter">
+        <div class="ui-field"><label for="fsFrom">From</label><input id="fsFrom" class="ui-input" type="date" [(ngModel)]="from" (change)="load()"></div>
+        <div class="ui-field"><label for="fsTo">To</label><input id="fsTo" class="ui-input" type="date" [(ngModel)]="to" (change)="load()"></div>
+      </div>
+      @if (!loading && rows.length) {
+        <div class="ui-seg fs-seg" role="group" aria-label="Show">
+          @for (f of filters; track f.key) {
+            <button type="button" [attr.aria-pressed]="show === f.key" (click)="show = f.key">{{ f.label }} <span class="fs-n">{{ count(f.key) }}</span></button>
+          }
+        </div>
+      }
     </div>
+
+    @if (!loading && rows.length) {
+      <dl class="ui-stats fs-stats">
+        <div [class.fs-alert]="count('Not started') > 0"><dt>Not started</dt><dd>{{ count('Not started') }}</dd></div>
+        <div [class.fs-alert]="count('Needs reissue') > 0"><dt>Need issuing again</dt><dd>{{ count('Needs reissue') }}</dd></div>
+        <div><dt>Draft</dt><dd>{{ count('Draft') }}</dd></div>
+        <div><dt>Issued</dt><dd>{{ count('Issued') }}</dd></div>
+      </dl>
+    }
 
     <div class="ui-table-wrap">
       <table class="ui-table">
-        <thead><tr><th>Event date</th><th>Guest</th><th>Venue</th><th class="fs-num">Guests</th><th>Sheet</th></tr></thead>
+        <thead><tr><th>Event date</th><th>Guest</th><th>Venue</th><th class="fs-num">Guests</th><th>Sheet</th><th><span class="ui-sr-only">Open</span></th></tr></thead>
         @if (loading) {
-          <tbody><tr><td colspan="5"><div class="ui-skeleton" style="height: 120px;"></div></td></tr></tbody>
+          <tbody><tr><td colspan="6"><div class="ui-skeleton" style="height: 120px;"></div></td></tr></tbody>
         }
-        @if (!loading && !rows.length) {
-          <tbody><tr><td colspan="5">
+        @if (!loading && failed) {
+          <tbody><tr><td colspan="6">
+            <app-empty-state icon="search" title="The sheets could not be loaded" text="Please check your connection and try again."><button type="button" class="ui-btn" (click)="load()">Try again</button></app-empty-state>
+          </td></tr></tbody>
+        }
+        @if (!loading && !failed && !rows.length) {
+          <tbody><tr><td colspan="6">
             <app-empty-state icon="inbox" title="No confirmed bookings in this window" text="A function sheet is made for a confirmed booking. Change the dates to look further ahead."></app-empty-state>
           </td></tr></tbody>
         }
-        @if (!loading && rows.length) {
+        @if (!loading && rows.length && !shown.length) {
+          <tbody><tr><td colspan="6">
+            <app-empty-state icon="search" title="None in this group" text="Every sheet in these dates is in another state."><button type="button" class="ui-btn" (click)="show = 'all'">Show all</button></app-empty-state>
+          </td></tr></tbody>
+        }
+        @if (!loading && shown.length) {
           <tbody>
-            @for (row of rows; track row.eventsId) {
-              <tr class="fs-row" tabindex="0" uiKeyClick (click)="open(row)">
+            @for (row of shown; track row.eventsId) {
+              <tr class="fs-row" [class.fs-flag]="row.state === 'Needs reissue' || row.state === 'Not started'" tabindex="0" uiKeyClick (click)="open(row)">
                 <td data-label="Event date"><b>{{ row.eventDate | date:'EEE, dd MMM yyyy' }}</b></td>
                 <td data-label="Guest">{{ row.guestName || 'Guest' }}</td>
                 <td data-label="Venue">{{ row.venues || '—' }}</td>
                 <td data-label="Guests" class="fs-num">{{ row.guestCount ?? '—' }}</td>
                 <td data-label="Sheet">
-                  <span class="ui-tag {{ tagClass(row.state) }}">{{ row.state }}</span>
-                  @if (row.issuedVersion) { <span class="ui-small ui-faint"> v{{ row.issuedVersion }}</span> }
+                  <span class="ui-td-stack">
+                    <span [class]="tagClass(row.state)">{{ row.state }}</span>
+                    @if (row.issuedVersion) { <span class="fs-ver">version {{ row.issuedVersion }} issued</span> }
+                  </span>
                 </td>
+                <td class="fs-go"><span class="ui-btn ui-btn-sm ui-btn-ghost" aria-hidden="true">{{ row.state === 'Not started' ? 'Start' : 'Open' }} ›</span></td>
               </tr>
             }
           </tbody>

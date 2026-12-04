@@ -1,0 +1,48 @@
+<section class="ui-card ui-panel ui-reveal" style="--d:2" aria-labelledby="db-up-title">
+  <header class="ui-card-head">
+    <div>
+      <span class="ui-kicker">Next 60 days</span>
+      <h2 id="db-up-title">Upcoming events</h2>
+    </div>
+    @if (canCalendar()) { <a class="ui-link" routerLink="/admin/calendar">Calendar <span aria-hidden="true">→</span></a> }
+  </header>
+  @switch (bookings().state) {
+    @case ('loading') {
+      <ul class="ui-timeline" aria-label="Loading upcoming events">
+        @for (i of [1,2,3,4]; track i) {
+          <li><span class="ui-skeleton db-sk-tile"></span><span class="ui-timeline-body"><span class="ui-skeleton ui-sk-line"></span><span class="ui-skeleton ui-sk-line ui-w60"></span></span></li>
+        }
+      </ul>
+    }
+    @case ('error') {
+      <app-empty-state icon="calender" title="Upcoming events could not be loaded" [text]="$any(bookings()).error">
+        <button type="button" class="ui-btn ui-btn-sm" (click)="retry.emit()">Try again</button>
+      </app-empty-state>
+    }
+    @default {
+      @if (rows().length) {
+        <ul class="ui-timeline">
+          @for (e of rows(); track e.id) {
+            <li class="ui-clickable">
+              <span class="ui-date" [class.ui-today]="isToday(e.date)" aria-hidden="true">
+                <small>{{ e.date | date:'MMM' }}</small>
+                <b>{{ e.date | date:'dd' }}</b>
+              </span>
+              <span class="ui-timeline-body">
+                <!-- the title is the button (one Tab stop, Enter opens it); its click area is stretched over the whole row -->
+                <button type="button" class="db-open db-stretch ui-timeline-title" (click)="open.emit(e)">{{ e.title }}<span class="ui-sr-only">, {{ e.customer }}, {{ e.date | date:'dd MMM yyyy' }}: open booking</span></button>
+                <span class="ui-timeline-meta">{{ e.customer }}</span>
+                <span class="ui-timeline-when">{{ relDay(e.date) }}@if (e.slot) {<span> · {{ e.slot }}</span>}@if (e.venue) {<span> · {{ e.venue }}</span>}</span>
+              </span>
+              <app-status-badge [eventStatusId]="e.statusId"></app-status-badge>
+            </li>
+          }
+        </ul>
+      } @else {
+        <app-empty-state icon="calender" title="Nothing booked in the next 60 days" text="Confirmed and tentative events will line up here.">
+          @if (canCreate()) { <a routerLink="/admin/daily-query" class="ui-btn ui-btn-sm">New enquiry</a> }
+        </app-empty-state>
+      }
+    }
+  }
+</section>

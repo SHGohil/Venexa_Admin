@@ -1,0 +1,248 @@
+/* ==========================================================================================================
+   Venexa design tokens: "Luxury First", Deep Teal × Sand × Champagne (Phase 02, Dec 2026).
+   Documentation: VENEXA_DESIGN_TOKENS.md. Loaded after theme.css (angular.json).
+
+   Three layers
+   1. SCALES      (:root): spacing, type, radius, elevation, control, icon, motion, z-index, container. New names
+                  (--space-*, --type-*, --radius-*, …) that the classic theme never used, so safe everywhere.
+   2. PALETTE     (html.vx-luxe): the approved brand primitives (--vx-*), light and dark.
+   3. SEMANTIC    (html.vx-luxe): theme.css's own token names (--bg, --surface, --text, --primary, status…)
+                  re-pointed at the palette, plus a few new semantic names. Components only read this layer.
+
+   Layers 2 and 3 are scoped to html.vx-luxe: PrototypeSkinService turns the skin on per route until Phase 04
+   makes it the default for the whole app.
+
+   Contrast (WCAG 2.2 AA, checked in VENEXA_DESIGN_SYSTEM_VALIDATION.md):
+   - The brief's Secondary Text #727D79 is 4.2:1 on white and 3.8:1 on sand, below AA for small text. Small
+     secondary text therefore uses --vx-text-2 #5E6966 (5.6:1 / 5.0:1). #727D79 is kept as --vx-text-3 for
+     icons, placeholders' decoration and large text.
+   - Warning #B77924 (3.3:1) is used for dots, bars and borders; warning text uses --vx-warning-ink #8A5A16.
+   - Champagne is never a text or button colour. Its darkened --vx-champagne-ink is for 11px kickers only.
+   ========================================================================================================== */
+
+/* ---------------------------------------------------------------- 1. SCALES (theme independent) */
+:root {
+  /* spacing: 4px base */
+  --space-0: 0; --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-5: 20px;
+  --space-6: 24px; --space-7: 28px; --space-8: 32px; --space-10: 40px; --space-12: 48px; --space-16: 64px;
+  /* spacing roles */
+  --page-pad-x: 40px; --page-pad-top: 32px; --page-pad-bottom: 56px;
+  --section-gap: 28px;          /* between page sections */
+  --grid-gap: 24px;             /* between cards in a grid */
+  --card-pad: 24px; --card-pad-sm: 16px;
+  --field-gap-y: 16px; --field-gap-x: 20px; --label-gap: 6px;
+  --nav-pad-x: 14px; --nav-item-gap: 1px;
+
+  /* type families */
+  --font-display: "DM Serif Display", Georgia, "Times New Roman", serif;
+  --font-heading: "Manrope", "Inter", "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+  --font-body: "Inter", "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  /* weights and line heights */
+  --fw-regular: 400; --fw-medium: 500; --fw-semibold: 600; --fw-bold: 700;
+  --lh-tight: 1.15; --lh-snug: 1.3; --lh-normal: 1.5; --lh-relaxed: 1.6;
+  /* type roles: use as `font: var(--type-…)`, plus the matching --ls-… for tracking */
+  --type-display: 400 2.75rem/1.08 var(--font-display);                 /* editorial greeting only */
+  --type-page-title: 700 1.625rem/1.2 var(--font-heading);              --ls-page-title: -0.02em;
+  --type-section: 700 1.1875rem/1.3 var(--font-heading);                --ls-section: -0.015em;
+  --type-card-title: 700 1rem/1.35 var(--font-heading);                 --ls-card-title: -0.01em;
+  --type-body: 400 0.875rem/1.55 var(--font-body);
+  --type-body-lg: 400 1rem/1.6 var(--font-body);
+  --type-label: 600 0.8125rem/1.3 var(--font-body);
+  --type-table-head: 600 0.6875rem/1.2 var(--font-body);                --ls-caps: 0.08em;
+  --type-table: 400 0.875rem/1.45 var(--font-body);
+  --type-button: 600 0.875rem/1 var(--font-body);
+  --type-button-sm: 600 0.8125rem/1 var(--font-body);
+  --type-help: 400 0.75rem/1.45 var(--font-body);
+  --type-caption: 500 0.75rem/1.4 var(--font-body);
+  --type-kicker: 600 0.6875rem/1 var(--font-body);                      --ls-kicker: 0.16em;
+  --type-kpi: 600 2.25rem/1.05 var(--font-heading);                     --ls-kpi: -0.035em;
+  --type-stat: 600 1.25rem/1.2 var(--font-heading);                     --ls-stat: -0.02em;
+
+  /* radius */
+  --radius-xs: 6px;      /* tags, small chips, kbd */
+  --radius-sm: 8px;      /* segmented buttons, checkboxes */
+  --radius-control: 10px;/* inputs, buttons */
+  --radius-md: 12px;     /* dropdowns, menus, tooltips, tiles */
+  --radius-card: 16px;   /* cards, KPI cards */
+  --radius-dialog: 18px; /* dialogs, drawers' inner corner */
+  --radius-lg: 20px;     /* large containers, hero panels */
+  --radius-pill: 999px;
+
+  /* control and icon sizes */
+  --control-h-sm: 32px; --control-h: 40px; --control-h-lg: 44px;
+  --icon-xs: 14px; --icon-sm: 16px; --icon-md: 18px; --icon-lg: 20px; --icon-xl: 24px; --icon-stroke: 1.75;
+
+  /* motion: the system is documented in VENEXA_MOTION_DESIGN_SYSTEM.md (Phase 03).
+     Base scale → role tokens → composite transitions. Components use role tokens or the composites, never raw values. */
+  --motion-instant: 100ms;      /* press feedback, colour snaps */
+  --motion-fast: 150ms;         /* hover, focus, small state changes */
+  --motion-standard: 200ms;     /* fades, dropdown and tooltip, content swaps */
+  --motion-emphasis: 300ms;     /* entrances that guide attention: sections, drawers */
+  --motion-layout: 350ms;       /* larger layout changes: expanding panels */
+  --motion-data: 800ms;         /* chart draw-in (600–900 range) */
+  --motion-count: 900ms;        /* KPI count-up (700–1000 range) */
+  /* easing */
+  --ease-standard: cubic-bezier(.2, 0, 0, 1);        /* state changes that stay on screen */
+  --ease-enter: cubic-bezier(.16, 1, .3, 1);         /* decelerate: things arriving */
+  --ease-exit: cubic-bezier(.4, 0, 1, 1);            /* accelerate: things leaving (always shorter) */
+  --ease-expand: cubic-bezier(.65, 0, .35, 1);       /* symmetric: expand and collapse */
+  --ease-hover: cubic-bezier(.25, .1, .25, 1);       /* hover and focus feedback */
+  /* distances, scale, opacity: small, never large slides */
+  --motion-shift-xs: 2px; --motion-shift-sm: 4px; --motion-shift-md: 8px; --motion-shift-lg: 16px; --motion-shift-drawer: 48px;
+  --motion-scale-in: .98; --motion-press-scale: .98;
+  --motion-fade-from: 0;
+  /* delays */
+  --motion-stagger: 60ms;       /* between sibling sections on first paint (max ~5 steps) */
+  --motion-delay-tooltip: 300ms;
+  --motion-delay-content: 80ms; /* first section after the page itself */
+  --motion-delay-bars: 250ms;    /* bars grow after their card has appeared */
+  --motion-spin: 700ms; --motion-shimmer: 1400ms;   /* the only loops: busy spinner, skeleton shimmer */
+  /* role tokens (Phase 02 names kept as aliases) */
+  --dur-instant: var(--motion-instant); --dur-hover: var(--motion-fast); --dur-focus: var(--motion-fast);
+  --dur-dropdown: 180ms; --dur-tooltip: var(--motion-standard); --dur-page: 220ms; --dur-modal: 220ms; --dur-modal-exit: var(--motion-fast);
+  --dur-nav: 250ms; --dur-drawer: var(--motion-emphasis); --dur-expand: var(--motion-layout); --dur-chart: var(--motion-data); --dur-count: var(--motion-count);
+  /* composite transitions */
+  --transition-colors: color var(--motion-fast) var(--ease-hover), background-color var(--motion-fast) var(--ease-hover),
+                       border-color var(--motion-fast) var(--ease-hover), text-decoration-color var(--motion-fast) var(--ease-hover);
+  --transition-elevation: box-shadow var(--motion-standard) var(--ease-standard), border-color var(--motion-fast) var(--ease-hover);
+  --transition-transform: transform var(--motion-standard) var(--ease-standard);
+  --transition-focus: border-color var(--motion-fast) var(--ease-hover), box-shadow var(--motion-fast) var(--ease-hover);
+  --transition-opacity: opacity var(--motion-standard) var(--ease-standard);
+
+  /* z-index layers (CDK overlays use 1000, SweetAlert 1060) */
+  --z-base: 0; --z-raised: 1; --z-sticky: 20; --z-scrim: 30; --z-drawer-nav: 40; --z-dropdown: 50;
+  --z-overlay: 1000; --z-toast: 1100; --z-tooltip: 1200;
+
+  /* containers; breakpoints are documented here, media queries use the same values literally:
+     360 small phone · 600 phone · 768 tablet · 992 shell (rail ↔ drawer) · 1100 two-column · 1280 laptop · 1440 desktop */
+  --container-max: 1480px; --container-form: 980px; --container-narrow: 720px;
+}
+
+/* ---------------------------------------------------------------- 2 + 3. PALETTE and SEMANTIC: light (default)
+   `:root.vx-luxe` (0,2,0), not `html.vx-luxe` (0,1,1): theme.css's dark blocks are (0,2,0), and this file loads later,
+   so the luxe mapping wins in both themes. The dark blocks below are (0,2,1) and override the palette values. */
+:root.vx-luxe {
+  /* approved palette */
+  --vx-teal: #174B50;            /* Deep Teal: brand, primary action, navigation */
+  --vx-teal-2: #28666A;          /* Rich Teal: hover, secondary, focus */
+  --vx-champagne: #C4A77D;       /* Muted Champagne: accents only */
+  --vx-sand: #F4F0E7;            /* Warm Sand: page */
+  --vx-surface: #FFFFFF;
+  --vx-text: #253333;
+  --vx-text-2: #5E6966;          /* AA secondary text (see header) */
+  --vx-text-3: #727D79;          /* brief's secondary: icons, large text */
+  --vx-border: #E7E5DE;
+  --vx-border-soft: #EFEDE7;
+  --vx-soft-teal: #E8F0EF;
+  --vx-success: #287A54; --vx-warning: #B77924; --vx-error: #C34D4D; --vx-info: #3979A8;
+  /* derived */
+  --vx-teal-3: #0F3A3E;          /* pressed */
+  --vx-warning-ink: #8A5A16; --vx-error-ink: #A93F3F; --vx-success-ink: #1F6545; --vx-info-ink: #2F6590;
+  --vx-success-soft: #E7F2EC; --vx-warning-soft: #F8EFDF; --vx-error-soft: #F8EAEA; --vx-info-soft: #E8F0F7;
+  --vx-champagne-ink: #806339;   /* kickers: 5.6:1 on white, 4.9:1 on sand */
+  --vx-champagne-soft: #F3ECE0;
+  --vx-chart-2: #9C7F55;         /* second chart series, 3.6:1 non-text */
+  --vx-sand-2: #EDE7DA;          /* skeleton base, empty tracks */
+  --vx-hover: #FAF8F3;           /* row and item hover, table header band */
+  --vx-border-strong: #D9D5CA;
+  --vx-primary-disabled: #A3B7B9; /* Deep Teal at 38% on white, as a plain colour (transitions stay rgb) */
+  --vx-control-border: #7F8885;  /* text boxes, check boxes: 3.6:1 on white, 3.2:1 on sand (controls also sit on the page) */
+  --vx-side-text: rgba(255, 255, 255, .76);
+  --vx-side-label: #A9BEBF;      /* 4.6:1 on Deep Teal */
+  --vx-shadow-xs: 0 1px 2px rgba(37, 51, 51, .04), 0 1px 3px rgba(37, 51, 51, .04);
+  --vx-shadow-sm: 0 2px 4px rgba(37, 51, 51, .04), 0 10px 28px -6px rgba(23, 75, 80, .12);
+  --vx-shadow-md: 0 4px 10px rgba(37, 51, 51, .05), 0 18px 40px -12px rgba(23, 75, 80, .20);
+  --vx-shadow-lg: 0 4px 10px rgba(37, 51, 51, .05), 0 24px 56px -12px rgba(23, 75, 80, .24);
+  --vx-shadow-xl: -24px 0 56px -16px rgba(13, 38, 40, .28);
+
+  /* new semantic names */
+  --accent: var(--vx-champagne); --accent-ink: var(--vx-champagne-ink); --accent-soft: var(--vx-champagne-soft);
+  --hover: var(--vx-hover); --selected: var(--vx-soft-teal); --border-subtle: var(--vx-border-soft);
+  --text-on-brand: #FFFFFF; --text-placeholder: #6A7470;   /* 4.8:1 on white: placeholders are text too */
+  --shadow-xs: var(--vx-shadow-xs); --shadow-sm: var(--vx-shadow-sm); --shadow-md: var(--vx-shadow-md);
+  --shadow-lg: var(--vx-shadow-lg); --shadow-xl: var(--vx-shadow-xl);
+  --chart-1: var(--vx-teal); --chart-2: var(--vx-chart-2); --chart-grid: var(--vx-border); --chart-text: var(--vx-text-2);
+  --overlay-scrim: rgba(13, 38, 40, .42);
+
+  /* theme.css names re-pointed (every ui-* class and per-screen SCSS reads these) */
+  --bg: var(--vx-sand); --surface: var(--vx-surface); --surface-2: var(--vx-hover);
+  --border: var(--vx-border); --border-strong: var(--vx-border-strong);
+  --text: var(--vx-text); --text-2: var(--vx-text-2); --text-3: var(--vx-text-2);
+  --control-border: var(--vx-control-border); --focus-ring: var(--vx-teal-2); --nav-label: var(--vx-side-label);
+  --primary: var(--vx-teal); --primary-hover: var(--vx-teal-2); --primary-soft: var(--vx-soft-teal);
+  --primary-ink: var(--vx-teal); --on-primary: #FFFFFF; --on-status: #FFFFFF;
+  --open: var(--vx-info);         --open-soft: var(--vx-info-soft);         --open-ink: var(--vx-info-ink);
+  --tentative: var(--vx-warning); --tentative-soft: var(--vx-warning-soft); --tentative-ink: var(--vx-warning-ink);
+  --confirmed: var(--vx-success); --confirmed-soft: var(--vx-success-soft); --confirmed-ink: var(--vx-success-ink);
+  --lost: var(--vx-error);        --lost-soft: var(--vx-error-soft);        --lost-ink: var(--vx-error-ink);
+  --sidebar-bg: var(--vx-teal); --sidebar-text: var(--vx-side-text); --sidebar-active: #FFFFFF; --sidebar-active-bg: rgba(255, 255, 255, .10);
+  --sidebar-w: 252px; --sidebar-w-collapsed: 76px; --topbar-h: 68px;
+  --r-sm: var(--radius-control); --r-md: var(--radius-md); --r-lg: var(--radius-card); --r-pill: var(--radius-pill);
+  --shadow-1: var(--vx-shadow-xs); --shadow-2: var(--vx-shadow-lg);
+  --focus: 0 0 0 3px rgba(40, 102, 106, .18);
+  --ease: var(--ease-standard); --dur: var(--dur-hover);
+  --font: var(--font-body);
+  color-scheme: light;
+}
+
+/* ---------------------------------------------------------------- dark: a night-time teal, not an inversion.
+   The block is written twice (explicit choice and OS preference): keep the two identical. */
+html.vx-luxe[data-theme="dark"] {
+  --vx-teal: #7EC0C0; --vx-teal-2: #9AD0CF; --vx-teal-3: #B5DEDD; --vx-sand: #0D1A1B; --vx-surface: #132426;
+  --vx-text: #E7EEEC; --vx-text-2: #A7B6B2; --vx-text-3: #8D9C98; --vx-border: #22393B; --vx-border-soft: #1C3133;
+  --vx-primary-disabled: #3D5F61; --vx-border-strong: #2C4648; --vx-control-border: #6F8986; --vx-soft-teal: #1A3436;
+  --vx-success: #5CC293; --vx-warning: #E0A852; --vx-error: #EE8080; --vx-info: #79B3DE;
+  --vx-success-ink: #74D0A5; --vx-warning-ink: #E7B465; --vx-error-ink: #F09090; --vx-info-ink: #8EC0E6;
+  --vx-success-soft: rgba(92, 194, 147, .14); --vx-warning-soft: rgba(224, 168, 82, .14);
+  --vx-error-soft: rgba(238, 128, 128, .14); --vx-info-soft: rgba(121, 179, 222, .14);
+  --vx-champagne-ink: #D7BE97; --vx-champagne-soft: rgba(196, 167, 125, .14); --vx-chart-2: #D2B488;
+  --vx-sand-2: #183032; --vx-hover: #172C2E;
+  --vx-shadow-xs: 0 1px 2px rgba(0, 0, 0, .35); --vx-shadow-sm: 0 10px 28px -8px rgba(0, 0, 0, .55);
+  --vx-shadow-md: 0 18px 40px -12px rgba(0, 0, 0, .6); --vx-shadow-lg: 0 24px 56px -12px rgba(0, 0, 0, .65);
+  --vx-shadow-xl: -24px 0 56px -16px rgba(0, 0, 0, .6);
+  --sidebar-bg: #0F3236; --on-primary: #0D1A1B; --on-status: #0D1A1B; --text-on-brand: #0D1A1B; --text-placeholder: #8A9995;
+  --focus: 0 0 0 3px rgba(126, 192, 192, .22); --overlay-scrim: rgba(0, 0, 0, .55);
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: dark) {
+  html.vx-luxe:not([data-theme="light"]) {
+    --vx-teal: #7EC0C0; --vx-teal-2: #9AD0CF; --vx-teal-3: #B5DEDD; --vx-sand: #0D1A1B; --vx-surface: #132426;
+    --vx-text: #E7EEEC; --vx-text-2: #A7B6B2; --vx-text-3: #8D9C98; --vx-border: #22393B; --vx-border-soft: #1C3133;
+    --vx-primary-disabled: #3D5F61; --vx-border-strong: #2C4648; --vx-control-border: #6F8986; --vx-soft-teal: #1A3436;
+    --vx-success: #5CC293; --vx-warning: #E0A852; --vx-error: #EE8080; --vx-info: #79B3DE;
+    --vx-success-ink: #74D0A5; --vx-warning-ink: #E7B465; --vx-error-ink: #F09090; --vx-info-ink: #8EC0E6;
+    --vx-success-soft: rgba(92, 194, 147, .14); --vx-warning-soft: rgba(224, 168, 82, .14);
+    --vx-error-soft: rgba(238, 128, 128, .14); --vx-info-soft: rgba(121, 179, 222, .14);
+    --vx-champagne-ink: #D7BE97; --vx-champagne-soft: rgba(196, 167, 125, .14); --vx-chart-2: #D2B488;
+    --vx-sand-2: #183032; --vx-hover: #172C2E;
+    --vx-shadow-xs: 0 1px 2px rgba(0, 0, 0, .35); --vx-shadow-sm: 0 10px 28px -8px rgba(0, 0, 0, .55);
+    --vx-shadow-md: 0 18px 40px -12px rgba(0, 0, 0, .6); --vx-shadow-lg: 0 24px 56px -12px rgba(0, 0, 0, .65);
+    --vx-shadow-xl: -24px 0 56px -16px rgba(0, 0, 0, .6);
+    --sidebar-bg: #0F3236; --on-primary: #0D1A1B; --on-status: #0D1A1B; --text-on-brand: #0D1A1B; --text-placeholder: #8A9995;
+    --focus: 0 0 0 3px rgba(126, 192, 192, .22); --overlay-scrim: rgba(0, 0, 0, .55);
+    color-scheme: dark;
+  }
+}
+
+/* phones and tablets: roomier controls for touch, tighter page padding */
+@media (max-width: 991px) {
+  :root { --page-pad-x: 20px; --page-pad-top: 24px; --page-pad-bottom: 48px; --card-pad: 20px; --section-gap: 24px; --grid-gap: 20px; }
+}
+@media (max-width: 600px) {
+  :root { --page-pad-x: 16px; --page-pad-top: 16px; --card-pad: 16px; --section-gap: 20px; --grid-gap: 16px; --field-gap-x: 16px; }
+}
+@media (pointer: coarse) {
+  :root { --control-h: 44px; --control-h-sm: 36px; }
+}
+
+/* reduced motion: no travel, no scale, no count-up or chart draw (handled in TS); fades become near-instant.
+   Colour and state changes still happen, they just don't animate. */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-instant: 1ms; --motion-fast: 1ms; --motion-standard: 1ms; --motion-emphasis: 1ms; --motion-layout: 1ms;
+    --dur-dropdown: 1ms; --dur-page: 1ms; --dur-modal: 1ms; --dur-nav: 1ms;
+    --motion-shift-xs: 0px; --motion-shift-sm: 0px; --motion-shift-md: 0px; --motion-shift-lg: 0px; --motion-shift-drawer: 0px;
+    --motion-scale-in: 1; --motion-press-scale: 1; --motion-stagger: 0ms; --motion-delay-content: 0ms; --motion-delay-tooltip: 0ms;
+  }
+}

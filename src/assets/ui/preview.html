@@ -1,88 +1,279 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="vx-luxe" data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Venexa UI theme preview</title>
+<title>Venexa design system · style guide</title>
+<!-- Living style guide for the Venexa design system (Phase 02). Served by the app at /assets/ui/preview.html.
+     It loads the same CSS as the app: theme.css, then luxe/tokens.css, luxe/components.css, luxe/shell.css.
+     Docs: VENEXA_DESIGN_SYSTEM.md, VENEXA_DESIGN_TOKENS.md, VENEXA_COMPONENT_STANDARDS.md. -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Inter:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="luxe/tokens.css">
+<link rel="stylesheet" href="luxe/components.css">
+<link rel="stylesheet" href="luxe/shell.css">
+<style>
+  /* style-guide layout only */
+  .sg { max-width: 1180px; margin: 0 auto; padding: 32px 32px 80px; display: grid; gap: 28px; grid-template-columns: minmax(0, 1fr) !important; }
+  .sg > * { min-width: 0; }
+  .sg-two > * { min-width: 0; } .sg .toast-item { min-width: 0 !important; } .sg .ui-input { min-width: 0; max-width: 100%; }
+  .sg-top { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; }
+  .sg-sec { padding: var(--card-pad); }
+  .sg-sec > h2 { margin-bottom: 4px; }
+  .sg-sec > .ui-help { display: block; margin-bottom: 20px; }
+  .sg-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 14px; }
+  .sg-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; }
+  .sg-sw { border-radius: 12px; overflow: hidden; border: 1px solid var(--border); background: var(--surface); }
+  .sg-sw i { display: block; height: 64px; }
+  .sg-sw div { padding: 8px 10px; font-size: .75rem; line-height: 1.4; }
+  .sg-sw b { display: block; font-size: .8125rem; }
+  .sg-type > div { display: grid; grid-template-columns: 180px 1fr; gap: 16px; align-items: baseline; padding: 10px 0; border-bottom: 1px solid var(--border-subtle); }
+  .sg-type code, .sg code { font: 500 .75rem var(--font-mono); color: var(--text-2); }
+  .sg-box { height: 56px; background: var(--surface); border: 1px solid var(--border); display: grid; place-items: center; font-size: .75rem; color: var(--text-2); }
+  .sg-static { position: static !important; display: block !important; animation: none !important; }
+  .sg-dialog { max-width: 520px; border: 1px solid var(--border); border-radius: var(--radius-dialog); box-shadow: var(--shadow-lg); background: var(--surface); overflow: hidden; }
+  .sg-drawer { width: 380px; max-width: 100%; height: 300px; margin-left: auto; border-radius: var(--radius-dialog) 0 0 var(--radius-dialog); box-shadow: var(--shadow-xl); background: var(--surface); border-left: 1px solid var(--border); display: flex; flex-direction: column; }
+  .sg-drawer .ui-modal-body { flex: 1; }
+  /* base styles that SweetAlert2 and <app-empty-state> bring themselves in the app */
+  .sg .swal2-icon { border-radius: 50%; border-style: solid; align-items: center; justify-content: center; }
+  .sg .es { display: flex; flex-direction: column; align-items: center; text-align: center; } .sg .es-ico { display: grid; place-items: center; }
+  .sg-swal { position: relative; display: grid !important; margin: 0; grid-template-columns: 1fr; text-align: center; }
+  .sg-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; }
+  @media (max-width: 800px) { .sg-two { grid-template-columns: minmax(0, 1fr); } .sg-type > div { grid-template-columns: 1fr; } .sg { padding: 16px; } }
+</style>
 </head>
 <body>
-<div class="ui-app" id="app">
-  <aside class="ui-sidebar">
-    <div class="ui-brand"><img class="ui-brand-img" src="../brand/venexa-mark.svg" width="34" height="34" alt=""><span>Venexa</span></div>
-    <nav class="ui-nav">
-      <div class="ui-nav-label">Overview</div>
-      <a class="ui-active" href="#"><svg class="ui-ico" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg><span>Dashboard</span></a>
-      <a href="#"><svg class="ui-ico" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M8 2v4M16 2v4M3 10h18"/></svg><span>Calendar</span></a>
-      <a href="#"><svg class="ui-ico" viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg><span>Confirmed events</span></a>
-      <div class="ui-nav-label">Manage</div>
-      <a href="#"><svg class="ui-ico" viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M17 11a3 3 0 1 0 0-6M22 21a6 6 0 0 0-4-5.6"/></svg><span>Users</span></a>
-      <a href="#"><svg class="ui-ico" viewBox="0 0 24 24"><path d="M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5z"/></svg><span>Roles</span></a>
-    </nav>
-  </aside>
-  <div class="ui-scrim" onclick="app.classList.remove('ui-menu-open')"></div>
+<main class="sg ui-app" style="display:grid;min-height:auto">
 
-  <div class="ui-main">
-    <header class="ui-topbar">
-      <button class="ui-btn ui-btn-ghost ui-btn-icon" aria-label="Menu" onclick="innerWidth<992?app.classList.toggle('ui-menu-open'):app.classList.toggle('ui-collapsed')">☰</button>
-      <div class="ui-search"><input class="ui-input" placeholder="Search events, guests, venues…"></div>
-      <div class="ui-grow"></div>
-      <button class="ui-btn ui-btn-ghost ui-btn-icon" aria-label="Toggle theme" onclick="toggleTheme()">◐</button>
-      <div class="ui-avatar">SG</div>
-    </header>
-
-    <main class="ui-content ui-stack">
-      <div class="ui-page-head">
-        <div><h1>Dashboard</h1><p>Today at the convention centre</p></div>
-        <button class="ui-btn ui-btn-primary">+ New event</button>
+  <div class="sg-top">
+    <div class="ui-page-head" style="margin:0">
+      <div>
+        <span class="ui-kicker">Design system</span>
+        <h1>Venexa style guide</h1>
+        <p>Deep Teal × Sand × Champagne. Every component in its states, from the same CSS the app uses.</p>
       </div>
-
-      <section class="ui-grid ui-kpis">
-        <div class="ui-card ui-kpi ui-open"><span class="ui-label">Open</span><span class="ui-value">24</span></div>
-        <div class="ui-card ui-kpi ui-tentative"><span class="ui-label">Tentative</span><span class="ui-value">17</span></div>
-        <div class="ui-card ui-kpi ui-confirmed"><span class="ui-label">Confirmed</span><span class="ui-value">290</span></div>
-        <div class="ui-card ui-kpi ui-lost"><span class="ui-label">Lost</span><span class="ui-value">9</span></div>
-      </section>
-
-      <section class="ui-grid ui-two">
-        <div class="ui-card">
-          <div class="ui-card-head"><h3>Upcoming events</h3>
-            <div class="ui-row"><span class="ui-chip ui-on">All</span><span class="ui-chip">Confirmed</span><span class="ui-chip">Tentative</span></div></div>
-          <div class="ui-event"><div class="ui-date-tile"><b>14</b><small>Nov</small></div><div><b>Sharma wedding reception</b><div class="ui-muted ui-small">Grand Hall · Evening · 420 guests</div></div><span class="ui-badge ui-confirmed">Confirmed</span></div>
-          <div class="ui-event"><div class="ui-date-tile"><b>15</b><small>Nov</small></div><div><b>Tech summit 2026</b><div class="ui-muted ui-small">Hall A + B · Full day</div></div><span class="ui-badge ui-tentative">Tentative</span></div>
-          <div class="ui-event"><div class="ui-date-tile"><b>18</b><small>Nov</small></div><div><b>Corporate dinner</b><div class="ui-muted ui-small">Terrace · Evening</div></div><span class="ui-badge ui-open">Open</span></div>
-          <div class="ui-event"><div class="ui-date-tile"><b>21</b><small>Nov</small></div><div><b>Birthday party</b><div class="ui-muted ui-small">Garden · Afternoon</div></div><span class="ui-badge ui-lost">Lost</span></div>
-        </div>
-
-        <div class="ui-card ui-card-pad ui-stack">
-          <h3>Quick booking</h3>
-          <div class="ui-field"><label>Guest name</label><input class="ui-input" placeholder="e.g. Mehta family"></div>
-          <div class="ui-field"><label>Venue</label><select class="ui-select"><option>Grand Hall</option><option>Terrace</option></select></div>
-          <div class="ui-field"><label>Phone</label><input class="ui-input ui-invalid" value="12"><span class="ui-err">Enter a valid phone number</span></div>
-          <div class="ui-row"><button class="ui-btn ui-grow">Cancel</button><button class="ui-btn ui-btn-primary ui-grow">Save</button></div>
-        </div>
-      </section>
-
-      <section class="ui-card">
-        <div class="ui-card-head"><h3>All events</h3><button class="ui-btn ui-btn-sm">Export</button></div>
-        <div class="ui-tabs" style="padding:0 .75rem"><button class="ui-tab ui-active">This week</button><button class="ui-tab">This month</button><button class="ui-tab">All</button></div>
-        <div class="ui-table-wrap"><table class="ui-table">
-          <thead><tr><th>Guest</th><th>Date</th><th>Venue</th><th>Status</th><th></th></tr></thead>
-          <tbody>
-            <tr><td data-label="Guest"><div class="ui-row"><div class="ui-avatar">SR</div><b>Sharma</b></div></td><td data-label="Date">14 Nov 2026</td><td data-label="Venue">Grand Hall</td><td data-label="Status"><span class="ui-badge ui-confirmed">Confirmed</span></td><td><button class="ui-btn ui-btn-sm">Edit</button></td></tr>
-            <tr><td data-label="Guest"><div class="ui-row"><div class="ui-avatar">TS</div><b>Tech summit</b></div></td><td data-label="Date">15 Nov 2026</td><td data-label="Venue">Hall A + B</td><td data-label="Status"><span class="ui-badge ui-tentative">Tentative</span></td><td><button class="ui-btn ui-btn-sm">Edit</button></td></tr>
-          </tbody></table></div>
-      </section>
-      <section class="ui-card ui-card-pad"><div class="ui-skeleton" style="height:14px;width:40%"></div><div class="ui-skeleton" style="height:14px;margin-top:.6rem"></div></section>
-    </main>
+    </div>
+    <div class="ui-seg" role="group" aria-label="Theme">
+      <button type="button" aria-pressed="true" onclick="setTheme('light', this)">Light</button>
+      <button type="button" aria-pressed="false" onclick="setTheme('dark', this)">Dark</button>
+    </div>
   </div>
-</div>
+
+  <!-- ===================================================== Colour -->
+  <section class="ui-card sg-sec">
+    <span class="ui-kicker">Foundations</span><h2>Colour</h2>
+    <span class="ui-help">Semantic tokens; swatches follow the theme. Champagne is an accent only, never text or a button.</span>
+    <div class="sg-grid">
+      <div class="sg-sw"><i style="background:var(--vx-teal)"></i><div><b>Deep Teal</b>--vx-teal · --primary</div></div>
+      <div class="sg-sw"><i style="background:var(--vx-teal-2)"></i><div><b>Rich Teal</b>--vx-teal-2 · hover, focus</div></div>
+      <div class="sg-sw"><i style="background:var(--vx-champagne)"></i><div><b>Muted Champagne</b>--accent · hairlines, active bar</div></div>
+      <div class="sg-sw"><i style="background:var(--vx-sand)"></i><div><b>Warm Sand</b>--bg · page</div></div>
+      <div class="sg-sw"><i style="background:var(--surface)"></i><div><b>Surface</b>--surface · cards</div></div>
+      <div class="sg-sw"><i style="background:var(--selected)"></i><div><b>Soft Teal</b>--selected · selected, tiles</div></div>
+      <div class="sg-sw"><i style="background:var(--text)"></i><div><b>Primary text</b>--text</div></div>
+      <div class="sg-sw"><i style="background:var(--text-2)"></i><div><b>Secondary text</b>--text-2 (AA)</div></div>
+      <div class="sg-sw"><i style="background:var(--border)"></i><div><b>Border</b>--border · --border-subtle</div></div>
+      <div class="sg-sw"><i style="background:var(--confirmed)"></i><div><b>Success</b>--confirmed · ink --confirmed-ink</div></div>
+      <div class="sg-sw"><i style="background:var(--tentative)"></i><div><b>Warning</b>--tentative · ink --tentative-ink</div></div>
+      <div class="sg-sw"><i style="background:var(--lost)"></i><div><b>Error</b>--lost · ink --lost-ink</div></div>
+      <div class="sg-sw"><i style="background:var(--open)"></i><div><b>Information</b>--open · ink --open-ink</div></div>
+    </div>
+  </section>
+
+  <!-- ===================================================== Type -->
+  <section class="ui-card sg-sec sg-type">
+    <span class="ui-kicker">Foundations</span><h2>Typography</h2>
+    <span class="ui-help">Manrope for headings and figures, Inter for everything you read and type, DM Serif Display once per hub page.</span>
+    <div><code>--type-display</code><span style="font:var(--type-display);color:var(--primary-ink)">Good evening, Surya</span></div>
+    <div><code>--type-page-title</code><span style="font:var(--type-page-title);letter-spacing:var(--ls-page-title)">Follow-ups</span></div>
+    <div><code>--type-section</code><span style="font:var(--type-section);letter-spacing:var(--ls-section)">Upcoming events</span></div>
+    <div><code>--type-card-title</code><span style="font:var(--type-card-title)">Numbering and terms</span></div>
+    <div><code>--type-body</code><span style="font:var(--type-body)">Customers waiting to hear back from the team. Indian grouping: ₹8,28,140.</span></div>
+    <div><code>--type-label</code><span style="font:var(--type-label)">Legal name</span></div>
+    <div><code>--type-table-head</code><span style="font:var(--type-table-head);letter-spacing:var(--ls-caps);text-transform:uppercase;color:var(--text-2)">Event date</span></div>
+    <div><code>--type-help</code><span style="font:var(--type-help);color:var(--text-2)">A PNG or JPEG of at most 512 KB.</span></div>
+    <div><code>--type-kicker</code><span class="ui-kicker" style="margin:0">Next 60 days</span></div>
+    <div><code>--type-kpi</code><span style="font:var(--type-kpi);letter-spacing:var(--ls-kpi)">₹36.9 L</span></div>
+  </section>
+
+  <!-- ===================================================== Shape -->
+  <section class="ui-card sg-sec">
+    <span class="ui-kicker">Foundations</span><h2>Radius, elevation, spacing</h2>
+    <span class="ui-help">Soft, teal-tinted shadows; 4px spacing base.</span>
+    <div class="sg-grid">
+      <div class="sg-box" style="border-radius:var(--radius-control)">control 10</div>
+      <div class="sg-box" style="border-radius:var(--radius-md);box-shadow:var(--shadow-md)">menu 12 · shadow-md</div>
+      <div class="sg-box" style="border-radius:var(--radius-card);box-shadow:var(--shadow-xs)">card 16 · shadow-xs</div>
+      <div class="sg-box" style="border-radius:var(--radius-dialog);box-shadow:var(--shadow-lg)">dialog 18 · shadow-lg</div>
+    </div>
+    <div class="sg-row" style="margin-top:16px">
+      <span class="ui-tag">4</span><span class="ui-tag">8</span><span class="ui-tag">12</span><span class="ui-tag">16</span><span class="ui-tag">20</span><span class="ui-tag">24</span><span class="ui-tag">28</span><span class="ui-tag">32</span><span class="ui-tag">40</span><span class="ui-tag">48</span><span class="ui-tag">64</span>
+    </div>
+  </section>
+
+  <!-- ===================================================== Buttons -->
+  <section class="ui-card sg-sec">
+    <span class="ui-kicker">Components</span><h2>Buttons</h2>
+    <span class="ui-help">One primary per area. Destructive actions always say what they do.</span>
+    <div class="sg-row">
+      <button class="ui-btn ui-btn-primary">Save enquiry</button>
+      <button class="ui-btn">Secondary</button>
+      <button class="ui-btn ui-btn-outline">Outline</button>
+      <button class="ui-btn ui-btn-ghost">Text button</button>
+      <button class="ui-btn ui-btn-danger">Delete booking</button>
+      <button class="ui-btn ui-btn-danger-text">Remove…</button>
+    </div>
+    <div class="sg-row">
+      <button class="ui-btn ui-btn-primary ui-btn-lg">Large · Create enquiry</button>
+      <button class="ui-btn ui-btn-primary ui-btn-sm">Small</button>
+      <button class="ui-btn ui-btn-sm">Small</button>
+      <button class="ui-btn ui-btn-ghost ui-btn-icon" aria-label="Help" data-tooltip="Help and support"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9.5"/><path d="M9.2 9.2a2.9 2.9 0 0 1 5.6 1c0 1.9-2.8 2.6-2.8 2.6M12 17h.01"/></svg></button>
+      <button class="ui-btn ui-btn-icon" aria-label="More"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button>
+    </div>
+    <div class="sg-row">
+      <button class="ui-btn ui-btn-primary" disabled>Disabled primary</button>
+      <button class="ui-btn" disabled>Disabled</button>
+      <button class="ui-btn ui-btn-primary" aria-busy="true" disabled>Saving…</button>
+      <button class="ui-btn" aria-busy="true" disabled>Loading</button>
+      <a class="ui-link" href="#">Text link</a>
+    </div>
+  </section>
+
+  <!-- ===================================================== Forms -->
+  <section class="ui-card">
+    <div class="ui-form-section">
+      <span class="ui-kicker">Components</span><h2>Forms</h2>
+      <span class="ui-help">40px controls (44px on touch), labels above, help under, errors in words with an icon.</span>
+      <div class="ui-formgrid">
+        <div class="ui-field"><label for="g1">Guest name <span class="ui-req" aria-hidden="true">*</span></label><input id="g1" class="ui-input" placeholder="For example: Ananya Rao"><span class="ui-help">As it should appear on the quote.</span></div>
+        <div class="ui-field"><label for="g2">Phone <span class="ui-req" aria-hidden="true">*</span></label><input id="g2" class="ui-input" aria-invalid="true" value="98400"><span class="ui-err">Enter a 10-digit mobile number.</span></div>
+        <div class="ui-field"><label for="g3">Venue</label><select id="g3" class="ui-select"><option>Main hall</option><option>Ball Room</option></select></div>
+        <div class="ui-field"><label for="g4">Event date</label><input id="g4" class="ui-input" type="date" value="2026-12-12"></div>
+        <div class="ui-field"><label for="g5">Search</label><input id="g5" class="ui-input" type="search" placeholder="Search by name, phone or email"></div>
+        <div class="ui-field"><label for="g6">Owner (read only)</label><input id="g6" class="ui-input" readonly value="Surya"></div>
+        <div class="ui-field"><label for="g7">Disabled</label><input id="g7" class="ui-input" disabled value="Locked after confirmation"></div>
+        <div class="ui-field"><label for="g8">Time</label><input id="g8" class="ui-input" type="time" value="18:30"></div>
+        <div class="ui-field ui-wide" style="grid-column:1/-1"><label for="g9">Notes</label><textarea id="g9" class="ui-textarea" placeholder="What did they ask for?"></textarea></div>
+      </div>
+    </div>
+    <div class="ui-form-section">
+      <h3>Choices</h3>
+      <div class="sg-row">
+        <span class="ui-check"><input class="ui-check-input" type="checkbox" id="c1" checked><label class="ui-check-label" for="c1">Agrees to WhatsApp updates</label></span>
+        <span class="ui-check"><input class="ui-check-input" type="checkbox" id="c2"><label class="ui-check-label" for="c2">Unticked</label></span>
+        <span class="ui-check"><input class="ui-check-input" type="checkbox" id="c3" disabled><label class="ui-check-label" for="c3">Disabled</label></span>
+        <span class="ui-check"><input class="ui-radio-input" type="radio" name="r" id="r1" checked><label class="ui-check-label" for="r1">Vegetarian</label></span>
+        <span class="ui-check"><input class="ui-radio-input" type="radio" name="r" id="r2"><label class="ui-check-label" for="r2">Non-veg</label></span>
+        <span class="ui-check"><input class="ui-switch" type="checkbox" role="switch" id="s1" checked><label class="ui-check-label" for="s1">Messages on</label></span>
+        <span class="ui-check"><input class="ui-switch" type="checkbox" role="switch" id="s2"><label class="ui-check-label" for="s2">Quiet hours</label></span>
+      </div>
+    </div>
+    <div class="ui-form-actions"><button class="ui-btn">Cancel</button><button class="ui-btn ui-btn-primary">Save</button></div>
+  </section>
+
+  <!-- ===================================================== Status, KPI, cards -->
+  <section class="ui-card sg-sec">
+    <span class="ui-kicker">Components</span><h2>Status, tags, counts</h2>
+    <span class="ui-help">Status is a word with a coloured dot, never colour alone.</span>
+    <div class="sg-row">
+      <span class="ui-badge ui-open">Open</span><span class="ui-badge ui-tentative">Tentative</span><span class="ui-badge ui-confirmed">Confirmed</span><span class="ui-badge ui-lost">Lost</span>
+      <span class="ui-tag">Call</span><span class="ui-tag ui-tag-brand">Module on</span>
+      <span>Today <span class="ui-count-pill">3</span></span><span>Overdue <span class="ui-count-pill ui-alert">3</span></span>
+      <span class="ui-trend ui-up"><b>12%</b> Nov vs Oct</span><span class="ui-trend ui-down"><b>6%</b> Nov vs Oct</span><span class="ui-trend ui-warn"><b>₹8,28,140</b> overdue</span>
+      <span class="ui-avatar">SR</span>
+    </div>
+  </section>
+
+  <section class="sg-grid" style="grid-template-columns:repeat(auto-fit,minmax(230px,1fr))">
+    <a class="ui-kpi" href="#"><div class="ui-kpi-top"><span class="ui-kpi-label">Total enquiries</span><span class="ui-kpi-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 5.5h16v10.5H8.5L4 20z"/></svg></span></div><span class="ui-kpi-value">60</span><div class="ui-mix"><i class="ui-open" style="width:37%"></i><i class="ui-tentative" style="width:17%"></i><i class="ui-confirmed" style="width:21%"></i><i class="ui-lost" style="width:25%"></i></div><span class="ui-kpi-foot">22 open · 10 tentative</span></a>
+    <a class="ui-kpi ui-card-feature" href="#"><div class="ui-kpi-top"><span class="ui-kpi-label">Total revenue</span><span class="ui-kpi-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 17l5-5 4 4 7-8"/></svg></span></div><span class="ui-kpi-value">₹36.9 L</span><span class="ui-trend ui-up"><b>8%</b> Nov vs Oct</span><span class="ui-kpi-foot">One anchor card per row</span></a>
+    <div class="ui-kpi"><span class="ui-skeleton ui-sk-line"></span><span class="ui-skeleton ui-sk-title"></span><span class="ui-skeleton ui-sk-line ui-w60"></span></div>
+  </section>
+
+  <!-- ===================================================== Table -->
+  <section class="ui-card">
+    <header class="ui-card-head"><div><span class="ui-kicker">Components</span><h2>Table</h2></div><input class="ui-input ui-input-sm" type="search" aria-label="Search" placeholder="Search" style="max-width:240px"></header>
+    <div class="ui-tabs" role="tablist" style="padding:0 12px"><button class="ui-tab ui-active" role="tab">Today <span class="ui-count-pill">3</span></button><button class="ui-tab" role="tab">Overdue <span class="ui-count-pill ui-alert">2</span></button><button class="ui-tab" role="tab">Done</button></div>
+    <div class="ui-table-wrap">
+      <table class="ui-table">
+        <thead><tr><th>Customer</th><th>Event date</th><th>Status</th><th class="ui-num">Amount</th><th><span class="ui-sr-only">Actions</span></th></tr></thead>
+        <tbody>
+          <tr><td data-label="Customer"><b>Ananya &amp; Vikram Rao</b><div class="ui-small ui-faint">9840011223</div></td><td data-label="Event date" class="ui-tabular">03 Dec 2026</td><td data-label="Status"><span class="ui-badge ui-confirmed">Confirmed</span></td><td data-label="Amount" class="ui-num">₹4,12,500</td><td class="ui-actions-cell"><div class="ui-actions"><button class="ui-btn ui-btn-sm ui-btn-primary">Done</button><button class="ui-btn ui-btn-sm">Reschedule</button><button class="ui-btn ui-btn-sm ui-btn-danger-text">Delete</button></div></td></tr>
+          <tr class="ui-selected"><td data-label="Customer"><b>Mehra Family</b><div class="ui-small ui-faint">Selected row</div></td><td data-label="Event date" class="ui-tabular">05 Dec 2026</td><td data-label="Status"><span class="ui-badge ui-tentative">Tentative</span></td><td data-label="Amount" class="ui-num">₹2,80,000</td><td class="ui-actions-cell"><div class="ui-actions"><button class="ui-btn ui-btn-sm ui-btn-ghost ui-btn-icon" aria-label="More" data-tooltip="More actions" data-tooltip-pos="left">⋯</button></div></td></tr>
+          <tr><td colspan="5" class="ui-empty">Empty row text in a table cell</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <nav class="ui-pager" aria-label="Pages"><span class="ui-pager-info">Page 2 of 7</span><span class="ui-pager-btns"><button class="ui-btn ui-btn-sm">Previous</button><button class="ui-btn ui-btn-sm">Next</button></span></nav>
+  </section>
+
+  <!-- ===================================================== Navigation bits -->
+  <section class="ui-card sg-sec">
+    <span class="ui-kicker">Components</span><h2>Navigation, menus, feedback</h2>
+    <span class="ui-help">Breadcrumb, segmented control, chips, dropdown menu, tooltip, toast, note.</span>
+    <div class="sg-row"><nav class="ui-breadcrumb" aria-label="Breadcrumb"><ol><li><a href="#">Venexa</a></li><li><a href="#">Payments</a></li><li aria-current="page">Ananya &amp; Vikram Rao</li></ol></nav></div>
+    <div class="sg-row">
+      <div class="ui-seg" role="group" aria-label="Period"><button aria-pressed="false">3M</button><button aria-pressed="true">6M</button><button aria-pressed="false">12M</button></div>
+      <button class="ui-chip ui-on">Confirmed</button><button class="ui-chip">Tentative</button>
+    </div>
+    <div class="sg-two">
+      <div class="ui-menu sg-static" style="max-width:240px"><button class="ui-menu-item">Edit</button><button class="ui-menu-item">Access…</button><div class="ui-menu-sep"></div><button class="ui-menu-item ui-danger">Switch off…</button></div>
+      <div class="toast-stack sg-static"><div class="toast-item sg-static" style="display:flex;gap:10px"><svg class="toast-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg><div class="toast-body"><div class="toast-title">Saved</div><div class="toast-text">The follow-up was rescheduled.</div></div></div></div>
+    </div>
+    <div class="ui-note" style="margin-top:16px">A note explains something; <b>ui-warn</b> and <b>ui-danger</b> variants exist.</div>
+  </section>
+
+  <!-- ===================================================== Dialogs -->
+  <section class="ui-card sg-sec">
+    <span class="ui-kicker">Components</span><h2>Dialog, drawer, confirmation</h2>
+    <span class="ui-help">All are ModalService (CDK) or SweetAlert in the app; shown here statically.</span>
+    <div class="sg-two">
+      <div class="sg-dialog">
+        <div class="ui-modal-head"><h6 class="ui-modal-title">Reschedule: Orbit Fintech</h6><button class="ui-modal-x" aria-label="Close"></button></div>
+        <div class="ui-modal-body"><div class="ui-formgrid"><div class="ui-field"><label>Due day <span class="ui-req">*</span></label><input class="ui-input" type="date"></div><div class="ui-field"><label>Contact by</label><select class="ui-select"><option>Call</option></select></div></div></div>
+        <div class="ui-modal-foot"><button class="ui-btn">Cancel</button><button class="ui-btn ui-btn-primary">Save</button></div>
+      </div>
+      <div class="sg-drawer">
+        <div class="ui-modal-head"><h6 class="ui-modal-title">Kapoor Family</h6><button class="ui-modal-x" aria-label="Close"></button></div>
+        <div class="ui-modal-body"><div class="ui-field"><label>Name</label><input class="ui-input" value="Kapoor Family"></div></div>
+        <div class="ui-modal-foot"><button class="ui-btn">Cancel</button><button class="ui-btn ui-btn-primary">Save</button></div>
+      </div>
+    </div>
+    <div class="swal2-popup swal2-modal sg-swal" style="margin-top:20px">
+      <div class="swal2-icon swal2-warning" style="display:flex"><div class="swal2-icon-content">!</div></div>
+      <h2 class="swal2-title" style="display:block">Delete this follow-up?</h2>
+      <div class="swal2-html-container" style="display:block">Use this only for one added by mistake.</div>
+      <div class="swal2-actions" style="display:flex"><button class="swal2-confirm swal2-styled ui-swal-danger">Delete</button><button class="swal2-cancel swal2-styled">Cancel</button></div>
+    </div>
+  </section>
+
+  <!-- ===================================================== Data display -->
+  <section class="ui-card ui-panel">
+    <header class="ui-card-head"><div><span class="ui-kicker">Patterns</span><h2>Data display</h2></div><a class="ui-link" href="#">View all →</a></header>
+    <dl class="ui-ledger" style="margin-bottom:20px"><div class="ui-ledger-item"><dt>Events today</dt><dd>2</dd></div><div class="ui-ledger-item"><dt>Follow-ups due</dt><dd>3</dd></div><div class="ui-ledger-item ui-alert"><dt>Overdue</dt><dd>3</dd></div></dl>
+    <dl class="ui-stats" style="margin-bottom:20px"><div><dt><i class="ui-key"></i>Received</dt><dd>₹28.2 L</dd></div><div><dt><i class="ui-key ui-key-dash"></i>Billed</dt><dd>₹33.6 L</dd></div><div><dt>Collected</dt><dd>84%</dd></div></dl>
+    <div class="sg-two">
+      <ul class="ui-timeline">
+        <li><span class="ui-date ui-today"><small>Dec</small><b>03</b></span><span class="ui-timeline-body"><span class="ui-timeline-title">Wedding Reception</span><span class="ui-timeline-meta">Ananya &amp; Vikram Rao</span><span class="ui-timeline-when">Today · Dinner · Main hall</span></span><span class="ui-badge ui-confirmed">Confirmed</span></li>
+        <li><span class="ui-date"><small>Dec</small><b>06</b></span><span class="ui-timeline-body"><span class="ui-timeline-title">Engagement Ceremony</span><span class="ui-timeline-meta">Sinha Family</span><span class="ui-timeline-when">In 3 days · Dinner</span></span><span class="ui-badge ui-tentative">Tentative</span></li>
+      </ul>
+      <ul class="ui-attn">
+        <li><a class="ui-attn-item ui-tone-error" href="#"><span class="ui-attn-ico"><svg class="stroke-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg></span><span class="ui-attn-text"><b>3 overdue follow-ups</b><small>Customers waiting to hear back.</small></span></a></li>
+        <li><a class="ui-attn-item ui-tone-warning" href="#"><span class="ui-attn-ico"><svg class="stroke-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="6" width="18" height="13" rx="2"/></svg></span><span class="ui-attn-text"><b>₹8,28,140 overdue</b><small>Instalments past their due date.</small></span></a></li>
+        <li style="padding:12px 10px"><div class="ui-bar" role="progressbar" aria-valuenow="62" aria-valuemin="0" aria-valuemax="100" aria-label="Setup"><i style="width:62%"></i></div></li>
+      </ul>
+    </div>
+    <hr class="ui-divider">
+    <div class="es"><span class="es-ico"><svg class="stroke-icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><strong>No customers match</strong><p class="ui-small ui-faint">Check the spelling, or search by phone number.</p></div>
+  </section>
+</main>
 <script>
-function toggleTheme(){const r=document.documentElement;const dark=(r.dataset.theme==='dark')||(!r.dataset.theme&&matchMedia('(prefers-color-scheme: dark)').matches);r.dataset.theme=dark?'light':'dark';try{localStorage.setItem('theme',r.dataset.theme)}catch(e){}}
-try{const t=localStorage.getItem('theme');if(t)document.documentElement.dataset.theme=t}catch(e){}
+  function setTheme(t, btn) {
+    document.documentElement.dataset.theme = t;
+    btn.parentElement.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
+  }
 </script>
 </body>
 </html>

@@ -5,6 +5,13 @@ import { SharedModule } from 'src/app/shared/shared.module';
 import { NgSelectModule } from '@ng-select/ng-select';
 import { NgApexchartsModule } from 'ng-apexcharts';
 import { DashboardComponent } from './dashboard/dashboard.component';
+import { CountUpDirective } from './dashboard/count-up.directive';
+import { DashKpisComponent } from './dashboard/sections/dash-kpis.component';
+import { DashRevenueComponent } from './dashboard/sections/dash-revenue.component';
+import { DashUpcomingComponent } from './dashboard/sections/dash-upcoming.component';
+import { DashEnquiriesComponent } from './dashboard/sections/dash-enquiries.component';
+import { DashAttentionComponent } from './dashboard/sections/dash-attention.component';
+import { DashUtilisationComponent } from './dashboard/sections/dash-utilisation.component';
 import { PermissionGuard } from 'src/app/shared/guard/permission.guard';
 import {UsermoduleModule} from './usermodule/usermodule.module';
 import { UsernotificationComponent } from './usernotification/usernotification.component';
@@ -82,7 +89,9 @@ const routes: Routes = [
     imports: [
         CommonModule, RouterModule.forChild(routes),UsermoduleModule,
         SharedModule,NgSelectModule,
-        NgApexchartsModule
+        NgApexchartsModule,
+        CountUpDirective,
+        DashKpisComponent, DashRevenueComponent, DashUpcomingComponent, DashEnquiriesComponent, DashAttentionComponent, DashUtilisationComponent,
     ]
 })
 export class AdminModule { }

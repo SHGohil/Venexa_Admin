@@ -1,0 +1,82 @@
+<section class="ui-card db-enquiries ui-reveal" style="--d:5" aria-labelledby="db-enq-title">
+  <header class="ui-card-head db-enq-head">
+    <div>
+      <span class="ui-kicker">Sales</span>
+      <h2 id="db-enq-title">Recent enquiries{{ canFollowUps() ? ' & follow-ups' : '' }}</h2>
+    </div>
+    <div class="db-head-links">
+      @if (canFollowUps()) { <a class="ui-link" routerLink="/admin/follow-ups">Follow-ups</a> }
+      @if (canReports()) { <a class="ui-link" routerLink="/admin/daily-report">All enquiries <span aria-hidden="true">→</span></a> }
+    </div>
+  </header>
+  @switch (bookings().state) {
+    @case ('loading') {
+      <div class="db-sk-rows" aria-label="Loading enquiries">
+        @for (i of [1,2,3,4,5]; track i) { <span class="ui-skeleton"></span> }
+      </div>
+    }
+    @case ('error') {
+      <app-empty-state icon="edit" title="Enquiries could not be loaded" [text]="$any(bookings()).error">
+        <button type="button" class="ui-btn ui-btn-sm" (click)="retry.emit()">Try again</button>
+      </app-empty-state>
+    }
+    @default {
+      @if (rows().length) {
+        <div class="ui-table-wrap">
+          <table class="ui-table">
+            <caption class="ui-sr-only">Open and tentative enquiries for upcoming dates, newest first</caption>
+            <thead>
+              <tr>
+                <th scope="col">Customer</th>
+                <th scope="col">Event</th>
+                <th scope="col" class="db-hide-sm">Received</th>
+                <th scope="col">Event date</th>
+                <th scope="col">Status</th>
+                <th scope="col" class="db-hide-sm">Assigned</th>
+                @if (canFollowUps()) { <th scope="col">Next follow-up</th> }
+              </tr>
+            </thead>
+            <tbody>
+              @for (e of rows(); track e.id) {
+                <tr class="ui-clickable" (click)="open.emit(e)">
+                  <td data-label="Customer">
+                    <div class="db-cust">
+                      <span class="ui-avatar" aria-hidden="true">{{ initials(e.customer) }}</span>
+                      <button type="button" class="db-open ui-ellipsis">{{ e.customer }}<span class="ui-sr-only">: open booking</span></button>
+                    </div>
+                  </td>
+                  <td data-label="Event"><span class="ui-ellipsis">{{ e.title }}</span></td>
+                  <td data-label="Received" class="ui-tabular db-hide-sm">{{ e.created ? (e.created | date:'dd MMM') : '—' }}</td>
+                  <td data-label="Event date" class="ui-tabular">{{ e.date | date:'dd MMM yyyy' }}</td>
+                  <td data-label="Status"><app-status-badge [eventStatusId]="e.statusId"></app-status-badge></td>
+                  <td data-label="Assigned" class="db-hide-sm"><span class="ui-ellipsis">{{ e.owner || 'Unassigned' }}</span></td>
+                  @if (canFollowUps()) {
+                    <td data-label="Next follow-up">
+                      @let n = next(e);
+                      @if (asRow(n); as f) {
+                        <span class="db-fu" [class.db-fu-late]="f.isOverdue">
+                          <b>{{ f.dueDate | date:'dd MMM' }}</b>
+                          <small>{{ f.isOverdue ? 'Overdue · ' : '' }}{{ typeLabel(f) }}</small>
+                        </span>
+                      } @else if (n === 'none') {
+                        <span class="ui-faint">None planned</span>
+                      } @else if (followUpsFailed()) {
+                        <span class="ui-faint" title="Follow-ups could not be loaded">Not available</span>
+                      } @else {
+                        <span class="ui-skeleton ui-sk-line ui-w60"></span>
+                      }
+                    </td>
+                  }
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else {
+        <app-empty-state icon="edit" title="No open enquiries" text="New and tentative enquiries for upcoming dates appear here.">
+          @if (canCreate()) { <a routerLink="/admin/daily-query" class="ui-btn ui-btn-primary ui-btn-sm">New enquiry</a> }
+        </app-empty-state>
+      }
+    }
+  }
+</section>

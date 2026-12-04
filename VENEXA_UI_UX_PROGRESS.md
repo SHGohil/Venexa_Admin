@@ -1,0 +1,151 @@
+# Venexa: UI/UX transformation progress
+
+*Updated at the end of every phase. Statuses: **NOT STARTED** · **IN PROGRESS** · **COMPLETED** · **BLOCKED**. Approval: **PENDING** · **APPROVED** · **CHANGES REQUESTED** · n/a.*
+
+## Summary
+
+| Phase | Name | Status | Approval | Updated |
+|---|---|---|---|---|
+| 00 | Dashboard prototype | COMPLETED | APPROVED (visual design) | 03 Dec 2026 |
+| 01 | Prototype analysis and implementation audit | COMPLETED | APPROVED (owner started Phase 02) | 03 Dec 2026 |
+| 02 | Design system foundation | COMPLETED | APPROVED (owner started Phase 03) | 03 Dec 2026 |
+| 03 | Motion and animation system | COMPLETED | APPROVED (owner started Phase 04) | 03 Dec 2026 |
+| 04 | Application shell and navigation (switch goes global) | COMPLETED | APPROVED (owner started Phase 05) | 03 Dec 2026 |
+| 05 | Premium dashboard | **COMPLETED** | **PENDING** | 03 Dec 2026 |
+| 06 | Enquiries and CRM | NOT STARTED (Follow-ups and Customers done as Phase 02 representatives) | n/a | |
+| 07 | Bookings and calendar | NOT STARTED | n/a | |
+| 08 | Finance and documents | NOT STARTED | n/a | |
+| 09 | Event operations | NOT STARTED | n/a | |
+| 10 | Reports, settings and onboarding | NOT STARTED (Business profile done as Phase 02 representative) | n/a | |
+| 11 | Final QA and polish | NOT STARTED | n/a | |
+
+---
+
+## Phase 00: Dashboard prototype
+
+- **Status:** COMPLETED · **Approval:** APPROVED
+- **Known issues from Phase 01, now resolved in Phase 02:**
+  - `roles.spec` 3/6 (no `.ui-nav` on the luxe sidebar): fixed, passes.
+  - `.vx-sk` skeletons invisible to the e2e "loaded" check: the dashboard now uses `ui-skeleton`.
+  - 5 hex values in `dashboard.component.scss`: removed (tokens only).
+  - Prototype-only `vx-*` component classes: retired; the dashboard uses the shared `ui-*` system.
+- **Still open:** the temporary `preview` configuration (see Phase 02 known issues).
+
+## Phase 01: Prototype analysis and implementation audit
+
+- **Status:** COMPLETED · **Approval:** APPROVED
+- Deliverables: `VENEXA_PROTOTYPE_ANALYSIS.md`, `VENEXA_EXISTING_UI_INVENTORY.md`, `VENEXA_COMPONENT_INVENTORY.md`, `VENEXA_UI_UX_IMPLEMENTATION_PLAN.md`, this tracker. No application files changed.
+
+## Phase 02: Design system foundation
+
+- **Status:** COMPLETED · **Approval:** APPROVED
+- **Completed tasks**
+  - [x] Reviewed the Phase 01 documents, the prototype, theme.css, shared components and conventions
+  - [x] Token architecture: `luxe/tokens.css` (scales at `:root`; palette and semantic tokens at `:root.vx-luxe`, light and dark), documented in `VENEXA_DESIGN_TOKENS.md`
+  - [x] Typography system (Manrope / Inter / DM Serif Display roles, with fallbacks)
+  - [x] Component layer: `luxe/components.css` restyles every shared `ui-*` class and adds the missing ones (outline and danger-text buttons, loading state, radio, switch, file button, form sections and actions, count pill, trend, segmented control, pager, row actions, tooltip, drawer, note, bar, ledger, stats, timeline, attention list, chart tooltip, divider, kicker, SweetAlert, toast, loading bar)
+  - [x] Shell split into `luxe/shell.css`; the prototype's `luxe.css` removed
+  - [x] Shared components improved: `PageHeaderComponent` (optional `kicker`), `ModalService` (`'sm'` and `'drawer'` sizes), sidebar (`.ui-nav` hook), header (shared breadcrumb, tooltip), `StatusBadgeComponent` and `EmptyStateComponent` (restyled through the system)
+  - [x] Dashboard moved onto the shared classes (layout-only SCSS, tokens only)
+  - [x] Representative screens: Follow-ups, Customers (detail as a drawer), Business profile, added to the skin's routes
+  - [x] Review switch (`?skin=luxe` / `?skin=classic`) to preview any page in the new system
+  - [x] Living style guide `/assets/ui/preview.html` (light and dark)
+  - [x] Validation: builds, lint, e2e, accessibility, 34-view responsive sweep, interaction checks, contrast table (see `VENEXA_DESIGN_SYSTEM_VALIDATION.md`)
+  - [x] Pre-existing contrast defect fixed: Payments and Invoices badge text now uses the `-ink` tokens
+  - [x] Documentation: `VENEXA_DESIGN_SYSTEM.md`, `VENEXA_DESIGN_TOKENS.md`, `VENEXA_COMPONENT_STANDARDS.md`, `VENEXA_DESIGN_SYSTEM_VALIDATION.md`, this tracker
+- **Pending tasks (after your review)**
+  - [ ] Remove the temporary `preview` configuration (`angular.json`) and `src/environments/environment.preview.ts`; stop the preview stack and drop `VenexaPreview`
+  - [ ] Commit Phases 00–02 on a branch (nothing is committed yet)
+  - [ ] Self-host the fonts (needs your OK to download the font files into the repo)
+- **Files modified (24)**
+  - `angular.json` (style layers; temporary `preview` config) · `src/index.html` (fonts)
+  - `src/assets/ui/theme.css` (2 lines: classic fallback for `'sm'` and drawer dialogs) · `src/assets/ui/preview.html` (style guide)
+  - `src/app/shared/components/sidebar/sidebar.component.{html,ts}` · `header/header.component.{html,ts}` · `page-header/page-header.component.{html,ts}`
+  - `src/app/shared/services/modal.service.ts`
+  - `src/app/components/apps/admin/admin.module.ts` · `dashboard/dashboard.component.{html,scss,ts}`
+  - `usermodule/followups/followups.component.{html,scss}` · `customers/customers.component.{html,scss,ts}` · `business-settings/business-settings.component.{html,scss}`
+  - `usermodule/payments/payments.component.scss`, `usermodule/invoices/invoices.component.scss` (colour tokens only)
+- **Files created:** `src/assets/ui/luxe/{tokens,components,shell}.css`, `src/app/shared/services/prototype-skin.service.ts`, `dashboard/count-up.directive.ts`, `src/assets/brand/venexa-mark-luxe.svg`, `src/environments/environment.preview.ts` (temporary), the 9 `VENEXA_*.md` documents, `prototype-review/phase02/*.png`
+- **Tests executed:** dev and production builds ✅; ESLint, no new findings ✅; e2e final run `pages a11y roles privacy automations branding observability`: **101/101** ✅; earlier run with `setup` and `flows`: 114/117 (all 3 resolved: 2 contrast fixes, 1 test-data clash); `a11y` 0 findings light and dark ✅; 34-view Playwright sweep (0 overflow, 0 console errors, 0 failed calls) ✅; interaction checks in both themes ✅
+- **Known issues**
+  - Temporary preview configuration still present (kept so the review environment keeps working).
+  - The skin is still route-gated: the shell changes when you move between migrated and classic pages (Phase 04).
+  - Fonts load from Google Fonts (fallbacks declared).
+  - `ToastService` has only a success style (error and info tones need an API addition, a later phase).
+  - Destructive SweetAlert confirms are teal unless a screen opts in with `ui-swal-danger` (none do yet).
+  - Not run: `run-e2e.ps1` on a fresh database (ports in use); specs `credit`, `documents`, `pricing`, `people`, `postpone`, `import`, `sharing`, `perf`. No screen-reader or physical-device test.
+  - The placeholder logo is still a placeholder.
+
+## Phase 03: Motion and animation system
+
+- **Status:** COMPLETED · **Approval:** APPROVED
+- **Completed tasks**
+  - [x] Reviewed all nine earlier documents, the prototype and the existing motion (inventory in `VENEXA_MOTION_IMPLEMENTATION.md` §1)
+  - [x] Motion tokens: 7 durations, 5 easings, distances, scale, delays, loop timings, role aliases, 5 composite transitions; reduced-motion overrides
+  - [x] All existing transitions and animations moved onto the tokens (≈15 hard-coded values removed); entrances use `backwards` fill
+  - [x] Navigation: sidebar rail and groups, active indicator, nav hover, phone drawer and scrim, header controls, breadcrumb fade, page entrance
+  - [x] Buttons (hover, press, loading), interactive cards and KPI (lift only when clickable), form focus and validation, status badge cross-fade
+  - [x] Dialogs, drawer, SweetAlert (bounce replaced), dropdowns, CDK menus, ng-select panel, tooltips, backdrops, toasts (enter and `animate.leave`)
+  - [x] Dashboard: count-up outside the zone and only on change; chart morphs in place; section and KPI stagger on tokens
+  - [x] Loading: compositor-only skeleton shimmer; confirmed that failures end it; table content fade
+  - [x] Expand and collapse utilities (`.ui-collapse`, `<details>`), revealed-field entrance (`animate.enter`)
+  - [x] Reduced motion: targeted (no travel, no count-up or chart draw; spinner kept)
+  - [x] Validation in the running app (46/46), performance at 1× and 4× with an idle baseline, regression suites; documentation
+- **Files modified:** `src/assets/ui/luxe/tokens.css`, `components.css`, `shell.css`; `dashboard/count-up.directive.ts`, `dashboard.component.{ts,html,scss}`; `shared/components/toast-container/toast-container.component.html`; `shared/components/header/header.component.{ts,html}`; `usermodule/followups/followups.component.html`. **Created:** `VENEXA_MOTION_DESIGN_SYSTEM.md`, `VENEXA_MOTION_IMPLEMENTATION.md`, `VENEXA_MOTION_VALIDATION.md`, `prototype-review/phase03/*`
+- **Tests executed:** motion checks 46/46; dev and production builds ✅; ESLint (no new findings vs `HEAD`); full suite except perf 126/132 and luxe-related specs on a fresh DB 119/125, every failure classified as data, test or environment (`VENEXA_MOTION_VALIDATION.md` §4)
+- **Known issues**
+  - Sidebar rail animation re-lays out the page each frame: smooth at normal speed, 3–4 slow frames at 4× CPU (pre-existing technique). Fix planned in Phase 04 (overlay + transform).
+  - No exit animation for CDK dialogs, the drawer or dropdowns (deliberate: no delay on routine actions).
+  - The chart keeps its colours if the theme is toggled while on the dashboard (pre-existing).
+  - The preview API sometimes stalls for about 20s server-wide (seen in the logs); it makes e2e tests that wait 15s fail intermittently. API-side, outside this phase.
+  - `credit.spec.ts` hard-codes port 5096 (test portability).
+  - Temporary preview config is still present (as after Phase 02); nothing is committed yet.
+
+## Phase 04: Application shell and navigation
+
+- **Status:** COMPLETED · **Approval:** APPROVED
+- **Docs:** `VENEXA_APPLICATION_SHELL_DESIGN.md`, `VENEXA_NAVIGATION_ARCHITECTURE.md`, `VENEXA_RESPONSIVE_LAYOUT_VALIDATION.md`, `VENEXA_APPLICATION_SHELL_TEST_REPORT.md`. Screens: `prototype-review/phase04/`.
+- **Done:**
+  - The design system is the default on every shell route (sign-in, portal and enquiry excluded; `?skin=classic` escape hatch).
+  - Menu regrouped into Sales, Bookings, Event operations, Finance, Insights, Settings, Administration (same 40 items, paths, titles, permissions); one icon per item (14 icons added).
+  - Detail-aware breadcrumb; automatic page kicker from the menu group; account panel with name and role; "Recent changes" notification panel.
+  - Rail by default at 992–1279; FLIP rail animation (Phase 03 follow-up).
+  - Fixed: logo and root crumb sent signed-in people to the sign-in page; the phone drawer stayed open after navigation on a narrowed window; 48px sideways scroll on Follow-ups at 768; Access Log filter row overflowing on a phone; three contrast findings (control border on sand, disabled primary button mid-transition, headings overriding a component's own colour).
+- **Validated:** 52/52 shell checks (incl. 7 roles), 47 routes × 5 widths, e2e 123/132 on the first run; 7 of the 9 failures passed on re-run against a fresh database, the a11y spec passes 7/7 three times in a row, and `credit.spec.ts` fails only because it hard-codes port 5096. Lint: one fewer finding than before. Production build passes.
+- **Known limitations:** see the shell design doc §8 (module internals keep their classic details until their phase; collapsed state not persisted; one heavy frame on a 4× throttled CPU).
+
+## Phase 05: Premium dashboard
+
+- **Status:** COMPLETED · **Approval:** PENDING
+- **Docs:** `VENEXA_DASHBOARD_IMPLEMENTATION.md`, `VENEXA_DASHBOARD_API_MAPPING.md`, `VENEXA_DASHBOARD_VALIDATION.md`, `VENEXA_DASHBOARD_UI_REVIEW.md`. Screens: `prototype-review/phase05/`.
+- **Done:**
+  - Figures corrected to the API's definitions: **Enquiries received** (creation date, not event date), **Revenue billed** (invoices incl. GST, less credit notes) with **collected** shown separately, **Pending payments** "as of today".
+  - Period filter (Today, This week, This month, This quarter, This financial year April–March, Custom ≤ 366 days) that re-queries Insights, with like-for-like comparisons; race-safe; remembered.
+  - Upcoming events and recent enquiries open the booking in the shared dialog; Received column; "your own bookings only" for own-scoped roles.
+  - Loading, empty and error-with-retry states per widget; the chart follows a live theme switch.
+  - Split into a signal data service, six OnPush standalone sections, models and a shared formatter (`shared/utils/format.ts`).
+- **Validated:** dashboard script 89/89 (figures equal the API for every period, five roles, six widths, dark, reduced motion); shell 52/52; e2e 127/132 (the 5 failures are the port-5096 credit test and four booking-clash failures on a reused database, none touching the dashboard; not re-run on a fresh copy); lint no new findings; production build passes.
+- **Known limitations:** 18 requests per visit and a full download for recent enquiries (API gaps A1, A4); no confirmation-date figure (A2); monthly chart only (A3); the global error pop-up still appears when a non-Insights call fails; Operations and Floor staff have no `dashboard.view` (a permission decision).
+
+## Phases 06–11
+
+- **Status:** NOT STARTED. Tasks as in `VENEXA_UI_UX_IMPLEMENTATION_PLAN.md`.
+
+---
+
+## Open decisions
+
+| # | Decision | Needed by | Answer |
+|---|---|---|---|
+| 1 | Real logo | Phase 04 → still open | The placeholder mark remains; no logo file provided |
+| 2 | Sidebar labels "Finance" / "Settings" | Phase 04 | Used in Phase 04 (with Sales, Bookings, Event operations, Insights, Administration); open for review |
+| 3 | Keep the luxe dark palette | Phase 02 review | |
+| 4 | Event name (the event type shown meanwhile) | Phase 05 → still open | Event type kept as the title; needs an API field (A6) |
+| 5 | Calendar year or April–March year for the KPIs | Phase 05 | **April–March** used for "This financial year"; open for review |
+| 6 | API improvements for the dashboard (currently excluded) | Phase 05 → still open | Seven listed in `VENEXA_DASHBOARD_API_MAPPING.md` §4; none implemented |
+| 7 | Customer portal and public enquiry pages: exclude or light treatment | Phase 10 | |
+| 8 | Print documents: keep or redesign | Phase 08 | |
+| 9 | Product-level UX changes (booking workspace, merged lists): out of scope unless approved | Any | |
+| 10 | **New:** card radius 16 (the prototype had 20) | Phase 02 review | |
+| 11 | **New:** Customers' detail as a drawer (the prototype of the drawer pattern) | Phase 02 review | |
+| 12 | **New:** self-host fonts (downloads font files into the repo) | Phase 02 review | |

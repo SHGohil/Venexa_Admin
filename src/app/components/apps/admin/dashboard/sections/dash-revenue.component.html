@@ -1,0 +1,45 @@
+<section class="ui-card ui-panel ui-reveal" style="--d:1" aria-labelledby="db-rev-title">
+  <header class="ui-card-head">
+    <div>
+      <span class="ui-kicker">Month by month</span>
+      <h2 id="db-rev-title">Revenue</h2>
+    </div>
+    @if (report().state === 'ready') {
+      <div class="ui-seg" role="group" aria-label="Months shown">
+        @for (r of ranges; track r) {
+          <button type="button" [attr.aria-pressed]="range() === r" [attr.aria-label]="'Last ' + r + ' months'" (click)="setRange(r)">{{ r }}M</button>
+        }
+      </div>
+    }
+  </header>
+
+  @switch (report().state) {
+    @case ('loading') {
+      <div class="db-sk-stats"><span class="ui-skeleton"></span><span class="ui-skeleton"></span><span class="ui-skeleton"></span></div>
+      <div class="ui-skeleton db-sk-chart"></div>
+    }
+    @case ('error') {
+      <app-empty-state icon="trending" title="Revenue could not be loaded" [text]="$any(report()).error">
+        <button type="button" class="ui-btn ui-btn-sm" (click)="retry.emit()">Try again</button>
+      </app-empty-state>
+    }
+    @default {
+      <dl class="ui-stats db-stats">
+        <div><dt><i class="ui-key ui-key-dash" aria-hidden="true"></i>Billed</dt><dd [title]="inr(billed())">{{ fmt(billed()) }}</dd></div>
+        <div><dt><i class="ui-key" aria-hidden="true"></i>Collected</dt><dd [title]="inr(collected())">{{ fmt(collected()) }}</dd></div>
+        <div><dt>Of billed collected</dt><dd>@if (collectionRate() !== null) { {{ collectionRate() | number:'1.0-0' }}% } @else { — }</dd></div>
+      </dl>
+      @if (isEmpty()) {
+        <app-empty-state icon="trending" title="No money billed or collected yet" text="Revenue appears here once invoices are issued and payments recorded."></app-empty-state>
+      } @else if (chart(); as c) {
+        <div class="db-chart" role="img" [attr.aria-label]="'Last ' + range() + ' months: ' + inr(billed()) + ' billed, ' + inr(collected()) + ' collected'">
+          <apx-chart
+            [series]="c.series" [chart]="c.chart" [colors]="c.colors" [stroke]="c.stroke" [fill]="c.fill" [markers]="c.markers"
+            [dataLabels]="c.dataLabels" [legend]="c.legend" [grid]="c.grid" [xaxis]="c.xaxis" [yaxis]="c.yaxis" [tooltip]="c.tooltip">
+          </apx-chart>
+        </div>
+      }
+      <p class="ui-caption db-note">Billed: issued invoices incl. GST, less credit notes, by invoice date · Collected: payments less refunds, by date received · {{ today | date:'MMM' }} is month to date</p>
+    }
+  }
+</section>

@@ -1,10 +1,16 @@
-<div class="ui-dd">
+<div class="ui-dd ui-account-dd">
   <button type="button" class="ui-account" aria-label="Account menu">
     <span class="ui-avatar">{{ initials }}</span>
     <span class="ui-account-name">{{ username }}</span>
   </button>
-  <div class="ui-dd-panel">
-    <button type="button" class="ui-dd-item ui-dd-link" (click)="changepassword()">Change password</button>
-    <button type="button" class="ui-dd-item ui-dd-link" (click)="logoutFunc()">Log out</button>
+  <div class="ui-dd-panel ui-account-panel">
+    <!-- who is signed in: name and role (from GET /api/me); shown in the luxe skin -->
+    <div class="ui-account-head" aria-hidden="true">
+      <span class="ui-avatar ui-avatar-lg">{{ initials }}</span>
+      <span class="ui-account-who"><b>{{ username }}</b>@if (roleName) {<small>{{ roleName }}</small>}</span>
+    </div>
+    <button type="button" class="ui-dd-item ui-dd-link" (click)="changepassword()"><app-svg-icon icon="key" aria-hidden="true"></app-svg-icon>Change password</button>
+    <div class="ui-menu-sep" role="separator"></div>
+    <button type="button" class="ui-dd-item ui-dd-link ui-account-out" (click)="logoutFunc()"><app-svg-icon icon="log-out" aria-hidden="true"></app-svg-icon>Log out</button>
   </div>
 </div>

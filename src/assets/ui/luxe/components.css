@@ -1,0 +1,667 @@
+/* ==========================================================================================================
+   Venexa components: the shared ui-* classes in the luxe skin (Phase 02).
+   Standards: VENEXA_COMPONENT_STANDARDS.md. Tokens: tokens.css. Shell: shell.css.
+
+   Rules of this file
+   - It restyles the EXISTING class names (ui-btn, ui-card, ui-input…), so the ≈60 screens that use them change
+     without their templates or logic changing. New patterns get ui-* names too (one vocabulary, no vx-* copies).
+   - Every selector is scoped to html.vx-luxe until Phase 04 makes the skin global.
+   - Test and accessibility hooks are kept: .ui-nav, .ui-skeleton, .ui-err, .ui-field, .ui-empty, .ui-modal-*,
+     .swal2-*, .toast-item, role="tablist" + .ui-active/.ui-on, .ui-dd > button.
+   - Colours only from tokens. Motion only from the motion tokens (VENEXA_MOTION_DESIGN_SYSTEM.md): basic controls get
+     colour, focus and press feedback; movement is kept for entrances, overlays and data.
+   ========================================================================================================== */
+
+/* ================================================================================== Base and typography */
+html.vx-luxe body { background: var(--bg); color: var(--text); font: var(--type-body); }
+html.vx-luxe .ui-app { font: var(--type-body); color: var(--text); font-feature-settings: "cv11", "ss01"; }
+html.vx-luxe ::selection { background: color-mix(in srgb, var(--vx-teal-2) 22%, transparent); }
+html.vx-luxe :focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+/* headings take the type scale but inherit their colour, so a component that sets its own (e.g. white on teal) keeps it */
+html.vx-luxe .ui-app h1, html.vx-luxe .ui-modal-pane h1 { font: var(--type-page-title); letter-spacing: var(--ls-page-title); }
+html.vx-luxe .ui-app h2 { font: var(--type-section); letter-spacing: var(--ls-section); }
+html.vx-luxe .ui-app h3, html.vx-luxe .ui-app h4 { font: var(--type-card-title); letter-spacing: var(--ls-card-title); }
+html.vx-luxe a { color: var(--primary-ink); }
+html.vx-luxe .ui-link { color: var(--primary-ink); font-weight: var(--fw-semibold); text-decoration: underline; text-decoration-color: transparent; text-underline-offset: 3px; transition: text-decoration-color var(--dur-hover); }
+html.vx-luxe .ui-link:hover { text-decoration-color: currentColor; }
+html.vx-luxe .ui-muted { color: var(--text-2); }
+html.vx-luxe .ui-faint { color: var(--text-2); }
+html.vx-luxe .ui-small { font-size: .8125rem; }
+html.vx-luxe .ui-caption { font: var(--type-caption); color: var(--text-2); }
+html.vx-luxe .ui-num, html.vx-luxe .ui-tabular { font-variant-numeric: tabular-nums; }
+html.vx-luxe .ui-display { font: var(--type-display); color: var(--vx-teal); }
+html.vx-luxe .ui-kicker {
+  display: block; margin-bottom: var(--space-2); font: var(--type-kicker); letter-spacing: var(--ls-kicker);
+  text-transform: uppercase; color: var(--accent-ink);
+}
+html.vx-luxe .ui-stack-lg { gap: var(--section-gap); }
+html.vx-luxe .ui-stack { gap: var(--space-4); }
+html.vx-luxe .ui-grid { gap: var(--grid-gap); }
+html.vx-luxe hr { border-top-color: var(--border-subtle); }
+html.vx-luxe kbd { font: 600 .6875rem var(--font-body); padding: 0 .3rem; border: 1px solid var(--border); border-radius: 4px; background: var(--bg); color: var(--text-2); }
+
+/* the "Venexa divider": hairline that starts in champagne, with a small lozenge */
+html.vx-luxe .ui-divider { position: relative; height: 1px; border: 0; margin: var(--space-6) 0;
+  background: linear-gradient(90deg, var(--accent) 0, color-mix(in srgb, var(--accent) 45%, var(--border-strong)) 18%, var(--border-strong) 55%, transparent 100%); }
+html.vx-luxe .ui-divider::before { content: ""; position: absolute; left: 0; top: -3px; width: 7px; height: 7px; transform: rotate(45deg); background: var(--accent); }
+
+/* ================================================================================== Page header + breadcrumb */
+html.vx-luxe .ui-page-head { align-items: flex-end; gap: var(--space-4) var(--space-6); margin-bottom: var(--space-2); }
+html.vx-luxe .ui-page-head h1 { font: var(--type-page-title); letter-spacing: var(--ls-page-title); }
+html.vx-luxe .ui-page-head p { margin-top: var(--space-1); color: var(--text-2); font: var(--type-body); max-width: 70ch; }
+html.vx-luxe .ui-page-head .ui-row { gap: var(--space-2); flex-wrap: wrap; }
+
+html.vx-luxe .ui-breadcrumb ol { list-style: none; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin: 0; padding: 0; font-size: .875rem; }
+html.vx-luxe .ui-breadcrumb li { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
+html.vx-luxe .ui-breadcrumb li + li::before { content: ""; flex: none; width: 5px; height: 5px; transform: rotate(45deg); border: 1px solid var(--accent); }
+html.vx-luxe .ui-breadcrumb a { color: var(--text-2); font-weight: var(--fw-medium); transition: var(--transition-colors); }
+html.vx-luxe .ui-breadcrumb a:hover { color: var(--primary-ink); }
+html.vx-luxe .ui-breadcrumb [aria-current] { color: var(--text); font: 600 .875rem var(--font-heading); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ================================================================================== Buttons */
+html.vx-luxe .ui-btn {
+  position: relative; height: var(--control-h); padding: 0 var(--space-4); gap: var(--space-2);
+  border-radius: var(--radius-control); border: 1px solid var(--border-strong);
+  background: var(--surface); color: var(--text); font: var(--type-button); letter-spacing: .005em;
+  box-shadow: var(--shadow-xs);
+  transition: var(--transition-colors), box-shadow var(--motion-fast) var(--ease-hover), transform var(--motion-instant) var(--ease-standard);
+}
+html.vx-luxe .ui-btn svg, html.vx-luxe .ui-btn .stroke-icon { width: var(--icon-sm); height: var(--icon-sm); flex: none; }
+html.vx-luxe .ui-btn:hover { background: var(--hover); border-color: color-mix(in srgb, var(--vx-teal-2) 35%, var(--border-strong)); color: var(--text); }
+html.vx-luxe .ui-btn:active:not(:disabled) { transform: scale(var(--motion-press-scale)); background: var(--selected); }   /* press: 100ms, 2% */
+html.vx-luxe .ui-btn:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+html.vx-luxe .ui-btn:disabled, html.vx-luxe .ui-btn[aria-disabled="true"] {
+  opacity: 1; cursor: not-allowed; background: var(--hover); border-color: var(--border); color: color-mix(in srgb, var(--text-2) 70%, transparent); box-shadow: none;
+}
+/* primary: one per area */
+html.vx-luxe .ui-btn-primary { background: var(--primary); border-color: var(--primary); color: var(--on-primary); box-shadow: 0 1px 2px rgba(23, 75, 80, .25), inset 0 1px 0 rgba(255, 255, 255, .12); }
+html.vx-luxe .ui-btn-primary:hover { background: var(--primary-hover); border-color: var(--primary-hover); color: var(--on-primary); }
+html.vx-luxe .ui-btn-primary:active { background: var(--vx-teal-3); border-color: var(--vx-teal-3); }
+html.vx-luxe .ui-btn-primary:disabled { background: var(--vx-primary-disabled); border-color: transparent; color: var(--on-primary); }
+/* outline: secondary emphasis in brand colour */
+html.vx-luxe .ui-btn-outline { background: transparent; border-color: color-mix(in srgb, var(--primary) 55%, var(--border-strong)); color: var(--primary-ink); box-shadow: none; }
+html.vx-luxe .ui-btn-outline:hover { background: var(--selected); border-color: var(--primary); color: var(--primary-ink); }
+/* text (ghost): low-emphasis actions, icon buttons */
+html.vx-luxe .ui-btn-ghost { background: transparent; border-color: transparent; color: var(--text-2); box-shadow: none; }
+html.vx-luxe .ui-btn-ghost:hover { background: var(--selected); border-color: transparent; color: var(--primary-ink); }
+html.vx-luxe .ui-btn-ghost:disabled { background: transparent; }
+/* danger: destructive, always with words */
+html.vx-luxe .ui-btn-danger { background: var(--vx-error); border-color: var(--vx-error); color: var(--on-status); }
+html.vx-luxe .ui-btn-danger:hover { background: var(--vx-error-ink); border-color: var(--vx-error-ink); color: var(--on-status); }
+html.vx-luxe .ui-btn-danger-text { background: transparent; border-color: transparent; color: var(--lost-ink); box-shadow: none; }
+html.vx-luxe .ui-btn-danger-text:hover { background: var(--lost-soft); border-color: transparent; color: var(--lost-ink); }
+/* sizes and shapes */
+html.vx-luxe .ui-btn-sm { height: var(--control-h-sm); padding: 0 var(--space-3); font: var(--type-button-sm); border-radius: var(--radius-sm); }
+html.vx-luxe .ui-btn-lg { height: var(--control-h-lg); padding: 0 var(--space-5); border-radius: 11px; }
+html.vx-luxe .ui-btn-icon { width: var(--control-h); padding: 0; }
+html.vx-luxe .ui-btn-icon.ui-btn-sm { width: var(--control-h-sm); }
+html.vx-luxe .ui-btn-block { width: 100%; height: var(--control-h-lg); }
+/* loading: add aria-busy="true" (and disabled); the label stays for screen readers */
+html.vx-luxe .ui-btn[aria-busy="true"] { color: transparent !important; pointer-events: none; }
+html.vx-luxe .ui-btn[aria-busy="true"]::after {
+  content: ""; position: absolute; inset: 0; margin: auto; width: 16px; height: 16px; border-radius: 50%;
+  border: 2px solid currentColor; border-color: var(--text-2) transparent var(--text-2) var(--text-2); animation: ui-spin var(--motion-spin) linear infinite, ui-fade-in var(--motion-fast) var(--ease-standard);
+}
+html.vx-luxe .ui-btn-primary[aria-busy="true"]::after { border-color: var(--on-primary) transparent var(--on-primary) var(--on-primary); }
+@keyframes ui-spin { to { transform: rotate(360deg); } }
+html.vx-luxe .ui-btn-group { display: inline-flex; gap: var(--space-2); flex-wrap: wrap; }
+
+/* ================================================================================== Forms */
+html.vx-luxe .ui-field { gap: var(--label-gap); min-width: 0; }
+html.vx-luxe .ui-field > label, html.vx-luxe .ui-label { font: var(--type-label); color: var(--text); }
+html.vx-luxe .ui-req, html.vx-luxe .mandatory, html.vx-luxe .cu-req, html.vx-luxe .bs-req { color: var(--lost-ink); margin-left: 2px; font-weight: var(--fw-semibold); }
+html.vx-luxe .ui-help { font: var(--type-help); color: var(--text-2); }
+html.vx-luxe .ui-field .ui-err, html.vx-luxe .ui-err { font: 500 .75rem/1.45 var(--font-body); color: var(--lost-ink); display: flex; gap: .35rem; align-items: flex-start; }
+html.vx-luxe .ui-field .ui-err::before { content: "!"; flex: none; display: grid; place-items: center; width: 14px; height: 14px; margin-top: 1px; border-radius: 50%; background: var(--lost-ink); color: var(--surface); font: 700 .625rem/1 var(--font-body); }
+html.vx-luxe .ui-formgrid { gap: var(--field-gap-y) var(--field-gap-x); }
+html.vx-luxe .ui-form-section { padding: var(--card-pad); border-bottom: 1px solid var(--border-subtle); }
+html.vx-luxe .ui-form-section:last-child { border-bottom: 0; }
+html.vx-luxe .ui-form-section > h3, html.vx-luxe .ui-form-section > .ui-form-title { margin: 0 0 var(--space-1); font: var(--type-card-title); }
+html.vx-luxe .ui-form-section > .ui-help:first-of-type { margin-bottom: var(--space-4); display: block; }
+html.vx-luxe .ui-form-actions { display: flex; justify-content: flex-end; gap: var(--space-2); padding: var(--space-4) var(--card-pad); border-top: 1px solid var(--border-subtle); background: var(--hover); border-radius: 0 0 var(--radius-card) var(--radius-card); }
+
+/* text boxes, selects, text areas */
+html.vx-luxe .ui-input, html.vx-luxe .ui-select, html.vx-luxe .ui-textarea {
+  height: var(--control-h); padding: 0 var(--space-3); border: 1px solid var(--control-border); border-radius: var(--radius-control);
+  background: var(--surface); color: var(--text); font: var(--type-body); box-shadow: inset 0 1px 1px rgba(37, 51, 51, .03);
+  transition: var(--transition-focus), background-color var(--motion-fast) var(--ease-hover);
+}
+html.vx-luxe .ui-textarea { height: auto; min-height: 96px; padding: var(--space-2) var(--space-3); line-height: var(--lh-normal); resize: vertical; }
+html.vx-luxe .ui-input::placeholder, html.vx-luxe .ui-textarea::placeholder { color: var(--text-placeholder); }
+html.vx-luxe .ui-input:hover, html.vx-luxe .ui-select:hover, html.vx-luxe .ui-textarea:hover { border-color: color-mix(in srgb, var(--vx-teal-2) 55%, var(--control-border)); }
+html.vx-luxe .ui-input:focus, html.vx-luxe .ui-select:focus, html.vx-luxe .ui-textarea:focus {
+  outline: 2px solid var(--focus-ring); outline-offset: 0; border-color: var(--focus-ring); box-shadow: var(--focus);
+}
+html.vx-luxe .ui-input:disabled, html.vx-luxe .ui-select:disabled, html.vx-luxe .ui-textarea:disabled {
+  background: var(--hover); border-color: var(--border); color: var(--text-2); cursor: not-allowed; box-shadow: none;
+}
+html.vx-luxe .ui-input[readonly], html.vx-luxe .ui-textarea[readonly] { background: var(--hover); border-style: dashed; }
+/* invalid: the field directive sets aria-invalid once touched; .ui-invalid is the manual hook */
+html.vx-luxe .ui-input[aria-invalid="true"], html.vx-luxe .ui-select[aria-invalid="true"], html.vx-luxe .ui-textarea[aria-invalid="true"],
+html.vx-luxe .ui-input.ui-invalid, html.vx-luxe .ui-select.ui-invalid {
+  border-color: var(--lost); box-shadow: 0 0 0 3px color-mix(in srgb, var(--lost) 14%, transparent);
+}
+/* native select: one chevron in every browser */
+html.vx-luxe select.ui-select, html.vx-luxe select.ui-input {
+  appearance: none; -webkit-appearance: none; padding-right: 2.25rem; cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235E6966' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 12px center; background-size: 16px;
+}
+html.vx-luxe[data-theme="dark"] select.ui-select, html.vx-luxe[data-theme="dark"] select.ui-input {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23A7B6B2' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}
+html.vx-luxe .ui-select-sm, html.vx-luxe .ui-input-sm { height: var(--control-h-sm); font-size: .8125rem; }
+/* dates and times: the native picker, branded */
+html.vx-luxe input.ui-input[type="date"], html.vx-luxe input.ui-input[type="time"], html.vx-luxe input.ui-input[type="datetime-local"], html.vx-luxe input.ui-input[type="month"] {
+  font-variant-numeric: tabular-nums; min-width: 0;
+}
+html.vx-luxe input.ui-input::-webkit-calendar-picker-indicator { cursor: pointer; opacity: .65; border-radius: 6px; padding: 2px; transition: background-color var(--dur-hover), opacity var(--dur-hover); }
+html.vx-luxe input.ui-input::-webkit-calendar-picker-indicator:hover { opacity: 1; background-color: var(--selected); }
+html.vx-luxe[data-theme="dark"] input.ui-input::-webkit-calendar-picker-indicator { filter: invert(.85); }
+/* search: input[type=search].ui-input gets the magnifier; .ui-search wraps a field with a leading icon */
+html.vx-luxe input.ui-input[type="search"] {
+  padding-left: 2.35rem; background-color: var(--surface);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23727D79' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: 12px center; background-size: 16px;
+}
+html.vx-luxe input.ui-input[type="search"]::-webkit-search-cancel-button { cursor: pointer; }
+html.vx-luxe .ui-search .ui-input { background-color: var(--surface); border-color: var(--control-border); }
+
+/* check box, radio, switch */
+html.vx-luxe .ui-check { gap: var(--space-2); min-height: 24px; }
+html.vx-luxe .ui-check-label { font-size: .875rem; color: var(--text); }
+html.vx-luxe .ui-check-input, html.vx-luxe .ui-radio-input {
+  appearance: none; -webkit-appearance: none; width: 18px; height: 18px; flex: none; margin: 0; display: grid; place-items: center;
+  border: 1.5px solid var(--control-border); background: var(--surface); cursor: pointer;
+  transition: var(--transition-colors), box-shadow var(--motion-fast) var(--ease-hover);
+}
+html.vx-luxe .ui-check-input { border-radius: 5px; }
+html.vx-luxe .ui-radio-input { border-radius: 50%; }
+html.vx-luxe .ui-check-input:hover, html.vx-luxe .ui-radio-input:hover { border-color: var(--primary); }
+html.vx-luxe .ui-check-input:checked { background: var(--primary); border-color: var(--primary); }
+html.vx-luxe .ui-check-input:checked::after { content: ""; width: 9px; height: 5px; border: 2px solid var(--on-primary); border-top: 0; border-right: 0; transform: rotate(-45deg) translate(1px, -1px); }
+html.vx-luxe .ui-check-input:indeterminate { background: var(--primary); border-color: var(--primary); }
+html.vx-luxe .ui-check-input:indeterminate::after { content: ""; width: 8px; height: 2px; background: var(--on-primary); border-radius: 1px; }
+html.vx-luxe .ui-radio-input:checked { border-color: var(--primary); border-width: 5px; }
+html.vx-luxe .ui-check-input:focus-visible, html.vx-luxe .ui-radio-input:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+html.vx-luxe .ui-check-input:disabled, html.vx-luxe .ui-radio-input:disabled { opacity: 1; background: var(--hover); border-color: var(--border-strong); cursor: not-allowed; }
+html.vx-luxe .ui-check-input:disabled + .ui-check-label { color: var(--text-2); cursor: not-allowed; }
+/* switch: <input type="checkbox" class="ui-switch" role="switch"> */
+html.vx-luxe .ui-switch {
+  appearance: none; -webkit-appearance: none; position: relative; flex: none; width: 36px; height: 20px; margin: 0; cursor: pointer;
+  border-radius: var(--radius-pill); background: var(--border-strong); border: 0; transition: background-color var(--motion-fast) var(--ease-hover);
+}
+html.vx-luxe .ui-switch::after {
+  content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .25); transition: transform var(--motion-standard) var(--ease-standard);
+}
+html.vx-luxe .ui-switch:checked { background: var(--primary); }
+html.vx-luxe .ui-switch:checked::after { transform: translateX(16px); }
+html.vx-luxe .ui-switch:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+html.vx-luxe .ui-switch:disabled { opacity: .5; cursor: not-allowed; }
+/* file chooser shown as a button: <label class="ui-btn" for="x"> + visually hidden input */
+html.vx-luxe .ui-file { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
+html.vx-luxe label:has(+ .ui-file:focus-visible) { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+
+/* ng-select (multi-selects) */
+html.vx-luxe .ng-select .ng-select-container { min-height: var(--control-h); border-radius: var(--radius-control); border-color: var(--control-border); background: var(--surface); }
+html.vx-luxe .ng-select.ng-select-focused:not(.ng-select-opened) > .ng-select-container { border-color: var(--focus-ring); outline: 2px solid var(--focus-ring); outline-offset: 0; box-shadow: var(--focus); }
+html.vx-luxe .ng-select.ng-select-multiple .ng-select-container .ng-value-container .ng-value { background: var(--selected); color: var(--primary-ink); border-radius: var(--radius-xs); font-weight: var(--fw-medium); }
+html.vx-luxe .ng-dropdown-panel { border-radius: var(--radius-md); border-color: var(--border); box-shadow: var(--shadow-md); }
+html.vx-luxe .ng-dropdown-panel .ng-dropdown-panel-items .ng-option.ng-option-marked { background: var(--hover); }
+html.vx-luxe .ng-dropdown-panel .ng-dropdown-panel-items .ng-option.ng-option-selected { background: var(--selected); color: var(--primary-ink); font-weight: var(--fw-semibold); }
+
+/* ================================================================================== Cards */
+html.vx-luxe .ui-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-card); box-shadow: var(--shadow-xs); }
+html.vx-luxe .ui-card-pad { padding: var(--card-pad); }
+html.vx-luxe .ui-card-head { gap: var(--space-4); padding: var(--space-4) var(--card-pad); border-bottom: 1px solid var(--border-subtle); flex-wrap: wrap; }
+html.vx-luxe .ui-card-head h2, html.vx-luxe .ui-card-head h3, html.vx-luxe .ui-card-title { margin: 0; font: var(--type-section); letter-spacing: var(--ls-section); }
+html.vx-luxe .ui-card-head .ui-kicker { margin-bottom: 6px; }
+/* toolbar rows in a card head (filters, pagers) wrap rather than push the page sideways on a phone */
+html.vx-luxe .ui-card-head .ui-row { flex-wrap: wrap; gap: var(--space-2); }
+/* a "panel": card with a heading block and no rule under it (the dashboard look) */
+html.vx-luxe .ui-panel { padding: var(--card-pad); }
+html.vx-luxe .ui-panel > .ui-card-head { padding: 0; margin-bottom: var(--space-5); border: 0; align-items: flex-end; }
+html.vx-luxe .ui-card-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-3) var(--card-pad); border-top: 1px solid var(--border-subtle); }
+html.vx-luxe a.ui-card, html.vx-luxe .ui-card.ui-clickable { color: inherit; transition: var(--transition-elevation), var(--transition-transform); }
+html.vx-luxe a.ui-card:hover, html.vx-luxe .ui-card.ui-clickable:hover { border-color: color-mix(in srgb, var(--primary) 18%, var(--border)); box-shadow: var(--shadow-sm); }
+/* the one brand-coloured anchor card a page may have */
+html.vx-luxe .ui-card-feature, html.vx-luxe .ui-kpi.ui-card-feature {   /* .ui-kpi.… so it beats the KPI's white surface */
+  background: var(--sidebar-bg); border-color: var(--sidebar-bg); color: #fff;
+  background-image: radial-gradient(120% 140% at 100% 0%, rgba(255, 255, 255, .09), transparent 55%);
+  box-shadow: 0 1px 2px rgba(23, 75, 80, .2), 0 14px 32px -14px rgba(23, 75, 80, .55);
+}
+
+/* ================================================================================== KPI card (promoted from the dashboard) */
+html.vx-luxe .ui-kpi {
+  position: relative; display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; overflow: visible;
+  padding: 22px 22px 20px; border-radius: var(--radius-card); color: var(--text);
+  background: var(--surface); border: 1px solid var(--border); box-shadow: var(--shadow-xs);
+}
+html.vx-luxe .ui-kpi::after { content: none; }
+html.vx-luxe a.ui-kpi { transition: var(--transition-transform), var(--transition-elevation); }
+html.vx-luxe a.ui-kpi:hover { transform: translateY(calc(-1 * var(--motion-shift-xs))); box-shadow: var(--shadow-sm); border-color: color-mix(in srgb, var(--primary) 18%, var(--border)); }
+html.vx-luxe .ui-kpi-top { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-3); }
+html.vx-luxe .ui-kpi-label { font: 600 .72rem/1.3 var(--font-body); letter-spacing: .1em; text-transform: uppercase; color: var(--text-2); padding-top: 5px; }
+html.vx-luxe .ui-kpi-ico {
+  width: 38px; height: 38px; flex: none; display: grid; place-items: center; border-radius: var(--radius-md);
+  background: var(--selected); color: var(--primary-ink); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--primary) 8%, transparent);
+}
+html.vx-luxe .ui-kpi-ico svg { width: 19px; height: 19px; }
+html.vx-luxe .ui-kpi-value { font: var(--type-kpi); letter-spacing: var(--ls-kpi); font-variant-numeric: tabular-nums; color: var(--text); margin-top: 2px; }
+html.vx-luxe .ui-kpi-foot { margin-top: auto; font: var(--type-caption); font-weight: 400; color: var(--text-2); }
+html.vx-luxe .ui-kpi.ui-card-feature .ui-kpi-label, html.vx-luxe .ui-kpi.ui-card-feature .ui-kpi-foot { color: rgba(255, 255, 255, .8); }
+html.vx-luxe .ui-kpi.ui-card-feature .ui-kpi-value { color: #fff; }
+html.vx-luxe .ui-kpi.ui-card-feature .ui-kpi-ico { background: rgba(255, 255, 255, .08); color: var(--accent); box-shadow: inset 0 0 0 1px rgba(196, 167, 125, .45); }
+html.vx-luxe .ui-kpi.ui-card-feature .ui-trend { background: rgba(255, 255, 255, .1); color: rgba(255, 255, 255, .9); }
+html.vx-luxe .ui-kpi.ui-card-feature .ui-trend b { color: #fff; }
+html.vx-luxe .ui-kpi.ui-card-feature .ui-trend.ui-up b, html.vx-luxe .ui-kpi.ui-card-feature .ui-trend.ui-up svg { color: #9EE0BD; }
+html.vx-luxe .ui-kpi.ui-card-feature .ui-trend.ui-down b, html.vx-luxe .ui-kpi.ui-card-feature .ui-trend.ui-down svg { color: #F5B3B3; }
+html.vx-luxe a.ui-kpi.ui-card-feature:hover { border-color: var(--vx-teal-2); }
+html.vx-luxe[data-theme="dark"] .ui-card-feature, html.vx-luxe[data-theme="dark"] .ui-kpi.ui-card-feature { background-color: #1B4A4E; border-color: #245A5E; }
+
+/* trend chip */
+html.vx-luxe .ui-trend {
+  display: inline-flex; align-items: center; gap: .35rem; align-self: flex-start; max-width: 100%;
+  padding: .22rem .55rem; border-radius: var(--radius-pill); font: 500 .75rem/1.3 var(--font-body); color: var(--text-2); background: var(--hover);
+}
+html.vx-luxe .ui-trend b { font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; }
+html.vx-luxe .ui-trend.ui-up { background: var(--confirmed-soft); color: var(--confirmed-ink); }
+html.vx-luxe .ui-trend.ui-down { background: var(--lost-soft); color: var(--lost-ink); }
+html.vx-luxe .ui-trend.ui-warn { background: var(--tentative-soft); color: var(--tentative-ink); }
+html.vx-luxe .ui-trend.ui-up b, html.vx-luxe .ui-trend.ui-down b, html.vx-luxe .ui-trend.ui-warn b { color: inherit; }
+html.vx-luxe .ui-trend.ui-flat { background: none; padding-left: 0; }
+
+/* ================================================================================== Status, tags, counts, avatars */
+/* status pill: a coloured dot (with halo) in a neutral pill; the word always shows, so status is never colour only */
+html.vx-luxe .ui-badge {
+  display: inline-flex; align-items: center; gap: .45rem; height: 24px; padding: 0 .6rem; border-radius: var(--radius-pill); white-space: nowrap;
+  font: 600 .72rem/1 var(--font-body); letter-spacing: .02em; color: var(--text); background: var(--surface); box-shadow: inset 0 0 0 1px var(--border);
+}
+html.vx-luxe .ui-badge::before { width: 7px; height: 7px; flex: none; background: var(--c, var(--vx-text-3)); box-shadow: 0 0 0 3px color-mix(in srgb, var(--c, transparent) 16%, transparent); }
+html.vx-luxe .ui-badge.ui-open { --c: var(--open); background: var(--surface); color: var(--text); }
+html.vx-luxe .ui-badge.ui-tentative { --c: var(--tentative); background: var(--surface); color: var(--text); }
+html.vx-luxe .ui-badge.ui-confirmed { --c: var(--confirmed); background: var(--surface); color: var(--text); }
+html.vx-luxe .ui-badge.ui-lost { --c: var(--lost); background: var(--surface); color: var(--text); }
+html.vx-luxe .ui-badge.ui-neutral { --c: var(--vx-text-3); }
+/* tag: neutral label (contact type, module name…) */
+html.vx-luxe .ui-tag { padding: .12rem .5rem; border-radius: var(--radius-xs); background: var(--hover); color: var(--text); box-shadow: inset 0 0 0 1px var(--border-subtle); font: 500 .75rem/1.5 var(--font-body); }
+html.vx-luxe .ui-tag.ui-tag-brand { background: var(--selected); color: var(--primary-ink); box-shadow: none; }
+/* count bubble (tabs, menu) */
+html.vx-luxe .ui-count-pill {
+  display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 .4rem; margin-left: .4rem; border-radius: var(--radius-pill);
+  background: var(--hover); color: var(--text-2); box-shadow: inset 0 0 0 1px var(--border); font: 600 .6875rem/1 var(--font-body); font-variant-numeric: tabular-nums;
+}
+html.vx-luxe .ui-active > .ui-count-pill { background: var(--selected); color: var(--primary-ink); box-shadow: none; }
+html.vx-luxe .ui-count-pill.ui-alert { background: var(--lost); color: var(--on-status); box-shadow: none; }
+html.vx-luxe .ui-avatar { width: 32px; height: 32px; border-radius: 50%; background: var(--selected); color: var(--primary-ink); font: 700 .6875rem var(--font-heading); letter-spacing: .02em; }
+html.vx-luxe .ui-avatar-lg { width: 40px; height: 40px; font-size: .8125rem; }
+
+/* ================================================================================== Tables */
+/* position: relative makes the wrapper the containing block, so absolutely positioned bits inside (visually hidden
+   labels such as an "Actions" header) scroll with the table instead of stretching the page */
+html.vx-luxe .ui-table-wrap { overflow-x: auto; position: relative; }
+html.vx-luxe .ui-table { font: var(--type-table); color: var(--text); }
+html.vx-luxe .ui-table th {
+  padding: 10px var(--space-4); background: var(--hover); white-space: nowrap; vertical-align: bottom;
+  font: var(--type-table-head); letter-spacing: var(--ls-caps); text-transform: uppercase; color: var(--text-2);
+  border-top: 1px solid var(--border-subtle); border-bottom: 1px solid var(--border-subtle);
+}
+html.vx-luxe .ui-table td { padding: 12px var(--space-4); border-bottom: 1px solid var(--border-subtle); vertical-align: middle; }
+html.vx-luxe .ui-table th:first-child, html.vx-luxe .ui-table td:first-child { padding-left: var(--card-pad); }
+html.vx-luxe .ui-table th:last-child, html.vx-luxe .ui-table td:last-child { padding-right: var(--card-pad); }
+html.vx-luxe .ui-table tbody tr { transition: background-color var(--motion-fast) var(--ease-hover); }
+html.vx-luxe .ui-table tbody tr:hover { background: var(--hover); }
+html.vx-luxe .ui-table tr:last-child td { border-bottom: 0; }
+html.vx-luxe .ui-table .ui-num, html.vx-luxe .ui-table th.ui-num { text-align: right; font-variant-numeric: tabular-nums; }
+/* dates and amounts never break across lines */
+html.vx-luxe .ui-table td.ui-tabular, html.vx-luxe .ui-table td.ui-num, html.vx-luxe .ui-nowrap { white-space: nowrap; }
+html.vx-luxe .ui-table td.ui-empty { padding: var(--space-8) var(--space-4); color: var(--text-2); }
+html.vx-luxe .ui-table td b, html.vx-luxe .ui-table td strong { font-weight: var(--fw-semibold); }
+html.vx-luxe tr.ui-clickable:hover > td { background: transparent; }
+html.vx-luxe tr.ui-clickable:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
+html.vx-luxe tr.ui-selected { background: var(--selected); }
+/* row actions: put them in a .ui-actions wrapper inside the cell (a flex <td> breaks row dividers) */
+html.vx-luxe .ui-actions { display: flex; gap: var(--space-1); justify-content: flex-end; align-items: center; flex-wrap: nowrap; white-space: nowrap; }
+html.vx-luxe .ui-table td.ui-actions-cell { width: 1%; }
+/* a table that sits directly inside a card bleeds to its edges */
+html.vx-luxe .ui-card > .ui-table-wrap:first-child .ui-table th { border-top: 0; }
+html.vx-luxe .ui-card > .ui-table-wrap:last-child { border-radius: 0 0 var(--radius-card) var(--radius-card); }
+/* phones: every row becomes a small card (labels from data-label) */
+@media (max-width: 700px) {
+  html.vx-luxe .ui-table tr { padding: var(--space-4) var(--card-pad); border-bottom: 1px solid var(--border-subtle); }
+  html.vx-luxe .ui-table td, html.vx-luxe .ui-table td:first-child, html.vx-luxe .ui-table td:last-child { padding: 3px 0; border: 0; align-items: center; min-height: 26px; }
+  html.vx-luxe .ui-table td::before { font: 600 .6875rem/1.2 var(--font-body); letter-spacing: .06em; text-transform: uppercase; color: var(--text-2); }
+  html.vx-luxe .ui-table td:not([data-label])::before { content: none; }
+  html.vx-luxe .ui-table td.ui-empty { padding: var(--space-6) 0; }
+  html.vx-luxe .ui-table td.ui-actions-cell { display: block; width: auto; }
+  html.vx-luxe .ui-actions { width: 100%; justify-content: flex-start; flex-wrap: wrap; padding-top: var(--space-2); }
+}
+
+/* ================================================================================== Pagination */
+html.vx-luxe .ui-pager { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-3) var(--card-pad); border-top: 1px solid var(--border-subtle); flex-wrap: wrap; }
+html.vx-luxe .ui-pager-info { font: var(--type-caption); font-weight: 500; color: var(--text-2); font-variant-numeric: tabular-nums; }
+html.vx-luxe .ui-pager-btns { display: inline-flex; gap: var(--space-2); }
+
+/* ================================================================================== Tabs, segmented control, chips */
+html.vx-luxe .ui-tabs { gap: var(--space-1); border-bottom: 1px solid var(--border-subtle); scrollbar-width: none; }
+html.vx-luxe .ui-tab {
+  position: relative; padding: 14px var(--space-3); margin-bottom: -1px; border-bottom: 2px solid transparent; color: var(--text-2);
+  font: 600 .875rem/1 var(--font-body); display: inline-flex; align-items: center; transition: var(--transition-colors);
+}
+html.vx-luxe .ui-tab:hover { color: var(--text); }
+html.vx-luxe .ui-tab.ui-active { color: var(--primary-ink); border-bottom-color: var(--primary); }
+html.vx-luxe .ui-tab:focus-visible { outline-offset: -2px; border-radius: 6px 6px 0 0; }
+html.vx-luxe .ui-tab:disabled { opacity: .5; cursor: not-allowed; }
+/* segmented control: filters and ranges (aria-pressed on each button) */
+html.vx-luxe .ui-seg { display: inline-flex; padding: 3px; gap: 2px; border-radius: 11px; background: var(--bg); box-shadow: inset 0 0 0 1px var(--border-subtle); }
+html.vx-luxe .ui-seg > button {
+  height: 30px; min-width: 44px; padding: 0 var(--space-3); border-radius: var(--radius-sm); font: 600 .75rem/1 var(--font-body); color: var(--text-2);
+  transition: var(--transition-colors), box-shadow var(--motion-standard) var(--ease-standard);
+}
+html.vx-luxe .ui-seg > button:hover { color: var(--primary-ink); }
+html.vx-luxe .ui-seg > button[aria-pressed="true"], html.vx-luxe .ui-seg > button.ui-on { background: var(--surface); color: var(--primary-ink); box-shadow: var(--shadow-xs), 0 0 0 1px var(--border); }
+html.vx-luxe .ui-seg > button:focus-visible { outline-offset: 1px; }
+html.vx-luxe .ui-chip { height: 32px; padding: 0 var(--space-3); border-radius: var(--radius-pill); border-color: var(--border-strong); background: var(--surface); color: var(--text-2); font: 600 .8125rem/1 var(--font-body); transition: background-color var(--dur-hover), border-color var(--dur-hover), color var(--dur-hover); }
+html.vx-luxe .ui-chip:hover { border-color: var(--primary); color: var(--primary-ink); }
+html.vx-luxe .ui-chip.ui-on { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
+
+/* ================================================================================== Dropdowns and menus */
+html.vx-luxe .ui-dd-panel { border-radius: var(--radius-md); border-color: var(--border); box-shadow: var(--shadow-md); padding: 6px; top: calc(100% + 8px); background: var(--surface); }
+html.vx-luxe .ui-dd.ui-dd-open > .ui-dd-panel { animation: ui-pop var(--dur-dropdown) var(--ease-enter) backwards; transform-origin: top right; }
+html.vx-luxe .ui-dd-title { font: var(--type-kicker); letter-spacing: .12em; color: var(--text-2); }
+html.vx-luxe .ui-dd-item { border-radius: var(--radius-sm); }
+html.vx-luxe .ui-dd-link { font-weight: var(--fw-medium); transition: var(--transition-colors); }
+html.vx-luxe .ui-dd-link:hover, html.vx-luxe .ui-dd-link:focus-visible { background: var(--hover); }
+html.vx-luxe .ui-menu { padding: 6px; border-radius: var(--radius-md); border-color: var(--border); box-shadow: var(--shadow-md); background: var(--surface); animation: ui-pop var(--dur-dropdown) var(--ease-enter) backwards; transform-origin: top left; }
+html.vx-luxe .ui-menu-item { padding: 8px var(--space-3); border-radius: var(--radius-sm); font: 500 .875rem/1.3 var(--font-body); color: var(--text); }
+html.vx-luxe .ui-menu-item:hover, html.vx-luxe .ui-menu-item:focus-visible, html.vx-luxe .ui-menu-item.cdk-menu-item-active { background: var(--hover); }
+html.vx-luxe .ui-menu-item.ui-danger { color: var(--lost-ink); }
+html.vx-luxe .ui-menu-item.ui-danger:hover { background: var(--lost-soft); }
+html.vx-luxe .ui-menu-sep { height: 1px; margin: 4px 6px; background: var(--border-subtle); }
+
+/* ================================================================================== Tooltip: <button aria-label="…" data-tooltip="…"> */
+html.vx-luxe [data-tooltip] { position: relative; }
+html.vx-luxe [data-tooltip]::after {
+  content: attr(data-tooltip); position: absolute; left: 50%; top: calc(100% + 8px); z-index: var(--z-tooltip);
+  transform: translate(-50%, calc(-1 * var(--motion-shift-xs))); padding: 6px 9px; border-radius: var(--radius-sm); white-space: nowrap; pointer-events: none;
+  background: var(--vx-text); color: var(--surface); font: 500 .75rem/1.2 var(--font-body); box-shadow: var(--shadow-md);
+  opacity: 0; visibility: hidden; transition: opacity var(--motion-fast) var(--ease-exit), transform var(--motion-fast) var(--ease-exit), visibility 0s var(--motion-fast);
+}
+html.vx-luxe [data-tooltip]:hover::after, html.vx-luxe [data-tooltip]:focus-visible::after { opacity: 1; visibility: visible; transform: translate(-50%, 0); transition: opacity var(--dur-tooltip) var(--ease-enter), transform var(--dur-tooltip) var(--ease-enter), visibility 0s; transition-delay: var(--motion-delay-tooltip), var(--motion-delay-tooltip), var(--motion-delay-tooltip); }
+html.vx-luxe [data-tooltip-pos="left"]::after { left: auto; right: 0; transform: translateY(-2px); }
+html.vx-luxe [data-tooltip-pos="left"]:hover::after, html.vx-luxe [data-tooltip-pos="left"]:focus-visible::after { transform: none; }
+@media (hover: none) { html.vx-luxe [data-tooltip]::after { display: none; } }
+
+/* ================================================================================== Dialogs and drawers (CDK through ModalService) */
+html.vx-luxe .ui-backdrop { background: var(--overlay-scrim) !important; backdrop-filter: blur(3px); }
+html.vx-luxe .ui-modal-pane .cdk-dialog-container {
+  border-radius: var(--radius-dialog); border-color: var(--border); box-shadow: var(--shadow-lg); font: var(--type-body); color: var(--text); background: var(--surface);
+  animation: ui-modal-in var(--dur-modal) var(--ease-enter) backwards;
+}
+html.vx-luxe .ui-modal-head { padding: 18px var(--card-pad) 16px; border-bottom: 1px solid var(--border-subtle); gap: var(--space-4); }
+html.vx-luxe .ui-modal-title { font: var(--type-section); letter-spacing: var(--ls-section); color: var(--text); margin: 0; }
+html.vx-luxe .ui-modal-x { width: 36px; height: 36px; border-radius: var(--radius-control); color: var(--text-2); transition: var(--transition-colors); }
+html.vx-luxe .ui-modal-x:hover { background: var(--selected); color: var(--primary-ink); }
+html.vx-luxe .ui-modal-body { padding: var(--card-pad); }
+html.vx-luxe .ui-modal-foot { padding: 14px var(--card-pad); gap: var(--space-2); border-top: 1px solid var(--border-subtle); background: var(--hover); }
+html.vx-luxe .ui-modal-sm { max-width: 420px !important; }
+/* drawer: ModalService.open(tpl, { size: 'drawer' }) docks the pane on the right, full height */
+html.vx-luxe .ui-modal-drawer .cdk-dialog-container {
+  max-height: 100vh; height: 100vh; border-radius: var(--radius-dialog) 0 0 var(--radius-dialog); border-width: 0 0 0 1px;
+  box-shadow: var(--shadow-xl); animation: ui-drawer-in var(--dur-drawer) var(--ease-enter) backwards;
+}
+@media (max-width: 600px) {
+  html.vx-luxe .ui-modal-pane .cdk-dialog-container { border-radius: var(--radius-card); }
+  html.vx-luxe .ui-modal-drawer .cdk-dialog-container { border-radius: 0; }
+  html.vx-luxe .ui-modal-foot { flex-wrap: wrap; }
+}
+
+/* ================================================================================== Confirmations and alerts (SweetAlert2): same look as dialogs.
+   The .swal2-* classes stay: the e2e specs click .swal2-confirm and read .swal2-popup. */
+html.vx-luxe .swal2-container.swal2-backdrop-show { background: var(--overlay-scrim); backdrop-filter: blur(3px); }
+html.vx-luxe .swal2-popup { width: min(440px, 92vw); padding: 28px 24px 22px; border-radius: var(--radius-dialog); background: var(--surface); color: var(--text); box-shadow: var(--shadow-lg); font: var(--type-body); border: 1px solid var(--border); }
+html.vx-luxe .swal2-title { padding: 0; margin-top: 8px; font: var(--type-section); letter-spacing: var(--ls-section); color: var(--text); }
+html.vx-luxe .swal2-html-container { margin: 10px 0 0; padding: 0; font: var(--type-body); color: var(--text-2); }
+html.vx-luxe .swal2-icon { width: 52px; height: 52px; margin: 4px auto 6px; border-width: 2px; }
+html.vx-luxe .swal2-icon .swal2-icon-content { font-size: 2rem; font-family: var(--font-heading); }
+html.vx-luxe .swal2-icon.swal2-warning { border-color: var(--tentative); color: var(--tentative-ink); background: var(--tentative-soft); }
+html.vx-luxe .swal2-icon.swal2-info, html.vx-luxe .swal2-icon.swal2-question { border-color: var(--primary); color: var(--primary-ink); background: var(--selected); }
+html.vx-luxe .swal2-icon.swal2-error { border-color: var(--lost); background: var(--lost-soft); }
+html.vx-luxe .swal2-icon.swal2-error [class^="swal2-x-mark-line"] { background-color: var(--lost-ink); height: 3px; width: 26px; top: 23px; }
+html.vx-luxe .swal2-icon.swal2-error [class^="swal2-x-mark-line"][class$="left"] { left: 11px; }
+html.vx-luxe .swal2-icon.swal2-error [class^="swal2-x-mark-line"][class$="right"] { right: 11px; }
+html.vx-luxe .swal2-icon.swal2-success { border-color: var(--confirmed); }
+html.vx-luxe .swal2-icon.swal2-success [class^="swal2-success-line"] { background-color: var(--confirmed); }
+html.vx-luxe .swal2-icon.swal2-success .swal2-success-ring { border-color: color-mix(in srgb, var(--confirmed) 30%, transparent); }
+html.vx-luxe .swal2-actions { margin-top: 22px; gap: var(--space-2); flex-direction: row-reverse; }
+html.vx-luxe .swal2-styled { margin: 0; height: var(--control-h); padding: 0 var(--space-5); border-radius: var(--radius-control); font: var(--type-button); box-shadow: none !important; transition: background-color var(--dur-hover); }
+/* !important overrides the colours a few screens pass in confirmButtonColor / cancelButtonColor */
+html.vx-luxe .swal2-styled.swal2-confirm { background: var(--primary) !important; color: var(--on-primary); border: 1px solid var(--primary); }
+html.vx-luxe .swal2-styled.swal2-confirm:hover { background: var(--primary-hover) !important; background-image: none; }
+html.vx-luxe .swal2-styled.swal2-deny { background: var(--vx-error) !important; color: var(--on-status); }
+/* destructive confirmations opt in: Swal.fire({ …, customClass: { confirmButton: 'ui-swal-danger' } }) */
+html.vx-luxe .swal2-styled.swal2-confirm.ui-swal-danger { background: var(--vx-error) !important; border-color: var(--vx-error); color: var(--on-status); }
+html.vx-luxe .swal2-styled.swal2-confirm.ui-swal-danger:hover { background: var(--vx-error-ink) !important; }
+html.vx-luxe .swal2-styled.swal2-cancel { background: var(--surface) !important; color: var(--text); border: 1px solid var(--border-strong); }
+html.vx-luxe .swal2-styled.swal2-cancel:hover { background: var(--hover) !important; background-image: none; }
+html.vx-luxe .swal2-styled:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+html.vx-luxe .swal2-input, html.vx-luxe .swal2-textarea, html.vx-luxe .swal2-select {
+  margin: 14px 0 0; width: 100%; height: var(--control-h); border: 1px solid var(--control-border); border-radius: var(--radius-control);
+  font: var(--type-body); color: var(--text); background: var(--surface); box-shadow: none;
+}
+html.vx-luxe .swal2-textarea { height: 96px; }
+html.vx-luxe .swal2-input:focus, html.vx-luxe .swal2-textarea:focus { border-color: var(--focus-ring); outline: 2px solid var(--focus-ring); outline-offset: 0; box-shadow: var(--focus); }
+html.vx-luxe .swal2-validation-message { background: var(--lost-soft); color: var(--lost-ink); font: 500 .8125rem var(--font-body); margin: 12px 0 0; border-radius: var(--radius-sm); }
+html.vx-luxe .swal2-footer { border-top-color: var(--border-subtle); color: var(--text-2); font-size: .8125rem; }
+
+/* ================================================================================== Toasts (ToastService) */
+html.vx-luxe .toast-stack { gap: var(--space-2); }
+html.vx-luxe .toast-item {
+  min-width: min(360px, 92vw); padding: 12px 14px; border-radius: var(--radius-md); background: var(--vx-text); color: var(--surface);
+  border: 0; box-shadow: var(--shadow-lg); font: var(--type-body); align-items: flex-start; animation: ui-toast-in var(--motion-emphasis) var(--ease-enter) backwards;
+}
+html.vx-luxe .toast-item .toast-icon { color: #9EE0BD; width: 18px; height: 18px; flex: none; margin-top: 1px; }
+html.vx-luxe .toast-item .toast-title { font: 600 .875rem/1.35 var(--font-body); color: inherit; }
+html.vx-luxe .toast-item .toast-text { font: 400 .8125rem/1.45 var(--font-body); color: color-mix(in srgb, var(--surface) 78%, transparent); }
+html.vx-luxe .toast-item .toast-close { color: color-mix(in srgb, var(--surface) 70%, transparent); border-radius: 6px; }
+html.vx-luxe .toast-item .toast-close:hover { color: var(--surface); background: rgba(255, 255, 255, .1); }
+html.vx-luxe[data-theme="dark"] .toast-item .toast-icon { color: var(--confirmed-ink); }
+html.vx-luxe[data-theme="dark"] .toast-item { background: #E7EEEC; color: #0D1A1B; }
+
+/* ================================================================================== Empty states and skeletons */
+html.vx-luxe .es { padding: var(--space-10) var(--space-4); gap: var(--space-1); }
+html.vx-luxe .es strong { font: var(--type-card-title); color: var(--text); }
+html.vx-luxe .es-ico { width: 48px; height: 48px; border-radius: 14px; background: var(--selected); color: var(--primary-ink); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--primary) 10%, transparent); }
+html.vx-luxe .ui-empty { color: var(--text-2); }
+html.vx-luxe .ui-skeleton {
+  position: relative; overflow: hidden; background: var(--vx-sand-2); border-radius: var(--radius-sm); animation: none;
+}
+/* the shimmer is a highlight that slides across (transform only: no repaint per frame) */
+html.vx-luxe .ui-skeleton::after {
+  content: ""; position: absolute; inset: 0; transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent 0, color-mix(in srgb, var(--surface) 65%, transparent) 50%, transparent 100%);
+  animation: ui-shimmer var(--motion-shimmer) var(--ease-standard) infinite;
+}
+html.vx-luxe .ui-skeleton.ui-sk-line { display: block; height: 12px; min-height: 0; }
+html.vx-luxe .ui-skeleton.ui-sk-line.ui-w60 { width: 60%; }
+html.vx-luxe .ui-skeleton.ui-sk-title { display: block; height: 34px; width: 55%; }
+
+/* ================================================================================== Data display patterns (promoted from the dashboard) */
+/* date tile */
+html.vx-luxe .ui-date {
+  width: 50px; flex: none; padding: 7px 0 8px; display: grid; justify-items: center; gap: 2px; border-radius: var(--radius-md);
+  background: var(--bg); box-shadow: inset 0 0 0 1px var(--border);
+}
+html.vx-luxe .ui-date small { font: 600 .625rem/1 var(--font-body); letter-spacing: .14em; text-transform: uppercase; color: var(--text-2); }
+html.vx-luxe .ui-date b { font: 700 1.3rem/1 var(--font-heading); color: var(--primary-ink); font-variant-numeric: tabular-nums; }
+html.vx-luxe .ui-date.ui-today { background: var(--sidebar-bg); box-shadow: 0 6px 14px -6px rgba(23, 75, 80, .6); }
+html.vx-luxe .ui-date.ui-today small { color: var(--accent); }
+html.vx-luxe .ui-date.ui-today b { color: #fff; }
+/* progress bar */
+html.vx-luxe .ui-bar { height: 6px; border-radius: var(--radius-pill); background: var(--bg); box-shadow: inset 0 0 0 1px var(--border-subtle); overflow: hidden; }
+html.vx-luxe .ui-bar > i { display: block; height: 100%; min-width: 3px; border-radius: inherit; background: linear-gradient(90deg, var(--vx-teal-2), var(--vx-teal)); transform-origin: left; animation: ui-grow var(--motion-count) var(--ease-enter) backwards var(--motion-delay-bars); }
+/* status mix: open | tentative | confirmed | lost shares */
+html.vx-luxe .ui-mix { display: flex; gap: 2px; height: 6px; border-radius: var(--radius-pill); overflow: hidden; background: var(--vx-sand-2); }
+html.vx-luxe .ui-mix > i { display: block; height: 100%; transform-origin: left; animation: ui-grow var(--motion-count) var(--ease-enter) backwards var(--motion-delay-bars); }
+html.vx-luxe .ui-mix > .ui-open { background: var(--open); }
+html.vx-luxe .ui-mix > .ui-tentative { background: var(--tentative); }
+html.vx-luxe .ui-mix > .ui-confirmed { background: var(--confirmed); }
+html.vx-luxe .ui-mix > .ui-lost { background: var(--lost); opacity: .75; }
+/* ledger: a row of figures divided by hairlines inside one card */
+html.vx-luxe .ui-ledger { display: flex; margin: 0; background: var(--surface); border: 1px solid var(--border); border-radius: 18px; box-shadow: var(--shadow-sm); overflow: hidden; }
+html.vx-luxe .ui-ledger-item { display: grid; gap: 7px; min-width: 8.5rem; padding: 17px 24px 18px; color: inherit; transition: background-color var(--motion-fast) var(--ease-hover); }
+html.vx-luxe .ui-ledger-item + .ui-ledger-item { border-left: 1px solid var(--border-subtle); }
+html.vx-luxe .ui-ledger-item dt { font: 600 .6875rem/1.2 var(--font-body); letter-spacing: .1em; text-transform: uppercase; color: var(--text-2); white-space: nowrap; }
+html.vx-luxe .ui-ledger-item dd { margin: 0; font: 600 1.875rem/1 var(--font-heading); letter-spacing: -.02em; font-variant-numeric: tabular-nums; color: var(--text); }
+html.vx-luxe .ui-ledger-item.ui-alert dd { color: var(--lost-ink); }
+html.vx-luxe a.ui-ledger-item:hover { background: var(--hover); }
+/* key/value summary strip (revenue summary, totals) */
+html.vx-luxe .ui-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); margin: 0; border-top: 1px solid var(--border-subtle); border-bottom: 1px solid var(--border-subtle); }
+html.vx-luxe .ui-stats > div { padding: 14px var(--space-4); min-width: 0; }
+html.vx-luxe .ui-stats > div:first-child { padding-left: 0; }
+html.vx-luxe .ui-stats > div + div { border-left: 1px solid var(--border-subtle); }
+html.vx-luxe .ui-stats dt { display: flex; align-items: center; gap: .45rem; font: 500 .75rem/1.2 var(--font-body); color: var(--text-2); }
+html.vx-luxe .ui-stats dd { margin: 5px 0 0; font: var(--type-stat); letter-spacing: var(--ls-stat); font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* timeline / list rows with a date tile */
+html.vx-luxe .ui-timeline { list-style: none; margin: 0; padding: 0; }
+html.vx-luxe .ui-timeline > li {
+  position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-4);
+  padding: 13px 8px; margin: 0 -8px; border-radius: var(--radius-md); transition: background-color var(--motion-fast) var(--ease-hover);
+}
+html.vx-luxe .ui-timeline > li + li::before { content: ""; position: absolute; left: 8px; right: 8px; top: 0; height: 1px; background: var(--border-subtle); }
+html.vx-luxe .ui-timeline > li:hover { background: var(--hover); }
+html.vx-luxe .ui-timeline-body { display: grid; gap: 2px; min-width: 0; }
+html.vx-luxe .ui-timeline-title { font-weight: var(--fw-semibold); font-size: .9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html.vx-luxe .ui-timeline-meta { font-size: .8125rem; color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html.vx-luxe .ui-timeline-when { font: var(--type-caption); color: var(--text-2); }
+@media (max-width: 1439px) {
+  html.vx-luxe .ui-timeline > li { grid-template-columns: auto minmax(0, 1fr); }
+  html.vx-luxe .ui-timeline > li > .ui-badge { grid-column: 2; justify-self: start; margin-top: -3px; }
+}
+/* attention list: things to act on, each a link with a tone */
+html.vx-luxe .ui-attn { list-style: none; margin: -6px -10px; padding: 0; display: grid; gap: 2px; }
+html.vx-luxe .ui-attn-item { display: flex; align-items: center; gap: 14px; padding: 11px 10px; border-radius: 13px; color: inherit; transition: background-color var(--motion-fast) var(--ease-hover); }
+html.vx-luxe a.ui-attn-item:hover { background: var(--hover); }
+html.vx-luxe .ui-attn-ico { width: 36px; height: 36px; flex: none; display: grid; place-items: center; border-radius: 11px; background: var(--selected); color: var(--primary-ink); }
+html.vx-luxe .ui-attn-ico .stroke-icon { width: 17px; height: 17px; stroke-width: 1.8; }
+html.vx-luxe .ui-attn-item.ui-tone-error .ui-attn-ico { background: var(--lost-soft); color: var(--lost-ink); }
+html.vx-luxe .ui-attn-item.ui-tone-warning .ui-attn-ico { background: var(--tentative-soft); color: var(--tentative-ink); }
+html.vx-luxe .ui-attn-text { display: grid; gap: 1px; min-width: 0; flex: 1; }
+html.vx-luxe .ui-attn-text b { font-size: .875rem; font-weight: var(--fw-semibold); }
+html.vx-luxe .ui-attn-text small { font: var(--type-help); color: var(--text-2); }
+html.vx-luxe .ui-attn-go { flex: none; color: var(--vx-text-3); transition: transform var(--motion-standard) var(--ease-standard), color var(--motion-fast) var(--ease-hover); }
+html.vx-luxe a.ui-attn-item:hover .ui-attn-go { transform: translateX(var(--motion-shift-xs)); color: var(--primary-ink); }
+/* inline note / callout */
+html.vx-luxe .ui-note { padding: 12px 16px; border-radius: var(--radius-md); background: var(--selected); color: var(--text); font-size: .875rem; border: 1px solid color-mix(in srgb, var(--primary) 12%, transparent); }
+html.vx-luxe .ui-note.ui-warn { background: var(--tentative-soft); border-color: color-mix(in srgb, var(--tentative) 25%, transparent); }
+html.vx-luxe .ui-note.ui-danger { background: var(--lost-soft); border-color: color-mix(in srgb, var(--lost) 25%, transparent); }
+
+/* ================================================================================== Charts (ApexCharts) */
+html.vx-luxe .apexcharts-text, html.vx-luxe .apexcharts-xaxis-label, html.vx-luxe .apexcharts-yaxis-label { fill: var(--chart-text) !important; }
+html.vx-luxe .apexcharts-legend-text { color: var(--text) !important; font-family: var(--font-body) !important; }
+html.vx-luxe .apexcharts-tooltip.apexcharts-theme-light { border: 1px solid var(--border) !important; border-radius: var(--radius-md) !important; background: var(--surface) !important; box-shadow: var(--shadow-lg) !important; overflow: hidden; }
+html.vx-luxe .ui-chart-tip { padding: 11px 14px 10px; min-width: 190px; font: 400 .8125rem/1.4 var(--font-body); color: var(--text); }
+html.vx-luxe .ui-chart-tip-h { font: 600 .75rem var(--font-heading); letter-spacing: .04em; color: var(--text-2); margin-bottom: 7px; text-transform: uppercase; }
+html.vx-luxe .ui-chart-tip-r { display: flex; align-items: center; gap: .5rem; padding: 2px 0; }
+html.vx-luxe .ui-chart-tip-r i { width: 10px; height: 10px; border-radius: 3px; flex: none; }
+html.vx-luxe .ui-chart-tip-r i.ui-dash { height: 0; border-top: 2px dashed; border-radius: 0; }
+html.vx-luxe .ui-chart-tip-r b { margin-left: auto; padding-left: 1rem; font: 600 .8125rem var(--font-heading); font-variant-numeric: tabular-nums; }
+html.vx-luxe .ui-chart-tip-f { margin-top: 7px; padding-top: 7px; border-top: 1px solid var(--border-subtle); font-size: .72rem; color: var(--text-2); }
+html.vx-luxe .ui-key { width: 8px; height: 8px; border-radius: 2px; flex: none; background: var(--chart-1); }
+html.vx-luxe .ui-key.ui-key-dash { width: 12px; height: 0; border-top: 2px dashed var(--chart-2); border-radius: 0; background: none; }
+
+/* ================================================================================== Loading bar (ngx-loading-bar: colour is set inline) */
+html.vx-luxe .ngx-bar { background: linear-gradient(90deg, var(--vx-teal-2), var(--accent)) !important; height: 3px !important; }
+
+/* ==========================================================================================================
+   MOTION (Phase 03): VENEXA_MOTION_DESIGN_SYSTEM.md. Every value comes from the motion tokens in tokens.css.
+   Only opacity and transform move (compositor-friendly). Nothing loops except skeletons and spinners.
+   ========================================================================================================== */
+
+/* ---- keyframes: distances and scale come from tokens, so reduced motion turns travel off in one place */
+@keyframes ui-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes ui-fade-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes ui-rise { from { opacity: 0; transform: translateY(var(--motion-shift-md)); } to { opacity: 1; transform: none; } }
+@keyframes ui-page-in { from { opacity: 0; transform: translateY(var(--motion-shift-sm)); } to { opacity: 1; transform: none; } }
+@keyframes ui-pop { from { opacity: 0; transform: translateY(calc(-1 * var(--motion-shift-sm))) scale(var(--motion-scale-in)); } to { opacity: 1; transform: none; } }
+@keyframes ui-modal-in { from { opacity: 0; transform: translateY(var(--motion-shift-md)) scale(var(--motion-scale-in)); } to { opacity: 1; transform: none; } }
+@keyframes ui-drawer-in { from { opacity: 0; transform: translateX(var(--motion-shift-drawer)); } to { opacity: 1; transform: none; } }
+@keyframes ui-toast-in { from { opacity: 0; transform: translateY(calc(-1 * var(--motion-shift-md))); } to { opacity: 1; transform: none; } }
+@keyframes ui-toast-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(calc(-1 * var(--motion-shift-sm))) scale(var(--motion-scale-in)); } }
+@keyframes ui-err-in { from { opacity: 0; transform: translateY(calc(-1 * var(--motion-shift-xs))); } to { opacity: 1; transform: none; } }
+@keyframes ui-indicator-in { from { opacity: 0; transform: scaleY(.4); } to { opacity: 1; transform: none; } }
+@keyframes ui-grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes ui-shimmer { to { transform: translateX(100%); } }
+@keyframes vx-fade { from { opacity: 0; } to { opacity: 1; } }
+
+/* ---- page: the routed screen fades in 4px when it is created (backwards fill: no transform remains afterwards,
+        so fixed-position children are never affected once it has finished) */
+html.vx-luxe .ui-content > router-outlet + * { animation: ui-page-in var(--dur-page) var(--ease-enter) backwards; }
+
+/* ---- sections: first-paint stagger, at most ~5 steps (style="--d:n") */
+html.vx-luxe .ui-reveal { animation: ui-rise var(--motion-emphasis) var(--ease-enter) backwards; animation-delay: calc(var(--d, 0) * var(--motion-stagger) + var(--motion-delay-content)); }
+
+/* ---- tables: new rows arrive as one block (a fresh tbody after loading or a tab switch); rows are never staggered */
+html.vx-luxe .ui-table > tbody { animation: ui-fade-in var(--motion-standard) var(--ease-standard) backwards; }
+
+/* ---- content that appears in place (Angular animate.enter="ui-enter"): fields revealed by a choice, inline results */
+html.vx-luxe .ui-enter { animation: ui-rise var(--motion-standard) var(--ease-enter) backwards; }
+
+/* ---- inline validation: the message eases in under the field (the field's border/ring is a transition) */
+html.vx-luxe .ui-err { animation: ui-err-in var(--motion-fast) var(--ease-enter) backwards; }
+
+/* ---- status: a badge whose status changes cross-fades its dot and text (never pulses) */
+@property --c { syntax: "<color>"; inherits: true; initial-value: transparent; }
+html.vx-luxe .ui-badge { transition: --c var(--motion-emphasis) var(--ease-standard), color var(--motion-standard) var(--ease-standard), background-color var(--motion-standard) var(--ease-standard); }
+
+/* ---- overlays */
+html.vx-luxe .cdk-overlay-backdrop { transition: opacity var(--dur-modal) var(--ease-standard); }     /* CDK default is 400ms */
+html.vx-luxe .ng-dropdown-panel { animation: ui-pop var(--dur-dropdown) var(--ease-enter) backwards; }
+html.vx-luxe .ng-select .ng-spinner-loader { border-left-color: var(--primary); }
+/* SweetAlert: its own show/hide hooks, set to the dialog motion (the defaults bounce) */
+html.vx-luxe {
+  --swal2-show-animation: ui-modal-in var(--dur-modal) var(--ease-enter);
+  --swal2-hide-animation: ui-fade-out var(--dur-modal-exit) var(--ease-exit) forwards;
+  --swal2-backdrop-transition: background-color var(--dur-modal) var(--ease-standard);
+  --swal2-action-button-transition: var(--transition-colors);
+  --swal2-input-transition: var(--transition-focus);
+  --swal2-close-button-transition: var(--transition-colors);
+}
+html.vx-luxe .swal2-icon.swal2-icon-show { animation: ui-fade-in var(--motion-emphasis) var(--ease-enter) backwards; }
+html.vx-luxe .swal2-icon.swal2-icon-show .swal2-icon-content,
+html.vx-luxe .swal2-icon.swal2-icon-show .swal2-x-mark,
+html.vx-luxe .swal2-icon.swal2-icon-show [class^="swal2-success-line"],
+html.vx-luxe .swal2-icon.swal2-icon-show [class^="swal2-success-circular-line"],
+html.vx-luxe .swal2-icon.swal2-icon-show .swal2-success-ring { animation: none; }
+/* toasts leave too (Angular's animate.leave adds this class and waits for the animation) */
+html.vx-luxe .toast-item.ui-toast-leave { animation: ui-toast-out var(--motion-fast) var(--ease-exit) forwards; }
+
+/* ---- expand and collapse */
+/* .ui-collapse: <div class="ui-collapse" [class.ui-open]="open"><div>…</div></div>; height animates without measuring */
+html.vx-luxe .ui-collapse { display: grid; grid-template-rows: 0fr; transition: grid-template-rows var(--dur-expand) var(--ease-expand); }
+html.vx-luxe .ui-collapse.ui-open { grid-template-rows: 1fr; }
+html.vx-luxe .ui-collapse > * { overflow: hidden; min-height: 0; }
+/* <details>: browsers that support ::details-content animate open and closed; others simply open */
+:root.vx-luxe { interpolate-size: allow-keywords; }
+html.vx-luxe details::details-content {
+  height: 0; overflow: clip;
+  transition: height var(--dur-expand) var(--ease-expand), content-visibility var(--dur-expand) allow-discrete;
+}
+html.vx-luxe details[open]::details-content { height: auto; }
+html.vx-luxe summary { cursor: pointer; transition: var(--transition-colors); }
+
+/* ---- touch: no hover lifts that stick after a tap; nothing relies on hover to work */
+@media (hover: none) {
+  html.vx-luxe a.ui-kpi:hover, html.vx-luxe a.ui-card:hover, html.vx-luxe .ui-card.ui-clickable:hover { transform: none; }
+  html.vx-luxe a.ui-attn-item:hover .ui-attn-go { transform: none; }
+}
+
+/* ---- reduced motion: nothing moves. State still changes (instantly), and a busy spinner still turns, slowly,
+        because "working" is information. Count-up and chart draw-in are switched off in TypeScript. */
+@media (prefers-reduced-motion: reduce) {
+  html.vx-luxe *, html.vx-luxe *::before, html.vx-luxe *::after { animation: none !important; transition: none !important; }
+  html.vx-luxe .ui-btn[aria-busy="true"]::after { animation: ui-spin 1.6s linear infinite !important; }
+  html.vx-luxe .ui-skeleton::after { display: none; }
+  html.vx-luxe details::details-content { transition: none; }
+}

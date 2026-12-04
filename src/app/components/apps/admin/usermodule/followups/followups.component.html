@@ -4,13 +4,13 @@
   <div class="ui-card">
     <div class="ui-tabs fu-tabs" role="tablist">
       <button type="button" role="tab" class="ui-tab" [class.ui-active]="view === 'today'" (click)="setView('today')">
-        Today @if (summary) { <span class="fu-count">{{ summary.dueToday }}</span> }
+        Today @if (summary) { <span class="ui-count-pill">{{ summary.dueToday }}</span> }
       </button>
       <button type="button" role="tab" class="ui-tab" [class.ui-active]="view === 'overdue'" (click)="setView('overdue')">
-        Overdue @if (summary && summary.overdue) { <span class="fu-count fu-count-late">{{ summary.overdue }}</span> }
+        Overdue @if (summary && summary.overdue) { <span class="ui-count-pill ui-alert">{{ summary.overdue }}</span> }
       </button>
       <button type="button" role="tab" class="ui-tab" [class.ui-active]="view === 'upcoming'" (click)="setView('upcoming')">
-        Upcoming @if (summary) { <span class="fu-count">{{ summary.upcoming }}</span> }
+        Upcoming @if (summary) { <span class="ui-count-pill">{{ summary.upcoming }}</span> }
       </button>
       <button type="button" role="tab" class="ui-tab" [class.ui-active]="view === 'done'" (click)="setView('done')">Done</button>
     </div>
@@ -25,7 +25,7 @@
             <th>Event date</th>
             <th>{{ view === 'done' ? 'Done' : 'Due' }}</th>
             <th>Assigned to</th>
-            <th></th>
+            <th><span class="ui-sr-only">Actions</span></th>
           </tr>
         </thead>
 
@@ -54,17 +54,19 @@
                 </td>
                 <td data-label="Contact by"><span class="ui-tag">{{ typeLabel(row.type) }}</span></td>
                 <td data-label="What to do">{{ (view === 'done' ? row.doneNote : row.note) || '—' }}</td>
-                <td data-label="Event date">{{ row.eventDate ? (row.eventDate | date:'dd MMM yyyy') : '—' }}</td>
-                <td data-label="Due">
+                <td data-label="Event date" class="ui-tabular">{{ row.eventDate ? (row.eventDate | date:'dd MMM yyyy') : '—' }}</td>
+                <td data-label="Due" class="ui-tabular">
                   @if (view === 'done') { {{ row.doneAt | date:'dd MMM yyyy' }} }
-                  @else { {{ row.dueDate | date:'dd MMM yyyy' }} @if (row.isOverdue) { <span class="fu-badge-late">Overdue</span> } }
+                  @else { {{ row.dueDate | date:'dd MMM yyyy' }} @if (row.isOverdue) { <span class="ui-badge ui-lost fu-badge-late">Overdue</span> } }
                 </td>
                 <td data-label="Assigned to">{{ row.assignedToName || '—' }}</td>
-                <td class="fu-actions">
+                <td class="ui-actions-cell">
                   @if (view !== 'done' && perm.has('followups.manage')) {
-                    <button type="button" class="ui-btn ui-btn-sm ui-btn-primary" (click)="openDone(row, doneDialog)">Done</button>
-                    <button type="button" class="ui-btn ui-btn-sm" (click)="openReschedule(row, rescheduleDialog)">Reschedule</button>
-                    <button type="button" class="ui-btn ui-btn-sm ui-btn-ghost" aria-label="Delete follow-up" (click)="remove(row)">Delete</button>
+                    <div class="ui-actions">
+                      <button type="button" class="ui-btn ui-btn-sm ui-btn-primary" (click)="openDone(row, doneDialog)">Done</button>
+                      <button type="button" class="ui-btn ui-btn-sm" (click)="openReschedule(row, rescheduleDialog)">Reschedule</button>
+                      <button type="button" class="ui-btn ui-btn-sm ui-btn-danger-text" aria-label="Delete follow-up" (click)="remove(row)">Delete</button>
+                    </div>
                   }
                 </td>
               </tr>
@@ -75,13 +77,13 @@
     </div>
 
     @if (pageCount > 1) {
-      <div class="ui-card-head">
-        <div class="ui-row">
+      <nav class="ui-pager" aria-label="Pages">
+        <span class="ui-pager-info">Page {{ page }} of {{ pageCount }}</span>
+        <span class="ui-pager-btns">
           <button type="button" class="ui-btn ui-btn-sm" [disabled]="page <= 1" (click)="load(page - 1)">Previous</button>
-          <span class="ui-small">Page {{ page }} of {{ pageCount }}</span>
           <button type="button" class="ui-btn ui-btn-sm" [disabled]="page >= pageCount" (click)="load(page + 1)">Next</button>
-        </div>
-      </div>
+        </span>
+      </nav>
     }
   </div>
 </div>
@@ -104,7 +106,7 @@
       </div>
 
       @if (doneForm.value.planNext) {
-        <div class="ui-formgrid">
+        <div class="ui-formgrid" animate.enter="ui-enter">
           <div class="ui-field">
             <label for="fuNextDate">Next day</label>
             <input id="fuNextDate" class="ui-input" type="date" formControlName="nextDueDate" [min]="todayIso">
@@ -137,7 +139,7 @@
   <div class="ui-modal-body">
     <form [formGroup]="rescheduleForm" class="ui-formgrid">
       <div class="ui-field">
-        <label for="fuDueDate">Due day</label>
+        <label for="fuDueDate">Due day <span class="ui-req" aria-hidden="true">*</span></label>
         <input id="fuDueDate" class="ui-input" type="date" formControlName="dueDate" [min]="todayIso">
       </div>
       <div class="ui-field">

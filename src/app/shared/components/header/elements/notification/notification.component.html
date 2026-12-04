@@ -1,28 +1,29 @@
 @if (perm.has('notifications.view')) {
 <div class="ui-dd">
-  <button type="button" class="ui-btn ui-btn-ghost ui-btn-icon ui-bell" aria-label="Notifications">
+  <!-- the count is the recent booking changes (the API keeps no read/unread state) -->
+  <button type="button" class="ui-btn ui-btn-ghost ui-btn-icon ui-bell" [attr.aria-label]="notificationCount > 0 ? 'Notifications, ' + notificationCount + ' recent changes' : 'Notifications'">
     <app-svg-icon icon="bell"></app-svg-icon>
     @if (notificationCount > 0) {
       <span class="ui-count">{{ notificationCount > 99 ? '99+' : notificationCount }}</span>
     }
   </button>
-  <div class="ui-dd-panel ui-dd-wide">
-    <div class="ui-dd-title">Notifications</div>
-    @for (item of firstFourNotifications; track item) {
-      <div class="ui-dd-item">
+  <div class="ui-dd-panel ui-dd-wide ui-notify-panel">
+    <div class="ui-dd-title ui-notify-head"><span>Recent changes</span>@if (notificationCount > 0) {<span class="ui-count-pill">{{ notificationCount }}</span>}</div>
+    @for (item of firstFourNotifications; track item.eventNotificationsId) {
+      <div class="ui-dd-item ui-notify-item">
         <span class="ui-dot"
           [class.ui-tentative]="item.eventdetails?.eventStatusId === 1"
           [class.ui-confirmed]="item.eventdetails?.eventStatusId === 2"
           [class.ui-lost]="item.eventdetails?.eventStatusId === 3"></span>
         <div>
           <div>{{ item.action }}</div>
-          <div class="ui-small ui-faint">Event date {{ item.eventdetails?.eventDate | date:'dd MMM yyyy' }}</div>
+          <div class="ui-small ui-faint">Event date {{ item.eventdetails?.eventDate | date:'dd MMM yyyy' }}@if (item.eventdetails?.guestName) { · {{ item.eventdetails.guestName }} }</div>
         </div>
       </div>
     } @empty {
       <div class="ui-dd-item ui-faint">Nothing new.</div>
     }
-    <a class="ui-dd-item ui-dd-link" routerLink="/admin/notification">See all notifications</a>
+    <a class="ui-dd-item ui-dd-link ui-notify-all" routerLink="/admin/notification">See all notifications <span aria-hidden="true">→</span></a>
   </div>
 </div>
 }

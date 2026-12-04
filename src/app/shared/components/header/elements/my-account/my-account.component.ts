@@ -16,6 +16,11 @@ export class MyAccountComponent implements OnInit {
   roleid: any;
   username: any;
 
+  /** The signed-in person's role name (from GET /api/me), shown in the account menu. */
+  get roleName(): string {
+    return this.permissions.roleName;
+  }
+
   get initials(): string {
     return (this.username || "?").toString().trim().slice(0, 2).toUpperCase();
   }

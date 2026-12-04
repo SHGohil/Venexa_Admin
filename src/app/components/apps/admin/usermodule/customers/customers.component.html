@@ -14,7 +14,7 @@
     <div class="ui-table-wrap">
       <table class="ui-table">
         <thead>
-          <tr><th>Customer</th><th>Phone</th><th>Company</th><th>Events</th><th>Latest event</th></tr>
+          <tr><th>Customer</th><th>Phone</th><th>Company</th><th class="ui-num">Events</th><th>Latest event</th></tr>
         </thead>
         @if (loading) {
           <tbody><tr><td colspan="5"><div class="ui-skeleton" style="height: 120px;"></div></td></tr></tbody>
@@ -33,9 +33,9 @@
             @for (row of rows; track row.customerId) {
               <tr class="cu-row" tabindex="0" uiKeyClick (click)="openCustomer(row, dialog)">
                 <td data-label="Customer"><div class="ui-row"><span class="ui-avatar">{{ (row.name || '?').slice(0,2).toUpperCase() }}</span><b>{{ row.name }}</b></div></td>
-                <td data-label="Phone">{{ row.phone || '—' }}</td>
+                <td data-label="Phone" class="ui-tabular">{{ row.phone || '—' }}</td>
                 <td data-label="Company">{{ row.company || '—' }}</td>
-                <td data-label="Events">{{ row.eventCount }}</td>
+                <td data-label="Events" class="ui-num">{{ row.eventCount }}</td>
                 <td data-label="Latest event">{{ row.lastEventDate ? (row.lastEventDate | date:'dd MMM yyyy') : '—' }}</td>
               </tr>
             }
@@ -45,13 +45,13 @@
     </div>
 
     @if (pageCount > 1) {
-      <div class="ui-card-head">
-        <div class="ui-row">
+      <nav class="ui-pager" aria-label="Pages">
+        <span class="ui-pager-info">Page {{ page }} of {{ pageCount }}</span>
+        <span class="ui-pager-btns">
           <button type="button" class="ui-btn ui-btn-sm" [disabled]="page <= 1" (click)="load(page - 1)">Previous</button>
-          <span class="ui-small">Page {{ page }} of {{ pageCount }}</span>
           <button type="button" class="ui-btn ui-btn-sm" [disabled]="page >= pageCount" (click)="load(page + 1)">Next</button>
-        </div>
-      </div>
+        </span>
+      </nav>
     }
   </div>
 </div>
@@ -144,7 +144,7 @@
       <div class="cu-privacy">
         <button type="button" class="ui-btn ui-btn-ghost" (click)="downloadData()" [disabled]="privacyBusy">Download their data</button>
         @if (!detail.anonymisedAt) {
-          <button type="button" class="ui-btn ui-btn-ghost cu-danger" (click)="anonymise()" [disabled]="privacyBusy">Remove their details…</button>
+          <button type="button" class="ui-btn ui-btn-danger-text cu-danger" (click)="anonymise()" [disabled]="privacyBusy">Remove their details…</button>
         }
       </div>
     }

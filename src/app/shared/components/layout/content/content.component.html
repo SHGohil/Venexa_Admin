@@ -1,7 +1,7 @@
 <div class="ui-app" [class.ui-collapsed]="navServices.collapseSidebar" [class.ui-menu-open]="!navServices.collapseSidebar">
   <app-sidebar></app-sidebar>
   <div class="ui-scrim" (click)="navServices.collapseSidebar = true"></div>
-  <div class="ui-main">
+  <div class="ui-main" #main>
     <app-header></app-header>
     <main class="ui-content">
       <router-outlet></router-outlet>

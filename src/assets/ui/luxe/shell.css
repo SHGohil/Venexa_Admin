@@ -1,0 +1,185 @@
+/* ==========================================================================================================
+   Venexa shell: sidebar and header in the luxe skin (Phase 02). Tokens: tokens.css. Components: components.css.
+   Scoped to html.vx-luxe (PrototypeSkinService). The breadcrumb's look is the shared .ui-breadcrumb (components.css);
+   only its placement in the header is here.
+   ========================================================================================================== */
+
+html.vx-luxe body { background: var(--vx-sand); font-family: var(--font-body); }
+html.vx-luxe .ui-app { font-family: var(--font-body); font-feature-settings: "cv11", "ss01"; }
+html.vx-luxe .ui-content { max-width: var(--container-max); padding: var(--page-pad-top) var(--page-pad-x) var(--page-pad-bottom); }
+
+/* ===================================================== Sidebar ===================================================== */
+/* collapsing the rail: the grid column changes once and ContentComponent slides the main area with a transform (FLIP),
+   instead of transitioning grid-template-columns, which re-laid out the page on every frame (Phase 03 measurement) */
+html.vx-luxe .ui-app { transition: none; }
+@media (min-width: 992px) { html.vx-luxe .vx-side { z-index: 2; } }   /* the main area slides under the sidebar */
+html.vx-luxe .vx-side {
+  background-color: var(--sidebar-bg);   /* a solid colour under the gradient: what contrast checks (and old engines) read */
+  background-image: linear-gradient(180deg, #194F54 0%, var(--sidebar-bg) 38%, #143F43 100%);
+  color: var(--vx-side-text);
+  padding: 1.25rem .85rem 1rem;
+  gap: 0;
+  box-shadow: inset -1px 0 0 rgba(255, 255, 255, .05);
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, .18) transparent;
+}
+html.vx-luxe[data-theme="dark"] .vx-side { background-image: none; }
+html.vx-luxe .vx-side :focus-visible { outline: 2px solid #E9D9BE; outline-offset: 2px; }
+
+html.vx-luxe .vx-brand { display: flex; align-items: center; gap: .8rem; padding: .25rem .5rem 1.35rem; color: #fff; position: relative; }
+html.vx-luxe .vx-brand::after {           /* signature hairline: champagne fading out */
+  content: ""; position: absolute; left: .5rem; right: .5rem; bottom: .35rem; height: 1px;
+  background: linear-gradient(90deg, rgba(196, 167, 125, .7), rgba(196, 167, 125, .12) 70%, transparent);
+}
+html.vx-luxe .vx-brand-mark {
+  width: 40px; height: 40px; flex: none; display: block; border-radius: 11px; box-shadow: 0 8px 18px -8px rgba(0, 0, 0, .5);
+}
+html.vx-luxe .vx-brand-mark img { display: block; width: 40px; height: 40px; border-radius: 11px; }
+html.vx-luxe .vx-brand-text { display: grid; line-height: 1.15; min-width: 0; }
+html.vx-luxe .vx-brand-name { font: 700 1.125rem/1.2 var(--font-heading); letter-spacing: .01em; color: #fff; }
+html.vx-luxe .vx-brand-tag { font: 600 .625rem/1.4 var(--font-body); letter-spacing: .16em; text-transform: uppercase; color: var(--vx-side-label); margin-top: .2rem; }
+
+html.vx-luxe .vx-nav { display: grid; gap: 1px; padding-top: .65rem; }
+html.vx-luxe .vx-nav-link {
+  position: relative; display: flex; align-items: center; gap: .75rem; min-height: 38px; padding: .45rem .75rem;
+  border-radius: 10px; color: var(--vx-side-text); font: 500 .8750rem/1.3 var(--font-body); letter-spacing: .005em;
+  transition: var(--transition-colors);
+}
+html.vx-luxe .vx-nav-link svg { width: 18px; height: 18px; flex: none; stroke-width: 1.75; opacity: .82; transition: opacity var(--motion-fast) var(--ease-hover), color var(--motion-fast) var(--ease-hover); }
+html.vx-luxe .vx-nav-link span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html.vx-luxe .vx-nav-link:hover { background: rgba(255, 255, 255, .06); color: #fff; }
+html.vx-luxe .vx-nav-link:hover svg { opacity: 1; }
+html.vx-luxe .vx-nav-link.ui-active { background: rgba(255, 255, 255, .1); color: #fff; font-weight: 600; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .05); }
+html.vx-luxe .vx-nav-link.ui-active svg { color: var(--vx-champagne); opacity: 1; }
+html.vx-luxe .vx-nav-link.ui-active::before {
+  content: ""; position: absolute; left: -.85rem; top: 9px; bottom: 9px; width: 3px; border-radius: 0 3px 3px 0; background: var(--vx-champagne);
+  transform-origin: center; animation: ui-indicator-in var(--motion-emphasis) var(--ease-enter) backwards;   /* the bar grows in on the new page */
+}
+
+html.vx-luxe .vx-nav-head {
+  display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 1.05rem .75rem .45rem;
+  color: var(--vx-side-label); font: 600 .6875rem/1 var(--font-body); letter-spacing: .14em; text-transform: uppercase;
+  border-radius: 8px; transition: color var(--motion-fast) var(--ease-hover);
+}
+html.vx-luxe .vx-nav-head:hover { color: #fff; }
+html.vx-luxe .vx-chev { transition: transform var(--dur-nav) var(--ease-expand); opacity: .8; }
+html.vx-luxe .vx-nav-group:not(.vx-open) .vx-chev { transform: rotate(-90deg); }
+html.vx-luxe .vx-nav-items { display: grid; grid-template-rows: 0fr; transition: grid-template-rows var(--dur-nav) var(--ease-expand); }
+html.vx-luxe .vx-nav-group.vx-open .vx-nav-items { grid-template-rows: 1fr; }
+html.vx-luxe .vx-nav-inner { overflow: hidden; min-height: 0; display: grid; gap: 1px; }
+html.vx-luxe .vx-nav-group:not(.vx-open) .vx-nav-inner { visibility: hidden; transition: visibility 0s var(--dur-nav); }
+
+html.vx-luxe .vx-side-foot {
+  margin-top: auto; display: flex; align-items: center; gap: .7rem; padding: 1rem .5rem .25rem;
+  border-top: 1px solid rgba(255, 255, 255, .08);
+}
+html.vx-luxe .vx-nav { margin-bottom: 1.25rem; }
+html.vx-luxe .vx-side-avatar {
+  width: 34px; height: 34px; flex: none; border-radius: 50%; display: grid; place-items: center;
+  background: rgba(196, 167, 125, .16); color: #EBDDC4; font: 700 .75rem var(--font-heading); box-shadow: inset 0 0 0 1px rgba(196, 167, 125, .4);
+}
+html.vx-luxe .vx-side-who { display: grid; min-width: 0; line-height: 1.3; }
+html.vx-luxe .vx-side-who b { color: #fff; font: 600 .8125rem var(--font-body); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html.vx-luxe .vx-side-who small { color: var(--vx-side-label); font-size: .72rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* desktop: icon-only rail */
+@media (min-width: 992px) {
+  html.vx-luxe .ui-app.ui-collapsed .vx-side { padding-inline: .7rem; }
+  html.vx-luxe .ui-app.ui-collapsed .vx-brand { justify-content: center; padding-inline: 0; }
+  html.vx-luxe .ui-app.ui-collapsed .vx-brand-text,
+  html.vx-luxe .ui-app.ui-collapsed .vx-nav-link span,
+  html.vx-luxe .ui-app.ui-collapsed .vx-side-who,
+  html.vx-luxe .ui-app.ui-collapsed .vx-chev { display: none; }
+  html.vx-luxe .ui-app.ui-collapsed .vx-nav-link { justify-content: center; padding-inline: 0; }
+  html.vx-luxe .ui-app.ui-collapsed .vx-nav-link.ui-active::before { left: -.7rem; }
+  html.vx-luxe .ui-app.ui-collapsed .vx-nav-head { pointer-events: none; padding: .6rem 0; font-size: 0; }
+  html.vx-luxe .ui-app.ui-collapsed .vx-nav-head::before { content: ""; display: block; width: 18px; height: 1px; margin: 0 auto; background: rgba(255, 255, 255, .16); }
+  html.vx-luxe .ui-app.ui-collapsed .vx-nav-items { grid-template-rows: 1fr; }
+  html.vx-luxe .ui-app.ui-collapsed .vx-nav-group .vx-nav-inner { visibility: visible; }
+  html.vx-luxe .ui-app.ui-collapsed .vx-side-foot { justify-content: center; padding-inline: 0; }
+}
+/* phone / tablet: a drawer over a tinted scrim */
+@media (max-width: 991px) {
+  html.vx-luxe .vx-side { width: 280px; transition: transform var(--dur-nav) var(--ease-enter), box-shadow var(--dur-nav) var(--ease-standard); box-shadow: none; }
+  html.vx-luxe .ui-app.ui-menu-open .vx-side { box-shadow: 24px 0 48px -16px rgba(10, 30, 32, .45); }
+  html.vx-luxe .ui-app.ui-menu-open .ui-scrim { background: rgba(13, 38, 40, .45); backdrop-filter: blur(3px); animation: ui-fade-in var(--dur-nav) var(--ease-standard) backwards; }
+}
+
+/* ===================================================== Header ===================================================== */
+html.vx-luxe .vx-top .ui-breadcrumb { margin-left: .25rem; min-width: 0; }
+html.vx-luxe .vx-top .ui-breadcrumb ol { flex-wrap: nowrap; white-space: nowrap; }
+/* narrower: drop the "Venexa" root; phones: only the current page */
+@media (max-width: 1100px) {
+  html.vx-luxe .vx-top .ui-breadcrumb li:first-child { display: none; }
+  html.vx-luxe .vx-top .ui-breadcrumb li:nth-child(2)::before { display: none; }
+}
+html.vx-luxe .vx-top {
+  height: var(--topbar-h); padding: 0 2.5rem; gap: .5rem;
+  background: color-mix(in srgb, var(--vx-sand) 84%, transparent); backdrop-filter: saturate(1.2) blur(12px);
+  border-bottom: 1px solid var(--vx-border);
+}
+html.vx-luxe .vx-top .ui-btn-ghost { color: var(--vx-text-2); border-radius: 10px; width: 40px; height: 40px; transition: var(--transition-colors); }
+html.vx-luxe .vx-top .ui-btn-ghost:hover { background: var(--vx-soft-teal); color: var(--vx-teal); }
+html.vx-luxe .vx-top .ui-btn-ghost .stroke-icon { width: 19px; height: 19px; stroke-width: 1.8; }
+
+
+html.vx-luxe .vx-top .ui-searchbtn {
+  height: 40px; min-width: 15rem; border-radius: 11px; background: var(--vx-surface); border-color: var(--vx-border); color: var(--vx-text-2);
+  box-shadow: var(--vx-shadow-sm); margin-right: .5rem; transition: var(--transition-elevation);
+}
+html.vx-luxe .vx-top .ui-searchbtn:hover { border-color: color-mix(in srgb, var(--vx-teal-2) 45%, var(--vx-border)); background: var(--vx-surface); box-shadow: var(--vx-shadow-md); }
+html.vx-luxe .vx-top .ui-searchbtn kbd { background: var(--vx-sand); border-color: var(--vx-border); color: var(--vx-text-2); }
+
+html.vx-luxe .vx-top .ui-count { color: var(--on-status); background: var(--vx-error); top: 4px; right: 4px; box-shadow: 0 0 0 2px var(--vx-sand); }
+html.vx-luxe .vx-top .ui-account { padding: .2rem .65rem .2rem .2rem; border: 1px solid transparent; margin-left: .35rem; font-family: var(--font-body); transition: var(--transition-colors); }
+html.vx-luxe .vx-top .ui-account:hover { background: var(--vx-surface); border-color: var(--vx-border); }
+html.vx-luxe .vx-top .ui-account .ui-avatar { background: var(--vx-teal); color: #fff; font: 700 .75rem var(--font-heading); width: 34px; height: 34px; box-shadow: 0 0 0 2px var(--vx-sand), 0 0 0 3px rgba(196, 167, 125, .7); }
+html.vx-luxe[data-theme="dark"] .vx-top .ui-account .ui-avatar { color: #0D1A1B; }
+
+html.vx-luxe .vx-help-panel { width: min(320px, 92vw); }
+html.vx-luxe .vx-help-ico { width: 32px; height: 32px; flex: none; display: grid; place-items: center; border-radius: 9px; background: var(--vx-soft-teal); color: var(--vx-teal); }
+html.vx-luxe .vx-help-ico .stroke-icon { width: 16px; height: 16px; }
+html.vx-luxe .vx-help-t { display: block; font-weight: 600; font-size: .875rem; color: var(--vx-text); }
+html.vx-luxe .vx-help-s { display: block; font-size: .75rem; color: var(--vx-text-2); font-weight: 400; line-height: 1.45; }
+html.vx-luxe .vx-help-s kbd { font: 600 .6875rem var(--font-body); padding: 0 .3rem; border: 1px solid var(--vx-border); border-radius: 4px; background: var(--vx-sand); }
+html.vx-luxe .vx-help-note { margin-top: .25rem; border-top: 1px solid var(--vx-border-soft); border-radius: 0 0 10px 10px; padding-top: .75rem; }
+
+@media (max-width: 991px) { html.vx-luxe .vx-top { padding: 0 1.25rem; } }
+@media (max-width: 640px) {
+  html.vx-luxe .vx-top .ui-searchbtn { min-width: 0; width: 40px; box-shadow: none; margin-right: 0; }
+  html.vx-luxe .vx-top .ui-breadcrumb li:not(:last-child) { display: none; }
+  html.vx-luxe .vx-top .ui-breadcrumb li:last-child::before { display: none; }
+  html.vx-luxe .vx-top { gap: .15rem; padding: 0 .75rem; }
+  html.vx-luxe .vx-top .ui-account { padding: .2rem; margin-left: .15rem; }
+}
+@media (max-width: 380px) { html.vx-luxe .vx-top .ui-btn-ghost { width: 36px; } }
+
+/* ===================================================== Header menus (Phase 04) ===================================================== */
+/* every menu item: icon + label on one line */
+html.vx-luxe .vx-top .ui-dd-item { align-items: center; }
+html.vx-luxe .vx-top .ui-dd-item > .stroke-icon, html.vx-luxe .vx-top .ui-dd-item > app-svg-icon .stroke-icon { width: 16px; height: 16px; flex: none; color: var(--text-2); }
+/* account: who is signed in, then the actions */
+html.vx-luxe .ui-account-panel { width: min(280px, 92vw); padding: 6px; }
+html.vx-luxe .ui-account-head { display: flex; align-items: center; gap: 12px; padding: 10px 10px 12px; margin-bottom: 4px; border-bottom: 1px solid var(--border-subtle); }
+html.vx-luxe .ui-account-head .ui-avatar { background: var(--sidebar-bg); color: #fff; box-shadow: 0 0 0 2px var(--surface), 0 0 0 3px color-mix(in srgb, var(--accent) 70%, transparent); }
+html.vx-luxe[data-theme="dark"] .ui-account-head .ui-avatar { color: var(--text); }
+html.vx-luxe .ui-account-who { display: grid; min-width: 0; line-height: 1.3; }
+html.vx-luxe .ui-account-who b { font: 600 .875rem var(--font-body); color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html.vx-luxe .ui-account-who small { font: var(--type-caption); color: var(--text-2); }
+html.vx-luxe .ui-account-out { color: var(--lost-ink); }
+html.vx-luxe .ui-account-out .stroke-icon { color: currentColor !important; }
+html.vx-luxe .ui-account-out:hover { background: var(--lost-soft); }
+/* notifications: recent booking changes */
+html.vx-luxe .ui-notify-panel { width: min(360px, 92vw); padding: 6px; }
+html.vx-luxe .ui-notify-head { display: flex; align-items: center; justify-content: space-between; padding: 10px 10px 8px; }
+html.vx-luxe .ui-notify-item { gap: 12px; padding: 10px; border-radius: var(--radius-sm); align-items: flex-start !important; }
+html.vx-luxe .ui-notify-item + .ui-notify-item { border-top: 1px solid var(--border-subtle); border-radius: 0; }
+html.vx-luxe .ui-notify-item > div > div:first-child { font-size: .8125rem; line-height: 1.45; color: var(--text); }
+html.vx-luxe .ui-notify-item .ui-dot { margin-top: 6px; box-shadow: 0 0 0 3px color-mix(in srgb, currentColor 0%, transparent); }
+html.vx-luxe .ui-notify-all { justify-content: space-between; margin-top: 4px; border-top: 1px solid var(--border-subtle); border-radius: 0 0 var(--radius-sm) var(--radius-sm); color: var(--primary-ink); font-weight: 600; }
+html.vx-luxe .ui-dot { background: var(--open); } html.vx-luxe .ui-dot.ui-tentative { background: var(--tentative); }
+html.vx-luxe .ui-dot.ui-confirmed { background: var(--confirmed); } html.vx-luxe .ui-dot.ui-lost { background: var(--lost); }
+
+/* ===================================================== Page frame (Phase 04) ===================================================== */
+html.vx-luxe .ui-content > router-outlet + * { display: block; min-width: 0; }
+

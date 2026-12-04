@@ -1,0 +1,34 @@
+<section class="ui-card ui-panel ui-reveal" style="--d:3" aria-labelledby="db-attn-title">
+  <header class="ui-card-head">
+    <div>
+      <span class="ui-kicker">Today</span>
+      <h2 id="db-attn-title">Needs attention</h2>
+    </div>
+    @if (items().length) { <span class="db-count" [attr.aria-label]="items().length + ' items'">{{ items().length }}</span> }
+  </header>
+  @if (items().length) {
+    <ul class="ui-attn" [attr.role]="urgent() ? 'alert' : null">
+      @for (a of items(); track a.key) {
+        <li>
+          @if (a.link) {
+            <a [class]="'ui-attn-item ui-tone-' + a.tone" [routerLink]="a.link">
+              <span class="ui-attn-ico" aria-hidden="true"><app-svg-icon [icon]="a.icon"></app-svg-icon></span>
+              <span class="ui-attn-text"><b>{{ a.title }}</b><small>{{ a.text }}</small></span>
+              <svg class="ui-attn-go" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+            </a>
+          } @else {
+            <div [class]="'ui-attn-item ui-tone-' + a.tone">
+              <span class="ui-attn-ico" aria-hidden="true"><app-svg-icon [icon]="a.icon"></app-svg-icon></span>
+              <span class="ui-attn-text"><b>{{ a.title }}</b><small>{{ a.text }}</small></span>
+            </div>
+          }
+        </li>
+      }
+    </ul>
+  } @else {
+    <div class="db-calm">
+      <span class="db-calm-mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>
+      <div><b>All in order</b><small>Nothing overdue or waiting on you.</small></div>
+    </div>
+  }
+</section>

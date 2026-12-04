@@ -1,138 +1,153 @@
-import { Component, OnInit, ChangeDetectionStrategy, inject } from '@angular/core';
-import { NavService } from 'src/app/shared/services/nav.service';
+import { ChangeDetectionStrategy, Component, OnInit, TemplateRef, ViewChild, ViewEncapsulation, inject } from '@angular/core';
 import { PermissionService } from 'src/app/shared/services/permission.service';
-import { FollowUpSummary, FollowUpsService } from 'src/app/shared/services/follow-ups.service';
-import { TodaysqueryService } from 'src/app/shared/services/todaysquery.service';
-import { BillingService } from 'src/app/shared/services/billing.service';
-import { PaymentsService } from 'src/app/shared/services/payments.service';
-import { PrivacyService } from 'src/app/shared/services/privacy.service';
-import { SetupService } from 'src/app/shared/services/setup.service';
+import { ModalService } from 'src/app/shared/services/modal.service';
+import { ReportsService } from 'src/app/shared/services/reports.service';
+import { formatValue } from 'src/app/shared/utils/format';
+import { DashboardDataService } from './dashboard-data.service';
+import { DashEvent, MAX_PERIOD_DAYS, PERIODS, PeriodKey, parseYmd, spanDays, startOfDay, ymd } from './dashboard.models';
 
+const RANGE = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+const DAY_MONTH = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short' });
+
+/** "3 Dec 2026", "1–3 Dec 2026", "1 Nov – 3 Dec 2026", "1 Apr 2025 – 31 Mar 2026". */
+function formatRange(from: Date, to: Date): string {
+  if (from.getTime() === to.getTime()) { return RANGE.format(to); }
+  if (from.getFullYear() === to.getFullYear()) {
+    return from.getMonth() === to.getMonth()
+      ? `${from.getDate()}–${RANGE.format(to)}`
+      : `${DAY_MONTH.format(from)} – ${RANGE.format(to)}`;
+  }
+  return `${RANGE.format(from)} – ${RANGE.format(to)}`;
+}
+
+/**
+ * The dashboard page: the welcome, the period the key figures cover, and the layout of the sections. The figures are
+ * loaded by DashboardDataService; each section is its own component (./sections). Bookings open in the same dialog the
+ * Calendar and Daily Report use, so nothing about editing a booking is decided here.
+ *
+ * Styles are not encapsulated: every selector is prefixed `db-`, and the section components share them.
+ */
 @Component({
-    selector: 'app-dashboard',
-    templateUrl: './dashboard.component.html',
-    styleUrls: ['./dashboard.component.scss'],
-    changeDetection: ChangeDetectionStrategy.Eager,
-    standalone: false
+  selector: 'app-dashboard',
+  templateUrl: './dashboard.component.html',
+  styleUrls: ['./dashboard.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  encapsulation: ViewEncapsulation.None,
+  providers: [DashboardDataService],
+  standalone: false,
 })
 export class DashboardComponent implements OnInit {
-  // KPI overview - reuses the same /Analytics and /Reports endpoints the
-  // Daily Report and Today's Events screens already call, so this adds no
-  // new backend surface, just a second place that renders the same data.
-  analytics: { open: number; tentative: number; confirmed: number; lost: number; total: number } | null = null;
-  donutChart: any;
-  todaysActivity: any[] = [];
-  todaysCount = 0;
-  // Distinct from analytics/todaysActivity being falsy/empty - without
-  // these, "still loading" and "genuinely zero events" were the same
-  // state, so the KPI row and activity feed just rendered blank until
-  // the request resolved instead of showing a loading indicator.
-  analyticsLoading = true;
-  /** What is due to be followed up; only loaded for people who may see follow-ups. */
-  followUpSummary: FollowUpSummary | null = null;
-  private followUps = inject(FollowUpsService);
-  private payments = inject(PaymentsService);
-  private billing = inject(BillingService);
-  /** Money still to collect and how much of it is late; only for people who may see payments. */
-  dues: { balance: number; overdue: number; events: number } | null = null;
-  /** Security alerts this week (locked accounts, bursts of refused requests), for people who read the access log. */
-  securityAlerts: number | null = null;
-  /** Background jobs failing or stopped (T40): reminders and messages are not going out while one is. */
-  failingJobs: string[] = [];
-  private privacy = inject(PrivacyService);
-  private setup = inject(SetupService);
-  /** Setup still to finish (required steps), shown to whoever manages the settings. */
-  setupLeft: { done: number; total: number } | null = null;
-  /** Sent quotes the customer has not answered yet; only for people who may see quotes. */
-  quotesAwaiting: number | null = null;
-  activityLoading = true;
+  readonly data = inject(DashboardDataService);
+  readonly perm = inject(PermissionService);
+  private readonly modal = inject(ModalService);
+  private readonly reports = inject(ReportsService);
 
-  constructor(public navServices: NavService, private todaysservice: TodaysqueryService, public perm: PermissionService) {}
+  readonly today = this.data.today;
+  readonly can = this.data.can;
+  readonly periods = PERIODS;
+  readonly maxDate = ymd(this.today);
+  private readonly userName = this.readUserName();
 
-  ngOnInit() {
-    this.loadAnalytics();
-    if (this.perm.has('payments.view')) {
-      this.payments.outstanding().subscribe({
-        next: rows => this.dues = {
-          balance: rows.reduce((sum, r) => sum + r.balance, 0),
-          overdue: rows.reduce((sum, r) => sum + r.overdue, 0),
-          events: rows.length,
-        },
-        error: () => {},
-      });
-    }
-    if (this.perm.has('settings.manage')) {
-      this.setup.checklist().subscribe({ next: c => this.setupLeft = c.requiredDone < c.requiredTotal ? { done: c.requiredDone, total: c.requiredTotal } : null, error: () => {} });
-    }
-    if (this.perm.has('audit.view')) {
-      this.privacy.alerts(7).subscribe({ next: a => this.securityAlerts = a.count, error: () => {} });
-      this.privacy.jobs().subscribe({ next: jobs => this.failingJobs = jobs.filter(j => !j.healthy).map(j => j.title), error: () => {} });
-    }
-    if (this.perm.has('quotes.view')) {
-      this.billing.quotes('Sent', '', 1, 1).subscribe({ next: r => this.quotesAwaiting = r.total, error: () => {} });
-    }
-    if (this.perm.has('followups.view')) {
-      this.followUps.summary().subscribe({ next: s => this.followUpSummary = s, error: () => {} });
-    }
-    // Today's activity comes from the reports endpoint; a role without reports.view just gets no feed.
-    if (this.perm.has('reports.view')) {
-      this.loadTodaysActivity();
-    } else {
-      this.activityLoading = false;
-    }
+  /** The custom range being typed (applied with Apply). */
+  customFrom = ymd(this.data.custom().from);
+  customTo = ymd(this.data.custom().to);
+  customError = '';
+  customOpen = this.data.periodKey() === 'custom';
+
+  /** The booking open in the dialog. */
+  editing: any = null;
+  details: any = null;
+  @ViewChild('booking') private bookingTpl?: TemplateRef<unknown>;
+
+  ngOnInit(): void {
+    this.data.start();
   }
 
-  private loadAnalytics() {
-    const year = new Date().getFullYear();
-    this.todaysservice.getanalytics(year).subscribe({
-      next: (apidata: any) => {
-      this.analytics = apidata;
-      this.analyticsLoading = false;
-      this.donutChart = {
-        chart: { type: 'donut', height: 190, sparkline: { enabled: true } },
-        series: [apidata.open, apidata.tentative, apidata.confirmed, apidata.lost],
-        labels: ['Open', 'Tentative', 'Confirmed', 'Lost'],
-        colors: ['#6366f1', '#d97706', '#059669', '#e11d48'],
-        stroke: { width: 0 },
-        dataLabels: { enabled: false },
-        legend: { show: false },
-        tooltip: { y: { formatter: (val: number) => val + ' events' } },
-        plotOptions: {
-          pie: {
-            donut: {
-              size: '74%',
-              labels: {
-                show: true,
-                total: {
-                  show: true,
-                  label: 'Total',
-                  fontSize: '12px',
-                  color: '#5d5772',
-                  formatter: () => apidata.total,
-                },
-              },
-            },
-          },
-        },
-      };
-      },
-      error: () => {
-        this.analyticsLoading = false;
-      },
-    });
+  // ---- welcome ------------------------------------------------------------------------------------------
+
+  get greeting(): string {
+    const h = this.today.getHours();
+    return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
   }
 
-  private loadTodaysActivity() {
-    this.todaysservice.getTodaysquerys().subscribe({
-      next: (apidata: any) => {
-        const list = apidata || [];
-        this.todaysCount = list.length;
-        this.todaysActivity = list.slice(0, 4);
-        this.activityLoading = false;
-      },
-      error: () => {
-        this.activityLoading = false;
-      },
-    });
+  /** The first part of the signed-in name, if there is one (never a made-up name). */
+  get firstName(): string {
+    const first = (this.userName || '').trim().split(/[\s._-]+/)[0] ?? '';
+    return first ? first.charAt(0).toUpperCase() + first.slice(1) : '';
   }
- }
+
+  /** Someone whose reports.view or events.view is "own" sees only their bookings' figures (the API scopes them). */
+  get ownOnly(): boolean {
+    return this.perm.scope('reports.view') === 'own' || this.perm.scope('events.view') === 'own';
+  }
+
+  /** ₹ in lakh / crore. */
+  fmtCompact(v: number): string { return formatValue(v, 'inr-compact'); }
+
+  // ---- period ---------------------------------------------------------------------------------------------
+
+  get periodText(): string {
+    const p = this.data.period();
+    return formatRange(p.from, p.to);
+  }
+
+  get compareText(): string {
+    const p = this.data.period();
+    return formatRange(p.prevFrom, p.prevTo);
+  }
+
+  choose(key: PeriodKey): void {
+    this.customError = '';
+    if (key === 'custom') {
+      this.customOpen = true;
+      return;
+    }
+    this.customOpen = false;
+    this.data.setPeriod(key);
+  }
+
+  applyCustom(): void {
+    const from = parseYmd(this.customFrom), to = parseYmd(this.customTo);
+    const today = startOfDay(this.today);
+    if (!from || !to) { this.customError = 'Choose both dates.'; return; }
+    if (to < from) { this.customError = 'The end date cannot be before the start date.'; return; }
+    if (to > today) { this.customError = 'Choose dates up to today.'; return; }
+    if (spanDays(from, to) > MAX_PERIOD_DAYS) { this.customError = `Choose a period of up to ${MAX_PERIOD_DAYS} days.`; return; }
+    this.customError = '';
+    this.data.setPeriod('custom', { from, to });
+  }
+
+  retryKpi(key: string): void {
+    if (key === 'dues') { this.data.loadDues(); } else if (this.can.reports) { this.data.retryPeriod(); } else { this.data.loadYearCounts(); }
+  }
+
+  // ---- bookings ---------------------------------------------------------------------------------------------
+
+  /** Opens a booking as the Daily Report does: the shared edit dialog for people who may edit, the read-only detail otherwise. */
+  openBooking(e: DashEvent): void {
+    if (!this.bookingTpl) { return; }
+    this.editing = e.raw;
+    this.details = null;
+    if (!this.can.edit) {
+      this.reports.getEventdetails(e.id).subscribe({ next: d => this.details = d, error: () => this.details = e.raw });
+    }
+    this.modal.open(this.bookingTpl, { size: 'lg' });
+  }
+
+  /** Saved (or sent for approval): close, and show the bookings, follow-ups and figures as they are now. */
+  onBookingSaved(): void {
+    this.modal.dismissAll();
+    this.editing = null;
+    this.data.loadBookings();
+    if (this.can.followUps) { this.data.loadFollowUps(); }
+    if (this.can.reports) { this.data.retryPeriod(); }
+  }
+
+  private readUserName(): string {
+    try {
+      return JSON.parse(localStorage.getItem('user') ?? 'null')?.userdata?.userName ?? '';
+    } catch {
+      return '';
+    }
+  }
+}

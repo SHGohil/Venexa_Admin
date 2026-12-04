@@ -1,8 +1,13 @@
-import { Component, ViewEncapsulation, HostListener, ChangeDetectionStrategy } from '@angular/core';
+import { Component, ViewEncapsulation, HostListener, ChangeDetectionStrategy, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router } from '@angular/router';
 import { Menu, NavService } from '../../services/nav.service';
 import { LayoutService } from '../../services/layout.service';
+import { PermissionService } from '../../services/permission.service';
+import { PrototypeSkinService } from '../../services/prototype-skin.service';
+
+/** One heading of NavService's menu and the items under it (the sidebar shows each as a collapsible group). */
+export interface NavGroup { key: string; label: string; items: Menu[]; }
 
 @Component({
     selector: 'app-sidebar',
@@ -24,8 +29,26 @@ export class SidebarComponent {
   public leftArrowNone: boolean = true;
   public rightArrowNone: boolean = false;
 
+  /** PROTOTYPE luxe sidebar: items above the first heading (the dashboard), then the headings as collapsible groups. */
+  topItems: Menu[] = [];
+  groups: NavGroup[] = [];
+  /** Groups opened or closed by hand; otherwise the group holding the current page is open. */
+  private openState = new Map<string, boolean>();
+  userName = '';
+  readonly skin = inject(PrototypeSkinService);
+  readonly perm = inject(PermissionService);
+
+  get initials(): string {
+    return (this.userName || '?').trim().slice(0, 2).toUpperCase();
+  }
+
   constructor(private router: Router, public navServices: NavService,
     public layout: LayoutService) {
+    try {
+      this.userName = JSON.parse(localStorage.getItem('user') ?? 'null')?.userdata?.userName ?? '';
+    } catch {
+      this.userName = '';
+    }
     // Both streams are long-lived: navServices.items is a BehaviorSubject and
     // router.events never completes. takeUntilDestroyed ends them with the
     // component.
@@ -37,6 +60,7 @@ export class SidebarComponent {
       .pipe(takeUntilDestroyed())
       .subscribe(menuItems => {
         this.menuItems = menuItems;
+        this.buildGroups(menuItems);
       });
 
     this.router.events
@@ -63,6 +87,36 @@ export class SidebarComponent {
           });
         }
       });
+  }
+
+  private buildGroups(items: Menu[]) {
+    this.topItems = [];
+    this.groups = [];
+    let current: NavGroup | null = null;
+    for (const item of items ?? []) {
+      if (item.headTitle1) {
+        current = { key: item.headTitle1.toLowerCase().replace(/\s+/g, '-'), label: item.headTitle1, items: [] };
+        this.groups.push(current);
+      } else if (current) {
+        current.items.push(item);
+      } else {
+        this.topItems.push(item);
+      }
+    }
+    this.groups = this.groups.filter(g => g.items.length);
+  }
+
+  isOpen(group: NavGroup): boolean {
+    const set = this.openState.get(group.key);
+    if (set !== undefined) { return set; }
+    // open by default: the group holding the current page; on a page outside every group (the dashboard), the first group
+    const url = this.router.url.split(/[?#]/)[0];
+    const holder = this.groups.find(g => g.items.some(i => i.path && url.startsWith(i.path)));
+    return holder ? holder === group : group === this.groups[0];
+  }
+
+  toggleGroup(group: NavGroup) {
+    this.openState.set(group.key, !this.isOpen(group));
   }
 
   @HostListener('window:resize', ['$event'])

@@ -1,1 +1,175 @@
-:host { display: block; }
+// Dashboard page layout only. Every component (cards, KPI, buttons, tables, status, timeline, attention list, bars,
+// skeletons, segmented control) comes from the shared design system: assets/ui/luxe/components.css.
+// Tokens only: no colour values here (VENEXA_COMPONENT_STANDARDS.md).
+// Not encapsulated (the section components in ./sections share these rules): every selector starts with db- or app-dash-.
+app-dashboard { display: block; }
+app-dash-kpis, app-dash-revenue, app-dash-attention, app-dash-upcoming, app-dash-utilisation, app-dash-enquiries { display: block; min-width: 0; }
+
+.db {
+  display: grid;
+  gap: var(--section-gap);
+  > * { min-width: 0; }
+}
+
+// ------------------------------------------------------------------ welcome (the page's one editorial moment)
+.db-welcome {
+  position: relative;
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: var(--space-8);
+  padding: var(--space-2) 0 var(--space-7);
+  &::after {          // the Venexa divider: champagne hairline into the border colour
+    content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 1px;
+    background: linear-gradient(90deg, var(--accent) 0, color-mix(in srgb, var(--accent) 45%, var(--border-strong)) 18%, var(--border-strong) 55%, transparent 100%);
+  }
+  &::before { content: ""; position: absolute; left: 0; bottom: -3px; width: 7px; height: 7px; transform: rotate(45deg); background: var(--accent); z-index: 1; }
+}
+.db-eyebrow {
+  display: flex; align-items: center; gap: var(--space-3); margin-bottom: var(--space-3);
+  font: 600 .72rem/1 var(--font-body); letter-spacing: .16em; text-transform: uppercase; color: var(--text-2);
+}
+.db-eyebrow-rule { width: 28px; height: 1px; background: var(--accent); }
+.db-greeting {
+  font: var(--type-display) !important; letter-spacing: -.005em !important; color: var(--primary-ink) !important;
+  span { color: var(--text); }
+}
+.db-overview { margin-top: var(--space-3); max-width: 60ch; font: var(--type-body-lg); color: var(--text-2); }
+.db-cta { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-top: var(--space-6); }
+.db .db-btn-quiet { color: var(--primary-ink); }
+.db .db-sk-num { display: inline-block; width: 2rem; height: 1.6rem; vertical-align: middle; }
+
+// ------------------------------------------------------------------ period: which days the key figures cover
+.db-period { display: grid; gap: var(--space-3); margin-bottom: calc(var(--space-2) - var(--section-gap) / 2); }
+.db-period-bar { display: flex; align-items: center; gap: var(--space-4); flex-wrap: wrap; }
+.db-period-label { font: 600 .72rem/1 var(--font-body); letter-spacing: .14em; text-transform: uppercase; color: var(--text-2); }
+.db .db-period-seg { max-width: 100%; overflow-x: auto; scrollbar-width: none; &::-webkit-scrollbar { display: none; } button { white-space: nowrap; } }
+.db-period-short { display: none; }
+.db-period-range { font-size: .8125rem; color: var(--text); b { font-weight: 600; font-variant-numeric: tabular-nums; } }
+.db-custom {
+  display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-3);
+  .ui-field { margin: 0; min-width: 10rem; }
+}
+.db .db-custom-err { flex-basis: 100%; margin: 0; }
+
+// ------------------------------------------------------------------ rows that open a booking: the name is the button, the row the click target
+.db .db-open {
+  appearance: none; background: none; border: 0; padding: 0; margin: 0; font: inherit; color: inherit; text-align: left; cursor: pointer;
+  max-width: 100%; min-width: 0; border-radius: 4px;
+  &:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+}
+.db .ui-clickable:hover .db-open { color: var(--primary-ink); text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: 3px; }
+.db-cust .db-open { font-weight: var(--fw-semibold); }
+// the upcoming row: the title button's click area covers the row (the row itself has no handler)
+.db .db-stretch::after { content: ""; position: absolute; inset: 0; border-radius: var(--radius-md); }
+.db .db-stretch:focus-visible { outline: 0; &::after { outline: 2px solid var(--focus-ring); outline-offset: -2px; } }
+.db .db-retry { justify-self: start; margin-top: var(--space-2); }
+
+// ------------------------------------------------------------------ KPIs: as many equal columns as this role has cards
+.db-kpis { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 20px; }
+.db .db-kpi { animation: ui-rise var(--motion-emphasis) var(--ease-enter) backwards; animation-delay: calc(var(--i, 0) * var(--motion-stagger)); }
+.db .db-kpi-muted { justify-content: center; }
+
+// ------------------------------------------------------------------ body: two independent column stacks
+.db-row { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: var(--grid-gap); align-items: start; }
+.db-col { display: grid; gap: var(--grid-gap); min-width: 0; align-content: start; }
+
+.db .db-stats { margin-bottom: var(--space-4); }
+.db-chart { min-height: 280px; margin: 0 -8px 0 -12px; }
+.db-note { margin-top: 6px; }
+.db .db-sk-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-4); margin-bottom: var(--space-4); .ui-skeleton { height: 44px; } }
+.db .db-sk-chart { height: 280px; border-radius: 14px; }
+.db .db-sk-tile { width: 50px; height: 52px; border-radius: var(--radius-md); }
+.db .db-sk-gap { margin-bottom: 18px; }
+.db .db-sk-rows { display: grid; gap: 10px; padding: 0 var(--card-pad) var(--card-pad); .ui-skeleton { height: 44px; } }
+
+.db-count {
+  min-width: 26px; height: 26px; padding: 0 7px; border-radius: var(--radius-pill); display: grid; place-items: center;
+  background: var(--primary); color: var(--on-primary); font: 700 .75rem var(--font-heading);
+}
+.db-calm {
+  display: flex; align-items: center; gap: 14px; padding: 4px 0;
+  b { display: block; font-size: .9rem; } small { font-size: .78rem; color: var(--text-2); }
+}
+.db-calm-mark { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--confirmed-soft); color: var(--confirmed-ink); flex: none; }
+
+// ------------------------------------------------------------------ utilisation
+.db-util-total { display: flex; align-items: baseline; gap: var(--space-3); margin: -4px 0 18px; font-size: .8125rem; line-height: 1.4; }
+.db-util-big { font: 600 2rem/1 var(--font-heading); letter-spacing: -.03em; color: var(--primary-ink); font-variant-numeric: tabular-nums; flex: none; }
+.db-util-list {
+  list-style: none; margin: 0; padding: 14px 0 0; display: grid; gap: 13px; border-top: 1px solid var(--border-subtle);
+  li { display: grid; grid-template-columns: minmax(0, 7.5rem) minmax(0, 1fr) 2.75rem; align-items: center; gap: 14px; }
+}
+.db-util-name { font-size: .8125rem; font-weight: 500; }
+.db-util-pct { text-align: right; font: 700 .8125rem var(--font-heading); font-variant-numeric: tabular-nums; color: var(--primary-ink); }
+
+// ------------------------------------------------------------------ enquiries table
+.db .db-enq-head { border-bottom: 0; padding-top: var(--card-pad); padding-bottom: var(--space-5); align-items: flex-end; }
+.db-head-links { display: flex; gap: var(--space-4); }
+.db-cust { display: flex; align-items: center; gap: 11px; min-width: 0; }
+.db-nowrap { white-space: nowrap; }
+.db-fu {
+  display: grid; line-height: 1.25;
+  b { font-weight: 600; font-size: .8125rem; font-variant-numeric: tabular-nums; }
+  small { font-size: .72rem; color: var(--text-2); }
+  &.db-fu-late b, &.db-fu-late small { color: var(--lost-ink); }
+}
+
+// ------------------------------------------------------------------ upcoming: the status badge is <app-status-badge>, so place the host
+.db .ui-timeline .ui-date { min-width: 50px; }
+@media (max-width: 1439px) {
+  .db .ui-timeline > li > app-status-badge { grid-column: 2; justify-self: start; margin-top: -3px; }
+}
+@media (min-width: 601px) and (max-width: 1100px) {
+  // stacked, the card has the full width again: badge back on the right
+  html.vx-luxe .db .ui-timeline > li { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .db .ui-timeline > li > app-status-badge { grid-column: auto; justify-self: end; margin-top: 0; }
+}
+
+// ================================================================== responsive
+@media (max-width: 1279px) {
+  .db-kpis { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .db-greeting { font-size: 2.4rem !important; }
+}
+@media (max-width: 1100px) {
+  .db-row { grid-template-columns: minmax(0, 1fr); }
+  // stacked: what needs doing first, then what is coming, then the money
+  .db-col { display: contents; }
+  app-dash-attention.db-attn { order: 1; } app-dash-upcoming.db-upcoming { order: 2; } app-dash-revenue.db-revenue { order: 3; } app-dash-utilisation.db-util { order: 4; }
+}
+@media (max-width: 1180px) {
+  // the greeting needs the full width once the sidebar and the ledger compete for it
+  .db-welcome { grid-template-columns: minmax(0, 1fr); gap: var(--space-6); align-items: start; }
+  .db .db-today { width: 100%; }
+  .db .db-today .ui-ledger-item { flex: 1; min-width: 0; }
+}
+@media (max-width: 700px) {
+  .db-cust { justify-content: flex-end; }
+}
+@media (max-width: 600px) {
+  .db-welcome { padding-top: 0; padding-bottom: 22px; }
+  .db-greeting { font-size: 2rem !important; }
+  .db-overview { font-size: .9375rem; }
+  .db-cta { display: grid; grid-template-columns: 1fr 1fr; }
+  .db .db-cta .ui-btn:only-child { grid-column: 1 / -1; }
+  .db .db-today .ui-ledger-item { padding: 14px 16px; gap: 6px; }
+  .db .db-today .ui-ledger-item dd { font-size: 1.5rem; }
+  .db .db-today .ui-ledger-item dt { font-size: .625rem; letter-spacing: .08em; white-space: normal; }
+  .db-kpis { gap: 12px; }
+  .db .db-kpi { padding: 16px 16px 15px; gap: 8px; }
+  .db .db-kpi .ui-kpi-ico, .db-kpi .ui-kpi-foot { display: none; }
+  .db .db-kpi .ui-kpi-label { font-size: .625rem; letter-spacing: .08em; padding-top: 0; }
+  .db .db-kpi .ui-kpi-value { font-size: 1.6rem; }
+  .db .db-kpi .ui-trend { display: block; font-size: .6875rem; line-height: 1.45; padding: 4px 9px; border-radius: 9px; white-space: normal; }
+  .db .db-kpi .ui-trend.ui-flat { padding-inline: 0; }
+  .db-head-links { gap: var(--space-3); }
+  .db-period-long { display: none; }
+  .db .db-period-seg button { min-height: 40px; padding-inline: 14px; }
+  .db .db-cta .ui-btn { min-height: 44px; }
+  // a phone shows each enquiry as a short card: who, what, when, status and the next follow-up (received and assigned are on the booking)
+  .db .db-enquiries .db-hide-sm { display: none; }
+  .db-period-short { display: inline; }
+  .db-period-label { display: none; }
+  .db-custom .ui-field { flex: 1 1 8rem; min-width: 0; }
+}
+@media (max-width: 380px) {
+  .db-cta { grid-template-columns: 1fr; }
+  .db .db-kpi .ui-kpi-value { font-size: 1.4rem; }
+}

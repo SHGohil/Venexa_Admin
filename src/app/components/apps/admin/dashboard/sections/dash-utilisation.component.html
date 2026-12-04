@@ -1,0 +1,39 @@
+<section class="ui-card ui-panel ui-reveal" style="--d:4" aria-labelledby="db-util-title">
+  <header class="ui-card-head">
+    <div>
+      <span class="ui-kicker">Next 30 days</span>
+      <h2 id="db-util-title">Venue utilisation</h2>
+    </div>
+  </header>
+  @switch (use().state) {
+    @case ('loading') {
+      @for (i of [1,2,3]; track i) { <span class="ui-skeleton ui-sk-line db-sk-gap"></span> }
+    }
+    @case ('error') {
+      <p class="ui-faint ui-small">{{ $any(use()).error }}</p>
+      <button type="button" class="ui-btn ui-btn-sm db-retry" (click)="retry.emit()">Try again</button>
+    }
+    @default {
+      @let u = $any(use()).data;
+      @if (u.rows.length) {
+        <div class="db-util-total">
+          <span class="db-util-big">{{ u.overall | number:'1.0-0' }}%</span>
+          <span class="ui-faint">of all venue slots booked across {{ u.count }} venue{{ u.count === 1 ? '' : 's' }}{{ u.count > u.rows.length ? ' (busiest ' + u.rows.length + ' shown)' : '' }}</span>
+        </div>
+        <ul class="db-util-list">
+          @for (v of u.rows; track v.id) {
+            <li>
+              <span class="ui-ellipsis db-util-name">{{ v.name }}</span>
+              <div class="ui-bar" role="progressbar" [attr.aria-label]="v.name + ' booked'" aria-valuemin="0" aria-valuemax="100" [attr.aria-valuenow]="v.percent">
+                <i [style.width.%]="v.percent > 100 ? 100 : v.percent"></i>
+              </div>
+              <span class="db-util-pct" [title]="v.used + ' of ' + v.capacity + ' slots'">{{ v.percent | number:'1.0-0' }}%</span>
+            </li>
+          }
+        </ul>
+      } @else {
+        <p class="ui-faint ui-small">No venues set up yet.</p>
+      }
+    }
+  }
+</section>

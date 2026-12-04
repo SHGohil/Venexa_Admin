@@ -6,7 +6,7 @@
   } @else {
     <form class="ui-card bs-card" [formGroup]="form" (ngSubmit)="save()">
       @if (!form.value.stateCode) {
-        <div class="bs-note" role="status">
+        <div class="bs-note ui-note ui-warn" role="status">
           Choose your state first: it decides whether a quote carries CGST + SGST (customer in the same state) or IGST (another state).
           Quotes cannot be made until it is set.
         </div>

@@ -1,7 +1,7 @@
 import { Injectable, OnDestroy } from "@angular/core";
 import { Subject, BehaviorSubject, fromEvent } from "rxjs";
-import { takeUntil, debounceTime } from "rxjs/operators";
-import { Router } from "@angular/router";
+import { takeUntil, debounceTime, filter } from "rxjs/operators";
+import { NavigationEnd, Router } from "@angular/router";
 import { PermissionService } from "./permission.service";
 
 // Menu
@@ -48,7 +48,9 @@ export class NavService implements OnDestroy {
   // desktop. (It didn't before - this was backwards, defaulting desktop to
   // collapsed and mobile to open - until the sidebar collapse toggle was
   // actually wired up to CSS and the inconsistency became visible.)
-  public collapseSidebar: boolean = window.innerWidth < 991 ? true : false;
+  /** Desktop ≥1280: full sidebar. 992–1279 (tablet / small laptop): the icon rail, so navigation does not crowd the page.
+   *  Below 992: the drawer, closed. */
+  public collapseSidebar: boolean = window.innerWidth < 1280;
 
   // For Horizontal Layout Mobile
   public horizontal: boolean = window.innerWidth < 991 ? false : true;
@@ -74,14 +76,15 @@ export class NavService implements OnDestroy {
       });
     this.items = new BehaviorSubject<Menu[]>(this.buildMenu());
     this.followPermissions();
-    if (window.innerWidth < 991) {
-      // Detect Route change sidebar close
-      this.router.events.subscribe((event) => {
+    // On a phone the drawer closes once a page is chosen. Checked at each navigation (it used to be decided once at
+    // start-up, so a window narrowed after loading kept its drawer open over the new page).
+    this.router.events.pipe(filter(e => e instanceof NavigationEnd), takeUntil(this.unsubscriber)).subscribe(() => {
+      if (window.innerWidth < 992) {
         this.collapseSidebar = true;
         this.megaMenu = false;
         this.levelMenu = false;
-      });
-    }
+      }
+    });
 
   
   }
@@ -110,52 +113,56 @@ export class NavService implements OnDestroy {
   //
   // Group headings carry no permission: they are shown only while at least one item under them is.
   private readonly allMenuItems: Menu[] = [
+    // Phase 04 information architecture: grouped by what a venue team is doing (selling, holding dates, running the day,
+    // collecting money, reading the numbers, setting up, administering). Every item keeps its path, title and permission.
     { path: "/admin/dashboard", title: "Dashboard", icon: "home", type: "link", active: true, permission: "dashboard.view" },
-    { headTitle1: "Bookings" },
-    { path: "/admin/daily-query", title: "New Enquiry", icon: "edit", type: "link", permission: "events.create" },
-    { path: "/admin/todays-events", title: "Today's Events", icon: "clock", type: "link", permission: "reports.view" },
-    { path: "/admin/daily-report", title: "Daily Report", icon: "bar-chart", type: "link", permission: "reports.view" },
-    { path: "/admin/insights", title: "Business Reports", icon: "trending", type: "link", permission: "reports.view" },
-    { path: "/admin/confirmed-events", title: "Confirmed Events", icon: "check-circle", type: "link", permission: "events.view" },
-    { path: "/admin/calendar", title: "Calendar", icon: "calender", type: "link", permission: "calendar.view" },
-    { path: "/admin/operations", title: "Day Operations", icon: "activity", type: "link", permission: "operations.view" },
-    { path: "/admin/function-sheets", title: "Function Sheets", icon: "clipboard", type: "link", permission: "functionsheets.view" },
     { headTitle1: "Sales" },
+    { path: "/admin/daily-query", title: "New Enquiry", icon: "edit", type: "link", permission: "events.create" },
+    { path: "/admin/daily-report", title: "Daily Report", icon: "bar-chart", type: "link", permission: "reports.view" },
     { path: "/admin/follow-ups", title: "Follow-ups", icon: "phone", type: "link", permission: "followups.view" },
     { path: "/admin/customers", title: "Customers", icon: "users", type: "link", permission: "customers.view" },
     { path: "/admin/assistant", title: "Assistant", icon: "star", type: "link", permission: "assist.use" },
     { path: "/admin/messages", title: "Messages", icon: "message", type: "link", permission: "messages.view" },
-    { headTitle1: "Billing" },
+    { headTitle1: "Bookings" },
+    { path: "/admin/calendar", title: "Calendar", icon: "calender", type: "link", permission: "calendar.view" },
+    { path: "/admin/confirmed-events", title: "Confirmed Events", icon: "check-circle", type: "link", permission: "events.view" },
+    { path: "/settings/approvals", title: "Change Requests", icon: "git-pull", type: "link", permission: "changerequests.view" },
+    { headTitle1: "Event operations" },
+    { path: "/admin/todays-events", title: "Today's Events", icon: "sun", type: "link", permission: "reports.view" },
+    { path: "/admin/operations", title: "Day Operations", icon: "activity", type: "link", permission: "operations.view" },
+    { path: "/admin/function-sheets", title: "Function Sheets", icon: "clipboard", type: "link", permission: "functionsheets.view" },
+    { headTitle1: "Finance" },
     { path: "/admin/quotes", title: "Quotes", icon: "file", type: "link", permission: "quotes.view" },
     { path: "/admin/invoices", title: "Invoices", icon: "receipt", type: "link", permission: "invoices.view" },
     { path: "/admin/payments", title: "Payments", icon: "wallet", type: "link", permission: "payments.view" },
-    { path: "/admin/accounting", title: "Accounts Export", icon: "book", type: "link", permission: "accounting.export" },
     { path: "/admin/cancellations", title: "Cancellations", icon: "x-circle", type: "link", permission: "reports.view" },
-    { headTitle1: "Setup" },
+    { path: "/admin/accounting", title: "Accounts Export", icon: "book", type: "link", permission: "accounting.export" },
+    { headTitle1: "Insights" },
+    { path: "/admin/insights", title: "Business Reports", icon: "trending", type: "link", permission: "reports.view" },
+    { path: "/admin/notification", title: "Notification", icon: "bell", type: "link", permission: "notifications.view" },
     // In the order a new venue sets things up (the setup checklist's order), the checklist itself first.
-    { path: "/settings/setup", title: "Getting Set Up", icon: "check-circle", type: "link", permission: "settings.manage" },
+    { headTitle1: "Settings" },
+    { path: "/settings/setup", title: "Getting Set Up", icon: "list-check", type: "link", permission: "settings.manage" },
     { path: "/settings/business", title: "Business Profile", icon: "briefcase", type: "link", permission: "settings.manage" },
     { path: "/settings/master-data", title: "Master Data", icon: "database", type: "link", permission: "lookups.manage" },
     { path: "/settings/rooms", title: "Rooms", icon: "layers", type: "link", permission: "lookups.manage" },
     { path: "/settings/rate-card", title: "Rate Card", icon: "tag", type: "link", permission: "quotes.view" },
-    { path: "/settings/pricing", title: "Packages & Seasons", icon: "tag", type: "link", permission: "quotes.view" },
+    { path: "/settings/pricing", title: "Packages & Seasons", icon: "package", type: "link", permission: "quotes.view" },
     { path: "/settings/cancellation", title: "Cancellation Policy", icon: "percent", type: "link", permission: "settings.manage" },
     { path: "/settings/privacy", title: "Privacy", icon: "lock", type: "link", permission: "settings.manage" },
-    { path: "/settings/import", title: "Import from Excel", icon: "inbox", type: "link", permission: "settings.manage" },
+    { path: "/settings/import", title: "Import from Excel", icon: "upload", type: "link", permission: "settings.manage" },
     { path: "/settings/portal", title: "Customer Portal", icon: "globe", type: "link", permission: "settings.manage" },
-    { path: "/settings/documents", title: "Documents & Email", icon: "inbox", type: "link", permission: "settings.manage" },
-    { path: "/settings/public-enquiry", title: "Website Enquiries", icon: "globe", type: "link", permission: "settings.manage" },
-    { path: "/settings/automations", title: "Automations", icon: "clock", type: "link", permission: "settings.manage" },
-    { path: "/settings/accounting", title: "Accounting & Calendar", icon: "calender", type: "link", permission: "settings.manage" },
-    { path: "/settings/checklist", title: "Standard Checklist", icon: "check-circle", type: "link", permission: "operations.view" },
+    { path: "/settings/documents", title: "Documents & Email", icon: "mail", type: "link", permission: "settings.manage" },
+    { path: "/settings/public-enquiry", title: "Website Enquiries", icon: "monitor", type: "link", permission: "settings.manage" },
+    { path: "/settings/automations", title: "Automations", icon: "zap", type: "link", permission: "settings.manage" },
+    { path: "/settings/accounting", title: "Accounting & Calendar", icon: "link", type: "link", permission: "settings.manage" },
+    { path: "/settings/checklist", title: "Standard Checklist", icon: "list", type: "link", permission: "operations.view" },
     { path: "/settings/assistant", title: "Assistant Settings", icon: "sliders", type: "link", permission: "settings.manage" },
-    { path: "/settings/specials", title: "Special Dates", icon: "star", type: "link", permission: "specialdates.view" },
-    { headTitle1: "Admin" },
+    { path: "/settings/specials", title: "Special Dates", icon: "gift", type: "link", permission: "specialdates.view" },
+    { headTitle1: "Administration" },
     { path: "/settings/users", title: "Users", icon: "user", type: "link", permission: "users.view" },
     { path: "/settings/roles", title: "Roles", icon: "shield", type: "link", permission: "roles.manage" },
-    { path: "/settings/approvals", title: "Change Requests", icon: "inbox", type: "link", permission: "changerequests.view" },
-    { path: "/settings/audit", title: "Access Log", icon: "activity", type: "link", permission: "audit.view" },
-    { path: "/admin/notification", title: "Notification", icon: "bell", type: "link", permission: "notifications.view" },
+    { path: "/settings/audit", title: "Access Log", icon: "eye", type: "link", permission: "audit.view" },
   ];
 
   /** The items the signed-in user may see, with headings dropped when nothing under them is visible. */

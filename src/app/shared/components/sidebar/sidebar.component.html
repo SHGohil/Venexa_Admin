@@ -1,17 +1,68 @@
-<aside class="ui-sidebar" id="ui-sidebar" aria-label="Main navigation">
-  <a class="ui-brand" routerLink="/">
-    <img class="ui-brand-img" src="assets/brand/venexa-mark.svg" width="34" height="34" alt=""><span>Venexa</span>
-  </a>
-  <nav class="ui-nav">
-    @for (item of menuItems; track item.path || item.headTitle1) {
-      @if (item.headTitle1) {
-        <div class="ui-nav-label">{{ item.headTitle1 }}</div>
-      } @else {
-        <a [routerLink]="[item.path]" routerLinkActive="ui-active" ariaCurrentWhenActive="page" [title]="item.title">
+@if (skin.active()) {
+  <!-- PROTOTYPE luxe sidebar (dashboard only, see PrototypeSkinService). Same permission-filtered menu as below, grouped. -->
+  <aside class="ui-sidebar vx-side" id="ui-sidebar" aria-label="Main navigation">
+    <a class="vx-brand" [routerLink]="perm.homePath()" aria-label="Venexa home">
+      <span class="vx-brand-mark" aria-hidden="true">
+        <img src="assets/brand/venexa-mark-luxe.svg" width="40" height="40" alt="">
+      </span>
+      <span class="vx-brand-text">
+        <span class="vx-brand-name">Venexa</span>
+        <span class="vx-brand-tag">Venue management</span>
+      </span>
+    </a>
+
+    <nav class="vx-nav ui-nav">
+      @for (item of topItems; track item.path) {
+        <a class="vx-nav-link" [routerLink]="[item.path]" routerLinkActive="ui-active" ariaCurrentWhenActive="page" [attr.title]="navServices.collapseSidebar ? item.title : null">
           <app-svg-icon [icon]="item.icon"></app-svg-icon>
           <span>{{ item.title }}</span>
         </a>
       }
-    }
-  </nav>
-</aside>
+      @for (group of groups; track group.key) {
+        <div class="vx-nav-group" [class.vx-open]="isOpen(group)">
+          <button type="button" class="vx-nav-head" (click)="toggleGroup(group)" [attr.aria-expanded]="isOpen(group)" [attr.aria-controls]="'vx-g-' + group.key">
+            <span>{{ group.label }}</span>
+            <svg class="vx-chev" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+          <div class="vx-nav-items" [id]="'vx-g-' + group.key">
+            <div class="vx-nav-inner">
+              @for (item of group.items; track item.path) {
+                <a class="vx-nav-link" [routerLink]="[item.path]" routerLinkActive="ui-active" ariaCurrentWhenActive="page" [attr.title]="navServices.collapseSidebar ? item.title : null"
+                   [attr.tabindex]="isOpen(group) ? null : -1">
+                  <app-svg-icon [icon]="item.icon"></app-svg-icon>
+                  <span>{{ item.title }}</span>
+                </a>
+              }
+            </div>
+          </div>
+        </div>
+      }
+    </nav>
+
+    <div class="vx-side-foot">
+      <span class="vx-side-avatar" aria-hidden="true">{{ initials }}</span>
+      <span class="vx-side-who">
+        <b>{{ userName }}</b>
+        <small>{{ perm.roleName || 'Team member' }}</small>
+      </span>
+    </div>
+  </aside>
+} @else {
+  <aside class="ui-sidebar" id="ui-sidebar" aria-label="Main navigation">
+    <a class="ui-brand" [routerLink]="perm.homePath()">
+      <img class="ui-brand-img" src="assets/brand/venexa-mark.svg" width="34" height="34" alt=""><span>Venexa</span>
+    </a>
+    <nav class="ui-nav">
+      @for (item of menuItems; track item.path || item.headTitle1) {
+        @if (item.headTitle1) {
+          <div class="ui-nav-label">{{ item.headTitle1 }}</div>
+        } @else {
+          <a [routerLink]="[item.path]" routerLinkActive="ui-active" ariaCurrentWhenActive="page" [title]="item.title">
+            <app-svg-icon [icon]="item.icon"></app-svg-icon>
+            <span>{{ item.title }}</span>
+          </a>
+        }
+      }
+    </nav>
+  </aside>
+}

@@ -1,9 +1,14 @@
-import { Component, OnInit, Inject, DOCUMENT, ChangeDetectionStrategy, HostListener, TemplateRef, ViewChild } from "@angular/core";
-import { Router } from "@angular/router";
+import { Component, OnInit, Inject, DOCUMENT, inject, ChangeDetectionStrategy, HostListener, TemplateRef, ViewChild, ElementRef } from "@angular/core";
+import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
+import { NavigationEnd, Router } from "@angular/router";
+import { Title } from "@angular/platform-browser";
+import { filter } from "rxjs";
 import { ModalRef, ModalService } from "../../services/modal.service";
 
 import { Menu, NavService } from "../../services/nav.service";
 import { LayoutService } from "../../services/layout.service";
+import { PermissionService } from "../../services/permission.service";
+import { PrototypeSkinService } from "../../services/prototype-skin.service";
 
 @Component({
     selector: "app-header",
@@ -30,6 +35,46 @@ export class HeaderComponent implements OnInit {
     private router: Router,
     @Inject(DOCUMENT) private document: any,
   ) {}
+
+  readonly skin = inject(PrototypeSkinService);
+  readonly perm = inject(PermissionService);
+
+  /** The breadcrumb's current page: its name fades in on each navigation (Web Animations, motion tokens). */
+  @ViewChild("crumbCurrent") private crumbCurrent?: ElementRef<HTMLElement>;
+  private readonly crumbFade = inject(Router).events
+    .pipe(filter(e => e instanceof NavigationEnd), takeUntilDestroyed())
+    .subscribe(() => this.fadeCrumb());
+
+  private fadeCrumb(): void {
+    const el = this.crumbCurrent?.nativeElement;
+    if (!el || !this.skin.active() || matchMedia("(prefers-reduced-motion: reduce)").matches) { return; }
+    const ms = parseFloat(getComputedStyle(el).getPropertyValue("--motion-standard")) || 200;
+    el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: ms, easing: "cubic-bezier(.2, 0, 0, 1)" });
+  }
+
+  private readonly titles = inject(Title);
+
+  /** The menu item the current page belongs to (the longest menu path the URL starts with). */
+  private get menuItem(): Menu | undefined {
+    const url = this.router.url.split(/[?#]/)[0];
+    const items = ((this.navServices.items.value as Menu[]) ?? []).filter(i => i.path && (url === i.path || url.startsWith(i.path + "/")));
+    return items.sort((a, b) => b.path!.length - a.path!.length)[0];
+  }
+
+  /** On a detail page (e.g. /admin/payments/event/12) the menu page it belongs to, shown as a link back to it. */
+  get crumbParent(): Menu | undefined {
+    const item = this.menuItem;
+    const url = this.router.url.split(/[?#]/)[0];
+    return item && url !== item.path ? item : undefined;
+  }
+
+  /** The current page's name: its menu title, or on a detail page the route's own title ("Event payments"). */
+  get crumbTitle(): string {
+    const item = this.menuItem;
+    const routeTitle = (this.titles.getTitle() || "").replace(/\s*·\s*Venexa\s*$/, "").trim();
+    if (item && !this.crumbParent) { return item.title ?? routeTitle; }
+    return routeTitle || item?.title || "Venexa";
+  }
 
   @ViewChild("menuButton") private menuButton?: { nativeElement: HTMLElement };
 

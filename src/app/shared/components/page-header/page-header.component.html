@@ -1,5 +1,8 @@
 <div class="ui-page-head">
   <div>
+    @if (area) {
+      <span class="ui-kicker">{{ area }}</span>
+    }
     <h1>{{ title }}</h1>
     @if (subtitle) {
       <p>{{ subtitle }}</p>

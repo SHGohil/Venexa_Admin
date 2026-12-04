@@ -1,8 +1,10 @@
-import { Injectable, TemplateRef } from '@angular/core';
+import { Injectable, TemplateRef, inject } from '@angular/core';
 import { Dialog, DialogRef } from '@angular/cdk/dialog';
+import { Overlay } from '@angular/cdk/overlay';
 import { Observable } from 'rxjs';
 
-export type ModalSize = 'md' | 'lg' | 'xl';
+/** sm/md/lg/xl are centred dialogs; 'drawer' docks on the right at full height (details and long forms). */
+export type ModalSize = 'sm' | 'md' | 'lg' | 'xl' | 'drawer';
 
 export interface ModalOptions {
   size?: ModalSize;
@@ -42,10 +44,13 @@ export class ModalRef {
  */
 @Injectable({ providedIn: 'root' })
 export class ModalService {
+  private readonly overlay = inject(Overlay);
+
   constructor(private dialog: Dialog) {}
 
   open(template: TemplateRef<unknown>, options: ModalOptions = {}): ModalRef {
     const handle = new ModalRef();
+    const drawer = options.size === 'drawer';
     const ref = this.dialog.open(template, {
       data: handle,
       panelClass: ['ui-modal-pane', `ui-modal-${options.size ?? 'md'}`],
@@ -54,8 +59,10 @@ export class ModalService {
       autoFocus: 'first-tabbable',
       restoreFocus: true,
       closeOnNavigation: true,
-      maxWidth: '95vw',
-      maxHeight: '92vh',
+      maxWidth: drawer ? '100vw' : '95vw',
+      maxHeight: drawer ? '100vh' : '92vh',
+      // a drawer is the same dialog (focus trap, Esc, backdrop click, aria) placed on the right edge
+      ...(drawer ? { height: '100%', positionStrategy: this.overlay.position().global().right('0').top('0') } : {}),
     });
     handle.attach(ref);
     // Name the dialog by its title for screen readers (T38): the CDK container carries the dialog's id and role.

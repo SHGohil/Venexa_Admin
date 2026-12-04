@@ -3,14 +3,15 @@
 .bs-card { max-width: 980px; }
 
 .bs-section {
-  padding: 1.25rem 1.5rem;
-  border-bottom: 1px solid var(--border);
+  padding: var(--card-pad, 1.25rem 1.5rem);
+  border-bottom: 1px solid var(--border-subtle, var(--border));
 
-  h3 { font-size: 1rem; margin: 0 0 1rem; }
+  h3 { margin: 0 0 1rem; }
 }
 
+/* the note's colours come from .ui-note (design system); classic keeps the soft fill */
 .bs-note {
-  margin: 1rem 1.5rem 0;
+  margin: 1rem var(--card-pad, 1.5rem) 0;
   padding: 0.75rem 1rem;
   font-size: 0.875rem;
   border-radius: var(--r-sm);
@@ -40,5 +41,8 @@ label:has(+ .bs-file:focus-visible) { outline: 2px solid var(--focus-ring); outl
 .bs-actions {
   display: flex;
   justify-content: flex-end;
-  padding: 1rem 1.5rem;
+  gap: 0.5rem;
+  padding: 1rem var(--card-pad, 1.5rem);
+  background: var(--surface-2);
+  border-radius: 0 0 var(--r-lg) var(--r-lg);
 }

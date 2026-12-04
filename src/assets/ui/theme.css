@@ -324,6 +324,8 @@ td.ui-empty{display:table-cell;text-align:center;padding:2rem}
 .ui-backdrop{background:rgba(8,13,25,.55)!important;backdrop-filter:blur(2px)}
 .ui-modal-pane{width:100%}
 .ui-modal-md{max-width:520px!important}.ui-modal-lg{max-width:800px!important}.ui-modal-xl{max-width:1100px!important}
+.ui-modal-sm{max-width:420px!important}.ui-modal-drawer{max-width:min(560px,100vw)!important}   /* drawer: docked right by ModalService */
+.ui-modal-drawer .cdk-dialog-container{max-height:100vh!important;height:100vh;border-radius:var(--r-lg) 0 0 var(--r-lg)}
 .ui-modal-pane .cdk-dialog-container{display:flex;flex-direction:column;width:100%;max-height:92vh;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:var(--r-lg);box-shadow:var(--shadow-2);overflow:hidden;font:400 .9375rem/1.55 var(--font)}
 .ui-modal-head{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:1rem 1.25rem;border-bottom:1px solid var(--border);flex:none}
 .ui-modal-title{font-size:1.0625rem;font-weight:700;color:var(--text)}

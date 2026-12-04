@@ -3,5 +3,5 @@
 .inv-search { max-width: 24rem; }
 .inv-num { text-align: right; white-space: nowrap; }
 .inv-row { cursor: pointer; }
-.inv-issued { color: var(--confirmed); }
-.inv-cancelled { color: var(--lost); }
+.inv-issued { color: var(--confirmed-ink); }   /* text uses the -ink tokens (AA on every surface) */
+.inv-cancelled { color: var(--lost-ink); }

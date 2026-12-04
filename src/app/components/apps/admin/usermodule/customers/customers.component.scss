@@ -4,10 +4,7 @@
 
 .cu-row { cursor: pointer; }
 
-.cu-body {
-  max-height: 70vh;
-  overflow-y: auto;
-}
+/* the dialog body scrolls by itself (.ui-modal-body); it opens as a drawer */
 
 .cu-wide { grid-column: 1 / -1; }
 

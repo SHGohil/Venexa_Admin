@@ -18,6 +18,8 @@ export class RoomsComponent implements OnInit {
   rooms: RoomRow[] = [];
   slots: string[] = [];
   loading = true;
+  /** The rooms could not be loaded: said as such, not as an empty table. */
+  failed = false;
 
   editing: RoomRow | null = null;
   before = 0;
@@ -40,16 +42,23 @@ export class RoomsComponent implements OnInit {
     return this.perm.has('lookups.manage');
   }
 
-  private load(): void {
+  load(): void {
+    this.failed = false;
     this.api.get().subscribe({
       next: view => { this.rooms = view.venues; this.slots = view.slotsInOrder; this.loading = false; this.cdr.markForCheck(); },
-      error: () => { this.loading = false; this.cdr.markForCheck(); },
+      error: () => { this.loading = false; this.failed = !this.rooms.length; this.cdr.markForCheck(); },
     });
   }
 
   nameOf(id: number): string {
     return this.rooms.find(r => r.venueId === id)?.name ?? `Venue ${id}`;
   }
+
+  /** "East Hall + West Hall", or empty for a venue sold as one space. */
+  partsText(room: RoomRow): string { return room.partIds.map(id => this.nameOf(id)).join(' + '); }
+
+  /** "None", "1 slot", "2 slots". */
+  slotText(n: number): string { return n ? `${n} slot${n > 1 ? 's' : ''}` : 'None'; }
 
   summary(room: RoomRow): string {
     const bits: string[] = [];

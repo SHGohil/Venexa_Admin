@@ -699,3 +699,40 @@ html.vx-luxe summary { cursor: pointer; transition: var(--transition-colors); }
 
 /* Printing: the top loading bar (teal to champagne) is not part of a document (seen in Phase 08 on a print taken mid-request). */
 @media print { ngx-loading-bar, .ngx-loading-bar-fixed { display: none !important; } }
+
+/* ---- Settings pages (Phase 10) --------------------------------------------------------------------------------------
+   A settings card is a stack of sections; each section has its title and a sentence on what it changes on the left, and
+   the fields on the right (one column below 900px). Markup:
+   <section class="ui-card ui-set"><div class="ui-set-sec"><div class="ui-set-aside"><h2>Title</h2><p>What it does</p></div>
+   <div class="ui-set-body">fields…</div></div>…<div class="ui-set-foot">…Save</div></section>
+   The related-settings strip under the page header is <app-settings-nav> (.ui-setnav). */
+html.vx-luxe .ui-set { padding: 0; overflow: visible; }
+html.vx-luxe .ui-set-sec { display: grid; grid-template-columns: minmax(13rem, 17rem) minmax(0, 1fr); gap: var(--space-4) var(--space-8, 2rem); padding: var(--space-6, 1.5rem) var(--card-pad); border-bottom: 1px solid var(--border-subtle); }
+html.vx-luxe .ui-set-sec:last-child { border-bottom: 0; }
+html.vx-luxe .ui-set-aside h2, html.vx-luxe .ui-set-aside h3 { margin: 0 0 var(--space-1); font: var(--type-card-title); letter-spacing: var(--ls-card-title); color: var(--text); }
+html.vx-luxe .ui-set-aside p { margin: 0; font: var(--type-help); color: var(--text-2); }
+html.vx-luxe .ui-set-aside p + p { margin-top: var(--space-2); }
+html.vx-luxe .ui-set-body { min-width: 0; display: grid; gap: var(--space-4); align-content: start; }
+html.vx-luxe .ui-set-body > .ui-formgrid { margin: 0; }
+html.vx-luxe .ui-set-row { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-4); }
+html.vx-luxe .ui-set-row > div { min-width: 0; }
+html.vx-luxe .ui-set-row b, html.vx-luxe .ui-set-row strong { display: block; font-weight: var(--fw-semibold); }
+html.vx-luxe .ui-set-row .ui-help { display: block; margin-top: 2px; }
+html.vx-luxe .ui-set-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--space-2) var(--space-3); padding: var(--space-4) var(--card-pad); border-top: 1px solid var(--border-subtle); background: var(--hover); border-radius: 0 0 var(--radius-card) var(--radius-card); }
+html.vx-luxe .ui-set-foot .ui-set-msg { margin-right: auto; font-size: .8125rem; color: var(--text-2); }
+html.vx-luxe .ui-set-status { display: inline-flex; align-items: center; gap: 6px; font-size: .8125rem; color: var(--text-2); }
+@media (max-width: 900px) {
+  html.vx-luxe .ui-set-sec { grid-template-columns: minmax(0, 1fr); gap: var(--space-3); padding: var(--space-5) var(--card-pad); }
+}
+@media (max-width: 600px) {
+  html.vx-luxe .ui-set-foot { justify-content: stretch; }
+  html.vx-luxe .ui-set-foot > .ui-btn-primary { flex: 1 1 100%; }
+}
+
+/* the related-settings strip */
+html.vx-luxe .ui-setnav { display: flex; align-items: center; gap: var(--space-2); overflow-x: auto; scrollbar-width: none; margin-top: calc(-1 * var(--space-2)); padding: 2px; }
+html.vx-luxe .ui-setnav::-webkit-scrollbar { display: none; }
+html.vx-luxe .ui-setnav-label { flex: none; font: var(--type-kicker); letter-spacing: var(--ls-kicker); text-transform: uppercase; color: var(--text-2); margin-right: var(--space-1); }
+html.vx-luxe .ui-setnav a { flex: none; display: inline-flex; align-items: center; height: 32px; padding: 0 var(--space-3); border-radius: var(--radius-pill); border: 1px solid var(--border); background: var(--surface); color: var(--text-2); font: 600 .8125rem/1 var(--font-body); text-decoration: none; white-space: nowrap; transition: border-color var(--dur-hover), color var(--dur-hover), background-color var(--dur-hover); }
+html.vx-luxe .ui-setnav a:hover { border-color: var(--primary); color: var(--primary-ink); }
+html.vx-luxe .ui-setnav a[aria-current="page"] { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }

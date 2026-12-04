@@ -1,58 +1,90 @@
 <div class="ui-stack-lg">
   <app-page-header title="Import" subtitle="Bring in your existing customers, rate card and bookings from Excel or CSV"></app-page-header>
+  <app-settings-nav></app-settings-nav>
 
-  <div class="ui-card im-card">
-    <p class="ui-small ui-faint im-line">Import customers and the rate card first, then bookings. Each file is checked before anything is saved: fix what the check lists, then import.</p>
-
-    <div class="im-kinds" role="tablist" aria-label="What to import">
-      @for (k of kinds; track k.kind) {
-        <button type="button" role="tab" class="ui-chip" [class.ui-on]="kind === k.kind" [attr.aria-selected]="kind === k.kind" (click)="choose(k.kind)">{{ k.label }}</button>
-      }
-    </div>
-    <p class="im-line">{{ hint }}</p>
-
-    @if (columns[kind]) {
-      <details class="im-columns">
-        <summary>The columns (any order; other common names work too)</summary>
-        <div class="ui-table-wrap">
-          <table class="ui-table">
-            <thead><tr><th scope="col">Column</th><th scope="col">Also accepted</th><th scope="col">Notes</th></tr></thead>
-            <tbody>
-              @for (c of columns[kind]; track c.name) {
-                <tr>
-                  <td data-label="Column"><b>{{ c.name }}</b>@if (c.required) { <span class="im-req" title="Required"> *</span> }</td>
-                  <td data-label="Also accepted" class="ui-small">{{ c.aliases.join(', ') }}</td>
-                  <td data-label="Notes" class="ui-small">{{ c.help }}</td>
-                </tr>
-              }
-            </tbody>
-          </table>
+  <div class="ui-card ui-set">
+    <div class="ui-set-sec">
+      <div class="ui-set-aside">
+        <h2><span class="im-step">1</span>What to import</h2>
+        <p>Import customers and the rate card first, then bookings. Each file is checked before anything is saved.</p>
+      </div>
+      <div class="ui-set-body">
+        <div class="ui-seg im-kinds" role="tablist" aria-label="What to import">
+          @for (k of kinds; track k.kind) {
+            <button type="button" role="tab" [class.ui-on]="kind === k.kind" [attr.aria-selected]="kind === k.kind" (click)="choose(k.kind)">{{ k.label }}</button>
+          }
         </div>
-      </details>
-    }
-
-    <div class="im-actions">
-      <button type="button" class="ui-btn ui-btn-ghost" (click)="downloadTemplate()">Download the template</button>
-      <label class="ui-btn" for="imFile">{{ file ? 'Choose another file' : 'Choose a file (.xlsx or .csv)' }}</label>
-      <input id="imFile" #fileInput class="im-file" type="file" accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" (change)="onFile(fileInput)">
-      @if (file) { <span class="ui-small im-name">{{ file.name }}</span> }
-      <button type="button" class="ui-btn ui-btn-primary" (click)="run(false)" [disabled]="!file || busy">{{ busy ? 'Checking…' : 'Check the file' }}</button>
+        <p class="im-hint">{{ hint }}</p>
+      </div>
     </div>
-    @if (error) { <p class="ui-err" role="alert">{{ error }}</p> }
+
+    <div class="ui-set-sec">
+      <div class="ui-set-aside">
+        <h2><span class="im-step">2</span>Prepare the file</h2>
+        <p>Start from the template, or use your own sheet: the columns can be in any order and other common names work too.</p>
+      </div>
+      <div class="ui-set-body">
+        <div><button type="button" class="ui-btn" (click)="downloadTemplate()">Download the template</button></div>
+        @if (columns[kind]) {
+          <details class="im-columns">
+            <summary>The columns ({{ columns[kind].length }}; required ones marked *)</summary>
+            <div class="ui-table-wrap">
+              <table class="ui-table">
+                <thead><tr><th scope="col">Column</th><th scope="col">Also accepted</th><th scope="col">Notes</th></tr></thead>
+                <tbody>
+                  @for (c of columns[kind]; track c.name) {
+                    <tr>
+                      <td data-label="Column"><b>{{ c.name }}</b>@if (c.required) { <span class="im-req" title="Required"> *</span> }</td>
+                      <td data-label="Also accepted" class="ui-small">{{ c.aliases.join(', ') }}</td>
+                      <td data-label="Notes" class="ui-small">{{ c.help }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </details>
+        }
+      </div>
+    </div>
+
+    <div class="ui-set-sec">
+      <div class="ui-set-aside">
+        <h2><span class="im-step">3</span>Check, then import</h2>
+        <p>Checking saves nothing. Fix what the check lists, choose the file again, and import once it is clean.</p>
+      </div>
+      <div class="ui-set-body">
+        <div class="im-drop" [class.im-has]="file">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>
+          <div class="im-drop-text">
+            @if (file) { <b class="im-name">{{ file.name }}</b><span class="ui-help">{{ (file.size / 1024) | number:'1.0-0' }} KB</span> }
+            @else { <b>No file chosen</b><span class="ui-help">.xlsx or .csv</span> }
+          </div>
+          <label class="ui-btn" for="imFile">{{ file ? 'Choose another file' : 'Choose a file (.xlsx or .csv)' }}</label>
+          <input id="imFile" #fileInput class="im-file" type="file" accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" (change)="onFile(fileInput)">
+        </div>
+        <div class="im-actions">
+          <button type="button" class="ui-btn ui-btn-primary" (click)="run(false)" [disabled]="!file || busy">{{ busy ? 'Checking…' : 'Check the file' }}</button>
+        </div>
+        @if (error) { <p class="ui-err" role="alert">{{ error }}</p> }
+      </div>
+    </div>
   </div>
 
   @if (report) {
-    <div class="ui-card im-card" role="status">
-      @if (report.saved) {
-        <h3 class="im-title im-ok">Imported: {{ report.created }} added@if (report.skipped) {, {{ report.skipped }} skipped}.</h3>
-      } @else if (report.errors.length) {
-        <h3 class="im-title im-bad">{{ report.errors.length }} {{ report.errors.length === 1 ? 'problem' : 'problems' }} to fix in {{ report.rows }} rows. Nothing was saved.</h3>
-      } @else {
-        <h3 class="im-title">The file is ready: {{ report.created }} to add@if (report.skipped) {, {{ report.skipped }} to skip} from {{ report.rows }} rows.</h3>
-        <div class="im-actions">
-          <button type="button" class="ui-btn ui-btn-primary" (click)="run(true)" [disabled]="!canImport || busy">{{ busy ? 'Importing…' : 'Import ' + report.created + ' ' + (report.created === 1 ? 'row' : 'rows') }}</button>
-        </div>
-      }
+    <section class="ui-card im-result" role="status" [class.im-result-bad]="report.errors.length && !report.saved" [class.im-result-ok]="report.saved">
+      <div class="im-result-head">
+        @if (report.saved) {
+          <span class="ui-badge ui-confirmed">Imported</span>
+          <h3 class="im-title im-ok">Imported: {{ report.created }} added@if (report.skipped) {, {{ report.skipped }} skipped}.</h3>
+        } @else if (report.errors.length) {
+          <span class="ui-badge ui-lost">Not saved</span>
+          <h3 class="im-title im-bad">{{ report.errors.length }} {{ report.errors.length === 1 ? 'problem' : 'problems' }} to fix in {{ report.rows }} rows. Nothing was saved.</h3>
+        } @else {
+          <span class="ui-badge ui-open">Checked</span>
+          <h3 class="im-title">The file is ready: {{ report.created }} to add@if (report.skipped) {, {{ report.skipped }} to skip} from {{ report.rows }} rows.</h3>
+          <button type="button" class="ui-btn ui-btn-primary im-go" (click)="run(true)" [disabled]="!canImport || busy">{{ busy ? 'Importing…' : 'Import ' + report.created + ' ' + (report.created === 1 ? 'row' : 'rows') }}</button>
+        }
+      </div>
 
       @if (report.errors.length) {
         <div class="ui-table-wrap">
@@ -76,6 +108,6 @@
           </ul>
         </details>
       }
-    </div>
+    </section>
   }
 </div>

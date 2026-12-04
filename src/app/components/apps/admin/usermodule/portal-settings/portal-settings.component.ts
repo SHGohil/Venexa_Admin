@@ -15,6 +15,8 @@ import Swal from 'sweetalert2';
 export class PortalSettingsComponent implements OnInit {
   info: PortalSettings | null = null;
   loading = true;
+  /** The settings could not be loaded: the form is not shown, so defaults cannot be saved over the real values. */
+  failed = false;
   saving = false;
 
   private readonly fb = inject(FormBuilder);
@@ -25,7 +27,11 @@ export class PortalSettingsComponent implements OnInit {
 
   constructor(private api: PortalService, private toast: ToastService, private cdr: ChangeDetectorRef) {}
 
-  ngOnInit(): void {
+  ngOnInit(): void { this.load(); }
+
+  load(): void {
+    this.loading = true;
+    this.failed = false;
     this.api.settings().subscribe({
       next: s => {
         this.info = s;
@@ -33,7 +39,7 @@ export class PortalSettingsComponent implements OnInit {
         this.loading = false;
         this.cdr.markForCheck();
       },
-      error: () => { this.loading = false; this.cdr.markForCheck(); },
+      error: () => { this.loading = false; this.failed = true; this.cdr.markForCheck(); },
     });
   }
 

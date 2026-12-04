@@ -1,42 +1,72 @@
 <div class="ui-stack-lg">
   <app-page-header title="Assistant settings" subtitle="Summaries, drafted replies and quotes for the sales team"></app-page-header>
+  <app-settings-nav></app-settings-nav>
 
   @if (loading) {
     <div class="ui-skeleton" style="height: 240px; border-radius: var(--r-lg);"></div>
+  } @else if (failed) {
+    <div class="ui-card"><app-empty-state icon="search" title="The assistant settings could not be loaded" text="Nothing is shown, so nothing can be saved over them by mistake."><button type="button" class="ui-btn" (click)="load()">Try again</button></app-empty-state></div>
   } @else {
-    <form class="ui-card ast-card" [formGroup]="form" (ngSubmit)="save()">
-      <div class="ui-check">
-        <input class="ui-check-input" type="checkbox" id="astOn" formControlName="enabled">
-        <label class="ui-check-label" for="astOn"><b>The assistant is on</b>. While off, nobody can ask it anything and nothing leaves the system.</label>
+    <form class="ui-card ui-set" [formGroup]="form" (ngSubmit)="save()">
+      <div class="ui-set-sec">
+        <div class="ui-set-aside">
+          <h2>Assistant</h2>
+          <p>It only suggests: a person edits and decides every summary, reply and quote before anything is used.</p>
+        </div>
+        <div class="ui-set-body">
+          <label class="ui-set-row ast-switch" for="astOn">
+            <div><b>The assistant is on</b><span class="ui-help">While off, nobody can ask it anything and nothing leaves the system.</span></div>
+            <input type="checkbox" class="ui-switch" role="switch" id="astOn" formControlName="enabled">
+          </label>
+          <div class="ast-status">
+            @if (info?.ready) {
+              <span class="ui-badge ui-confirmed">Ready</span><span class="ui-help">{{ info?.provider }}, model {{ info?.model }}.</span>
+            } @else {
+              <span class="ui-badge ui-neutral">Not set up</span><span class="ui-help">Not set up on the server (no key is configured), so it cannot be switched on yet.</span>
+            }
+          </div>
+        </div>
       </div>
 
-      <div class="ast-status">
-        @if (info?.ready) {
-          <span>Ready: {{ info?.provider }}, model {{ info?.model }}.</span>
-        } @else {
-          <span class="ui-faint">Not set up on the server (no key is configured), so it cannot be switched on yet.</span>
-        }
+      <div class="ui-set-sec">
+        <div class="ui-set-aside">
+          <h2>House style</h2>
+          <p>Given to the assistant with every request.</p>
+        </div>
+        <div class="ui-set-body">
+          <div class="ui-field">
+            <label for="astNote">House style (optional)</label>
+            <textarea id="astNote" class="ui-textarea" rows="4" formControlName="note" maxlength="1000"
+              placeholder="For example: Write in simple English. Greet in the customer's language if they wrote in Hindi. Never promise a discount."></textarea>
+            <span class="ui-help">{{ (form.value.note || '').length }} / 1000 characters</span>
+          </div>
+        </div>
       </div>
 
-      <div class="ui-field">
-        <label for="astNote">House style (optional)</label>
-        <textarea id="astNote" class="ui-textarea" rows="4" formControlName="note" maxlength="1000"
-          placeholder="For example: Write in simple English. Greet in the customer's language if they wrote in Hindi. Never promise a discount."></textarea>
-        <span class="ui-small ui-faint">Given to the assistant with every request.</span>
+      <div class="ui-set-sec">
+        <div class="ui-set-aside">
+          <h2>What leaves the system</h2>
+          <p>Read this before switching it on.</p>
+        </div>
+        <div class="ui-set-body">
+          <p class="ui-note ast-privacy">When someone asks, the facts of that one booking are sent to the assistant provider: dates, venues, guest numbers, budget, follow-up and quote status, and the staff notes with any phone numbers and emails removed. The customer's name, phone number, email and address are never sent. Each request is recorded under the booking (History in the Assistant) with exactly what was sent, what came back, and what the person did with it.</p>
+        </div>
       </div>
 
-      <div class="ast-privacy">
-        <b>What leaves the system</b>
-        <p class="ui-small">When someone asks, the facts of that one booking are sent to the assistant provider: dates, venues, guest numbers, budget, follow-up and quote status, and the staff notes with any phone numbers and emails removed. The customer's name, phone number, email and address are never sent. Each request is recorded under the booking (History in the Assistant) with exactly what was sent, what came back, and what the person did with it.</p>
+      <div class="ui-set-foot">
+        <button type="submit" class="ui-btn ui-btn-primary" [disabled]="saving">{{ saving ? 'Saving…' : 'Save' }}</button>
       </div>
-
-      <div><button type="submit" class="ui-btn ui-btn-primary" [disabled]="saving">{{ saving ? 'Saving…' : 'Save' }}</button></div>
     </form>
 
-    <div class="ui-card ast-card">
-      <b>Last 30 days</b>
-      <p>{{ info?.last30Days }} suggestions@if (info?.last30Days) { , {{ info?.usedPercent }}% of the decided ones were used (as they came or edited) }.</p>
-      <p class="ui-small ui-faint">{{ info?.inputTokens | number }} tokens read and {{ info?.outputTokens | number }} written.</p>
-    </div>
+    <section class="ui-card ast-usage" aria-label="Use in the last 30 days">
+      <div class="ui-card-head"><h2 class="ast-h">Last 30 days</h2></div>
+      <dl class="ui-stats ast-stats">
+        <div><dt>Suggestions</dt><dd>{{ info?.last30Days | number }}</dd></div>
+        <div><dt>Used, as they came or edited</dt><dd>@if (info?.last30Days) { {{ info?.usedPercent }}% } @else { — }</dd></div>
+        <div><dt>Tokens read</dt><dd>{{ info?.inputTokens | number }}</dd></div>
+        <div><dt>Tokens written</dt><dd>{{ info?.outputTokens | number }}</dd></div>
+      </dl>
+      <p class="ui-help ast-foot">The used share counts only the suggestions someone decided on.</p>
+    </section>
   }
 </div>

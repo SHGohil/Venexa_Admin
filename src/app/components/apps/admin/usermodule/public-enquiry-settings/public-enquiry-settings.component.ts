@@ -16,6 +16,8 @@ export class PublicEnquirySettingsComponent implements OnInit {
   venues: { venueId: number; venueName: string }[] = [];
   chosen = new Set<number>();
   loading = true;
+  /** The settings could not be loaded: the form is not shown, so defaults cannot be saved over the real values. */
+  failed = false;
   saving = false;
 
   private readonly fb = inject(FormBuilder);
@@ -27,7 +29,11 @@ export class PublicEnquirySettingsComponent implements OnInit {
 
   constructor(private api: PublicEnquiryService, private toast: ToastService, private cdr: ChangeDetectorRef) {}
 
-  ngOnInit(): void {
+  ngOnInit(): void { this.load(); }
+
+  load(): void {
+    this.loading = true;
+    this.failed = false;
     this.api.venues().subscribe({ next: v => { this.venues = v; this.cdr.markForCheck(); } });
     this.api.settings().subscribe({
       next: s => {
@@ -36,7 +42,7 @@ export class PublicEnquirySettingsComponent implements OnInit {
         this.loading = false;
         this.cdr.markForCheck();
       },
-      error: () => { this.loading = false; this.cdr.markForCheck(); },
+      error: () => { this.loading = false; this.failed = true; this.cdr.markForCheck(); },
     });
   }
 

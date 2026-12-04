@@ -5,6 +5,7 @@ import { AuditRow, AuditService } from 'src/app/shared/services/audit.service';
 @Component({
   selector: 'app-audit',
   templateUrl: './audit.component.html',
+  styleUrls: ['./audit.component.scss'],
   standalone: false,
   changeDetection: ChangeDetectionStrategy.Eager,
 })
@@ -23,6 +24,8 @@ export class AuditComponent implements OnInit {
   page = 1;
   filter = '';
   loading = true;
+  /** The page could not be loaded: said as such, not as "nothing recorded". */
+  failed = false;
 
   constructor(private audit: AuditService, private cdr: ChangeDetectorRef) {}
 
@@ -41,6 +44,7 @@ export class AuditComponent implements OnInit {
 
   load(page: number): void {
     this.loading = true;
+    this.failed = false;
     this.audit.page(page, this.pageSize, this.filter).subscribe({
       next: result => {
         this.rows = result.items;
@@ -51,9 +55,24 @@ export class AuditComponent implements OnInit {
       },
       error: () => {
         this.loading = false;
+        this.failed = true;
         this.cdr.markForCheck();
       },
     });
+  }
+
+  /** The first and last entry shown, for "Showing 26–50 of 399". */
+  get firstShown(): number { return this.total ? (this.page - 1) * this.pageSize + 1 : 0; }
+  get lastShown(): number { return Math.min(this.total, (this.page - 1) * this.pageSize + this.rows.length); }
+
+  /**
+   * A tone for the action's badge (the words are the API's): red for someone losing the right to sign in, blue for a change to who
+   * may do what, neutral for everything else.
+   */
+  tone(action: string): string {
+    if (/^user\.(locked|deleted|deactivated)/.test(action)) { return 'ui-lost'; }
+    if (/^role\.|^user\.(role|permissions|created|activated)/.test(action)) { return 'ui-open'; }
+    return 'ui-neutral';
   }
 
   /** "user.role.changed" -> "User role changed". */

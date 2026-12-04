@@ -1,41 +1,56 @@
 <div class="ui-stack-lg">
   <app-page-header title="Master data" subtitle="The lists the booking forms draw on"></app-page-header>
+  <app-settings-nav></app-settings-nav>
 
-  <div class="ui-tabs" role="tablist">
-    @for (list of lists; track list.key) {
-      <button type="button" role="tab" class="ui-tab" [class.ui-active]="list === active" (click)="select(list)">{{ list.label }}</button>
-    }
-  </div>
-
-  <div class="ui-card">
-    <div class="ui-card-head md-head">
-      <span class="ui-small ui-faint">{{ active.hint }}</span>
-      @if (perm.has('lookups.manage')) {
-        <button class="ui-btn ui-btn-primary" (click)="openNew(dialog)">+ Add {{ active.singular }}</button>
+  <div class="ui-card md-card">
+    <div class="ui-tabs md-tabs" role="tablist" aria-label="Lists">
+      @for (list of lists; track list.key) {
+        <button type="button" role="tab" class="ui-tab" [class.ui-active]="list === active" (click)="select(list)">{{ list.label }}</button>
       }
     </div>
 
+    <div class="ui-card-head md-head">
+      <div class="md-intro">
+        <h2 class="md-title">{{ active.label }}@if (!loading && !failed) { <span class="md-n">{{ inUse }} in use@if (rows.length - inUse) { · {{ rows.length - inUse }} retired }</span> }</h2>
+        <p class="ui-help">{{ active.hint }}</p>
+      </div>
+      <div class="md-tools">
+        @if (rows.length > 6) {
+          <input class="ui-input md-search" type="search" [(ngModel)]="search" [placeholder]="'Search ' + active.label.toLowerCase()" [attr.aria-label]="'Search ' + active.label.toLowerCase()">
+        }
+        @if (perm.has('lookups.manage')) {
+          <button class="ui-btn ui-btn-primary" (click)="openNew(dialog)">+ Add {{ active.singular }}</button>
+        }
+      </div>
+    </div>
+
     @if (loading) {
-      <div class="ui-skeleton" style="height: 140px; border-radius: var(--r-lg);"></div>
+      <div class="md-pad"><div class="ui-skeleton" style="height: 140px; border-radius: var(--r-lg);"></div></div>
+    } @else if (failed) {
+      <app-empty-state icon="search" title="This list could not be loaded" text="Please check your connection and try again."><button type="button" class="ui-btn" (click)="load()">Try again</button></app-empty-state>
     } @else if (!rows.length) {
       <app-empty-state icon="database" title="No {{ active.label.toLowerCase() }} yet" text="Add the first one with the button above."></app-empty-state>
+    } @else if (!shown.length) {
+      <app-empty-state icon="search" title="No matches" text="Nothing in this list matches the search."><button type="button" class="ui-btn" (click)="search = ''">Clear the search</button></app-empty-state>
     } @else {
       <div class="ui-table-wrap">
         <table class="ui-table">
-          <thead><tr><th>Name</th>@if (active.fields.length) { <th>Details</th> }<th>Status</th><th></th></tr></thead>
+          <thead><tr><th>Name</th>@if (active.fields.length) { <th>Details</th> }<th>Status</th><th><span class="ui-sr-only">Actions</span></th></tr></thead>
           <tbody>
-            @for (row of rows; track idOf(row)) {
+            @for (row of shown; track idOf(row)) {
               <tr [class.md-off]="row.isActive === false">
                 <td data-label="Name"><b>{{ nameOf(row) }}</b></td>
-                @if (active.fields.length) { <td data-label="Details">{{ extras(row) || '—' }}</td> }
+                @if (active.fields.length) { <td data-label="Details" class="md-details">{{ extras(row) || '—' }}</td> }
                 <td data-label="Status">
-                  @if (row.isActive === false) { <span class="ui-tag">Retired</span> } @else { <span class="ui-tag md-on">In use</span> }
+                  @if (row.isActive === false) { <span class="ui-badge ui-neutral">Retired</span> } @else { <span class="ui-badge ui-confirmed">In use</span> }
                 </td>
-                <td class="md-actions">
+                <td class="ui-actions-cell">
                   @if (perm.has('lookups.manage')) {
-                    <button type="button" class="ui-btn ui-btn-sm" (click)="openEdit(row, dialog)">Edit</button>
-                    <button type="button" class="ui-btn ui-btn-sm" (click)="toggle(row)">{{ row.isActive === false ? 'Bring back' : 'Retire' }}</button>
-                    <button type="button" class="ui-btn ui-btn-sm ui-btn-ghost" (click)="remove(row)">Delete</button>
+                    <span class="md-actions">
+                      <button type="button" class="ui-btn ui-btn-sm" (click)="openEdit(row, dialog)" [attr.aria-label]="'Edit ' + nameOf(row)">Edit</button>
+                      <button type="button" class="ui-btn ui-btn-sm ui-btn-ghost" (click)="toggle(row)" [attr.aria-label]="(row.isActive === false ? 'Bring back ' : 'Retire ') + nameOf(row)">{{ row.isActive === false ? 'Bring back' : 'Retire' }}</button>
+                      <button type="button" class="ui-btn ui-btn-sm ui-btn-danger-text" (click)="remove(row)" [attr.aria-label]="'Delete ' + nameOf(row)">Delete</button>
+                    </span>
                   }
                 </td>
               </tr>
@@ -43,6 +58,7 @@
           </tbody>
         </table>
       </div>
+      <p class="ui-help md-foot">Retire hides an entry from pick lists and new bookings; events that used it keep the name. Delete is refused while events use it.</p>
     }
   </div>
 </div>
@@ -53,10 +69,10 @@
     <button type="button" class="ui-modal-x" aria-label="Close" (click)="modal.dismiss('Cross click')"></button>
   </div>
   <div class="ui-modal-body">
-    <form [formGroup]="form" class="ui-formgrid">
+    <form [formGroup]="form" class="ui-formgrid" (ngSubmit)="save()">
       <div class="ui-field md-wide">
-        <label for="mdName">Name <span class="md-req">*</span></label>
-        <input id="mdName" class="ui-input" formControlName="name" maxlength="100">
+        <label for="mdName">Name <span class="ui-req" aria-hidden="true">*</span></label>
+        <input id="mdName" class="ui-input" formControlName="name" maxlength="100" required>
         @if (form.controls['name'].invalid && form.controls['name'].touched) { <span class="ui-err">A name is required.</span> }
       </div>
       @for (f of active.fields; track f.key) {
@@ -65,10 +81,10 @@
           <input [id]="'md_' + f.key" class="ui-input" [formControlName]="f.key" [attr.placeholder]="f.placeholder">
         </div>
       }
-      <div class="ui-check md-wide">
-        <input class="ui-check-input" type="checkbox" id="mdActive" formControlName="isActive">
-        <label class="ui-check-label" for="mdActive">In use (untick to retire it from new bookings)</label>
-      </div>
+      <label class="ui-set-row md-wide md-switch" for="mdActive">
+        <div><b>In use</b><span class="ui-help">Switch off to retire it from new bookings. Events that already use it keep it.</span></div>
+        <input type="checkbox" class="ui-switch" role="switch" id="mdActive" formControlName="isActive">
+      </label>
     </form>
   </div>
   <div class="ui-modal-foot">

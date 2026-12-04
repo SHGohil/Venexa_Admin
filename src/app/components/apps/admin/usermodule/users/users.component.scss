@@ -1,58 +1,45 @@
 :host { display: block; }
 
-.access-body {
-  max-height: 65vh;
-  overflow-y: auto;
+// ---- the list
+.us-card { padding: 0; overflow: hidden; }
+.us-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3, .75rem); }
+.us-find { position: relative; flex: 0 1 24rem; min-width: 14rem;
+  > svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--text-3); pointer-events: none; }
+  > .ui-input { width: 100%; padding-left: 36px; }
 }
+.us-n { margin-left: 4px; font-variant-numeric: tabular-nums; color: var(--text-2); font-weight: 500; }
+.us-who { display: flex; align-items: center; gap: var(--space-3, .75rem); min-width: 0; }
+.us-id { display: grid; gap: 1px; min-width: 0; b { font-weight: var(--fw-semibold, 600); overflow-wrap: anywhere; } }
+.us-email { font-size: .8125rem; color: var(--text-2); overflow-wrap: anywhere; }
+.us-mono { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.us-role { display: inline-block; padding: 2px 10px; border-radius: var(--radius-pill, 999px); background: var(--selected, var(--hover)); color: var(--primary-ink); font-size: .75rem; font-weight: 600; line-height: 1.5; max-width: 16rem; overflow-wrap: anywhere; }
+.us-status { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+.us-created { display: grid; gap: 1px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.us-by { font-size: .75rem; color: var(--text-2); }
+.us-row-off .us-id b { color: var(--text-2); }
+.us-danger { color: var(--lost-ink, var(--lost)); }
+@media (max-width: 700px) { .us-find { flex-basis: 100%; } }
 
-.access-note {
-  font-size: 0.875rem;
-  background: var(--primary-soft);
-  color: var(--text);
-  border-radius: var(--r-sm);
-  padding: 0.75rem 1rem;
-  margin-bottom: 1rem;
-}
-
+// ---- the access dialog: permissions in groups, the role's answer beside the person's
+.access-body { max-height: 65vh; overflow-y: auto; }
+.access-note { margin-bottom: var(--space-4, 1rem); }
+.perm-cols { display: grid; grid-template-columns: minmax(0, 1fr) 8rem 12rem; gap: var(--space-3, .75rem); padding: 0 var(--space-4, 1rem) var(--space-2, .5rem); font: 600 .75rem/1.2 var(--font-body, inherit); color: var(--text-2); }
 .perm-group {
-  border: 1px solid var(--border);
-  border-radius: var(--r-md);
-  padding: 0.5rem 1rem 0.75rem;
-  margin-bottom: 0.75rem;
-
-  legend {
-    float: none;
-    width: auto;
-    margin: 0;
-    padding: 0 0.5rem;
-    font-size: 0.75rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    color: var(--text-3);
-  }
+  border: 1px solid var(--border-subtle, var(--border)); border-radius: var(--radius-md, 10px);
+  padding: var(--space-2, .5rem) var(--space-4, 1rem) var(--space-3, .75rem); margin: 0 0 var(--space-3, .75rem);
+  legend { float: none; width: auto; margin: 0; padding: 0 var(--space-2, .5rem); font: var(--type-kicker, 600 .6875rem/1 inherit); letter-spacing: var(--ls-kicker, .1em); text-transform: uppercase; color: var(--accent-ink, var(--text-2)); }
 }
-
 .perm-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  padding: 0.35rem 0;
-
-  .perm-desc { flex: 1; }
-  .perm-role { color: var(--text-2); font-size: 0.8125rem; white-space: nowrap; }
-  .perm-choice { min-width: 11rem; }
+  display: grid; grid-template-columns: minmax(0, 1fr) 8rem 12rem; align-items: center; gap: var(--space-3, .75rem);
+  padding: var(--space-2, .5rem) 0; border-top: 1px solid var(--border-subtle, var(--border));
+  &:first-of-type { border-top: 0; }
+  .perm-desc { font-size: .875rem; min-width: 0; }
+  .perm-role { color: var(--text-2); font-size: .8125rem; }
+  .perm-choice { width: 100%; }
 }
-
-.users-off {
-  margin-left: 0.4rem;
-  color: var(--lost);
-  border-color: var(--lost);
-}
-
-.users-locked {
-  margin-left: 0.4rem;
-  color: var(--tentative);
-  border-color: var(--tentative);
+.perm-changed .perm-desc { font-weight: var(--fw-semibold, 600); }
+.perm-changed .perm-choice { border-color: var(--tentative); box-shadow: 0 0 0 1px var(--tentative); }
+@media (max-width: 640px) {
+  .perm-cols { display: none; }
+  .perm-row { grid-template-columns: 1fr 1fr; .perm-desc { grid-column: 1 / -1; } }
 }

@@ -1,35 +1,5 @@
 :host { display: block; }
-
-.au-card {
-  display: grid;
-  gap: 1.25rem;
-  padding: 1.25rem;
-}
-
-.au-note { padding: 0.9rem 1.25rem; }
-
-.au-item {
-  display: grid;
-  gap: 0.35rem;
-  padding-bottom: 1.25rem;
-  border-bottom: 1px solid var(--border);
-}
-
-.au-why { margin: 0; max-width: 75ch; }
-
-.au-inline {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  input { width: 6rem; }
-}
-
-.au-foot {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 0.5rem 1rem;
-}
-
+.au-switch { cursor: pointer; margin: 0; }
+.au-num { margin: 0; }
+.au-inline { display: flex; align-items: center; gap: var(--space-2, .5rem); input { width: 6rem; text-align: right; font-variant-numeric: tabular-nums; } }
 .au-err { margin: 0 auto 0 0; }

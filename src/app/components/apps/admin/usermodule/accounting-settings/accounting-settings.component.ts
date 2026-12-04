@@ -16,6 +16,8 @@ export class AccountingSettingsComponent implements OnInit {
   info: AccountingSettings | null = null;
   modes: (AccountingMode & { ledger: string })[] = [];
   loading = true;
+  /** The settings could not be loaded: the form is not shown, so defaults cannot be saved over the real values. */
+  failed = false;
   saving = false;
   feedUrl: string | null = null;
   feedBusy = false;
@@ -38,7 +40,8 @@ export class AccountingSettingsComponent implements OnInit {
 
   ngOnInit(): void { this.load(); }
 
-  private load(): void {
+  load(): void {
+    this.failed = false;
     this.api.settings().subscribe({
       next: s => {
         this.info = s;
@@ -51,7 +54,7 @@ export class AccountingSettingsComponent implements OnInit {
         this.loading = false;
         this.cdr.markForCheck();
       },
-      error: () => { this.loading = false; this.cdr.markForCheck(); },
+      error: () => { this.loading = false; this.failed = !this.info; this.cdr.markForCheck(); },
     });
   }
 
@@ -85,12 +88,12 @@ export class AccountingSettingsComponent implements OnInit {
       });
     };
     if (!this.info?.calendarFeedOn) { make(); return; }
-    Swal.fire({ title: 'Make a new link?', text: 'The old link stops working. Anyone subscribed to it has to subscribe again.', icon: 'warning', showCancelButton: true, confirmButtonText: 'Make a new link' })
+    Swal.fire({ title: 'Make a new link?', text: 'The old link stops working. Anyone subscribed to it has to subscribe again.', icon: 'warning', showCancelButton: true, confirmButtonText: 'Make a new link', cancelButtonText: 'Keep the old one', customClass: { confirmButton: 'ui-swal-danger' } })
       .then(r => { if (r.isConfirmed) { make(); } });
   }
 
   feedOff(): void {
-    Swal.fire({ title: 'Switch the calendar link off?', text: 'Subscribed calendars stop updating.', icon: 'warning', showCancelButton: true, confirmButtonText: 'Switch off' }).then(r => {
+    Swal.fire({ title: 'Switch the calendar link off?', text: 'Subscribed calendars stop updating.', icon: 'warning', showCancelButton: true, confirmButtonText: 'Switch off', cancelButtonText: 'Keep it on', customClass: { confirmButton: 'ui-swal-danger' } }).then(r => {
       if (!r.isConfirmed) { return; }
       this.api.calendarFeedOff().subscribe({ next: () => { this.feedUrl = null; this.toast.success('Done', 'The calendar link is off.'); this.load(); } });
     });

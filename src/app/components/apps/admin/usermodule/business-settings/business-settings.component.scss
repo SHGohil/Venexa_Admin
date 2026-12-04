@@ -1,48 +1,31 @@
 :host { display: block; }
 
-.bs-card { max-width: 980px; }
-
-.bs-section {
-  padding: var(--card-pad, 1.25rem 1.5rem);
-  border-bottom: 1px solid var(--border-subtle, var(--border));
-
-  h3 { margin: 0 0 1rem; }
-}
-
-/* the note's colours come from .ui-note (design system); classic keeps the soft fill */
-.bs-note {
-  margin: 1rem var(--card-pad, 1.5rem) 0;
-  padding: 0.75rem 1rem;
-  font-size: 0.875rem;
-  border-radius: var(--r-sm);
-  background: var(--primary-soft);
-}
-
+.bs-card { max-width: 1080px; }
+.bs-note { margin: var(--card-pad, 1.25rem) var(--card-pad, 1.25rem) 0; }
 .bs-wide { grid-column: 1 / -1; }
+.bs-state { max-width: 24rem; }
+.bs-num { max-width: 9rem; text-align: right; font-variant-numeric: tabular-nums; }
+.bs-three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-4, 1rem); .ui-field { margin: 0; } }
 
-.bs-logo { display: flex; flex-wrap: wrap; gap: 1rem 1.5rem; align-items: flex-start; }
+.bs-logo { display: flex; flex-wrap: wrap; gap: var(--space-4, 1rem) var(--space-6, 1.5rem); align-items: flex-start; }
 .bs-logo-box {
   display: flex; align-items: center; justify-content: center;
-  width: 220px; max-width: 100%; height: 90px; padding: 0.5rem;
-  border: 1px dashed var(--border-strong); border-radius: var(--r-sm); background: #fff;
+  width: 220px; max-width: 100%; height: 96px; padding: var(--space-2, .5rem);
+  border: 1px dashed var(--border-strong); border-radius: var(--radius-md, 10px); background: #fff;
 }
-.bs-logo-box .ui-faint { color: #5f6b7f; }   /* the box is white (as the logo prints) in both themes */
+.bs-logo-none { font-size: .8125rem; color: #5f6b7f; }   /* the box is white (as the logo prints) in both themes */
 .bs-logo-img { max-width: 100%; max-height: 100%; object-fit: contain; }
-.bs-logo-side { flex: 1 1 260px; min-width: 0; p { margin: 0 0 0.75rem; } }
-.bs-logo-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
-.bs-logo-err { margin: 0.5rem 0 0; }
+.bs-logo-side { flex: 1 1 260px; min-width: 0; .ui-help { margin: 0 0 var(--space-3, .75rem); display: block; } }
+.bs-logo-actions { display: flex; flex-wrap: wrap; gap: var(--space-2, .5rem); }
+.bs-logo-err { margin: var(--space-2, .5rem) 0 0; }
 /* the real file input is hidden behind its label-button, but stays reachable for keyboards and tests */
 .bs-file { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
 label:has(+ .bs-file:focus-visible) { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 .bs-disabled { opacity: 0.6; pointer-events: none; }
-.bs-req { color: var(--lost); margin-left: 2px; }
 .bs-upper { text-transform: uppercase; }
 
-.bs-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 0.5rem;
-  padding: 1rem var(--card-pad, 1.5rem);
-  background: var(--surface-2);
-  border-radius: 0 0 var(--r-lg) var(--r-lg);
+.bs-foot { position: sticky; bottom: 0; z-index: 2; box-shadow: 0 -8px 20px -14px rgba(23, 75, 80, .35); }
+.bs-dirty { display: inline-flex; align-items: center; gap: 6px; font-weight: var(--fw-semibold, 600); color: var(--tentative-ink, var(--text)) !important;
+  &::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--tentative); }
 }
+@media (max-width: 700px) { .bs-three { grid-template-columns: 1fr; } }

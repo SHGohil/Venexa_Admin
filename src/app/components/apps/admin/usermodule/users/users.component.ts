@@ -25,16 +25,25 @@ userdata: any[];
   // Client-side only - userdata is already the full, non-paginated list, so
   // there's no API/pagination change needed to support this.
   searchTerm = '';
+  /** Which accounts the list shows: every one, those that can sign in, or those switched off. */
+  statusFilter: 'all' | 'active' | 'off' = 'all';
+  /** The list could not be loaded: said as such, not as "no users". */
+  usersFailed = false;
+
+  get activeCount(): number { return (this.userdata ?? []).filter(u => u.isActive !== false).length; }
+  get offCount(): number { return (this.userdata ?? []).filter(u => u.isActive === false).length; }
 
   get filteredUsers(): any[] {
     if (!this.userdata) {
       return this.userdata;
     }
+    const byStatus = this.statusFilter === 'all' ? this.userdata
+      : this.userdata.filter(u => (this.statusFilter === 'off') === (u.isActive === false));
     const term = this.searchTerm.trim().toLowerCase();
     if (!term) {
-      return this.userdata;
+      return byStatus;
     }
-    return this.userdata.filter(u =>
+    return byStatus.filter(u =>
       (u.userName || '').toLowerCase().includes(term) ||
       (u.email || '').toLowerCase().includes(term) ||
       (u.mobileNumber || '').toString().toLowerCase().includes(term)
@@ -98,7 +107,7 @@ mobileNumberValidator(control: FormControl): { [s: string]: boolean } {
   return null;
 }
 getusers(){
-
+  this.usersFailed = false;
   this.userservice.getUsers().subscribe({
     next: (apidata: any) => {
       this.userdata = apidata;
@@ -108,6 +117,7 @@ getusers(){
     },
     error: () => {
       this.usersLoading = false;
+      this.usersFailed = !this.userdata;
     },
   })
 }
@@ -298,6 +308,8 @@ switchOff(item: any) {
     icon: 'warning',
     showCancelButton: true,
     confirmButtonText: 'Switch off',
+    cancelButtonText: 'Keep them on',
+    customClass: { confirmButton: 'ui-swal-danger' },
   }).then(result => {
     if (!result.isConfirmed) return;
     // A refusal (they still own open bookings, or they are the last person who can manage roles) is shown by the interceptor in the API's words.
@@ -347,18 +359,18 @@ saveHandover() {
 
 delete(val){
   Swal.fire({
-    title: 'Are you sure?',
+    title: `Delete ${val.userName}?`,
     text: "Deleting removes the account for good. To keep their history, switch them off instead.",
     icon: 'warning',
     showCancelButton: true,
-    confirmButtonColor: '#3085d6',
-    cancelButtonColor: '#d33',
-    confirmButtonText: 'Yes, proceed!'
+    confirmButtonText: 'Delete for good',
+    cancelButtonText: 'Keep them',
+    customClass: { confirmButton: 'ui-swal-danger' },
    }).then((result) => {
     if (result.isConfirmed) {
     this.userservice.dleleteusers(val.userId,val).subscribe(apidata=>{
       this.getusers();
-      this.toast.success('Success', 'User Deleted Successfully');
+      this.toast.success('Deleted', `${val.userName} is deleted.`);
     },
 
     error => {

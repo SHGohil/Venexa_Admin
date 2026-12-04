@@ -1,67 +1,104 @@
 <div class="ui-stack-lg">
   <app-page-header title="Accounting and calendar" subtitle="Names in your accountant's books, and the team calendar link"></app-page-header>
+  <app-settings-nav></app-settings-nav>
 
   @if (loading) {
     <div class="ui-skeleton" style="height: 300px; border-radius: var(--r-lg);"></div>
+  } @else if (failed) {
+    <div class="ui-card"><app-empty-state icon="search" title="The accounting settings could not be loaded" text="Nothing is shown, so nothing can be saved over them by mistake."><button type="button" class="ui-btn" (click)="load()">Try again</button></app-empty-state></div>
   } @else {
-    <form class="ui-card as-card" [formGroup]="form" (ngSubmit)="save()">
-      <h2 class="as-title">Account names for the Tally export</h2>
-      <p class="ui-small ui-faint">These must match the accounts in your accountant's Tally company exactly. Customers are created for you under the customer group.</p>
-      <div class="ui-formgrid">
-        <div class="ui-field as-wide">
-          <label for="asCompany">Tally company (optional)</label>
-          <input id="asCompany" class="ui-input" formControlName="tallyCompany" maxlength="200" placeholder="Leave blank to import into whichever company is open">
+    <form class="ui-card ui-set" [formGroup]="form" (ngSubmit)="save()">
+      <div class="ui-set-sec">
+        <div class="ui-set-aside">
+          <h2>Tally company and sales</h2>
+          <p>These must match the accounts in your accountant's Tally company exactly. Customers are created for you under the customer group.</p>
         </div>
-        <div class="ui-field"><label for="asSales">Sales account</label><input id="asSales" class="ui-input" formControlName="tallySalesLedger" maxlength="200"></div>
-        <div class="ui-field"><label for="asRound">Round-off account</label><input id="asRound" class="ui-input" formControlName="tallyRoundOffLedger" maxlength="200"></div>
-        <div class="ui-field"><label for="asCgst">CGST account</label><input id="asCgst" class="ui-input" formControlName="tallyCgstLedger" maxlength="200"></div>
-        <div class="ui-field"><label for="asSgst">SGST account</label><input id="asSgst" class="ui-input" formControlName="tallySgstLedger" maxlength="200"></div>
-        <div class="ui-field"><label for="asIgst">IGST account</label><input id="asIgst" class="ui-input" formControlName="tallyIgstLedger" maxlength="200"></div>
-        <div class="ui-field"><label for="asGroup">Customer group</label><input id="asGroup" class="ui-input" formControlName="tallyDebtorsGroup" maxlength="200"></div>
-        <div class="ui-field"><label for="asBank">Bank account (when a payment mode has none)</label><input id="asBank" class="ui-input" formControlName="tallyDefaultReceiptLedger" maxlength="200"></div>
-        <div class="ui-field"><label for="asDep">Security deposit account</label><input id="asDep" class="ui-input" formControlName="tallyDepositLedger" maxlength="200"><span class="ui-small ui-faint">A deposit is owed back, so it is kept out of sales.</span></div>
+        <div class="ui-set-body">
+          <div class="ui-formgrid">
+            <div class="ui-field as-wide">
+              <label for="asCompany">Tally company (optional)</label>
+              <input id="asCompany" class="ui-input" formControlName="tallyCompany" maxlength="200" placeholder="Leave blank to import into whichever company is open">
+            </div>
+            <div class="ui-field"><label for="asSales">Sales account</label><input id="asSales" class="ui-input" formControlName="tallySalesLedger" maxlength="200"></div>
+            <div class="ui-field"><label for="asRound">Round-off account</label><input id="asRound" class="ui-input" formControlName="tallyRoundOffLedger" maxlength="200"></div>
+            <div class="ui-field"><label for="asGroup">Customer group</label><input id="asGroup" class="ui-input" formControlName="tallyDebtorsGroup" maxlength="200"></div>
+            <div class="ui-field"><label for="asDep">Security deposit account</label><input id="asDep" class="ui-input" formControlName="tallyDepositLedger" maxlength="200"><span class="ui-help">A deposit is owed back, so it is kept out of sales.</span></div>
+          </div>
+        </div>
       </div>
 
-      <h3 class="as-sub">Where each payment mode lands</h3>
-      <div class="ui-table-wrap">
-        <table class="ui-table">
-          <thead><tr><th>Payment mode</th><th>Account in Tally</th></tr></thead>
-          <tbody>
-            @for (m of modes; track m.paymentModeId) {
-              <tr [class.as-off]="!m.isActive">
-                <td data-label="Payment mode">{{ m.name }}@if (!m.isActive) { <span class="ui-small ui-faint"> (retired)</span> }</td>
-                <td data-label="Account in Tally"><input class="ui-input" [name]="'mode' + m.paymentModeId" [(ngModel)]="m.ledger" [ngModelOptions]="{standalone: true}" maxlength="200" [placeholder]="form.value.tallyDefaultReceiptLedger" [attr.aria-label]="'Account for ' + m.name"></td>
-              </tr>
-            }
-          </tbody>
-        </table>
+      <div class="ui-set-sec">
+        <div class="ui-set-aside">
+          <h2>GST accounts</h2>
+          <p>CGST and SGST for customers in your state, IGST for customers outside it.</p>
+        </div>
+        <div class="ui-set-body">
+          <div class="as-three">
+            <div class="ui-field"><label for="asCgst">CGST account</label><input id="asCgst" class="ui-input" formControlName="tallyCgstLedger" maxlength="200"></div>
+            <div class="ui-field"><label for="asSgst">SGST account</label><input id="asSgst" class="ui-input" formControlName="tallySgstLedger" maxlength="200"></div>
+            <div class="ui-field"><label for="asIgst">IGST account</label><input id="asIgst" class="ui-input" formControlName="tallyIgstLedger" maxlength="200"></div>
+          </div>
+        </div>
       </div>
 
-      <div class="as-foot"><button type="submit" class="ui-btn ui-btn-primary" [disabled]="saving">{{ saving ? 'Saving…' : 'Save' }}</button></div>
+      <div class="ui-set-sec">
+        <div class="ui-set-aside">
+          <h2>Where money lands</h2>
+          <p>The bank or cash account for each payment mode. A mode left blank uses the default bank account.</p>
+        </div>
+        <div class="ui-set-body">
+          <div class="ui-field as-default"><label for="asBank">Default bank account (when a payment mode has none)</label><input id="asBank" class="ui-input" formControlName="tallyDefaultReceiptLedger" maxlength="200"></div>
+          <div class="ui-table-wrap as-modes">
+            <table class="ui-table">
+              <thead><tr><th>Payment mode</th><th>Account in Tally</th></tr></thead>
+              <tbody>
+                @for (m of modes; track m.paymentModeId) {
+                  <tr [class.as-off]="!m.isActive">
+                    <td data-label="Payment mode">{{ m.name }}@if (!m.isActive) { <span class="ui-badge ui-neutral as-retired">Retired</span> }</td>
+                    <td data-label="Account in Tally"><input class="ui-input" [name]="'mode' + m.paymentModeId" [(ngModel)]="m.ledger" [ngModelOptions]="{standalone: true}" maxlength="200" [placeholder]="form.value.tallyDefaultReceiptLedger || 'Default bank account'" [attr.aria-label]="'Account for ' + m.name"></td>
+                  </tr>
+                } @empty {
+                  <tr><td colspan="2" class="ui-help">No payment modes yet. They are added under Master Data.</td></tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="ui-set-foot">
+        <button type="submit" class="ui-btn ui-btn-primary" [disabled]="saving">{{ saving ? 'Saving…' : 'Save' }}</button>
+      </div>
     </form>
 
-    <div class="ui-card as-card">
-      <h2 class="as-title">Team calendar link</h2>
-      <p class="ui-small ui-faint">Add this link to Google Calendar, Outlook or a phone calendar (subscribe from URL) and every confirmed and tentative booking appears there and stays up to date. It shows names, venues, times and guest numbers, never phone numbers or money. It is one way: changes made in the calendar app do not come back.</p>
-
-      @if (feedUrl) {
-        <div class="as-box" role="status">
-          <p class="ui-small">Copy this now; it is not shown again.</p>
-          <div class="as-link"><input class="ui-input" readonly [value]="feedUrl" aria-label="Calendar link"><button type="button" class="ui-btn ui-btn-primary" (click)="copyFeed()">Copy</button></div>
+    <section class="ui-card ui-set" aria-labelledby="asFeedTitle">
+      <div class="ui-set-sec">
+        <div class="ui-set-aside">
+          <h2 id="asFeedTitle">Team calendar link</h2>
+          <p>Add this link to Google Calendar, Outlook or a phone calendar (subscribe from URL) and every confirmed and tentative booking appears there and stays up to date.</p>
+          <p>It shows names, venues, times and guest numbers, never phone numbers or money. It is one way: changes made in the calendar app do not come back.</p>
         </div>
-      }
-
-      <p>
-        @if (info?.calendarFeedOn) {
-          <b>On</b><span class="ui-small ui-faint"> since {{ info?.calendarFeedCreatedAt | date:'dd MMM yyyy' }}</span>
-        } @else {
-          <b>Off</b>
-        }
-      </p>
-      <div class="as-actions">
-        <button type="button" class="ui-btn" (click)="newFeed()" [disabled]="feedBusy">{{ info?.calendarFeedOn ? 'Make a new link' : 'Switch on and make a link' }}</button>
-        @if (info?.calendarFeedOn) { <button type="button" class="ui-btn ui-btn-ghost" (click)="feedOff()">Switch off</button> }
+        <div class="ui-set-body">
+          <div class="as-feed">
+            @if (info?.calendarFeedOn) {
+              <span class="ui-badge ui-confirmed">On</span><span class="ui-help">since {{ info?.calendarFeedCreatedAt | date:'dd MMM yyyy' }}</span>
+            } @else {
+              <span class="ui-badge ui-neutral">Off</span><span class="ui-help">No link exists.</span>
+            }
+          </div>
+          @if (feedUrl) {
+            <div class="ui-note as-box" role="status">
+              <p class="as-once">Copy this now; it is not shown again.</p>
+              <div class="as-link"><input class="ui-input" readonly [value]="feedUrl" aria-label="Calendar link"><button type="button" class="ui-btn ui-btn-primary" (click)="copyFeed()">Copy</button></div>
+            </div>
+          }
+          <div class="as-actions">
+            <button type="button" class="ui-btn" (click)="newFeed()" [disabled]="feedBusy">{{ info?.calendarFeedOn ? 'Make a new link' : 'Switch on and make a link' }}</button>
+            @if (info?.calendarFeedOn) { <button type="button" class="ui-btn ui-btn-ghost ui-btn-danger-text" (click)="feedOff()">Switch off</button> }
+          </div>
+          @if (info?.calendarFeedOn) { <p class="ui-help as-fine">A new link stops the old one: anyone subscribed to it must add the new one.</p> }
+        </div>
       </div>
-    </div>
+    </section>
   }
 </div>

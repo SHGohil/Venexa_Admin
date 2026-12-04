@@ -1,65 +1,90 @@
 <div class="ui-stack-lg">
   <app-page-header title="Getting set up" subtitle="Everything a new venue needs before its first booking, in the order to do it"></app-page-header>
+  <app-settings-nav></app-settings-nav>
 
-  @if (error) { <div class="ui-card sc-card ui-err" role="alert">{{ error }}</div> }
-
-  @if (!checklist && !error) {
-    <div class="ui-skeleton" style="height: 320px; border-radius: var(--r-lg);"></div>
-  } @else if (checklist) {
-    <div class="ui-card sc-card">
-      <div class="sc-progress-head">
-        <h3 class="sc-title">{{ checklist.requiredDone === checklist.requiredTotal ? 'You are ready to take bookings' : 'Before your first booking' }}</h3>
-        <span class="sc-count">{{ checklist.requiredDone }} of {{ checklist.requiredTotal }} done</span>
-      </div>
-      <div class="sc-bar" role="progressbar" [attr.aria-valuenow]="percent" aria-valuemin="0" aria-valuemax="100" aria-label="Setup progress">
-        <span [style.width.%]="percent"></span>
-      </div>
-      <ol class="sc-steps">
-        @for (s of required; track s.key) {
-          <li class="sc-step" [class.sc-done]="s.done">
-            <span class="sc-mark" aria-hidden="true">{{ s.done ? '✓' : '' }}</span>
-            <div class="sc-text">
-              <b>{{ s.title }}</b>@if (s.detail) { <span class="ui-small ui-faint"> · {{ s.detail }}</span> }
-              <span class="ui-small ui-faint">{{ s.why }}</span>
-            </div>
-            <a class="ui-btn ui-btn-sm" [class.ui-btn-primary]="!s.done" [routerLink]="s.link">{{ s.done ? 'Review' : 'Do this' }}</a>
-          </li>
-        }
-      </ol>
-    </div>
-
-    <div class="ui-card sc-card">
-      <h3 class="sc-title">When you are ready</h3>
-      <ul class="sc-steps">
-        @for (s of optional; track s.key) {
-          <li class="sc-step" [class.sc-done]="s.done">
-            <span class="sc-mark" aria-hidden="true">{{ s.done ? '✓' : '' }}</span>
-            <div class="sc-text">
-              <b>{{ s.title }}</b>
-              <span class="ui-small ui-faint">{{ s.why }}</span>
-            </div>
-            <a class="ui-btn ui-btn-sm" [routerLink]="s.link">{{ s.done ? 'Review' : 'Set up' }}</a>
-          </li>
-        }
-      </ul>
-    </div>
+  @if (error) {
+    <div class="ui-card sc-card"><app-empty-state icon="search" title="The checklist could not be loaded" text="Please check your connection and try again."><button type="button" class="ui-btn" (click)="load()">Try again</button></app-empty-state></div>
   }
 
-  @if (modules.length) {
-    <div class="ui-card sc-card">
-      <h3 class="sc-title">Parts you use</h3>
-      <p class="ui-small ui-faint sc-line">Switch off what your venue does not use: it leaves the menu for everyone, and can be switched back on any time without losing anything.</p>
-      <div class="sc-modules">
-        @for (m of modules; track m.key) {
-          <label class="sc-module" [for]="'mod-' + m.key">
-            <input type="checkbox" class="ui-check-input" [id]="'mod-' + m.key" [(ngModel)]="m.on">
-            <span><b>{{ m.name }}</b><span class="ui-small ui-faint">{{ m.description }}</span></span>
-          </label>
-        }
-      </div>
-      <div class="sc-foot">
-        <button type="button" class="ui-btn ui-btn-primary" (click)="saveModules()" [disabled]="savingModules">{{ savingModules ? 'Saving…' : 'Save' }}</button>
-      </div>
+  <div class="sc-layout">
+    <div class="sc-main">
+      @if (!checklist && !error) {
+        <div class="ui-skeleton" style="height: 320px; border-radius: var(--r-lg);"></div>
+      } @else if (checklist) {
+        <section class="ui-card sc-card" aria-labelledby="scReqTitle">
+          <div class="sc-progress-head">
+            <div>
+              <span class="ui-kicker">Required</span>
+              <h2 class="sc-title" id="scReqTitle">{{ checklist.requiredDone === checklist.requiredTotal ? 'You are ready to take bookings' : 'Before your first booking' }}</h2>
+            </div>
+            <span class="sc-count">{{ checklist.requiredDone }} of {{ checklist.requiredTotal }} done</span>
+          </div>
+          <div class="sc-bar" role="progressbar" [attr.aria-valuenow]="percent" aria-valuemin="0" aria-valuemax="100" aria-label="Setup progress">
+            <span [style.width.%]="percent"></span>
+          </div>
+          <ol class="sc-steps">
+            @for (s of required; track s.key; let i = $index) {
+              <li class="sc-step" [class.sc-done]="s.done">
+                <span class="sc-mark" aria-hidden="true">
+                  @if (s.done) { <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg> }
+                  @else { {{ i + 1 }} }
+                </span>
+                <div class="sc-text">
+                  <b>{{ s.title }}@if (s.done) { <span class="ui-sr-only"> (done)</span> }</b>
+                  @if (s.detail) { <span class="sc-detail">{{ s.detail }}</span> }
+                  <span class="sc-why">{{ s.why }}</span>
+                </div>
+                <a class="ui-btn ui-btn-sm" [class.ui-btn-primary]="!s.done" [routerLink]="s.link">{{ s.done ? 'Review' : 'Do this' }}</a>
+              </li>
+            }
+          </ol>
+        </section>
+
+        <section class="ui-card sc-card" aria-labelledby="scOptTitle">
+          <div>
+            <span class="ui-kicker">Optional</span>
+            <h2 class="sc-title" id="scOptTitle">When you are ready</h2>
+          </div>
+          <ul class="sc-steps">
+            @for (s of optional; track s.key) {
+              <li class="sc-step" [class.sc-done]="s.done">
+                <span class="sc-mark sc-mark-opt" aria-hidden="true">
+                  @if (s.done) { <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg> }
+                </span>
+                <div class="sc-text">
+                  <b>{{ s.title }}@if (s.done) { <span class="ui-sr-only"> (done)</span> }</b>
+                  <span class="sc-why">{{ s.why }}</span>
+                </div>
+                <a class="ui-btn ui-btn-sm" [routerLink]="s.link">{{ s.done ? 'Review' : 'Set up' }}</a>
+              </li>
+            }
+          </ul>
+        </section>
+      }
     </div>
-  }
+
+    @if (modules.length) {
+      <aside class="sc-side">
+        <section class="ui-card sc-card" aria-labelledby="scModTitle">
+          <div>
+            <span class="ui-kicker">Menu</span>
+            <h2 class="sc-title" id="scModTitle">Parts you use</h2>
+            <p class="ui-help sc-line">Switch off what your venue does not use: it leaves the menu for everyone, and can be switched back on any time without losing anything.</p>
+          </div>
+          <div class="sc-modules">
+            @for (m of modules; track m.key) {
+              <label class="sc-module" [for]="'mod-' + m.key">
+                <span class="sc-mod-text"><b>{{ m.name }}</b><span class="ui-help">{{ m.description }}</span></span>
+                <input type="checkbox" class="ui-switch" role="switch" [id]="'mod-' + m.key" [(ngModel)]="m.on">
+              </label>
+            }
+          </div>
+          <div class="sc-foot">
+            @if (moduleError) { <p class="ui-err sc-err" role="alert">{{ moduleError }}</p> }
+            <button type="button" class="ui-btn ui-btn-primary" (click)="saveModules()" [disabled]="savingModules">{{ savingModules ? 'Saving…' : 'Save' }}</button>
+          </div>
+        </section>
+      </aside>
+    }
+  </div>
 </div>

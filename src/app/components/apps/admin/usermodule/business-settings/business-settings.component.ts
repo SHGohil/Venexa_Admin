@@ -15,6 +15,8 @@ import Swal from 'sweetalert2';
 export class BusinessSettingsComponent implements OnInit {
   states: StateRow[] = [];
   loading = true;
+  /** The settings could not be loaded: the form is not shown, so defaults cannot be saved over the real values. */
+  failed = false;
   saving = false;
 
   /** The logo's address (with its version), or null when there is none. */
@@ -46,7 +48,11 @@ export class BusinessSettingsComponent implements OnInit {
 
   constructor(private billing: BillingService, private toast: ToastService, private cdr: ChangeDetectorRef) {}
 
-  ngOnInit(): void {
+  ngOnInit(): void { this.load(); }
+
+  load(): void {
+    this.loading = true;
+    this.failed = false;
     this.billing.states().subscribe(states => { this.states = states; this.cdr.markForCheck(); });
     this.billing.business().subscribe({
       next: b => {
@@ -60,7 +66,7 @@ export class BusinessSettingsComponent implements OnInit {
         this.loading = false;
         this.cdr.markForCheck();
       },
-      error: () => { this.loading = false; this.cdr.markForCheck(); },
+      error: () => { this.loading = false; this.failed = true; this.cdr.markForCheck(); },
     });
   }
 
@@ -114,7 +120,7 @@ export class BusinessSettingsComponent implements OnInit {
       pan: (value.pan ?? '').toUpperCase(),
       stateCode: value.stateCode || null,
     } as any).subscribe({
-      next: () => { this.saving = false; this.toast.success('Saved', 'Business profile updated.'); this.cdr.markForCheck(); },
+      next: () => { this.saving = false; this.form.markAsPristine(); this.toast.success('Saved', 'Business profile updated.'); this.cdr.markForCheck(); },
       error: error => {
         this.saving = false;
         Swal.fire({ icon: 'error', title: 'Could not save', text: typeof error?.error === 'string' ? error.error : 'Please check the details.' });

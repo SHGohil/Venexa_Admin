@@ -1,104 +1,45 @@
 :host { display: block; }
 
-.mandatory {
-  color: var(--lost);
-  margin-left: 4px;
-}
+// ---- the list
+.rl-card { padding: 0; overflow: hidden; }
+.rl-help { margin: var(--card-pad, 1.25rem) var(--card-pad, 1.25rem) var(--space-3, .75rem); max-width: 80ch; }
+.rl-name { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--space-2, .5rem); b { font-weight: var(--fw-semibold, 600); } }
+.rl-desc { color: var(--text-2); max-width: 42rem; }
+.rl-n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.rl-none { color: var(--text-2); }
+.rl-danger { color: var(--lost-ink, var(--lost)); }
 
-.roles-help {
-  color: var(--text-2);
-  max-width: 70ch;
-  padding-bottom: 0.75rem;
-}
-
-.roles-note {
-  font-size: 0.875rem;
-  background: var(--primary-soft);
-  color: var(--text);
-  border-radius: var(--r-sm);
-  padding: 0.75rem 1rem;
-  margin-bottom: 1rem;
-}
-
-.roles-start {
-  margin: 0 0 1rem;
-  max-width: 28rem;
-}
-
-.roles-templates {
-  display: grid;
-  gap: 0.6rem;
-}
-
+// ---- standard roles
+.roles-help { color: var(--text-2); max-width: 70ch; margin: 0 0 var(--space-3, .75rem); font-size: .875rem; }
+.roles-templates { display: grid; gap: var(--space-2, .5rem); }
 .roles-template {
-  display: flex;
-  gap: 0.75rem;
-  align-items: flex-start;
-  padding: 0.75rem 1rem;
-  border: 1px solid var(--border);
-  border-radius: var(--r-md);
-  cursor: pointer;
+  display: flex; gap: var(--space-3, .75rem); align-items: flex-start; padding: var(--space-3, .75rem) var(--space-4, 1rem);
+  border: 1px solid var(--border-subtle, var(--border)); border-radius: var(--radius-md, 10px); cursor: pointer;
+  &:hover { border-color: var(--border-strong); }
 }
+.roles-template-off { opacity: 0.6; cursor: default; &:hover { border-color: var(--border-subtle, var(--border)); } }
+.roles-template-text { display: grid; gap: 4px; justify-items: start; b { font-weight: var(--fw-semibold, 600); } .ui-small { color: var(--text-2); } }
 
-.roles-template-off {
-  opacity: 0.6;
-  cursor: default;
-}
-
-.roles-template-text {
-  display: grid;
-  gap: 0.2rem;
-  b { margin-right: 0.5rem; }
-}
-
-.roles-count {
-  font-weight: 400;
-  color: var(--text-2);
-}
-
+// ---- the role editor
+.roles-editor-body { max-height: 65vh; overflow-y: auto; }   // the permission list is long: it scrolls inside the dialog
+.roles-note { margin-bottom: var(--space-4, 1rem); }
+.roles-top { margin-bottom: var(--space-4, 1rem); }
+.roles-start { margin: 0 0 var(--space-4, 1rem); max-width: 28rem; }
+.roles-heading { margin: var(--space-6, 1.5rem) 0 4px; font: var(--type-card-title, 700 1rem/1.35 inherit); display: flex; align-items: baseline; gap: var(--space-2, .5rem); }
+.roles-count { font: 600 .75rem/1 var(--font-body, inherit); color: var(--primary-ink); background: var(--selected, var(--hover)); padding: 4px 8px; border-radius: var(--radius-pill, 999px); }
+.roles-sub { margin: 0 0 var(--space-3, .75rem); }
 .perm-group {
-  border: 1px solid var(--border);
-  border-radius: var(--r-md);
-  padding: 0.5rem 1rem 0.75rem;
-  margin-bottom: 0.75rem;
-
-  legend {
-    float: none;
-    width: auto;
-    margin: 0;
-    padding: 0 0.5rem;
-    font-size: 0.75rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    color: var(--text-3);
-  }
+  border: 1px solid var(--border-subtle, var(--border)); border-radius: var(--radius-md, 10px);
+  padding: var(--space-2, .5rem) var(--space-4, 1rem) var(--space-3, .75rem); margin: 0 0 var(--space-3, .75rem);
+  legend { float: none; width: auto; margin: 0; padding: 0 var(--space-2, .5rem); font: var(--type-kicker, 600 .6875rem/1 inherit); letter-spacing: var(--ls-kicker, .1em); text-transform: uppercase; color: var(--accent-ink, var(--text-2)); }
 }
-
+.perm-gcount { margin-left: 6px; letter-spacing: 0; text-transform: none; font-weight: 500; color: var(--text-2); font-variant-numeric: tabular-nums; }
 .perm-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  padding: 0.25rem 0;
+  display: flex; align-items: center; justify-content: space-between; gap: var(--space-4, 1rem);
+  min-height: 40px; padding: 2px 0; border-top: 1px solid var(--border-subtle, var(--border));
+  &:first-of-type { border-top: 0; }
+  .ui-check-label { font-size: .875rem; }
 }
-
-.perm-scope {
-  width: auto;
-  min-width: 11rem;
-  flex: none;
-}
-
-// The permission list is long: cap the body's height and let it scroll inside the modal.
-.roles-editor-body {
-  max-height: 65vh;
-  overflow-y: auto;
-}
-
-.roles-top {
-  margin-bottom: 1rem;
-}
-
-.roles-heading {
-  margin: 1.5rem 0 0.75rem;
-}
+.perm-on .ui-check-label { font-weight: var(--fw-medium, 500); }
+.perm-scope { width: auto; min-width: 11rem; flex: none; }
+@media (max-width: 600px) { .perm-row { flex-wrap: wrap; } .perm-scope { margin-left: 1.75rem; } }

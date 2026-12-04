@@ -34,13 +34,16 @@ export class PrivacySettingsComponent implements OnInit {
   due: RetentionDue[] | null = null;
   chosen = new Set<string>();
   clearing = false;
+  /** The list could not be loaded (said as such, not as "nothing is past its time"). */
+  dueFailed = false;
 
   ngOnInit(): void {
     this.load();
     if (this.perm.has('customers.privacy')) this.loadDue();
   }
 
-  private load(): void {
+  load(): void {
+    this.error = null;
     this.api.settings().subscribe({
       next: s => {
         this.settings = s;
@@ -53,10 +56,11 @@ export class PrivacySettingsComponent implements OnInit {
     });
   }
 
-  private loadDue(): void {
+  loadDue(): void {
+    this.dueFailed = false;
     this.api.due().subscribe({
       next: d => { this.due = d; this.chosen = new Set(d.map(x => this.key(x))); this.cdr.markForCheck(); },
-      error: () => { this.due = []; this.cdr.markForCheck(); },
+      error: () => { this.due = []; this.dueFailed = true; this.cdr.markForCheck(); },
     });
   }
 
@@ -98,6 +102,8 @@ export class PrivacySettingsComponent implements OnInit {
       icon: 'warning',
       showCancelButton: true,
       confirmButtonText: 'Remove the details',
+      cancelButtonText: 'Keep them',
+      customClass: { confirmButton: 'ui-swal-danger' },
     }).then(choice => {
       if (!choice.isConfirmed) return;
       this.clearing = true;

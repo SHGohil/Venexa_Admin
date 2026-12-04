@@ -25,17 +25,23 @@ export class CancellationSettingsComponent implements OnInit {
 
   rows: BandRow[] = [];
   loading = true;
+  /** The settings could not be loaded: the form is not shown, so defaults cannot be saved over the real values. */
+  failed = false;
   saving = false;
   error: string | null = null;
 
-  ngOnInit(): void {
+  ngOnInit(): void { this.load(); }
+
+  load(): void {
+    this.loading = true;
+    this.failed = false;
     this.api.policy().subscribe({
       next: bands => {
         this.rows = bands.map(b => ({ daysBefore: b.daysBefore, chargePercent: b.chargePercent }));
         this.loading = false;
         this.cdr.markForCheck();
       },
-      error: () => { this.loading = false; this.cdr.markForCheck(); },
+      error: () => { this.loading = false; this.failed = true; this.cdr.markForCheck(); },
     });
   }
 

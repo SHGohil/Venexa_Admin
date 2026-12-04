@@ -8,9 +8,8 @@ import { filter } from 'rxjs';
  * Since Phase 04 the design system is the default for every page inside the app shell: this puts `vx-luxe` on <html>,
  * which switches on `assets/ui/luxe/*.css` (every rule is scoped under `.vx-luxe`) and the luxe sidebar and header.
  *
- * Not switched on (yet), on purpose:
- * - the pages outside the shell: sign-in (`/auth`, Phase 10), and the customer-facing portal and enquiry pages
- *   (`/portal`, `/enquire`), which show the venue's own brand and await a decision;
+ * Since Phase 10 the sign-in page (`/auth`) has it too. Not switched on (yet), on purpose: the customer-facing portal and
+ * enquiry pages (`/portal`, `/enquire`), which show the venue's own brand and await a decision;
  *
  * Escape hatch for one review cycle: `?skin=classic` on any page shows the classic theme (remembered in this browser),
  * `?skin=luxe` goes back. Phase 11 removes the classic theme and this switch.
@@ -20,8 +19,8 @@ export class PrototypeSkinService {
   private readonly router = inject(Router);
   private readonly document = inject(DOCUMENT);
 
-  /** Routes outside the app shell that keep their own look. */
-  private static readonly Outside = ['/auth', '/portal', '/enquire'];
+  /** Routes outside the app shell that keep their own look (the customer's pages). */
+  private static readonly Outside = ['/portal', '/enquire'];
   private static readonly OptOutKey = 'vx-skin';
 
   readonly active = signal(false);

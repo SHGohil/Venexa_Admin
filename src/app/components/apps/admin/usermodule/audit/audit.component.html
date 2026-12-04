@@ -1,35 +1,40 @@
 <div class="ui-stack-lg">
   <app-page-header title="Access Log" subtitle="{{ loading ? '' : total + ' change' + (total === 1 ? '' : 's') + ' recorded' }}"></app-page-header>
+  <app-settings-nav></app-settings-nav>
 
-  <div class="ui-card">
-    <div class="ui-card-head">
-      <div class="ui-row">
+  <div class="ui-card al-card">
+    <div class="ui-card-head al-head">
+      <div class="ui-seg" role="group" aria-label="Show">
         @for (f of filters; track f.value) {
-          <button type="button" class="ui-btn ui-btn-sm" [class.ui-btn-primary]="filter === f.value" (click)="setFilter(f.value)">{{ f.label }}</button>
+          <button type="button" [attr.aria-pressed]="filter === f.value" (click)="setFilter(f.value)">{{ f.label }}</button>
         }
       </div>
+      <p class="ui-help al-note">Who changed which role, permission or user, and when. Newest first. Entries cannot be edited or removed.</p>
     </div>
 
     <div class="ui-table-wrap">
-      <table class="ui-table">
+      <table class="ui-table al-table">
         <thead>
           <tr><th>When</th><th>Who</th><th>What</th><th>Target</th><th>Details</th></tr>
         </thead>
         @if (loading) {
           <tbody><tr><td colspan="5"><div class="ui-skeleton" style="height: 120px;"></div></td></tr></tbody>
         }
-        @if (!loading && !rows.length) {
-          <tbody><tr><td colspan="5" class="ui-empty">Nothing recorded yet.</td></tr></tbody>
+        @if (!loading && failed) {
+          <tbody><tr><td colspan="5"><app-empty-state icon="search" title="The log could not be loaded" text="Please check your connection and try again."><button type="button" class="ui-btn" (click)="load(page)">Try again</button></app-empty-state></td></tr></tbody>
+        }
+        @if (!loading && !failed && !rows.length) {
+          <tbody><tr><td colspan="5"><app-empty-state icon="eye" title="Nothing recorded yet" text="Changes to roles, permissions and users appear here as they happen."></app-empty-state></td></tr></tbody>
         }
         @if (!loading && rows.length) {
           <tbody>
             @for (r of rows; track r.auditEntryId) {
               <tr>
-                <td data-label="When">{{ r.at | date:'dd MMM yyyy, h:mm a' }}</td>
-                <td data-label="Who">{{ r.actorName || 'System' }}</td>
-                <td data-label="What"><span class="ui-tag">{{ describe(r.action) }}</span></td>
-                <td data-label="Target">{{ r.target || '—' }}</td>
-                <td data-label="Details">{{ r.details || '—' }}</td>
+                <td data-label="When" class="al-when">{{ r.at | date:'dd MMM yyyy, h:mm a' }}</td>
+                <td data-label="Who"><b class="al-who">{{ r.actorName || 'System' }}</b></td>
+                <td data-label="What"><span class="ui-badge" [class]="'ui-badge ' + tone(r.action)">{{ describe(r.action) }}</span></td>
+                <td data-label="Target" class="al-target">{{ r.target || '—' }}</td>
+                <td data-label="Details" class="al-details">{{ r.details || '—' }}</td>
               </tr>
             }
           </tbody>
@@ -37,14 +42,17 @@
       </table>
     </div>
 
-    @if (pageCount > 1) {
-      <div class="ui-card-head">
-        <div class="ui-row">
-          <button type="button" class="ui-btn ui-btn-sm" [disabled]="page <= 1" (click)="load(page - 1)">Previous</button>
-          <span class="ui-small">Page {{ page }} of {{ pageCount }}</span>
-          <button type="button" class="ui-btn ui-btn-sm" [disabled]="page >= pageCount" (click)="load(page + 1)">Next</button>
-        </div>
-      </div>
+    @if (pageCount > 1 || total) {
+      <nav class="ui-pager" aria-label="Pages of the log">
+        <span class="ui-pager-info">@if (total) { Showing {{ firstShown }}–{{ lastShown }} of {{ total }} } @else { Nothing to show }</span>
+        @if (pageCount > 1) {
+          <span class="ui-pager-btns">
+            <button type="button" class="ui-btn ui-btn-sm" [disabled]="page <= 1 || loading" (click)="load(page - 1)">Previous</button>
+            <span class="ui-small al-page">Page {{ page }} of {{ pageCount }}</span>
+            <button type="button" class="ui-btn ui-btn-sm" [disabled]="page >= pageCount || loading" (click)="load(page + 1)">Next</button>
+          </span>
+        }
+      </nav>
     }
   </div>
 </div>

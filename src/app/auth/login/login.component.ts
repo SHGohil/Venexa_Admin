@@ -1,9 +1,10 @@
-import { Component, OnInit, ChangeDetectionStrategy } from "@angular/core";
+import { Component, OnInit, ChangeDetectionStrategy, inject } from "@angular/core";
 import { FormBuilder, Validators, FormGroup } from "@angular/forms";
 import { HttpErrorResponse } from "@angular/common/http";
 import { Router } from "@angular/router";
 import {LoginService} from '../../shared/services/login.service'
 import { PermissionService } from '../../shared/services/permission.service';
+import { PrototypeSkinService } from '../../shared/services/prototype-skin.service';
 import Swal from 'sweetalert2';
 
 /** Which card the page shows: signing in, asking for a reset code, or using it. */
@@ -20,6 +21,10 @@ export class LoginComponent implements OnInit {
   public newUser = false;
   public loginForm: FormGroup;
   public show: boolean = false
+  /** Shows the new password (and its repeat) as text on the reset card. */
+  showNew = false;
+  /** Asked for here so the design system is on when the app opens straight on this page. */
+  readonly skin = inject(PrototypeSkinService);
   public errorMessage: any;
 
   mode: LoginMode = 'signin';
@@ -51,6 +56,7 @@ export class LoginComponent implements OnInit {
         password: this.loginForm.value["password"],
       };
 
+      this.busy = true;
       this.loginservice.adminLogin(user).subscribe(apidata=>{
 
         // The refresh token is an HttpOnly cookie now; drop it here too in case an older API still sends it in the body.
@@ -59,9 +65,10 @@ export class LoginComponent implements OnInit {
         localStorage.setItem("user", JSON.stringify(saved));
         // Load what this person may do before leaving the login page: the route guards read it, and
         // without it every screen looks forbidden and the user lands on the fallback page.
-        this.permissions.load().then(() => this.router.navigateByUrl(this.permissions.homePath()));
+        this.permissions.load().then(() => this.router.navigateByUrl(this.permissions.homePath())).finally(() => { this.busy = false; });
       },
       (error: HttpErrorResponse) => {
+         this.busy = false;
          console.error('Error during login:', error);
          Swal.fire({
           icon: 'error',

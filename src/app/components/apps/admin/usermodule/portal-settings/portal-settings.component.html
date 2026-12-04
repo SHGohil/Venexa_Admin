@@ -1,35 +1,52 @@
 <div class="ui-stack-lg">
   <app-page-header title="Customer portal" subtitle="A private link where customers view, accept and pay"></app-page-header>
+  <app-settings-nav></app-settings-nav>
 
   @if (loading) {
     <div class="ui-skeleton" style="height: 220px; border-radius: var(--r-lg);"></div>
+  } @else if (failed) {
+    <div class="ui-card"><app-empty-state icon="search" title="The portal settings could not be loaded" text="Nothing is shown, so nothing can be saved over them by mistake."><button type="button" class="ui-btn" (click)="load()">Try again</button></app-empty-state></div>
   } @else {
-    <div class="ui-card ps-card">
-      <form [formGroup]="form" class="ui-formgrid" (ngSubmit)="save()">
-        <div class="ui-check ps-wide">
-          <input class="ui-check-input" type="checkbox" id="psOn" formControlName="enabled">
-          <label class="ui-check-label" for="psOn"><b>Customer portal is on</b>. While off, existing links stop working and new ones cannot be made.</label>
+    <form class="ui-card ui-set" [formGroup]="form" (ngSubmit)="save()">
+      <div class="ui-set-sec">
+        <div class="ui-set-aside">
+          <h2>Customer page</h2>
+          <p>Customers open their booking from a private link: the quote, money, receipts and function sheet.</p>
         </div>
+        <div class="ui-set-body">
+          <label class="ui-set-row ps-switch" for="psOn">
+            <div><b>Customer portal is on</b><span class="ui-help">While off, existing links stop working and new ones cannot be made.</span></div>
+            <input type="checkbox" class="ui-switch" role="switch" id="psOn" formControlName="enabled">
+          </label>
+        </div>
+      </div>
 
-        <div class="ui-field">
-          <label for="psAdv">Advance that confirms a booking (%)</label>
-          <input id="psAdv" class="ui-input" type="number" formControlName="advancePercent" min="0" max="100">
-          <span class="ui-small ui-faint">When a customer has accepted the quote and paid this share online, the booking confirms itself. 0 means you confirm by hand.</span>
+      <div class="ui-set-sec">
+        <div class="ui-set-aside">
+          <h2>Confirming by payment</h2>
+          <p>How much of an accepted quote the customer pays online before the booking confirms itself.</p>
         </div>
+        <div class="ui-set-body">
+          <div class="ui-field ps-narrow">
+            <label for="psAdv">Advance that confirms a booking (%)</label>
+            <input id="psAdv" class="ui-input" type="number" formControlName="advancePercent" min="0" max="100">
+            <span class="ui-help">When a customer has accepted the quote and paid this share online, the booking confirms itself. 0 means you confirm by hand.</span>
+            @if (form.controls.advancePercent.touched && form.controls.advancePercent.invalid) { <span class="ui-err">Enter a percentage from 0 to 100.</span> }
+          </div>
+          <div class="ps-pay">
+            <span class="ps-pay-label">Online payment</span>
+            @if (info?.onlinePaymentReady) {
+              <span class="ui-badge ui-confirmed">Ready</span><span class="ui-help">Gateway: {{ info?.gateway }}.</span>
+            } @else {
+              <span class="ui-badge ui-neutral">Not set up</span><span class="ui-help">Not set up on the server. Customers can view and accept quotes, but cannot pay online.</span>
+            }
+          </div>
+        </div>
+      </div>
 
-        <div class="ui-field">
-          <label>Online payment</label>
-          @if (info?.onlinePaymentReady) {
-            <span>Ready (gateway: {{ info?.gateway }}).</span>
-          } @else {
-            <span class="ui-faint">Not set up on the server. Customers can view and accept quotes, but cannot pay online.</span>
-          }
-        </div>
-
-        <div class="ps-wide ps-foot">
-          <button type="submit" class="ui-btn ui-btn-primary" [disabled]="saving">{{ saving ? 'Saving…' : 'Save' }}</button>
-        </div>
-      </form>
-    </div>
+      <div class="ui-set-foot">
+        <button type="submit" class="ui-btn ui-btn-primary" [disabled]="saving">{{ saving ? 'Saving…' : 'Save' }}</button>
+      </div>
+    </form>
   }
 </div>

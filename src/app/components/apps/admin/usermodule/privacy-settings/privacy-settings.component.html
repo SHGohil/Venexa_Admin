@@ -1,83 +1,109 @@
 <div class="ui-stack-lg">
   <app-page-header title="Privacy" subtitle="What customers are told, how long their details are kept, and clearing what is past that time"></app-page-header>
+  <app-settings-nav></app-settings-nav>
 
   @if (!settings && !error) {
     <div class="ui-skeleton" style="height: 260px; border-radius: var(--r-lg);"></div>
   } @else if (settings) {
-    <div class="ui-card ps-card">
-      <h3 class="ps-title">Privacy notice</h3>
-      <p class="ui-small ui-faint ps-line">
-        Shown on the website enquiry form and on each customer's page. Every consent records which version the customer saw
-        (now version {{ settings.noticeVersion }}@if (settings.noticeUpdatedAt) {, changed {{ settings.noticeUpdatedAt | date:'dd MMM yyyy' }}}).
-        Leave it empty to use the standard wording, which uses your business details and the periods below.
-      </p>
-      <div class="ui-field">
-        <label for="psNotice">Your notice</label>
-        <textarea id="psNotice" class="ui-textarea" rows="9" maxlength="8000" [(ngModel)]="noticeText" placeholder="Empty: the standard wording is shown"></textarea>
+    <div class="ui-card ui-set">
+      <div class="ui-set-sec">
+        <div class="ui-set-aside">
+          <h2>Privacy notice</h2>
+          <p>Shown on the website enquiry form and on each customer's page. Every consent records which version the customer saw.</p>
+          <p>Leave it empty to use the standard wording, which uses your business details and the periods below.</p>
+        </div>
+        <div class="ui-set-body">
+          <div class="ps-version">
+            <span class="ui-badge ui-open">Version {{ settings.noticeVersion }}</span>
+            @if (settings.noticeUpdatedAt) { <span class="ui-help">changed {{ settings.noticeUpdatedAt | date:'dd MMM yyyy' }}</span> }
+            @if (!noticeText.trim()) { <span class="ui-badge ui-neutral">Standard wording</span> }
+          </div>
+          <div class="ui-field">
+            <label for="psNotice">Your notice</label>
+            <textarea id="psNotice" class="ui-textarea" rows="9" maxlength="8000" [(ngModel)]="noticeText" placeholder="Empty: the standard wording is shown" aria-describedby="psNoticeHelp"></textarea>
+            <span class="ui-help" id="psNoticeHelp">Saving a changed notice makes a new version; consents given before keep the version they saw.</span>
+          </div>
+          @if (!noticeText.trim()) {
+            <details class="ps-default">
+              <summary>What customers see now (the standard wording)</summary>
+              <p class="ps-shown">{{ settings.noticeShown }}</p>
+              <button type="button" class="ui-btn ui-btn-sm" (click)="useDefault()">Start from this wording</button>
+            </details>
+          }
+        </div>
       </div>
-      @if (!noticeText.trim()) {
-        <details class="ps-default">
-          <summary>What customers see now (the standard wording)</summary>
-          <p class="ps-shown">{{ settings.noticeShown }}</p>
-          <button type="button" class="ui-btn ui-btn-sm" (click)="useDefault()">Start from this wording</button>
-        </details>
-      }
 
-      <h3 class="ps-title">How long details are kept</h3>
-      <div class="ps-grid">
-        <div class="ui-field">
-          <label for="psEnquiry">Enquiries that never became a booking (months)</label>
-          <input id="psEnquiry" class="ui-input" type="number" min="6" max="120" [(ngModel)]="enquiryMonths">
-          <span class="ui-small ui-faint">Counted from the last activity: the enquiry, the event date or a change.</span>
+      <div class="ui-set-sec">
+        <div class="ui-set-aside">
+          <h2>How long details are kept</h2>
+          <p>After these periods a customer or enquiry is listed below, to be cleared by a person. Nothing is removed by itself.</p>
         </div>
-        <div class="ui-field">
-          <label for="psBooked">Customers who booked (years)</label>
-          <input id="psBooked" class="ui-input" type="number" min="8" max="20" [(ngModel)]="bookedYears">
-          <span class="ui-small ui-faint">At least 8: tax law needs invoices and receipts kept that long.</span>
+        <div class="ui-set-body">
+          <div class="ps-grid">
+            <div class="ui-field">
+              <label for="psEnquiry">Enquiries that never became a booking (months)</label>
+              <input id="psEnquiry" class="ui-input ps-num" type="number" min="6" max="120" [(ngModel)]="enquiryMonths">
+              <span class="ui-help">Counted from the last activity: the enquiry, the event date or a change. 6 to 120 months.</span>
+            </div>
+            <div class="ui-field">
+              <label for="psBooked">Customers who booked (years)</label>
+              <input id="psBooked" class="ui-input ps-num" type="number" min="8" max="20" [(ngModel)]="bookedYears">
+              <span class="ui-help">At least 8: tax law needs invoices and receipts kept that long.</span>
+            </div>
+          </div>
         </div>
       </div>
-      @if (error) { <p class="ui-err" role="alert">{{ error }}</p> }
-      <div class="ps-foot">
+
+      <div class="ui-set-foot">
+        @if (error) { <p class="ui-err ps-err" role="alert">{{ error }}</p> }
         <button type="button" class="ui-btn ui-btn-primary" (click)="save()" [disabled]="saving">{{ saving ? 'Saving…' : 'Save' }}</button>
       </div>
     </div>
   } @else {
-    <div class="ui-card ui-err" role="alert">{{ error }}</div>
+    <div class="ui-card ps-failed">
+      <app-empty-state icon="search" title="The privacy settings could not be loaded" text="Nothing is shown, so nothing can be saved over them by mistake."><button type="button" class="ui-btn" (click)="load()">Try again</button></app-empty-state>
+      <p class="ui-err ps-err-line" role="alert">{{ error }}</p>
+    </div>
   }
 
   @if (perm.has('customers.privacy')) {
-    <div class="ui-card ps-card">
-      <div class="ps-head">
-        <h3 class="ps-title">Past the time they are kept</h3>
+    <section class="ui-card ps-due" aria-labelledby="psDueTitle">
+      <div class="ui-card-head ps-head">
+        <div>
+          <h2 class="ps-title" id="psDueTitle">Past the time they are kept</h2>
+          <p class="ui-help ps-line">Nothing is removed by itself: look through the list and remove what you choose. A customer with a booking still to come is never listed.</p>
+        </div>
         @if (due?.length) {
           <button type="button" class="ui-btn ui-btn-danger" (click)="clearChosen()" [disabled]="clearing || !chosen.size">
             {{ clearing ? 'Removing…' : 'Remove details of ' + chosen.size + ' chosen' }}
           </button>
         }
       </div>
-      <p class="ui-small ui-faint ps-line">Nothing is removed by itself: look through the list and remove what you choose. A customer with a booking still to come is never listed.</p>
       @if (due === null) {
-        <div class="ui-skeleton" style="height: 90px;"></div>
+        <div class="ps-pad"><div class="ui-skeleton" style="height: 90px;"></div></div>
+      } @else if (dueFailed) {
+        <app-empty-state icon="search" title="The list could not be loaded" text="Please try again."><button type="button" class="ui-btn" (click)="loadDue()">Try again</button></app-empty-state>
       } @else if (!due.length) {
         <app-empty-state icon="shield" title="Nothing is past its time" text="Customers and enquiries appear here once they are older than the periods above."></app-empty-state>
       } @else {
+        <p class="ui-note ui-warn ps-warn">{{ chosen.size }} of {{ due.length }} chosen. Every row starts chosen. Removing takes names, phone numbers, email addresses, notes and copies of messages for good; invoices and receipts keep what is printed on them while tax law requires.</p>
         <div class="ui-table-wrap">
           <table class="ui-table">
-            <thead><tr><th scope="col"></th><th scope="col">Who</th><th scope="col">Why it is listed</th><th scope="col">Last activity</th><th scope="col">Bookings</th></tr></thead>
+            <thead><tr><th scope="col"><span class="ui-sr-only">Chosen</span></th><th scope="col">Who</th><th scope="col">Why it is listed</th><th scope="col">Last activity</th><th scope="col" class="ps-n">Bookings</th></tr></thead>
             <tbody>
               @for (row of due; track key(row)) {
-                <tr>
+                <tr [class.ps-chosen]="chosen.has(key(row))">
                   <td><input type="checkbox" class="ui-check-input" [checked]="chosen.has(key(row))" (change)="toggle(row, $any($event.target).checked)" [attr.aria-label]="'Remove the details of ' + row.name"></td>
-                  <td data-label="Who"><b>{{ row.name }}</b><div class="ui-small ui-faint">{{ row.kind === 'customer' ? 'Customer' : 'Booking without a customer record' }}</div></td>
+                  <td data-label="Who"><span class="ui-td-stack"><b>{{ row.name }}</b><span class="ui-help">{{ row.kind === 'customer' ? 'Customer' : 'Booking without a customer record' }}</span></span></td>
                   <td data-label="Why">{{ row.reason }}</td>
                   <td data-label="Last activity">{{ row.lastActivity | date:'dd MMM yyyy' }}</td>
-                  <td data-label="Bookings">{{ row.bookings }}</td>
+                  <td data-label="Bookings" class="ps-n">{{ row.bookings }}</td>
                 </tr>
               }
             </tbody>
           </table>
         </div>
       }
-    </div>
+    </section>
   }
 </div>

@@ -25,13 +25,20 @@ export class SetupChecklistComponent implements OnInit {
   modules: ModuleState[] = [];
   savingModules = false;
   error: string | null = null;
+  /** Why the module switches were not saved, shown beside their Save button. */
+  moduleError: string | null = null;
 
   ngOnInit(): void {
+    this.load();
+    this.api.modules().subscribe({ next: m => { this.modules = m; this.cdr.markForCheck(); }, error: () => {} });
+  }
+
+  load(): void {
+    this.error = null;
     this.api.checklist().subscribe({
       next: c => { this.checklist = c; this.cdr.markForCheck(); },
       error: () => { this.error = 'The checklist could not be loaded.'; this.cdr.markForCheck(); },
     });
-    this.api.modules().subscribe({ next: m => { this.modules = m; this.cdr.markForCheck(); }, error: () => {} });
   }
 
   get required(): SetupStep[] { return this.checklist?.steps.filter(s => s.required) ?? []; }
@@ -45,6 +52,7 @@ export class SetupChecklistComponent implements OnInit {
   saveModules(): void {
     if (this.savingModules) return;
     this.savingModules = true;
+    this.moduleError = null;
     this.api.saveModules(this.modules.filter(m => !m.on).map(m => m.key)).subscribe({
       next: () => {
         this.savingModules = false;
@@ -54,7 +62,7 @@ export class SetupChecklistComponent implements OnInit {
       },
       error: (e: HttpErrorResponse) => {
         this.savingModules = false;
-        this.error = typeof e.error === 'string' && e.error ? e.error : 'The switches were not saved.';
+        this.moduleError = typeof e.error === 'string' && e.error ? e.error : 'The switches were not saved.';
         this.cdr.markForCheck();
       },
     });

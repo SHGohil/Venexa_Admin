@@ -38,6 +38,7 @@ import { AssistantSettingsComponent } from './assistant-settings/assistant-setti
 import { OperationsDayComponent } from './operations-day/operations-day.component';
 import { OperationsEventComponent } from './operations-event/operations-event.component';
 import { ChecklistSettingsComponent } from './checklist-settings/checklist-settings.component';
+import { SettingsNavComponent } from './settings-nav/settings-nav.component';
 import { AccountingSettingsComponent } from './accounting-settings/accounting-settings.component';
 import { PaymentLedgerComponent } from './payment-ledger/payment-ledger.component';
 import { PaymentReceiptComponent } from './payment-receipt/payment-receipt.component';
@@ -79,6 +80,7 @@ import { SharedModule } from 'src/app/shared/shared.module';
     OperationsDayComponent,
     OperationsEventComponent,
     ChecklistSettingsComponent,
+    SettingsNavComponent,
     AccountingComponent,
     AccountingSettingsComponent,
     AddqueryComponent,

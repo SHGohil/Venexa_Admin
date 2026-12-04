@@ -15,8 +15,9 @@
 | 06 | Enquiries and CRM | COMPLETED | APPROVED (owner started Phase 07) | 04 Dec 2026 |
 | 07 | Bookings and calendar | COMPLETED | APPROVED (owner started Phase 08) | 04 Dec 2026 |
 | 08 | Finance and documents (with 08.1 corrections) | COMPLETED | APPROVED (owner started Phase 09) | 04 Dec 2026 |
-| 09 | Event operations | COMPLETED | PENDING | 04 Dec 2026 |
-| 10 | Reports, settings and onboarding | NOT STARTED (Business profile done as Phase 02 representative) | n/a | |
+| 09 | Event operations | COMPLETED | APPROVED (owner started Phase 10) | 04 Dec 2026 |
+| 10 | Authentication and settings | COMPLETED | PENDING | 04 Dec 2026 |
+| 10b | Business reports, customer portal, public enquiry | NOT STARTED | n/a | |
 | 11 | Final QA and polish | NOT STARTED | n/a | |
 
 ---
@@ -220,7 +221,7 @@
 
 ## Phase 09: Event operations
 
-- **Status:** COMPLETED · **Approval:** PENDING
+- **Status:** COMPLETED · **Approval:** APPROVED (owner started Phase 10)
 - **Report:** `VENEXA_PHASE_09_EVENT_OPERATIONS_REPORT.md` (screenshots in `ui-review/phase-09/`).
 - **Screens:**
   - Day operations: a day-at-a-glance strip, event cards with a run-of-show timeline and clock-based Now/Next for today, team and layout panels, and a sticky task list.
@@ -243,7 +244,35 @@
   - Multi-day Day select and Issue not exercised this phase.
 - **Recommended next:** owner review of Phase 09; then Phase 10 (reports, settings and onboarding).
 
-## Phases 10–11
+## Phase 10: Authentication and settings
+
+- **Status:** COMPLETED · **Approval:** PENDING
+- **Report:** `VENEXA_PHASE_10_AUTH_SETTINGS_REPORT.md` (screenshots in `ui-review/phase-10/`).
+- **Sign-in:** the sign-in page (with forgot password and reset) is on the design system: two panes, "Username or email" (what the API accepts), show or hide password, loading states and numbered reset steps. The authentication logic is unchanged.
+- **Settings screens:** 20 routes in the Settings and Administration menus. 16 were transformed with the new `.ui-set` sections. Rate Card, Packages & Seasons, Special Dates and Standard Checklist keep their Phase 07–09 design and gain the related-settings strip.
+- **Navigation:** a new `<app-settings-nav>` strip shows each page's related settings, in five groups. The menu order is unchanged (T34).
+- **Fixed:**
+  - Settings that fail to load no longer offer Save over the real values (11 pages).
+  - Lists that fail to load say so.
+  - The Users table no longer clips its last column.
+  - User and role delete confirmations had reversed colours; these and the other destructive actions now use the danger style.
+- **Verified:**
+  - Sweep: 208 views (light at 6 widths, dark, and dialogs) with 0 overflow, 0 failed calls and 0 script errors.
+  - New `settings.spec`: 4 / 4 on the review stack.
+  - Production build passed.
+  - Lint: only the pre-existing kinds of finding (+1 `prefer-standalone` on the new component).
+  - Full e2e on a fresh database: 151 / 151 passed.
+- **Screen status:**
+  - **Transformed:** sign-in, forgot, reset, Getting Set Up, Business Profile, Master Data, Rooms, Cancellation Policy, Privacy, Import, Customer Portal, Documents & Email, Website Enquiries, Automations, Accounting & Calendar, Assistant, Users, Roles, Access Log.
+  - **Strip only:** Rate Card, Packages & Seasons, Special Dates, Standard Checklist.
+- **Open:**
+  - A failed load also shows the global pop-up (the shared services do not skip it; needs approval).
+  - No leave-page guard.
+  - A wrong password is still a pop-up.
+  - No screen-reader audit.
+- **Recommended next:** owner review of Phase 10. Then business reports, the customer portal and public enquiry, and the final QA (not started).
+
+## Phase 11
 
 - **Status:** NOT STARTED. Tasks as in `VENEXA_UI_UX_IMPLEMENTATION_PLAN.md`.
 

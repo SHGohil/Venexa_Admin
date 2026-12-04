@@ -24,6 +24,8 @@ export class AutomationSettingsComponent implements OnInit {
 
   info: AutomationSettings | null = null;
   loading = true;
+  /** The settings could not be loaded: the form is not shown, so defaults cannot be saved over the real values. */
+  failed = false;
   saving = false;
   error: string | null = null;
 
@@ -34,7 +36,11 @@ export class AutomationSettingsComponent implements OnInit {
     holdExpiryReminder: [true],
   });
 
-  ngOnInit(): void {
+  ngOnInit(): void { this.load(); }
+
+  load(): void {
+    this.loading = true;
+    this.failed = false;
     this.api.settings().subscribe({
       next: s => {
         this.info = s;
@@ -42,7 +48,7 @@ export class AutomationSettingsComponent implements OnInit {
         this.loading = false;
         this.cdr.markForCheck();
       },
-      error: () => { this.loading = false; this.error = 'The automations could not be loaded.'; this.cdr.markForCheck(); },
+      error: () => { this.loading = false; this.failed = true; this.error = 'The automations could not be loaded.'; this.cdr.markForCheck(); },
     });
   }
 

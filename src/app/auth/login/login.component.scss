@@ -1,25 +1,87 @@
-.login-notice {
-  margin: 0;
-  padding: 0.6rem 0.8rem;
-  border-radius: 10px;
-  background: var(--bg);
-  border: 1px solid var(--border);
-  color: var(--text);
+// Sign-in, forgot password and reset: two panes on a wide screen (the brand on Deep Teal, the form on Sand), one on a phone.
+// The fields, buttons and errors are the design system's own (.ui-field, .ui-input, .ui-btn, .ui-err).
+:host { display: block; }
+
+.lg { min-height: 100vh; min-height: 100dvh; display: grid; grid-template-columns: minmax(0, 1fr); background: var(--bg); color: var(--text); }
+@media (min-width: 960px) { .lg { grid-template-columns: minmax(22rem, 0.9fr) minmax(0, 1.1fr); } }
+
+// ---- brand pane
+.lg-brand {
+  display: none; position: relative; overflow: hidden;
+  flex-direction: column; justify-content: space-between; gap: var(--space-8, 2rem);
+  padding: var(--space-10, 2.5rem) clamp(2rem, 4vw, 3.5rem);
+  background: var(--sidebar-bg, #123E42); color: #fff;
+  // one quiet line of champagne along the inner edge, nothing more
+  &::after { content: ""; position: absolute; top: 0; bottom: 0; right: 0; width: 1px; background: linear-gradient(transparent, rgba(196, 167, 125, .45), transparent); }
+}
+@media (min-width: 960px) { .lg-brand { display: flex; } }
+.lg-brand-top { display: flex; align-items: center; gap: var(--space-3, .75rem); }
+.lg-brand-top img { border-radius: 12px; }
+.lg-word { font: 700 1.375rem/1 var(--font-heading, inherit); letter-spacing: -0.02em; }
+.lg-brand-mid { max-width: 26rem; }
+.lg-kicker { margin: 0 0 var(--space-3, .75rem); font: var(--type-kicker, 600 .6875rem/1 inherit); letter-spacing: var(--ls-kicker, .14em); text-transform: uppercase; color: #D7BE97; }
+.lg-claim { margin: 0 0 var(--space-8, 2rem); font: 400 clamp(1.9rem, 2.6vw, 2.5rem)/1.15 var(--font-display, Georgia, serif); color: #fff; }
+.lg-points { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-3, .75rem); }
+.lg-points li { display: flex; align-items: center; gap: var(--space-3, .75rem); font-size: .9375rem; color: rgba(255, 255, 255, .82); }
+.lg-dot { width: 6px; height: 6px; border-radius: 50%; background: #C4A77D; flex: none; }
+.lg-brand-foot { margin: 0; font-size: .8125rem; color: var(--vx-side-label, #A9BEBF); max-width: 26rem; }
+
+// ---- form pane
+.lg-main { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-6, 1.5rem); padding: var(--space-8, 2rem) var(--space-5, 1.25rem); }
+.lg-panel { width: 100%; max-width: 25rem; }
+.lg-mobile-mark { display: flex; align-items: center; gap: var(--space-3, .75rem); margin-bottom: var(--space-8, 2rem); img { border-radius: 11px; } }
+@media (min-width: 960px) { .lg-mobile-mark { display: none; } }
+.lg-legal { margin: 0; font-size: .75rem; color: var(--text-2); }
+
+.lg-form { display: grid; gap: var(--space-5, 1.25rem); }
+.lg-head { display: grid; gap: var(--space-2, .5rem); margin-bottom: var(--space-1, .25rem);
+  h1 { margin: 0; font: var(--type-page-title, 700 1.625rem/1.2 inherit); letter-spacing: var(--ls-page-title, -.02em); color: var(--text); }
+  p { margin: 0; color: var(--text-2); font-size: .9375rem; line-height: 1.5; }
+  b { color: var(--text); font-weight: 600; overflow-wrap: anywhere; }
+}
+.lg-step { font: var(--type-kicker, 600 .6875rem/1 inherit); letter-spacing: var(--ls-kicker, .14em); text-transform: uppercase; color: var(--accent-ink, var(--text-2)); }
+.lg-form .ui-field { margin: 0; }
+.lg-labelrow { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3, .75rem); label { margin: 0; } }
+
+// an input with an icon in front and, for passwords, a show button at the end
+.lg-input { position: relative; display: block;
+  > svg { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--text-3); pointer-events: none; }
+  > .ui-input { width: 100%; padding-left: 42px; padding-right: 48px; }
+}
+.lg-input-plain > .ui-input { padding-left: 14px; }
+.lg-eye {
+  position: absolute; right: 4px; top: 50%; transform: translateY(-50%);
+  width: 40px; height: 40px; display: grid; place-items: center;
+  border: 0; border-radius: var(--radius-sm, 8px); background: transparent; color: var(--text-2); cursor: pointer;
+  &:hover { color: var(--primary-ink); background: var(--hover); }
+}
+.lg-code { letter-spacing: .4em; font-variant-numeric: tabular-nums; font-size: 1.05rem; }
+
+.lg-link {
+  border: 0; background: none; padding: 4px 0; min-height: 32px; cursor: pointer;
+  font: 600 .8125rem/1.2 var(--font-body, inherit); color: var(--primary-ink); text-decoration: underline; text-decoration-color: transparent; text-underline-offset: 3px;
+  &:hover { text-decoration-color: currentColor; }
+  &:disabled { opacity: .5; cursor: default; }
+}
+.lg-back {
+  justify-self: start; display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 var(--space-2, .5rem) 0 0;
+  border: 0; background: none; cursor: pointer; font: 600 .875rem/1 var(--font-body, inherit); color: var(--text-2);
+  &:hover { color: var(--primary-ink); }
+}
+.lg-submit { width: 100%; height: 48px; font-size: .9375rem; display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2, .5rem); }
+.lg-spin { width: 16px; height: 16px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: lg-spin .8s linear infinite; }
+@keyframes lg-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .lg-spin { animation: none; } }
+
+.lg-rule { display: inline-flex; align-items: center; gap: 6px; font-size: .75rem; color: var(--text-2); }
+.lg-rule-mark { width: 14px; height: 14px; border-radius: 50%; border: 1.5px solid var(--control-border, var(--border-strong)); position: relative; }
+.lg-rule-ok { color: var(--confirmed-ink, var(--text));
+  .lg-rule-mark { border-color: var(--confirmed); background: var(--confirmed);
+    &::after { content: ""; position: absolute; left: 4px; top: 1px; width: 3px; height: 7px; border: solid var(--on-status, #fff); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
+  }
 }
 
-.login-notice-err {
-  border-color: var(--lost);
-  color: var(--lost);
-}
-
-.login-forgot {
-  justify-self: end;
-  margin-top: -0.5rem;
-}
-
-.login-row {
-  display: flex;
-  justify-content: space-between;
-  gap: 0.5rem;
-  flex-wrap: wrap;
-}
+// what happened, or why it was refused (the hooks .login-notice / .login-notice-err are used by e2e-pw/people.spec.ts)
+.login-notice { margin: 0; padding: var(--space-3, .75rem) var(--space-4, 1rem); border-radius: var(--radius-md, 10px); background: var(--selected, var(--hover)); border: 1px solid color-mix(in srgb, var(--primary) 14%, transparent); color: var(--text); font-size: .875rem; }
+.login-notice-err { background: var(--lost-soft, var(--hover)); border-color: color-mix(in srgb, var(--lost) 30%, transparent); color: var(--lost-ink, var(--lost)); }
+.login-row { display: flex; justify-content: space-between; align-items: center; gap: var(--space-2, .5rem); flex-wrap: wrap; }

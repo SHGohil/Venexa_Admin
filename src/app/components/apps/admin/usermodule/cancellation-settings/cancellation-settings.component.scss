@@ -1,55 +1,22 @@
-.cs-card {
-  display: grid;
-  padding: 1.25rem;
-  gap: 1rem;
+:host { display: block; }
+.cs-empty { display: grid; gap: var(--space-3, .75rem); padding: var(--space-4, 1rem); border: 1px dashed var(--border-strong); border-radius: var(--radius-md, 10px); justify-items: start;
+  p { margin: 0; color: var(--text-2); font-size: .875rem; } b { color: var(--text); }
+  .ui-btn { white-space: normal; text-align: left; max-width: 100%; height: auto; min-height: var(--control-h, 40px); }
 }
-
-.cs-intro {
-  margin: 0;
-}
-
-.cs-empty {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.75rem;
-}
-
-.cs-empty p {
-  margin: 0;
-}
-
-/* the suggestion is a long label: let it wrap on a phone */
-.cs-empty .ui-btn {
-  white-space: normal;
-  text-align: left;
-  max-width: 100%;
-}
-
-.cs-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
-  gap: 0.75rem;
-  align-items: end;
-}
-
-.cs-summary ul {
-  margin: 0.4rem 0 0;
-  padding-left: 1.2rem;
-}
-
-.cs-foot {
-  display: flex;
-  justify-content: flex-end;
-}
-
+.cs-cols, .cs-row { display: grid; grid-template-columns: minmax(0, 12rem) minmax(0, 12rem) auto; gap: var(--space-3, .75rem); align-items: center; }
+.cs-cols { font: 600 .75rem/1.2 var(--font-body, inherit); color: var(--text-2); margin-bottom: calc(-1 * var(--space-2, .5rem)); }
+.cs-row .ui-field { margin: 0; }
+.cs-lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }   // the column headings show it
+.cs-row input { text-align: right; font-variant-numeric: tabular-nums; }
+.cs-remove { justify-self: start; }
+.cs-summary { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2, .5rem); }
+.cs-summary li { display: flex; align-items: center; gap: var(--space-3, .75rem); padding: var(--space-2, .5rem) var(--space-3, .75rem); border-radius: var(--radius-sm, 8px); background: var(--hover); font-size: .875rem; font-variant-numeric: tabular-nums; }
+.cs-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--tentative); flex: none; }
+.cs-last .cs-dot { background: var(--lost); }
+.cs-err { margin: 0 auto 0 0; }
 @media (max-width: 600px) {
-  .cs-row {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  }
-
-  .cs-remove {
-    grid-column: 1 / -1;
-    justify-self: start;
-  }
+  .cs-cols { display: none; }
+  .cs-lbl { position: static; width: auto; height: auto; overflow: visible; clip: auto; }
+  .cs-row { grid-template-columns: 1fr 1fr; align-items: end; padding-bottom: var(--space-3, .75rem); border-bottom: 1px solid var(--border-subtle, var(--border)); }
+  .cs-remove { grid-column: 1 / -1; }
 }

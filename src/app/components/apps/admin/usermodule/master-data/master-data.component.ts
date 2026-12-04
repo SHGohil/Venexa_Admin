@@ -22,7 +22,12 @@ export class MasterDataComponent implements OnInit {
   readonly lists = MASTER_LISTS;
   active: MasterList = MASTER_LISTS[0];
   rows: any[] = [];
+  /** The rows the search leaves; set when the list loads or the search changes, never rebuilt by a getter. */
+  shown: any[] = [];
+  private term = '';
   loading = true;
+  /** The list could not be loaded: said as such, not as "none yet". */
+  failed = false;
   saving = false;
   editing: any = null;
   private readonly fb = inject(FormBuilder);
@@ -43,16 +48,28 @@ export class MasterDataComponent implements OnInit {
   select(list: MasterList): void {
     if (list === this.active) return;
     this.active = list;
+    this.term = '';
     this.load();
   }
 
   load(): void {
     this.loading = true;
+    this.failed = false;
     this.api.list(this.active).subscribe({
-      next: rows => { this.rows = rows; this.loading = false; this.cdr.markForCheck(); },
-      error: () => { this.rows = []; this.loading = false; this.cdr.markForCheck(); },
+      next: rows => { this.rows = rows; this.filter(); this.loading = false; this.cdr.markForCheck(); },
+      error: () => { this.rows = []; this.filter(); this.failed = true; this.loading = false; this.cdr.markForCheck(); },
     });
   }
+
+  get search(): string { return this.term; }
+  set search(value: string) { this.term = value; this.filter(); }
+
+  private filter(): void {
+    const t = this.term.trim().toLowerCase();
+    this.shown = !t ? this.rows : this.rows.filter(r => `${this.nameOf(r)} ${this.extras(r)}`.toLowerCase().includes(t));
+  }
+
+  get inUse(): number { return this.rows.filter(r => r.isActive !== false).length; }
 
   nameOf(row: any): string {
     return row[this.active.nameField];
@@ -130,6 +147,8 @@ export class MasterDataComponent implements OnInit {
       text: 'This cannot be undone. If events already use it you will be told, and can retire it instead.',
       showCancelButton: true,
       confirmButtonText: 'Delete',
+      cancelButtonText: 'Keep it',
+      customClass: { confirmButton: 'ui-swal-danger' },
     }).then(answer => {
       if (!answer.isConfirmed) return;
       this.api.remove(this.active, this.idOf(row)).subscribe({

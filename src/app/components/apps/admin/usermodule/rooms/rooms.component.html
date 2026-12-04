@@ -2,37 +2,52 @@
   <app-page-header title="Rooms and setup time" subtitle="Halls sold in parts, and time held around events">
     <button type="button" class="ui-btn" (click)="checkAll()">Check upcoming bookings</button>
   </app-page-header>
+  <app-settings-nav></app-settings-nav>
 
   @if (conflicts) {
-    <div class="ui-card rm-result" [class.rm-bad]="conflicts.length" role="status">
+    <div class="ui-note rm-result" [class.ui-danger]="conflicts.length" role="status">
       @if (!conflicts.length) { <b>All upcoming confirmed bookings fit together.</b> }
       @else { <b>{{ conflicts.length }} clash{{ conflicts.length === 1 ? '' : 'es' }} found:</b><ul>@for (c of conflicts; track c) { <li>{{ c }}</li> }</ul> }
     </div>
   }
 
-  <div class="ui-card rm-help">
-    <p><b>Made of parts:</b> if the Grand Hall is also sold as the East Hall and the West Hall, tick them as its parts. Booking the whole then blocks both halves, and booking a half blocks the whole, while the two halves can still be booked on their own.</p>
-    <p><b>Setup and clearing up:</b> the number of time slots a venue keeps free before and after an event. Those slots cannot be sold to another event and show on the calendar. Slots run in this order: {{ slots.join(', ') }}.</p>
+  <div class="rm-rules">
+    <div class="ui-card rm-rule">
+      <span class="ui-kicker">Made of parts</span>
+      <p>If the Grand Hall is also sold as the East Hall and the West Hall, tick them as its parts. Booking the whole then blocks both halves, and booking a half blocks the whole, while the two halves can still be booked on their own.</p>
+    </div>
+    <div class="ui-card rm-rule">
+      <span class="ui-kicker">Setup and clearing up</span>
+      <p>The number of time slots a venue keeps free before and after an event. Those slots cannot be sold to another event and show on the calendar.</p>
+      @if (slots.length) { <p class="rm-slots"><span class="ui-help">Slots run in this order:</span> @for (s of slots; track $index) { <span class="rm-slot">{{ s }}</span> }</p> }
+    </div>
   </div>
 
-  <div class="ui-card">
-    <div class="ui-table-wrap">
-      <table class="ui-table">
-        <thead><tr><th>Venue</th><th>Rules</th><th></th></tr></thead>
-        @if (loading) { <tbody><tr><td colspan="3"><div class="ui-skeleton" style="height: 120px;"></div></td></tr></tbody> }
-        @if (!loading) {
+  <div class="ui-card rm-card">
+    @if (loading) {
+      <div class="rm-pad"><div class="ui-skeleton" style="height: 120px;"></div></div>
+    } @else if (failed) {
+      <app-empty-state icon="search" title="The rooms could not be loaded" text="Please check your connection and try again."><button type="button" class="ui-btn" (click)="load()">Try again</button></app-empty-state>
+    } @else if (!rooms.length) {
+      <app-empty-state icon="layers" title="No venues yet" text="Venues are added under Master Data; their rules are set here."></app-empty-state>
+    } @else {
+      <div class="ui-table-wrap">
+        <table class="ui-table">
+          <thead><tr><th>Venue</th><th>Made of</th><th>Setup before</th><th>Clearing up after</th><th><span class="ui-sr-only">Actions</span></th></tr></thead>
           <tbody>
             @for (room of rooms; track room.venueId) {
               <tr [class.rm-off]="!room.isActive">
-                <td data-label="Venue"><b>{{ room.name }}</b>@if (!room.isActive) { <span class="ui-tag"> Retired</span> }</td>
-                <td data-label="Rules">{{ summary(room) || 'A single space with no setup time.' }}</td>
-                <td class="rm-actions">@if (canChange) { <button type="button" class="ui-btn ui-btn-sm" (click)="open(room, dialog)">Edit</button> }</td>
+                <td data-label="Venue"><b>{{ room.name }}</b>@if (!room.isActive) { <span class="ui-badge ui-neutral rm-retired">Retired</span> }</td>
+                <td data-label="Made of">@if (room.partIds.length) { {{ partsText(room) }} } @else { <span class="rm-dim">One space</span> }</td>
+                <td data-label="Setup before" [class.rm-dim]="!room.bufferBefore">{{ slotText(room.bufferBefore) }}</td>
+                <td data-label="Clearing up after" [class.rm-dim]="!room.bufferAfter">{{ slotText(room.bufferAfter) }}</td>
+                <td class="ui-actions-cell">@if (canChange) { <button type="button" class="ui-btn ui-btn-sm" (click)="open(room, dialog)" [attr.aria-label]="'Edit ' + room.name">Edit</button> }</td>
               </tr>
             }
           </tbody>
-        }
-      </table>
-    </div>
+        </table>
+      </div>
+    }
   </div>
 </div>
 
@@ -55,26 +70,26 @@
           @for (n of bufferChoices; track n) { <option [ngValue]="n">{{ n === 0 ? 'None' : n + ' time slot' + (n > 1 ? 's' : '') }}</option> }
         </select>
       </div>
-      <div class="ui-field rm-wide">
-        <span class="rm-label">This venue is made of</span>
+      <fieldset class="ui-field rm-wide rm-fs">
+        <legend class="rm-label">This venue is made of <span class="rm-n">{{ parts.size }} chosen</span></legend>
         <div class="rm-parts">
           @for (c of candidates; track c.venueId) {
-            <label class="rm-part"><input type="checkbox" [checked]="parts.has(c.venueId)" (change)="togglePart(c.venueId)"> {{ c.name }}</label>
+            <label class="rm-part" [class.rm-part-on]="parts.has(c.venueId)"><input type="checkbox" class="ui-check-input" [checked]="parts.has(c.venueId)" (change)="togglePart(c.venueId)"> <span>{{ c.name }}</span></label>
           }
         </div>
-        <span class="ui-small ui-faint">Leave all unticked for a venue that is sold as one space.</span>
-      </div>
+        <span class="ui-help">Leave all unticked for a venue that is sold as one space.</span>
+      </fieldset>
     </div>
 
     @if (problems.length) {
-      <div class="rm-problems" role="alert">
+      <div class="ui-note ui-danger rm-problems" role="alert">
         <b>This change would double-sell {{ problemCount }} booking{{ problemCount === 1 ? '' : 's' }}, so it was not saved:</b>
         <ul>@for (p of problems; track p) { <li>{{ p }}</li> }</ul>
         @if (problemCount > problems.length) { <p class="ui-small">…and {{ problemCount - problems.length }} more.</p> }
         <p class="ui-small">Move or change those bookings first, then try again.</p>
       </div>
     }
-    @if (checked && !problems.length) { <p class="rm-ok">Every upcoming booking still fits with these rules.</p> }
+    @if (checked && !problems.length) { <p class="ui-note rm-ok" role="status">Every upcoming booking still fits with these rules.</p> }
   </div>
   <div class="ui-modal-foot">
     <button type="button" class="ui-btn" (click)="modal.dismiss('cancel')">Cancel</button>

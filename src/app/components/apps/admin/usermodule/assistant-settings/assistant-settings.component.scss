@@ -1,5 +1,13 @@
 :host { display: block; }
-
-.ast-card { padding: 1.25rem; display: flex; flex-direction: column; gap: 1rem; p { margin: 0; } }
-.ast-status { font-size: 0.9rem; }
-.ast-privacy { padding: 0.8rem 1rem; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--surface-2); p { margin: 0.3rem 0 0; } }
+.ast-switch { cursor: pointer; margin: 0; }
+.ast-status { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2, .5rem) var(--space-3, .75rem); }
+.ast-privacy { margin: 0; line-height: 1.55; }
+.ast-usage { padding: 0; }
+.ast-h { margin: 0; font: var(--type-card-title, 700 1rem/1.35 inherit); }
+.ast-stats { margin: 0 var(--card-pad, 1.25rem); border-top: 0; }
+.ast-foot { margin: 0; padding: var(--space-3, .75rem) var(--card-pad, 1.25rem) var(--card-pad, 1.25rem); }
+@media (max-width: 600px) {
+  .ast-stats { grid-template-columns: 1fr 1fr; }
+  .ast-stats > div:nth-child(3) { padding-left: 0; border-left: 0; }
+  .ast-stats > div:nth-child(n+3) { border-top: 1px solid var(--border-subtle, var(--border)); }
+}

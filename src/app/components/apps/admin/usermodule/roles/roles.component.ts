@@ -34,6 +34,8 @@ export class RolesComponent implements OnInit {
   roles: RoleSummary[] = [];
   groups: PermissionGroup[] = [];
   loading = true;
+  /** The list could not be loaded: said as such, not as an empty table. */
+  failed = false;
   saving = false;
   draft: RoleDraft = this.blankDraft();
   private modalRef?: ModalRef;
@@ -69,14 +71,15 @@ export class RolesComponent implements OnInit {
     return { id: null, roleName: '', description: '', isSystem: false, grants: {} };
   }
 
-  private loadRoles(): void {
+  loadRoles(): void {
     this.loading = true;
+    this.failed = false;
     this.api.list().subscribe({
       next: roles => {
         this.roles = roles;
         this.loading = false;
       },
-      error: () => (this.loading = false),
+      error: () => { this.loading = false; this.failed = true; },
     });
   }
 
@@ -169,6 +172,9 @@ export class RolesComponent implements OnInit {
   }
 
   /** How many permissions a role holds, for the list. */
+  /** How many of a group's permissions the role holds, for the group's heading. */
+  groupCount(items: { key: string }[]): number { return items.filter(p => this.isGranted(p.key)).length; }
+
   grantCount(): number {
     return Object.keys(this.draft.grants).length;
   }
@@ -216,18 +222,18 @@ export class RolesComponent implements OnInit {
 
   delete(role: RoleSummary): void {
     Swal.fire({
-      title: 'Delete this role?',
-      text: `"${role.roleName}" and its permissions will be removed.`,
+      title: `Delete the ${role.roleName} role?`,
+      text: `"${role.roleName}" and its permissions will be removed. A role that people still hold cannot be deleted.`,
       icon: 'warning',
       showCancelButton: true,
-      confirmButtonColor: '#3085d6',
-      cancelButtonColor: '#d33',
-      confirmButtonText: 'Yes, delete it',
+      confirmButtonText: 'Delete the role',
+      cancelButtonText: 'Keep it',
+      customClass: { confirmButton: 'ui-swal-danger' },
     }).then(result => {
       if (result.isConfirmed) {
         // A role that people still hold, or the built-in one, is refused with a clear message.
         this.api.delete(role.rolesId).subscribe(() => {
-          this.toast.success('Success', 'Role deleted');
+          this.toast.success('Deleted', `The ${role.roleName} role is deleted.`);
           this.loadRoles();
         });
       }

@@ -1,0 +1,9 @@
+:host { display: block; }
+.al-card { padding: 0; overflow: hidden; }
+.al-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3, .75rem); }
+.al-note { margin: 0; }
+.al-when { white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--text-2); }
+.al-who { font-weight: var(--fw-semibold, 600); }
+.al-target { white-space: nowrap; }
+.al-details { color: var(--text-2); max-width: 28rem; }
+.al-page { align-self: center; color: var(--text-2); font-variant-numeric: tabular-nums; }

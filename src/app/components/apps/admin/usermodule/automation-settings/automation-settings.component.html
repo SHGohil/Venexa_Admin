@@ -1,52 +1,63 @@
 <div class="ui-stack-lg">
   <app-page-header title="Automations" subtitle="So no enquiry is forgotten: follow-ups, alerts and reminders that happen by themselves"></app-page-header>
+  <app-settings-nav></app-settings-nav>
 
   @if (loading) {
     <div class="ui-skeleton" style="height: 320px; border-radius: var(--r-lg);"></div>
+  } @else if (failed) {
+    <div class="ui-card"><app-empty-state icon="search" title="The automations could not be loaded" text="Nothing is shown, so nothing can be saved over them by mistake."><button type="button" class="ui-btn" (click)="load()">Try again</button></app-empty-state></div>
   } @else {
     @if (info && !info.messagesEnabled) {
-      <div class="ui-card au-note" role="status">
+      <div class="ui-note ui-warn" role="status">
         WhatsApp messages are switched off, so the reminders to customers and the alert to the owner are not sent. The follow-ups and
         the alert on the notifications list still work. Switch messages on under <a routerLink="/admin/messages">Messages</a>.
       </div>
     }
 
-    <form [formGroup]="form" class="ui-card au-card" (ngSubmit)="save()">
-      <section class="au-item">
-        <div class="ui-check">
-          <input class="ui-check-input" type="checkbox" id="auFirst" formControlName="autoFirstFollowUp">
-          <label class="ui-check-label" for="auFirst"><b>Add a first follow-up to every new enquiry</b></label>
+    <form [formGroup]="form" class="ui-card ui-set" (ngSubmit)="save()">
+      <div class="ui-set-sec">
+        <div class="ui-set-aside">
+          <h2>New enquiries</h2>
+          <p>So every enquiry gets a first call and none sits untouched.</p>
         </div>
-        <p class="ui-small ui-faint au-why">A call, due the day the enquiry arrives, for the enquiry's owner: it appears on Follow-ups, and its owner gets the usual "follow-up due" message.</p>
-      </section>
-
-      <section class="au-item">
-        <div class="ui-field au-num">
-          <label for="auHours"><b>Flag an enquiry nobody has acted on after</b></label>
-          <div class="au-inline"><input id="auHours" class="ui-input" type="number" min="0" max="72" formControlName="untouchedAlertHours"> <span>hours</span></div>
+        <div class="ui-set-body">
+          <label class="ui-set-row au-switch" for="auFirst">
+            <div>
+              <b>Add a first follow-up to every new enquiry</b>
+              <span class="ui-help">A call, due the day the enquiry arrives, for the enquiry's owner: it appears on Follow-ups, and its owner gets the usual "follow-up due" message.</span>
+            </div>
+            <input type="checkbox" class="ui-switch" role="switch" id="auFirst" formControlName="autoFirstFollowUp">
+          </label>
+          <div class="ui-field au-num">
+            <label for="auHours">Flag an enquiry nobody has acted on after</label>
+            <div class="au-inline"><input id="auHours" class="ui-input" type="number" min="0" max="72" formControlName="untouchedAlertHours" aria-describedby="auHoursHelp"> <span>hours</span>@if (!(+form.value.untouchedAlertHours)) { <span class="ui-badge ui-neutral">Off</span> }</div>
+            <span class="ui-help" id="auHoursHelp">Acted on means edited, a follow-up done, a quote made or a payment recorded. It is flagged once, on the notifications list and to its owner on WhatsApp. 0 switches it off. Up to 72 hours.</span>
+          </div>
         </div>
-        <p class="ui-small ui-faint au-why">Acted on means edited, a follow-up done, a quote made or a payment recorded. It is flagged once, on the notifications list and to its owner on WhatsApp. 0 switches it off.</p>
-      </section>
+      </div>
 
-      <section class="au-item">
-        <div class="ui-field au-num">
-          <label for="auDays"><b>Remind the customer before a sent quote lapses</b></label>
-          <div class="au-inline"><input id="auDays" class="ui-input" type="number" min="0" max="14" formControlName="quoteExpiryReminderDays"> <span>days before</span></div>
+      <div class="ui-set-sec">
+        <div class="ui-set-aside">
+          <h2>Reminders to customers</h2>
+          <p>Sent on WhatsApp, and only to customers who agreed to messages. The wording is under Messages, templates.</p>
         </div>
-        <p class="ui-small ui-faint au-why">Once per quote, on WhatsApp, while the enquiry is open or held. 0 switches it off.</p>
-      </section>
-
-      <section class="au-item">
-        <div class="ui-check">
-          <input class="ui-check-input" type="checkbox" id="auHold" formControlName="holdExpiryReminder">
-          <label class="ui-check-label" for="auHold"><b>Remind the customer the day before their hold on a date runs out</b></label>
+        <div class="ui-set-body">
+          <div class="ui-field au-num">
+            <label for="auDays">Remind the customer before a sent quote lapses</label>
+            <div class="au-inline"><input id="auDays" class="ui-input" type="number" min="0" max="14" formControlName="quoteExpiryReminderDays" aria-describedby="auDaysHelp"> <span>days before</span>@if (!(+form.value.quoteExpiryReminderDays)) { <span class="ui-badge ui-neutral">Off</span> }</div>
+            <span class="ui-help" id="auDaysHelp">Once per quote, while the enquiry is open or held. 0 switches it off. Up to 14 days.</span>
+          </div>
+          <label class="ui-set-row au-switch" for="auHold">
+            <div>
+              <b>Remind the customer the day before their hold on a date runs out</b>
+              <span class="ui-help">The seller is already told on the notifications list.</span>
+            </div>
+            <input type="checkbox" class="ui-switch" role="switch" id="auHold" formControlName="holdExpiryReminder">
+          </label>
         </div>
-        <p class="ui-small ui-faint au-why">On WhatsApp. The seller is already told on the notifications list.</p>
-      </section>
+      </div>
 
-      <p class="ui-small ui-faint au-why">Customers are only messaged when they agreed to it. The wording is under Messages, templates.</p>
-
-      <div class="au-foot">
+      <div class="ui-set-foot">
         @if (error) { <p class="ui-err au-err" role="alert">{{ error }}</p> }
         <button type="submit" class="ui-btn ui-btn-primary" [disabled]="saving">{{ saving ? 'Saving…' : 'Save' }}</button>
       </div>

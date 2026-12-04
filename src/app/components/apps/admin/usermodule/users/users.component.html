@@ -4,55 +4,73 @@
       <button class="ui-btn ui-btn-primary" (click)="add(content)">+ Add user</button>
     }
   </app-page-header>
+  <app-settings-nav></app-settings-nav>
 
-  <div class="ui-card">
+  <div class="ui-card us-card">
     @if (!usersLoading && userdata?.length) {
-      <div class="ui-card-head">
-        <input type="search" class="ui-input" style="max-width:360px" aria-label="Search users" placeholder="Search by name, email, or mobile number" [(ngModel)]="searchTerm">
+      <div class="ui-card-head us-head">
+        <div class="us-find">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input type="search" class="ui-input" aria-label="Search users" placeholder="Search by name, email, or mobile number" [(ngModel)]="searchTerm">
+        </div>
+        <div class="ui-seg" role="group" aria-label="Show">
+          <button type="button" [attr.aria-pressed]="statusFilter === 'all'" (click)="statusFilter = 'all'">All <span class="us-n">{{ userdata.length }}</span></button>
+          <button type="button" [attr.aria-pressed]="statusFilter === 'active'" (click)="statusFilter = 'active'">Active <span class="us-n">{{ activeCount }}</span></button>
+          <button type="button" [attr.aria-pressed]="statusFilter === 'off'" (click)="statusFilter = 'off'">Switched off <span class="us-n">{{ offCount }}</span></button>
+        </div>
       </div>
     }
     <div class="ui-table-wrap">
-      <table class="ui-table">
+      <table class="ui-table us-table">
         <thead>
           <tr>
             <th scope="col">User</th>
             <th scope="col">Mobile</th>
-            <th scope="col">Email</th>
             <th scope="col">Role</th>
-            <th scope="col">Created by</th>
+            <th scope="col">Status</th>
             <th scope="col">Created</th>
-            <th scope="col"></th>
+            <th scope="col"><span class="ui-sr-only">Actions</span></th>
           </tr>
         </thead>
         @if (usersLoading) {
           <tbody>
             @for (i of [1,2,3,4,5]; track i) {
-              <tr><td colspan="7"><div class="ui-skeleton" style="height: 18px; width: 100%;"></div></td></tr>
+              <tr><td colspan="6"><div class="ui-skeleton" style="height: 18px; width: 100%;"></div></td></tr>
             }
           </tbody>
         }
-        @if (!usersLoading && !userdata?.length) {
-          <tbody><tr><td colspan="7" class="ui-empty">No users found.</td></tr></tbody>
+        @if (!usersLoading && usersFailed) {
+          <tbody><tr><td colspan="6"><app-empty-state icon="search" title="The users could not be loaded" text="Please check your connection and try again."><button type="button" class="ui-btn" (click)="getusers()">Try again</button></app-empty-state></td></tr></tbody>
+        }
+        @if (!usersLoading && !usersFailed && !userdata?.length) {
+          <tbody><tr><td colspan="6"><app-empty-state icon="users" title="No users yet" text="Add the people who will use Venexa, each with a role."></app-empty-state></td></tr></tbody>
         }
         @if (!usersLoading && userdata?.length && !filteredUsers.length) {
-          <tbody><tr><td colspan="7" class="ui-empty">No users match "{{searchTerm}}".</td></tr></tbody>
+          <tbody><tr><td colspan="6"><app-empty-state icon="search" title="No users match" text="Try another name, email or number, or show all users."><button type="button" class="ui-btn" (click)="searchTerm = ''; statusFilter = 'all'">Show all users</button></app-empty-state></td></tr></tbody>
         }
         @if (!usersLoading && filteredUsers?.length) {
           <tbody>
-            @for (item of filteredUsers; track item) {
-              <tr>
-                <td data-label="User"><div class="ui-row"><span class="ui-avatar">{{ (item.userName || '?').slice(0,2).toUpperCase() }}</span><b>{{item.userName}}</b>
-                  @if (item.isActive === false) { <span class="ui-tag users-off" title="Cannot sign in">Off</span> }
-                  @if (isLocked(item)) { <span class="ui-tag users-locked" [title]="'Too many wrong passwords. Locked until ' + (item.lockedUntil | date:'h:mm a')">Locked</span> }
-                </div></td>
-                <td data-label="Mobile">{{item.mobileNumber || '—'}}</td>
-                <td data-label="Email">{{item.email}}</td>
-                <td data-label="Role"><span class="ui-tag">{{item.roleName}}</span></td>
-                <td data-label="Created by">{{item.createdByName || '—'}}</td>
-                <td data-label="Created">{{item.createdDate|date:'dd MMM yyyy'}}</td>
-                <td>
+            @for (item of filteredUsers; track item.userId) {
+              <tr [class.us-row-off]="item.isActive === false">
+                <td data-label="User">
+                  <div class="us-who">
+                    <span class="ui-avatar" aria-hidden="true">{{ (item.userName || '?').slice(0,2).toUpperCase() }}</span>
+                    <span class="us-id"><b>{{item.userName}}</b><span class="us-email">{{item.email}}</span></span>
+                  </div>
+                </td>
+                <td data-label="Mobile" class="us-mono">{{item.mobileNumber || '—'}}</td>
+                <td data-label="Role"><span class="us-role">{{item.roleName}}</span></td>
+                <td data-label="Status">
+                  <span class="us-status">
+                    @if (item.isActive === false) { <span class="ui-badge ui-lost users-off" title="Cannot sign in">Off</span> }
+                    @else { <span class="ui-badge ui-confirmed">Active</span> }
+                    @if (isLocked(item)) { <span class="ui-badge ui-tentative users-locked" [title]="'Too many wrong passwords. Locked until ' + (item.lockedUntil | date:'h:mm a')">Locked</span> }
+                  </span>
+                </td>
+                <td data-label="Created"><span class="us-created">{{item.createdDate|date:'dd MMM yyyy'}}@if (item.createdByName) { <span class="us-by">by {{item.createdByName}}</span> }</span></td>
+                <td class="ui-actions-cell">
                   @if (perm.has('users.manage')) {
-                    <button class="ui-btn ui-btn-sm" type="button" [cdkMenuTriggerFor]="rowMenu">Options</button>
+                    <button class="ui-btn ui-btn-sm" type="button" [cdkMenuTriggerFor]="rowMenu" [attr.aria-label]="'Options'" [attr.title]="'Options for ' + item.userName">Options</button>
                     <ng-template #rowMenu>
                       <div class="ui-menu" cdkMenu>
                         <button type="button" class="ui-menu-item" cdkMenuItem (cdkMenuItemTriggered)="edit(item,content)">Edit</button>
@@ -67,7 +85,7 @@
                         } @else {
                           <button type="button" class="ui-menu-item" cdkMenuItem (cdkMenuItemTriggered)="switchOff(item)">Switch off…</button>
                         }
-                        <button type="button" class="ui-menu-item" cdkMenuItem (cdkMenuItemTriggered)="delete(item)">Delete</button>
+                        <button type="button" class="ui-menu-item us-danger" cdkMenuItem (cdkMenuItemTriggered)="delete(item)">Delete</button>
                       </div>
                     </ng-template>
                   }
@@ -88,7 +106,7 @@
   </div>
   <form [formGroup]="userForm" class="ui-modal-body ui-formgrid">
     <div class="ui-field">
-      <label for="userName">Name<span class="mandatory">*</span></label>
+      <label for="userName">Name<span class="ui-req" aria-hidden="true">*</span></label>
       <input id="userName" class="ui-input" formControlName="userName" type="text" autocomplete="off">
       @if (userForm.get('userName').touched && userForm.get('userName').hasError('required')) {
         <span class="ui-err">Name is required</span>
@@ -96,7 +114,7 @@
     </div>
 
     <div class="ui-field">
-      <label for="mobileNumber">Mobile number<span class="mandatory">*</span></label>
+      <label for="mobileNumber">Mobile number<span class="ui-req" aria-hidden="true">*</span></label>
       <input id="mobileNumber" class="ui-input" formControlName="mobileNumber" type="text" inputmode="tel" (input)="onPhoneNumberInput($event)">
       @if (userForm.get('mobileNumber').touched && userForm.get('mobileNumber').hasError('required')) {
         <span class="ui-err">Mobile number is required</span>
@@ -104,7 +122,7 @@
     </div>
 
     <div class="ui-field">
-      <label for="email">Email<span class="mandatory">*</span></label>
+      <label for="email">Email<span class="ui-req" aria-hidden="true">*</span></label>
       <input id="email" class="ui-input" formControlName="email" type="email" autocomplete="off">
       @if (userForm.get('email').touched && userForm.get('email').hasError('required')) {
         <span class="ui-err">Email is required</span>
@@ -115,9 +133,9 @@
     </div>
 
     <div class="ui-field">
-      <label for="roleId">Role<span class="mandatory">*</span></label>
+      <label for="roleId">Role<span class="ui-req" aria-hidden="true">*</span></label>
       <select id="roleId" class="ui-select" formControlName="roleId">
-        <option selected disabled>Select Role</option>
+        <option selected disabled>Choose a role</option>
         @for (item of rolesdata; track item) {
           <option [value]="item.rolesId">{{item.roleName}}</option>
         }
@@ -128,7 +146,7 @@
     </div>
 
     <div class="ui-field ui-wide">
-      <label for="password">Password@if (flag == 1) {<span class="mandatory">*</span>}</label>
+      <label for="password">Password@if (flag == 1) {<span class="ui-req" aria-hidden="true">*</span>}</label>
       <div class="ui-pw">
         <input id="password" class="ui-input" formControlName="password" [type]="show ? 'text' : 'password'" [required]="flag == 1" autocomplete="new-password" [placeholder]="flag == 1 ? '*********' : 'Leave blank to keep the current password'">
         <button type="button" class="ui-btn ui-btn-ghost ui-btn-sm" (click)="showPassword()">{{ show ? 'Hide' : 'Show' }}</button>
@@ -136,6 +154,7 @@
       @if (userForm.get('password').touched && userForm.get('password').hasError('required')) {
         <span class="ui-err">Password is required</span>
       }
+      <span class="ui-help">{{ flag == 1 ? 'At least 8 characters. Share it with them in person; they can change it with Forgot password.' : 'Leave blank to keep their current password. At least 8 characters.' }}</span>
       @if (userForm.get('password').touched && userForm.get('password').hasError('minlength')) {
         <span class="ui-err">At least 8 characters.</span>
       }
@@ -155,16 +174,17 @@
   </div>
 
   <div class="ui-modal-body access-body">
-    <div class="access-note">
+    <div class="ui-note access-note">
       {{ accessUser?.userName }} is in the <b>{{ accessUser?.roleName }}</b> role. Leave a permission on "Use role" to follow the role,
       or give this person more or less than the role does. Changes apply on their next request.
     </div>
+    <div class="perm-cols" aria-hidden="true"><span>Permission</span><span>The role gives</span><span>For this person</span></div>
 
     @for (group of accessGroups; track group.name) {
       <fieldset class="perm-group">
         <legend>{{ group.name }}</legend>
         @for (permission of group.items; track permission.key) {
-          <div class="perm-row">
+          <div class="perm-row" [class.perm-changed]="accessChoice[permission.key] && accessChoice[permission.key] !== 'role'">
             <span class="perm-desc">{{ permission.description }}</span>
             <span class="perm-role">{{ roleGives(permission.key) }}</span>
             <select class="ui-select ui-select-sm perm-choice"

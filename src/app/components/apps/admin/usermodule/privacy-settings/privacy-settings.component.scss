@@ -1,46 +1,19 @@
-.ps-card {
-  display: grid;
-  padding: 1.25rem;
-  gap: 0.75rem;
+:host { display: block; }
+.ps-version { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2, .5rem); }
+.ps-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: var(--space-4, 1rem); .ui-field { margin: 0; } }
+.ps-num { max-width: 9rem; text-align: right; font-variant-numeric: tabular-nums; }
+.ps-default { border: 1px solid var(--border-subtle, var(--border)); border-radius: var(--radius-md, 10px); padding: var(--space-3, .75rem) var(--space-4, 1rem);
+  summary { cursor: pointer; color: var(--primary-ink); font-weight: var(--fw-semibold, 600); font-size: .875rem; }
 }
-
-.ps-title {
-  margin: 0.25rem 0 0;
-  font-size: 1rem;
-}
-
-.ps-line {
-  margin: 0;
-  max-width: 75ch;
-}
-
-.ps-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
-  gap: 1rem;
-}
-
-.ps-default summary {
-  cursor: pointer;
-  color: var(--primary-ink);
-}
-
-.ps-shown {
-  white-space: pre-line;
-  padding: 0.75rem 1rem;
-  border-radius: var(--r-sm);
-  background: var(--surface-2);
-}
-
-.ps-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem 1rem;
-}
-
-.ps-foot {
-  display: flex;
-  justify-content: flex-end;
-}
+.ps-shown { white-space: pre-line; margin: var(--space-3, .75rem) 0; padding: var(--space-3, .75rem) var(--space-4, 1rem); border-radius: var(--radius-sm, 8px); background: var(--hover); font-size: .875rem; }
+.ps-err { margin: 0 auto 0 0; }
+.ps-failed { padding-bottom: var(--space-4, 1rem); }
+.ps-err-line { text-align: center; margin: 0; }
+.ps-due { padding: 0; }
+.ps-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--space-3, .75rem) var(--space-4, 1rem); }
+.ps-title { margin: 0; font: var(--type-card-title, 700 1rem/1.35 inherit); }
+.ps-line { margin: 4px 0 0; max-width: 70ch; }
+.ps-pad { padding: var(--card-pad, 1.25rem); }
+.ps-warn { margin: 0 var(--card-pad, 1.25rem) var(--space-3, .75rem); }
+.ps-n { text-align: right; font-variant-numeric: tabular-nums; }
+.ps-chosen td:first-child { box-shadow: inset 3px 0 0 var(--lost); }

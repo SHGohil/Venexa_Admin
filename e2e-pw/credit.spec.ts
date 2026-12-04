@@ -44,7 +44,9 @@ test('a goodwill credit is issued from the invoice page and lowers what is owed'
   const row = page.locator('app-credit-notes tbody tr').first();
   await expect(row).toContainText('CN/');
   await expect(row).toContainText('11,800.00');
-  await expect(page.locator('app-credit-notes')).toContainText('Still owed on this invoice before payments: ₹1,06,200.00');
+  // the strip under the list: "Still owed on this invoice ₹1,06,200.00 before payments" (Phase 08 layout)
+  await expect(page.locator('app-credit-notes .cn-sum')).toContainText('Still owed on this invoice');
+  await expect(page.locator('app-credit-notes .cn-sum')).toContainText('₹1,06,200.00');
 
   // the ledger now asks for less, and says why
   await page.goto(`/#/admin/payments/event/${e.eventsId}`);

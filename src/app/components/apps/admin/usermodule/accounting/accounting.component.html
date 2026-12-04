@@ -1,5 +1,5 @@
 <div class="ui-stack-lg">
-  <app-page-header title="Accounts export" subtitle="Invoices and receipts for the accountant, without retyping">
+  <app-page-header kicker="Finance" title="Accounts export" subtitle="Invoices and receipts for the accountant, without retyping">
     @if (perm.has('settings.manage')) {
       <a class="ui-btn ui-btn-ghost" routerLink="/settings/accounting">Account names</a>
     }
@@ -21,7 +21,7 @@
         <button type="button" class="ui-btn ui-btn-sm" (click)="thisYear()">This financial year</button>
       </div>
     </div>
-    @if (error) { <div class="acc-error" role="alert">{{ error }}</div> }
+    @if (error) { <div class="ui-note ui-danger acc-error" role="alert">{{ error }}</div> }
   </div>
 
   @if (loading && !preview) {
@@ -29,20 +29,22 @@
   }
 
   @if (preview) {
-    <div class="acc-cards">
-      <div class="ui-card acc-stat"><span class="ui-small ui-faint">Invoices</span><strong>{{ preview.invoices }}</strong><span class="ui-small">₹ {{ preview.invoiced | number:'1.2-2' }}@if (preview.cancelledInvoices) { · {{ preview.cancelledInvoices }} cancelled }</span></div>
-      <div class="ui-card acc-stat"><span class="ui-small ui-faint">Receipts</span><strong>{{ preview.receipts }}</strong><span class="ui-small">₹ {{ preview.received | number:'1.2-2' }} in</span></div>
-      <div class="ui-card acc-stat"><span class="ui-small ui-faint">Refunds and returns</span><strong>{{ preview.payouts }}</strong><span class="ui-small">₹ {{ preview.paidOut | number:'1.2-2' }} out</span></div>
-      <div class="ui-card acc-stat"><span class="ui-small ui-faint">Credit notes</span><strong>{{ preview.creditNotes }}</strong><span class="ui-small">₹ {{ preview.credited | number:'1.2-2' }} credited</span></div>
-      <div class="ui-card acc-stat"><span class="ui-small ui-faint">Customers</span><strong>{{ preview.customers }}</strong><span class="ui-small">sent as accounts too</span></div>
-    </div>
+    <section class="ui-card acc-summary" aria-label="In these days">
+      <dl class="ui-stats acc-stats">
+        <div><dt>Invoices</dt><dd>{{ preview.invoices }}</dd><span class="acc-cap">₹{{ preview.invoiced | number:'1.2-2' }} invoiced@if (preview.cancelledInvoices) { · {{ preview.cancelledInvoices }} cancelled }</span></div>
+        <div><dt>Receipts</dt><dd>{{ preview.receipts }}</dd><span class="acc-cap">₹{{ preview.received | number:'1.2-2' }} in</span></div>
+        <div><dt>Refunds and returns</dt><dd>{{ preview.payouts }}</dd><span class="acc-cap">₹{{ preview.paidOut | number:'1.2-2' }} out</span></div>
+        <div><dt>Credit notes</dt><dd>{{ preview.creditNotes }}</dd><span class="acc-cap">₹{{ preview.credited | number:'1.2-2' }} credited</span></div>
+        <div><dt>Customers</dt><dd>{{ preview.customers }}</dd><span class="acc-cap">sent as accounts too</span></div>
+      </dl>
+    </section>
 
     @for (w of preview.warnings; track $index) {
-      <div class="ui-card acc-warn" role="alert">{{ w }}</div>
+      <div class="ui-note ui-warn acc-warn" role="alert">{{ w }}</div>
     }
 
     @if (preview.alreadyExported.length) {
-      <div class="ui-card acc-warn" role="status">
+      <div class="ui-note ui-warn acc-warn" role="status">
         <b>Some of these days were already exported.</b> Importing them again would book them twice.
         @for (h of preview.alreadyExported; track h.accountingExportId) {
           <div class="ui-small">{{ h.fromDate | date:'dd MMM yyyy' }} to {{ h.toDate | date:'dd MMM yyyy' }} ({{ formatName(h.format) }}), downloaded {{ h.exportedAt | date:'dd MMM yyyy, h:mm a' }}</div>
@@ -80,8 +82,8 @@
     </div>
   }
 
-  <div class="ui-card">
-    <div class="ui-card-head"><strong>Earlier downloads</strong></div>
+  <section class="ui-card acc-hist" aria-label="Earlier downloads">
+    <header class="ui-card-head"><div><span class="ui-kicker">History</span><h2>Earlier downloads</h2></div></header>
     @if (!history.length) {
       <app-empty-state icon="receipt" title="Nothing downloaded yet" text="Each download is listed here, so the same days are not sent twice."></app-empty-state>
     } @else {
@@ -104,5 +106,5 @@
         </table>
       </div>
     }
-  </div>
+  </section>
 </div>

@@ -1,6 +1,6 @@
 :host { display: inline-block; }
 
-.da-bar { display: inline-flex; flex-wrap: wrap; gap: 0.5rem; }
-.da-warn { margin-bottom: 0.8rem; padding: 0.6rem 0.8rem; border: 1px solid var(--lost); border-radius: var(--r-md); color: var(--lost); }
-.da-ok { margin-top: 0.4rem; padding: 0.6rem 0.8rem; border: 1px solid var(--confirmed); border-radius: var(--r-md); color: var(--confirmed); }
-.da-note { margin-bottom: 0.8rem; padding: 0.5rem 0.8rem; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--surface-2); font-size: 0.85rem; }
+// Notes use the design system's tones (.ui-note, .ui-warn); .da-ok and .da-warn stay as hooks (documents.spec).
+.da-bar { display: inline-flex; flex-wrap: wrap; gap: var(--space-2, 0.5rem); }
+.da-warn, .da-note { margin-bottom: var(--space-3, 0.8rem); }
+.da-ok { margin-top: var(--space-2, 0.4rem); background: var(--confirmed-soft); border-color: color-mix(in srgb, var(--confirmed) 25%, transparent); }

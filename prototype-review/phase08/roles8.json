@@ -1,0 +1,491 @@
+[
+  {
+    "role": "Sales Executive",
+    "name": "quotes",
+    "opened": "opened",
+    "swal": 0,
+    "failed": [],
+    "actions": [
+      "+ New quote"
+    ]
+  },
+  {
+    "role": "Sales Executive",
+    "name": "quote-print",
+    "opened": "opened",
+    "swal": 1,
+    "failed": [
+      "404 /Quotes/23"
+    ],
+    "actions": []
+  },
+  {
+    "role": "Sales Executive",
+    "name": "invoices",
+    "opened": "redirected",
+    "swal": 0,
+    "failed": [],
+    "actions": []
+  },
+  {
+    "role": "Sales Executive",
+    "name": "invoice",
+    "opened": "redirected",
+    "swal": 0,
+    "failed": [],
+    "actions": []
+  },
+  {
+    "role": "Sales Executive",
+    "name": "payments",
+    "opened": "opened",
+    "swal": 0,
+    "failed": [],
+    "actions": []
+  },
+  {
+    "role": "Sales Executive",
+    "name": "ledger",
+    "opened": "opened",
+    "swal": 1,
+    "failed": [
+      "404 /PortalLinks?eventId=1777",
+      "404 /Payments/event/1777"
+    ],
+    "actions": []
+  },
+  {
+    "role": "Sales Executive",
+    "name": "receipt",
+    "opened": "opened",
+    "swal": 1,
+    "failed": [
+      "404 /Payments/22"
+    ],
+    "actions": []
+  },
+  {
+    "role": "Sales Executive",
+    "name": "accounting",
+    "opened": "redirected",
+    "swal": 0,
+    "failed": [],
+    "actions": []
+  },
+  {
+    "role": "Sales Executive",
+    "name": "cancellations",
+    "opened": "opened",
+    "swal": 0,
+    "failed": [],
+    "actions": []
+  },
+  {
+    "role": "Sales Executive",
+    "name": "rate-card",
+    "opened": "opened",
+    "swal": 0,
+    "failed": [],
+    "actions": []
+  },
+  {
+    "role": "Sales Executive",
+    "name": "pricing",
+    "opened": "opened",
+    "swal": 0,
+    "failed": [],
+    "actions": []
+  },
+  {
+    "role": "Sales Manager",
+    "name": "quotes",
+    "opened": "opened",
+    "swal": 0,
+    "failed": [],
+    "actions": [
+      "+ New quote"
+    ]
+  },
+  {
+    "role": "Sales Manager",
+    "name": "quote-print",
+    "opened": "opened",
+    "swal": 0,
+    "failed": [],
+    "actions": [
+      "Download PDF",
+      "Email to customer"
+    ]
+  },
+  {
+    "role": "Sales Manager",
+    "name": "invoices",
+    "opened": "opened",
+    "swal": 0,
+    "failed": [],
+    "actions": [
+      "Issued",
+      "Cancelled"
+    ]
+  },
+  {
+    "role": "Sales Manager",
+    "name": "invoice",
+    "opened": "opened",
+    "swal": 0,
+    "failed": [],
+    "actions": [
+      "Download PDF",
+      "Email to customer"
+    ]
+  },
+  {
+    "role": "Sales Manager",
+    "name": "payments",
+    "opened": "opened",
+    "swal": 0,
+    "failed": [],
+    "actions": []
+  },
+  {
+    "role": "Sales Manager",
+    "name": "ledger",
+    "opened": "opened",
+    "swal": 0,
+    "failed": [],
+    "actions": [
+      "Write the agreement",
+      "Send link to customer…",
+      "New link to copy",
+      "Cancel booking…"
+    ]
+  },
+  {
+    "role": "Sales Manager",
+    "name": "receipt",
+    "opened": "opened",
+    "swal": 0,
+    "failed": [],
+    "actions": [
+      "Download PDF",
+      "Email to customer"
+    ]
+  },
+  {
+    "role": "Sales Manager",
+    "name": "accounting",
+    "opened": "redirected",
+    "swal": 0,
+    "failed": [],
+    "actions": []
+  },
+  {
+    "role": "Sales Manager",
+    "name": "cancellations",
+    "opened": "opened",
+    "swal": 0,
+    "failed": [],
+    "actions": []
+  },
+  {
+    "role": "Sales Manager",
+    "name": "rate-card",
+    "opened": "opened",
+    "swal": 0,
+    "failed": [],
+    "actions": []
+  },
+  {
+    "role": "Sales Manager",
+    "name": "pricing",
+    "opened": "opened",
+    "swal": 0,
+    "failed": [],
+    "actions": []
+  },
+  {
+    "role": "Accounts",
+    "name": "quotes",
+    "opened": "opened",
+    "swal": 0,
+    "failed": [],
+    "actions": []
+  },
+  {
+    "role": "Accounts",
+    "name": "quote-print",
+    "opened": "opened",
+    "swal": 0,
+    "failed": [],
+    "actions": [
+      "Download PDF",
+      "Email to customer"
+    ]
+  },
+  {
+    "role": "Accounts",
+    "name": "invoices",
+    "opened": "opened",
+    "swal": 0,
+    "failed": [],
+    "actions": [
+      "Issued",
+      "Cancelled"
+    ]
+  },
+  {
+    "role": "Accounts",
+    "name": "invoice",
+    "opened": "opened",
+    "swal": 0,
+    "failed": [],
+    "actions": [
+      "Download PDF",
+      "Email to customer",
+      "Cancel invoice",
+      "Issue a credit note"
+    ]
+  },
+  {
+    "role": "Accounts",
+    "name": "payments",
+    "opened": "opened",
+    "swal": 0,
+    "failed": [],
+    "actions": []
+  },
+  {
+    "role": "Accounts",
+    "name": "ledger",
+    "opened": "opened",
+    "swal": 0,
+    "failed": [],
+    "actions": [
+      "+ Record payment",
+      "Edit plan",
+      "Reverse"
+    ]
+  },
+  {
+    "role": "Accounts",
+    "name": "receipt",
+    "opened": "opened",
+    "swal": 0,
+    "failed": [],
+    "actions": [
+      "Download PDF",
+      "Email to customer"
+    ]
+  },
+  {
+    "role": "Accounts",
+    "name": "accounting",
+    "opened": "opened",
+    "swal": 0,
+    "failed": [],
+    "actions": [
+      "Download Tally file",
+      "Download spreadsheet"
+    ]
+  },
+  {
+    "role": "Accounts",
+    "name": "cancellations",
+    "opened": "opened",
+    "swal": 0,
+    "failed": [],
+    "actions": []
+  },
+  {
+    "role": "Accounts",
+    "name": "rate-card",
+    "opened": "opened",
+    "swal": 0,
+    "failed": [],
+    "actions": []
+  },
+  {
+    "role": "Accounts",
+    "name": "pricing",
+    "opened": "opened",
+    "swal": 0,
+    "failed": [],
+    "actions": []
+  },
+  {
+    "role": "Operations",
+    "name": "quotes",
+    "opened": "redirected",
+    "swal": 0,
+    "failed": [],
+    "actions": []
+  },
+  {
+    "role": "Operations",
+    "name": "quote-print",
+    "opened": "redirected",
+    "swal": 0,
+    "failed": [],
+    "actions": []
+  },
+  {
+    "role": "Operations",
+    "name": "invoices",
+    "opened": "redirected",
+    "swal": 0,
+    "failed": [],
+    "actions": []
+  },
+  {
+    "role": "Operations",
+    "name": "invoice",
+    "opened": "redirected",
+    "swal": 0,
+    "failed": [],
+    "actions": []
+  },
+  {
+    "role": "Operations",
+    "name": "payments",
+    "opened": "redirected",
+    "swal": 0,
+    "failed": [],
+    "actions": []
+  },
+  {
+    "role": "Operations",
+    "name": "ledger",
+    "opened": "redirected",
+    "swal": 0,
+    "failed": [],
+    "actions": []
+  },
+  {
+    "role": "Operations",
+    "name": "receipt",
+    "opened": "redirected",
+    "swal": 0,
+    "failed": [],
+    "actions": []
+  },
+  {
+    "role": "Operations",
+    "name": "accounting",
+    "opened": "redirected",
+    "swal": 0,
+    "failed": [],
+    "actions": []
+  },
+  {
+    "role": "Operations",
+    "name": "cancellations",
+    "opened": "redirected",
+    "swal": 0,
+    "failed": [],
+    "actions": []
+  },
+  {
+    "role": "Operations",
+    "name": "rate-card",
+    "opened": "redirected",
+    "swal": 0,
+    "failed": [],
+    "actions": []
+  },
+  {
+    "role": "Operations",
+    "name": "pricing",
+    "opened": "redirected",
+    "swal": 0,
+    "failed": [],
+    "actions": []
+  },
+  {
+    "role": "Floor staff",
+    "name": "quotes",
+    "opened": "redirected",
+    "swal": 0,
+    "failed": [],
+    "actions": []
+  },
+  {
+    "role": "Floor staff",
+    "name": "quote-print",
+    "opened": "redirected",
+    "swal": 0,
+    "failed": [],
+    "actions": []
+  },
+  {
+    "role": "Floor staff",
+    "name": "invoices",
+    "opened": "redirected",
+    "swal": 0,
+    "failed": [],
+    "actions": []
+  },
+  {
+    "role": "Floor staff",
+    "name": "invoice",
+    "opened": "redirected",
+    "swal": 0,
+    "failed": [],
+    "actions": []
+  },
+  {
+    "role": "Floor staff",
+    "name": "payments",
+    "opened": "redirected",
+    "swal": 0,
+    "failed": [],
+    "actions": []
+  },
+  {
+    "role": "Floor staff",
+    "name": "ledger",
+    "opened": "redirected",
+    "swal": 0,
+    "failed": [],
+    "actions": []
+  },
+  {
+    "role": "Floor staff",
+    "name": "receipt",
+    "opened": "redirected",
+    "swal": 0,
+    "failed": [],
+    "actions": []
+  },
+  {
+    "role": "Floor staff",
+    "name": "accounting",
+    "opened": "redirected",
+    "swal": 0,
+    "failed": [],
+    "actions": []
+  },
+  {
+    "role": "Floor staff",
+    "name": "cancellations",
+    "opened": "redirected",
+    "swal": 0,
+    "failed": [],
+    "actions": []
+  },
+  {
+    "role": "Floor staff",
+    "name": "rate-card",
+    "opened": "redirected",
+    "swal": 0,
+    "failed": [],
+    "actions": []
+  },
+  {
+    "role": "Floor staff",
+    "name": "pricing",
+    "opened": "redirected",
+    "swal": 0,
+    "failed": [],
+    "actions": []
+  }
+]

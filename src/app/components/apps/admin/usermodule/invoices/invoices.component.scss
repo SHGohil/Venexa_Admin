@@ -1,7 +1,11 @@
 :host { display: block; }
 
-.inv-search { max-width: 24rem; }
-.inv-num { text-align: right; white-space: nowrap; }
-.inv-row { cursor: pointer; }
-.inv-issued { color: var(--confirmed-ink); }   /* text uses the -ink tokens (AA on every surface) */
-.inv-cancelled { color: var(--lost-ink); }
+// Tabs (server status filter), badges, table and pager come from the design system.
+.inv-card { padding: 0; }
+.inv-tabs { padding: 0 calc(var(--card-pad, 1.25rem) - 0.75rem); }
+.inv-head { justify-content: space-between; align-items: center; }
+.inv-help { margin: 0; flex: 1 1 20rem; }
+.inv-search { flex: 0 1 22rem; min-width: 14rem; }
+.inv-total { font-weight: var(--fw-semibold, 600); }
+.inv-void td { color: var(--text-3); }
+.inv-void .inv-total { text-decoration: line-through; }

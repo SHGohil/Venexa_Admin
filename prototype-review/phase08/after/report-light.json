@@ -1,0 +1,50 @@
+[
+  {
+    "name": "quote-print",
+    "w": 1440,
+    "theme": "light",
+    "overflow": 0,
+    "swal": 0,
+    "problems": []
+  },
+  {
+    "name": "quote-print",
+    "w": 1280,
+    "theme": "light",
+    "overflow": 0,
+    "swal": 0,
+    "problems": []
+  },
+  {
+    "name": "quote-print",
+    "w": 1024,
+    "theme": "light",
+    "overflow": 0,
+    "swal": 0,
+    "problems": []
+  },
+  {
+    "name": "quote-print",
+    "w": 768,
+    "theme": "light",
+    "overflow": 0,
+    "swal": 0,
+    "problems": []
+  },
+  {
+    "name": "quote-print",
+    "w": 390,
+    "theme": "light",
+    "overflow": 0,
+    "swal": 0,
+    "problems": []
+  },
+  {
+    "name": "quote-print",
+    "w": 360,
+    "theme": "light",
+    "overflow": 0,
+    "swal": 0,
+    "problems": []
+  }
+]

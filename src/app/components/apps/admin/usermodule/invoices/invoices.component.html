@@ -1,24 +1,25 @@
 <div class="ui-stack-lg">
-  <app-page-header title="Invoices" subtitle="{{ loading ? '' : total + ' invoice' + (total === 1 ? '' : 's') }}"></app-page-header>
+  <app-page-header kicker="Finance" title="Invoices" subtitle="{{ loading ? '' : total + ' invoice' + (total === 1 ? '' : 's') }}"></app-page-header>
 
-  <div class="ui-card">
-    <div class="ui-tabs" role="tablist">
+  <div class="ui-card inv-card">
+    <div class="ui-tabs inv-tabs" role="tablist">
       @for (tab of tabs; track tab.value) {
         <button type="button" role="tab" class="ui-tab" [class.ui-active]="status === tab.value" (click)="setStatus(tab.value)">{{ tab.label }}</button>
       }
     </div>
-    <div class="ui-card-head">
+    <div class="ui-card-head inv-head">
+      <p class="ui-help inv-help">GST invoices issued from accepted quotes. An issued invoice is never edited: a correction is a credit note on it.</p>
       <input type="search" class="ui-input inv-search" aria-label="Search invoices" placeholder="Search by invoice number or customer" [ngModel]="search" (ngModelChange)="onSearch($event)">
     </div>
 
     <div class="ui-table-wrap">
       <table class="ui-table">
-        <thead><tr><th>Invoice</th><th>Customer</th><th>Issued</th><th>Due</th><th>Status</th><th class="inv-num">Total (₹)</th></tr></thead>
+        <thead><tr><th>Invoice</th><th>Customer</th><th>Event</th><th>Issued</th><th>Due</th><th>Status</th><th class="ui-num">Invoice total</th></tr></thead>
         @if (loading) {
-          <tbody><tr><td colspan="6"><div class="ui-skeleton" style="height: 120px;"></div></td></tr></tbody>
+          <tbody><tr><td colspan="7"><div class="ui-skeleton" style="height: 120px;"></div></td></tr></tbody>
         }
         @if (!loading && !rows.length) {
-          <tbody><tr><td colspan="6">
+          <tbody><tr><td colspan="7">
             @if (search || status) {
               <app-empty-state icon="search" title="No invoices match" text="Try another word, or clear the filter."></app-empty-state>
             } @else {
@@ -31,13 +32,14 @@
         @if (!loading && rows.length) {
           <tbody>
             @for (row of rows; track row.invoiceId) {
-              <tr class="inv-row" tabindex="0" uiKeyClick (click)="open(row)">
-                <td data-label="Invoice"><b>{{ row.number }}</b></td>
+              <tr class="inv-row ui-clickable" tabindex="0" uiKeyClick (click)="open(row)" [class.inv-void]="row.status === 'Cancelled'">
+                <td data-label="Invoice"><b class="ui-tabular">{{ row.number }}</b></td>
                 <td data-label="Customer">{{ row.customerName || '—' }}</td>
-                <td data-label="Issued">{{ row.invoiceDate | date:'dd MMM yyyy' }}</td>
-                <td data-label="Due">{{ row.dueDate ? (row.dueDate | date:'dd MMM yyyy') : '—' }}</td>
-                <td data-label="Status"><span class="ui-tag {{ tagClass(row.status) }}">{{ row.status }}</span></td>
-                <td data-label="Total" class="inv-num">{{ row.total | number:'1.2-2' }}</td>
+                <td data-label="Event" class="ui-tabular">{{ row.eventDate ? (row.eventDate | date:'dd MMM yyyy') : '—' }}</td>
+                <td data-label="Issued" class="ui-tabular">{{ row.invoiceDate | date:'dd MMM yyyy' }}</td>
+                <td data-label="Due" class="ui-tabular">{{ row.dueDate ? (row.dueDate | date:'dd MMM yyyy') : '—' }}</td>
+                <td data-label="Status"><app-fin-status [status]="row.status"></app-fin-status></td>
+                <td data-label="Invoice total" class="ui-num ui-tabular inv-total">₹{{ row.total | number:'1.2-2' }}</td>
               </tr>
             }
           </tbody>
@@ -46,13 +48,13 @@
     </div>
 
     @if (pageCount > 1) {
-      <div class="ui-card-head">
-        <div class="ui-row">
+      <nav class="ui-pager" aria-label="Pages">
+        <span class="ui-pager-info">Page {{ page }} of {{ pageCount }}</span>
+        <span class="ui-pager-btns">
           <button type="button" class="ui-btn ui-btn-sm" [disabled]="page <= 1" (click)="load(page - 1)">Previous</button>
-          <span class="ui-small">Page {{ page }} of {{ pageCount }}</span>
           <button type="button" class="ui-btn ui-btn-sm" [disabled]="page >= pageCount" (click)="load(page + 1)">Next</button>
-        </div>
-      </div>
+        </span>
+      </nav>
     }
   </div>
 </div>

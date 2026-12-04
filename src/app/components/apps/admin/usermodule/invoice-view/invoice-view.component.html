@@ -4,17 +4,25 @@
   <div class="ui-card ui-empty"><strong>This invoice could not be opened.</strong></div>
 } @else {
   <div class="qp-actions no-print">
-    <button type="button" class="ui-btn ui-btn-primary" (click)="print()">Print / Save as PDF</button>
-    <app-document-actions kind="invoice" [id]="invoice.invoiceId" label="invoice"></app-document-actions>
-    @if (invoice.status === 'Issued' && perm.has('invoices.cancel')) {
-      <button type="button" class="ui-btn ui-btn-danger" (click)="cancel()" [disabled]="working">Cancel invoice</button>
-    }
-    <a class="ui-btn ui-btn-ghost" routerLink="/admin/invoices">All invoices</a>
-    @if (perm.has('payments.view')) { <a class="ui-btn" [routerLink]="['/admin/payments/event', invoice.eventsId]">Payments</a> }
-    @if (invoice.status === 'Cancelled') {
-      <span class="ui-small iv-note">Cancelled {{ invoice.cancelledAt | date:'dd MMM yyyy' }}: {{ invoice.cancelReason }}</span>
-    }
+    <div class="ui-docbar-id">
+      <a class="ui-btn ui-btn-ghost ui-btn-icon" routerLink="/admin/invoices" aria-label="All invoices" data-tooltip="All invoices">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg>
+      </a>
+      <div><span class="ui-kicker">Tax invoice</span><span class="ui-docbar-num">{{ invoice.number }}</span></div>
+      <app-fin-status [status]="invoice.status"></app-fin-status>
+    </div>
+    <div class="ui-docbar-actions">
+      @if (perm.has('payments.view')) { <a class="ui-btn" [routerLink]="['/admin/payments/event', invoice.eventsId]">Payments</a> }
+      <app-document-actions kind="invoice" [id]="invoice.invoiceId" label="invoice"></app-document-actions>
+      <button type="button" class="ui-btn ui-btn-primary" (click)="print()">Print / Save as PDF</button>
+      @if (invoice.status === 'Issued' && perm.has('invoices.cancel')) {
+        <button type="button" class="ui-btn ui-btn-danger-text" (click)="cancel()" [disabled]="working">Cancel invoice</button>
+      }
+    </div>
   </div>
+  @if (invoice.status === 'Cancelled') {
+    <p class="ui-note ui-danger ui-docbar-note iv-note no-print" role="status">Cancelled on {{ invoice.cancelledAt | date:'dd MMM yyyy' }}: {{ invoice.cancelReason }}. A cancelled invoice is kept as it was; it no longer counts towards what is owed.</p>
+  }
 
   <article class="qp-sheet" [class.iv-void]="invoice.status === 'Cancelled'">
     @if (invoice.status === 'Cancelled') { <div class="iv-stamp" aria-hidden="true">CANCELLED</div> }

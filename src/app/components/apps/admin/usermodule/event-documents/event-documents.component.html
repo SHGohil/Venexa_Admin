@@ -1,18 +1,27 @@
 @if (perm.has('agreements.view')) {
-  <div class="ui-card ed-card">
-    <div class="ui-card-head ed-head">
-      <strong>Booking agreement</strong>
+  <section class="ui-card ed-card" aria-label="Booking agreement">
+    <header class="ui-card-head ed-head">
+      <div><span class="ui-kicker">E-sign</span><h2>Booking agreement</h2></div>
       @if (canManage && !hasOpen) { <button type="button" class="ui-btn ui-btn-sm" (click)="create()" [disabled]="busy">Write the agreement</button> }
-    </div>
-    @if (error) { <div class="ed-error" role="alert">{{ error }}</div> }
-    @if (!loading && !agreements.length) {
-      <div class="ui-empty ui-small">No agreement yet. Once the customer has accepted a quote, write one from your template, send it, and the customer signs it on their booking page.</div>
+    </header>
+    @if (error) { <div class="ui-note ui-danger ed-error" role="alert">{{ error }}</div> }
+    @if (loading) {
+      <div class="ed-pad"><div class="ui-skeleton" style="height: 64px;"></div></div>
+    } @else if (!agreements.length) {
+      <app-empty-state icon="file" title="No agreement yet" text="Once the customer has accepted a quote, write one from your template and send it; the customer signs it on their booking page."></app-empty-state>
     }
     @for (a of agreements; track a.agreementId) {
       <div class="ed-row" [class.ed-void]="a.status === 'Void'">
         <div class="ed-main">
-          <b>{{ a.title }}</b>&nbsp; <span class="ui-small ui-faint">version {{ a.version }}</span>
-          <span class="ed-status" [class]="statusClass(a.status)">{{ a.status }}</span>
+          <div class="ed-title"><b>{{ a.title }}</b> <span class="ui-small ui-faint">version {{ a.version }}</span> <app-fin-status [status]="a.status"></app-fin-status></div>
+          <!-- where it is in the signing, from the server's own dates -->
+          @if (a.status !== 'Void') {
+            <ol class="ed-track" aria-label="Signing progress">
+              <li class="ed-done"><span class="ed-dot" aria-hidden="true"></span>Written</li>
+              <li [class.ed-done]="!!a.sentAt"><span class="ed-dot" aria-hidden="true"></span>{{ a.sentAt ? 'Sent' : 'Not sent' }}</li>
+              <li [class.ed-done]="!!a.signedAt"><span class="ed-dot" aria-hidden="true"></span>{{ a.signedAt ? 'Signed' : 'Awaiting signature' }}</li>
+            </ol>
+          }
           <div class="ui-small ui-faint">
             Written {{ a.createdDate | date:'dd MMM yyyy' }}@if (a.sentAt) { · sent {{ a.sentAt | date:'dd MMM yyyy' }} }
             @if (a.signedAt) { · signed by {{ a.signedName }} on {{ a.signedAt | date:'dd MMM yyyy, h:mm a' }} ({{ a.signedVia === 'Staff' ? 'paper copy recorded by staff' : 'on their booking page' }}) }
@@ -30,12 +39,12 @@
         </div>
       </div>
     }
-  </div>
+  </section>
 }
 
 @if (perm.has('documents.send') && log.length) {
-  <div class="ui-card ed-card">
-    <div class="ui-card-head"><strong>Emailed to the customer</strong></div>
+  <section class="ui-card ed-card" aria-label="Emailed to the customer">
+    <header class="ui-card-head ed-head"><div><span class="ui-kicker">Sent documents</span><h2>Emailed to the customer</h2></div></header>
     <div class="ui-table-wrap">
       <table class="ui-table">
         <thead><tr><th>Document</th><th>To</th><th>When</th><th>By</th><th>Result</th></tr></thead>
@@ -44,15 +53,15 @@
             <tr>
               <td data-label="Document">{{ kindLabel(m.kind) }}<br><span class="ui-small ui-faint">{{ m.subject }}</span></td>
               <td data-label="To">{{ m.to }}</td>
-              <td data-label="When">{{ (m.sentAt || m.createdDate) | date:'dd MMM yyyy, h:mm a' }}</td>
+              <td data-label="When" class="ui-tabular">{{ (m.sentAt || m.createdDate) | date:'dd MMM yyyy, h:mm a' }}</td>
               <td data-label="By">{{ m.sentBy }}</td>
-              <td data-label="Result"><span class="ed-status" [class]="statusClass(m.status)">{{ m.status }}</span>@if (m.error) { <br><span class="ui-small ui-faint">{{ m.error }}</span> }</td>
+              <td data-label="Result"><app-fin-status [status]="m.status"></app-fin-status>@if (m.error) { <span class="ui-small ui-faint ed-block">{{ m.error }}</span> }</td>
             </tr>
           }
         </tbody>
       </table>
     </div>
-  </div>
+  </section>
 }
 
 <ng-template #editDialog let-modal>
@@ -68,9 +77,9 @@
     <div class="ui-field">
       <label for="edBody">Wording</label>
       <textarea id="edBody" class="ui-textarea ed-body" rows="18" [(ngModel)]="form.body" maxlength="8000"></textarea>
-      <span class="ui-small ui-faint">Paragraphs are separated by a blank line. The date, venue, price and names were filled in from the booking; check them before sending.</span>
+      <span class="ui-help">Paragraphs are separated by a blank line. The date, venue, price and names were filled in from the booking; check them before sending.</span>
     </div>
-    @if (error) { <div class="ed-error" role="alert">{{ error }}</div> }
+    @if (error) { <div class="ui-note ui-danger ed-error" role="alert">{{ error }}</div> }
   </div>
   <div class="ui-modal-foot">
     <button type="button" class="ui-btn" (click)="modal.dismiss('cancel')">Cancel</button>

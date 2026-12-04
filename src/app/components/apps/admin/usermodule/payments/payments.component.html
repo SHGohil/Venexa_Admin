@@ -1,52 +1,70 @@
 <div class="ui-stack-lg">
-  <app-page-header title="Payments" subtitle="What is still to be collected"></app-page-header>
+  <app-page-header kicker="Finance" title="Payments" subtitle="What customers still owe, booking by booking"></app-page-header>
 
-  <div class="pay-cards">
-    <div class="ui-card pay-card"><span class="ui-small ui-faint">Still to collect</span><strong>₹ {{ totalBalance | number:'1.2-2' }}</strong></div>
-    <div class="ui-card pay-card" [class.pay-card-bad]="totalOverdue > 0"><span class="ui-small ui-faint">Overdue</span><strong>₹ {{ totalOverdue | number:'1.2-2' }}</strong></div>
-    <div class="ui-card pay-card"><span class="ui-small ui-faint">Events with dues</span><strong>{{ rows.length }}</strong></div>
-  </div>
-
-  <div class="ui-card">
-    <div class="ui-card-head">
-      <input type="search" class="ui-input pay-search" aria-label="Find an event" placeholder="Find any event by guest name or phone" [ngModel]="term" (ngModelChange)="onTerm($event)">
-    </div>
-    @if (choices.length) {
-      <ul class="pay-choices">
-        @for (c of choices; track c.eventsId) {
-          <li><button type="button" class="pay-choice" (click)="open(c.eventsId)">
-            <b>{{ c.guestName || 'Guest' }}</b>
-            <span class="ui-small ui-faint">{{ c.phonenumber }} · {{ c.eventDate ? (c.eventDate | date:'dd MMM yyyy') : 'no date' }}</span>
-          </button></li>
-        }
-      </ul>
+  <!-- ===== totals: the sum of the bookings listed below, each figure as the ledger states it ===== -->
+  <section class="ui-card pay-summary" aria-label="Still to collect">
+    @if (loading) {
+      <div class="ui-skeleton" style="height: 64px;"></div>
+    } @else if (!failed) {
+      <dl class="ui-stats pay-stats">
+        <div><dt>Still to collect</dt><dd>₹{{ totalBalance | number:'1.2-2' }}</dd></div>
+        <div [class.pay-alert]="totalOverdue > 0"><dt>Overdue</dt><dd>₹{{ totalOverdue | number:'1.2-2' }}</dd><span class="pay-cap">part of what is still to collect</span></div>
+        <div><dt>Bookings with money owed</dt><dd>{{ rows.length }}</dd></div>
+      </dl>
     }
+  </section>
 
-    <div class="ui-table-wrap">
-      <table class="ui-table">
-        <thead><tr><th>Event</th><th>Event date</th><th class="pay-num">Owed (₹)</th><th class="pay-num">Received (₹)</th><th class="pay-num">Balance (₹)</th><th class="pay-num">Overdue (₹)</th><th>Status</th></tr></thead>
-        @if (loading) {
-          <tbody><tr><td colspan="7"><div class="ui-skeleton" style="height: 120px;"></div></td></tr></tbody>
+  <section class="ui-card pay-card" aria-label="Bookings with money owed">
+    <div class="ui-card-head pay-head">
+      <div class="ui-seg" role="group" aria-label="Show">
+        <button type="button" [attr.aria-pressed]="show === 'all'" (click)="show = 'all'">All <span class="pay-n">{{ rows.length }}</span></button>
+        <button type="button" [attr.aria-pressed]="show === 'Overdue'" (click)="show = 'Overdue'">Overdue <span class="pay-n">{{ count('Overdue') }}</span></button>
+        <button type="button" [attr.aria-pressed]="show === 'Part paid'" (click)="show = 'Part paid'">Part paid <span class="pay-n">{{ count('Part paid') }}</span></button>
+        <button type="button" [attr.aria-pressed]="show === 'Unpaid'" (click)="show = 'Unpaid'">Unpaid <span class="pay-n">{{ count('Unpaid') }}</span></button>
+      </div>
+      <div class="pay-find">
+        <input type="search" class="ui-input pay-search" aria-label="Find any booking" placeholder="Find any booking by guest name or phone" [ngModel]="term" (ngModelChange)="onTerm($event)">
+        @if (choices.length) {
+          <ul class="pay-choices" role="list">
+            @for (c of choices; track c.eventsId) {
+              <li><button type="button" class="pay-choice" (click)="open(c.eventsId)">
+                <b>{{ c.guestName || 'Guest' }}</b>
+                <span class="ui-small ui-faint">{{ c.phonenumber }} · {{ c.eventDate ? (c.eventDate | date:'dd MMM yyyy') : 'no date' }}</span>
+              </button></li>
+            }
+          </ul>
         }
-        @if (!loading && !rows.length) {
-          <tbody><tr><td colspan="7"><app-empty-state icon="wallet" title="Nothing is due" text="Accepted quotes and issued invoices appear here until they are paid in full."></app-empty-state></td></tr></tbody>
-        }
-        @if (!loading && rows.length) {
+      </div>
+    </div>
+
+    @if (loading) {
+      <div class="pay-pad"><div class="ui-skeleton" style="height: 160px;"></div></div>
+    } @else if (failed) {
+      <div class="ui-note ui-danger pay-fail" role="alert">The list of dues could not be loaded, so it is not known what is owed. <button type="button" class="ui-btn ui-btn-sm" (click)="load()">Try again</button></div>
+    } @else if (!rows.length) {
+      <app-empty-state icon="wallet" title="Nothing is owed" text="Accepted quotes and issued invoices appear here until they are paid in full."></app-empty-state>
+    } @else if (!shownRows.length) {
+      <app-empty-state icon="search" title="None with that status" text="No booking with money owed has that status just now."></app-empty-state>
+    } @else {
+      <div class="ui-table-wrap">
+        <table class="ui-table">
+          <thead><tr><th>Booking</th><th>Event date</th><th class="ui-num">Owed</th><th class="ui-num">Received</th><th class="ui-num">Still to pay</th><th class="ui-num">Overdue</th><th>Next due</th><th>Status</th></tr></thead>
           <tbody>
-            @for (row of rows; track row.eventsId) {
-              <tr class="pay-row" tabindex="0" uiKeyClick (click)="open(row.eventsId)">
-                <td data-label="Event"><b>{{ row.guestName || 'Guest' }}</b><br><span class="ui-small ui-faint">{{ row.phonenumber }}</span></td>
-                <td data-label="Event date">{{ row.eventDate ? (row.eventDate | date:'dd MMM yyyy') : '—' }}</td>
-                <td data-label="Owed" class="pay-num">{{ row.billed | number:'1.2-2' }}</td>
-                <td data-label="Received" class="pay-num">{{ row.received | number:'1.2-2' }}</td>
-                <td data-label="Balance" class="pay-num"><b>{{ row.balance | number:'1.2-2' }}</b></td>
-                <td data-label="Overdue" class="pay-num">{{ row.overdue ? (row.overdue | number:'1.2-2') : '—' }}</td>
-                <td data-label="Status"><span class="ui-tag {{ tagClass(row.status) }}">{{ row.status }}</span></td>
+            @for (row of shownRows; track row.eventsId) {
+              <tr class="pay-row ui-clickable" tabindex="0" uiKeyClick (click)="open(row.eventsId)" [class.pay-late]="row.overdue > 0">
+                <td data-label="Booking"><b>{{ row.guestName || 'Guest' }}</b><span class="ui-small ui-faint pay-block ui-tabular">{{ row.phonenumber }}</span></td>
+                <td data-label="Event date" class="ui-tabular">{{ row.eventDate ? (row.eventDate | date:'dd MMM yyyy') : '—' }}</td>
+                <td data-label="Owed" class="ui-num ui-tabular">₹{{ row.billed | number:'1.2-2' }}</td>
+                <td data-label="Received" class="ui-num ui-tabular">₹{{ row.received | number:'1.2-2' }}</td>
+                <td data-label="Still to pay" class="ui-num ui-tabular pay-bal">₹{{ row.balance | number:'1.2-2' }}</td>
+                <td data-label="Overdue" class="ui-num ui-tabular" [class.pay-over]="row.overdue > 0">{{ row.overdue ? '₹' + (row.overdue | number:'1.2-2') : '—' }}</td>
+                <td data-label="Next due" class="ui-tabular">{{ row.nextDue ? (row.nextDue | date:'dd MMM yyyy') : '—' }}</td>
+                <td data-label="Status"><app-fin-status [status]="row.status"></app-fin-status></td>
               </tr>
             }
           </tbody>
-        }
-      </table>
-    </div>
-  </div>
+        </table>
+      </div>
+    }
+  </section>
 </div>

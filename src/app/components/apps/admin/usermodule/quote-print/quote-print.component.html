@@ -4,9 +4,17 @@
   <div class="ui-card ui-empty"><strong>This quote could not be opened.</strong></div>
 } @else {
   <div class="qp-actions no-print">
-    <button type="button" class="ui-btn ui-btn-primary" (click)="print()">Print / Save as PDF</button>
-    <app-document-actions kind="quote" [id]="quote.quoteId" label="quote"></app-document-actions>
-    <span class="ui-small ui-faint">In the print dialog choose "Save as PDF" to keep a copy.</span>
+    <div class="ui-docbar-id">
+      <a class="ui-btn ui-btn-ghost ui-btn-icon" routerLink="/admin/quotes" aria-label="All quotes" data-tooltip="All quotes">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg>
+      </a>
+      <div><span class="ui-kicker">Quotation · version {{ quote.version }}</span><span class="ui-docbar-num">{{ quote.number }}</span></div>
+      <app-fin-status [status]="quote.status"></app-fin-status>
+    </div>
+    <div class="ui-docbar-actions">
+      <app-document-actions kind="quote" [id]="quote.quoteId" label="quote"></app-document-actions>
+      <button type="button" class="ui-btn ui-btn-primary" (click)="print()">Print / Save as PDF</button>
+    </div>
   </div>
 
   <article class="qp-sheet">

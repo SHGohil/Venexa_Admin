@@ -11,3 +11,17 @@
 .acc-note { margin: 1rem 0 0.4rem; }
 .acc-chips { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 0.6rem; }
 .acc-chip { padding: 0.2rem 0.6rem; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); font-size: 0.85rem; }
+
+// Phase 08: stats strip and notes on the design system
+.acc-summary { padding: var(--space-2, 0.5rem) var(--card-pad, 1.25rem); }
+.acc-summary .acc-stats { border: 0; }
+.acc-cap { display: block; margin-top: 3px; font-size: 0.75rem; color: var(--text-2); font-variant-numeric: tabular-nums; }
+.acc-warn, .acc-error { margin: 0; }
+.acc-error { margin-top: var(--space-3, 0.75rem); }
+.acc-hist { padding: 0; }
+@media (max-width: 900px) {
+  .acc-summary .acc-stats { grid-template-columns: 1fr 1fr; }
+  .acc-summary .acc-stats > div { border-left: 0 !important; padding-left: 0 !important; border-top: 1px solid var(--border-subtle, var(--border)); }
+  .acc-summary .acc-stats > div:nth-child(even) { padding-left: var(--space-4, 1rem) !important; border-left: 1px solid var(--border-subtle, var(--border)) !important; }
+  .acc-summary .acc-stats > div:nth-child(-n + 2) { border-top: 0; }
+}

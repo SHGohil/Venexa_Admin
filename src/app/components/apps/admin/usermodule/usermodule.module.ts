@@ -33,6 +33,7 @@ import { DocumentsSettingsComponent } from './documents-settings/documents-setti
 import { AssistantComponent } from './assistant/assistant.component';
 import { BookingTableComponent } from './booking-table/booking-table.component';
 import { BookingDetailComponent } from './booking-detail/booking-detail.component';
+import { FinStatusComponent } from './fin-status/fin-status.component';
 import { AssistantSettingsComponent } from './assistant-settings/assistant-settings.component';
 import { OperationsDayComponent } from './operations-day/operations-day.component';
 import { OperationsEventComponent } from './operations-event/operations-event.component';
@@ -73,6 +74,7 @@ import { SharedModule } from 'src/app/shared/shared.module';
     AssistantComponent,
     BookingTableComponent,
     BookingDetailComponent,
+    FinStatusComponent,
     AssistantSettingsComponent,
     OperationsDayComponent,
     OperationsEventComponent,

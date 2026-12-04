@@ -4,9 +4,9 @@
       <b>Cancelled</b> on {{ record.cancelledAt | date:'dd MMM yyyy' }}: {{ record.reason }}
     </div>
     <div class="ui-small ui-faint">
-      {{ record.chargePercent | number:'1.0-2' }}% kept (₹ {{ record.chargeAmount | number:'1.2-2' }})@if (record.policyPercent != null && record.policyPercent !== record.chargePercent) {, the policy said {{ record.policyPercent | number:'1.0-2' }}%}.
+      {{ record.chargePercent | number:'1.0-2' }}% kept (₹{{ record.chargeAmount | number:'1.2-2' }})@if (record.policyPercent != null && record.policyPercent !== record.chargePercent) {, the policy said {{ record.policyPercent | number:'1.0-2' }}%}.
       @if (record.refundDue > 0) {
-        Refund ₹ {{ record.refundDue | number:'1.2-2' }} {{ record.refundPaymentId ? 'recorded' : 'still to be paid' }}.
+        Refund ₹{{ record.refundDue | number:'1.2-2' }} {{ record.refundPaymentId ? 'recorded' : 'still to be paid' }}.
       }
       @if (record.documents) { <span>{{ record.documents }}.</span> }
     </div>
@@ -46,13 +46,13 @@
             }
           </div>
           <dl class="cb-figures">
-            <div><dt>Booking worth</dt><dd>₹ {{ plan.valueBefore | number:'1.2-2' }}</dd></div>
-            <div><dt>Kept</dt><dd>₹ {{ (plan.chargeEstimate ?? 0) | number:'1.2-2' }}</dd></div>
-            <div><dt>Received so far</dt><dd>₹ {{ plan.received | number:'1.2-2' }}</dd></div>
-            <div><dt>To refund</dt><dd>₹ {{ (plan.refundEstimate ?? 0) | number:'1.2-2' }}</dd></div>
+            <div><dt>Booking worth</dt><dd>₹{{ plan.valueBefore | number:'1.2-2' }}</dd></div>
+            <div><dt>Kept</dt><dd>₹{{ (plan.chargeEstimate ?? 0) | number:'1.2-2' }}</dd></div>
+            <div><dt>Received so far</dt><dd>₹{{ plan.received | number:'1.2-2' }}</dd></div>
+            <div><dt>To refund</dt><dd>₹{{ (plan.refundEstimate ?? 0) | number:'1.2-2' }}</dd></div>
           </dl>
         </div>
-        <p class="ui-small cb-settle">{{ plan.settledBy }}@if (plan.depositHeld > 0) { The security deposit (₹ {{ plan.depositHeld | number:'1.2-2' }}) is returned separately.}</p>
+        <p class="ui-small cb-settle">{{ plan.settledBy }}@if (plan.depositHeld > 0) { The security deposit (₹{{ plan.depositHeld | number:'1.2-2' }}) is returned separately.}</p>
 
         @if ((plan.refundEstimate ?? 0) > 0 && perm.has('payments.refund')) {
           <div class="ui-field">

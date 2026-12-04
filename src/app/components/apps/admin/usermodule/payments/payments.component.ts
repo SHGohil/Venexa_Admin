@@ -16,6 +16,10 @@ import { PermissionService } from 'src/app/shared/services/permission.service';
 export class PaymentsComponent implements OnInit {
   rows: OutstandingRow[] = [];
   loading = true;
+  /** The list could not be loaded: said as such, never shown as "nothing is due". */
+  failed = false;
+  /** Display filter over the API's own payment status (no status is worked out here). */
+  show: 'all' | 'Overdue' | 'Part paid' | 'Unpaid' = 'all';
 
   term = '';
   choices: { eventsId: number; guestName: string | null; phonenumber: string | null; eventDate: string | null }[] = [];
@@ -28,11 +32,20 @@ export class PaymentsComponent implements OnInit {
 
   ngOnInit(): void {
     this.typed$.pipe(debounceTime(300), distinctUntilChanged(), takeUntilDestroyed(this.destroyRef)).subscribe(term => this.find(term));
+    this.load();
+  }
+
+  load(): void {
+    this.loading = true;
+    this.failed = false;
     this.payments.outstanding().subscribe({
       next: rows => { this.rows = rows; this.loading = false; this.cdr.markForCheck(); },
-      error: () => { this.loading = false; this.cdr.markForCheck(); },
+      error: () => { this.rows = []; this.loading = false; this.failed = true; this.cdr.markForCheck(); },
     });
   }
+
+  get shownRows(): OutstandingRow[] { return this.show === 'all' ? this.rows : this.rows.filter(r => r.status === this.show); }
+  count(status: string): number { return this.rows.filter(r => r.status === status).length; }
 
   get totalBalance(): number {
     return this.rows.reduce((sum, r) => sum + r.balance, 0);

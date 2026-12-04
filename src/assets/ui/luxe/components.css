@@ -667,3 +667,35 @@ html.vx-luxe summary { cursor: pointer; transition: var(--transition-colors); }
   html.vx-luxe .ui-skeleton::after { display: none; }
   html.vx-luxe details::details-content { transition: none; }
 }
+
+/* ---- Document pages (quote, invoice, receipt): the on-screen frame only (Phase 08) ----------------------------------------------
+   The printed sheet is unchanged: everything here is @media screen, and the bar is .no-print. Markup:
+   <div class="qp-actions no-print"><div class="ui-docbar-id">back link, kicker, number, status</div><div class="ui-docbar-actions">…</div></div> */
+@media screen {
+  html.vx-luxe .qp-actions {
+    position: sticky; top: calc(var(--topbar-h, 64px) + 8px); z-index: var(--z-sticky, 5);
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3) var(--space-5);
+    max-width: 860px; margin: 0 auto var(--space-5); padding: var(--space-3) var(--space-4);
+    background: color-mix(in srgb, var(--surface) 92%, transparent); backdrop-filter: blur(8px);
+    border: 1px solid var(--border-subtle); border-radius: var(--radius-card); box-shadow: var(--shadow-sm);
+  }
+  html.vx-luxe .ui-docbar-id { display: flex; align-items: center; gap: var(--space-3); min-width: 0; flex-wrap: wrap; }
+  html.vx-luxe .ui-docbar-id .ui-kicker { display: block; margin-bottom: 2px; }
+  html.vx-luxe .ui-docbar-num { font: var(--type-card-title); letter-spacing: var(--ls-card-title); color: var(--text); font-variant-numeric: tabular-nums; }
+  html.vx-luxe .ui-docbar-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+  html.vx-luxe .ui-docbar-note { max-width: 860px; margin: calc(-1 * var(--space-3)) auto var(--space-5); }
+  html.vx-luxe .qp-sheet { max-width: 860px; border-color: var(--border-subtle); box-shadow: var(--shadow-md); }
+}
+@media screen and (max-width: 1100px) {
+  /* the line table keeps its columns and scrolls inside the sheet, instead of pushing the page sideways */
+  html.vx-luxe .qp-sheet { max-width: 100%; }
+  html.vx-luxe .qp-sheet .qp-table { display: block; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+}
+@media screen and (max-width: 700px) {
+  html.vx-luxe .qp-actions { position: static; }
+  html.vx-luxe .qp-sheet { padding: var(--space-4); font-size: .8125rem; }
+  html.vx-luxe .qp-sheet .qp-head, html.vx-luxe .qp-sheet .qp-parties { flex-wrap: wrap; }
+}
+
+/* Printing: the top loading bar (teal to champagne) is not part of a document (seen in Phase 08 on a print taken mid-request). */
+@media print { ngx-loading-bar, .ngx-loading-bar-fixed { display: none !important; } }

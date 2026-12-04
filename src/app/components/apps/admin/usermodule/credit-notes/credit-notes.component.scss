@@ -1,12 +1,16 @@
-:host { display: block; margin-top: 1rem; }
+:host { display: block; max-width: 860px; margin: var(--space-5, 1.25rem) auto 0; }
 
-.cn-card { margin-bottom: 1rem; }
-.cn-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+// Hooks: .cn-totals and .cn-error (credit.spec). The issue dialog's totals come from CreditNotesService.preview; the list's
+// "credited so far" and "still owed" are the existing component's sums of the notes listed (kept as they were, Phase 08).
+.cn-card { padding: 0; }
+.cn-head { align-items: flex-end; justify-content: space-between; }
+.cn-cap { display: block; margin-top: 3px; font-size: 0.75rem; color: var(--text-2); }
 .cn-num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.cn-sum { margin: 0.6rem 1.25rem 1rem; }
+.cn-sum { margin: 0; padding: 0 var(--card-pad, 1.25rem); border-bottom: 0; }
 .cn-small { width: 6.5rem; text-align: right; }
 .cn-lines td, .cn-lines th { padding: 0.5rem 0.6rem; }
-.cn-totals { margin-top: 1rem; padding: 0.8rem 1rem; border: 1px solid var(--border); border-radius: var(--r-md); display: flex; flex-direction: column; gap: 0.25rem; max-width: 22rem; margin-left: auto;
+.cn-totals { margin-top: var(--space-4, 1rem); padding: var(--space-3, 0.8rem) var(--space-4, 1rem); background: var(--surface-2); border: 1px solid var(--border-subtle, var(--border)); border-radius: var(--radius-md, var(--r-md)); font-variant-numeric: tabular-nums; display: flex; flex-direction: column; gap: 0.25rem; max-width: 22rem; margin-left: auto;
   div { display: flex; justify-content: space-between; gap: 1rem; } }
 .cn-grand { border-top: 1px solid var(--border); padding-top: 0.35rem; margin-top: 0.2rem; font-size: 1.05rem; }
-.cn-error { margin-top: 0.6rem; padding: 0.55rem 0.8rem; border: 1px solid var(--lost); border-radius: var(--r-md); color: var(--lost); }
+.cn-error { margin-top: var(--space-2, 0.6rem); }
+.cn-intro { margin: 0 0 var(--space-4, 1rem); }

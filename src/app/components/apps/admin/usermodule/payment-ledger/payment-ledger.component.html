@@ -1,128 +1,178 @@
 @if (loading) {
-  <div class="ui-skeleton" style="height: 320px; border-radius: var(--r-lg);"></div>
+  <div class="ui-stack-lg">
+    <div class="ui-skeleton" style="height: 72px; border-radius: var(--radius-card, var(--r-lg));"></div>
+    <div class="ui-skeleton" style="height: 140px; border-radius: var(--radius-card, var(--r-lg));"></div>
+    <div class="ui-skeleton" style="height: 260px; border-radius: var(--radius-card, var(--r-lg));"></div>
+  </div>
 } @else if (failed || !ledger) {
-  <div class="ui-card ui-empty"><strong>This event's payments could not be opened.</strong></div>
+  <div class="ui-card">
+    <app-empty-state icon="wallet" title="This booking's money could not be opened" text="It may not exist, or it is not one you may see. The list of dues has every booking with money owed.">
+      <a class="ui-btn ui-btn-sm" routerLink="/admin/payments">All dues</a>
+    </app-empty-state>
+  </div>
 } @else {
   <div class="ui-stack-lg">
-    <app-page-header title="{{ ledger.guestName || 'Guest' }}" subtitle="{{ ledger.phonenumber }}{{ ledger.eventDate ? ' · event on ' + (ledger.eventDate | date:'dd MMM yyyy') : '' }}">
+    <app-page-header kicker="Finance" title="{{ ledger.guestName || 'Guest' }}" subtitle="{{ ledger.phonenumber }}{{ ledger.eventDate ? ' · event on ' + (ledger.eventDate | date:'dd MMM yyyy') : '' }}">
       <a class="ui-btn ui-btn-ghost" routerLink="/admin/payments">All dues</a>
+      @if (perm.has('events.view')) {
+        <a class="ui-btn" [routerLink]="['/admin/bookings', ledger.eventsId]">Booking page</a>
+      }
       @if (perm.has('payments.record')) {
         <button class="ui-btn ui-btn-primary" (click)="openRecord(recordDialog)">+ Record payment</button>
       }
     </app-page-header>
 
-    <div class="pl-cards">
-      <div class="ui-card pl-card"><span class="ui-small ui-faint">Owed{{ ledger.invoiced > 0 ? ' (invoiced)' : ledger.quoted !== null ? ' (accepted quote)' : '' }}</span><strong>₹ {{ ledger.billed | number:'1.2-2' }}</strong>@if (ledger.credited > 0) { <span class="ui-small ui-faint">after ₹ {{ ledger.credited | number:'1.2-2' }} credited</span> }</div>
-      <div class="ui-card pl-card"><span class="ui-small ui-faint">Received</span><strong>₹ {{ ledger.received | number:'1.2-2' }}</strong></div>
-      <div class="ui-card pl-card"><span class="ui-small ui-faint">Balance</span><strong>₹ {{ ledger.balance | number:'1.2-2' }}</strong></div>
-      <div class="ui-card pl-card" [class.pl-card-bad]="ledger.overdue > 0"><span class="ui-small ui-faint">Overdue</span><strong>₹ {{ ledger.overdue | number:'1.2-2' }}</strong></div>
-      <div class="ui-card pl-card"><span class="ui-small ui-faint">Deposit held</span><strong>₹ {{ ledger.depositHeld | number:'1.2-2' }}</strong></div>
-      <div class="ui-card pl-card"><span class="ui-small ui-faint">Status</span><strong><span class="{{ tagClass(ledger.status) }}">{{ ledger.status }}</span></strong></div>
-    </div>
-
-    <div class="pl-move"><app-move-booking [eventId]="ledger.eventsId" (moved)="onCancelled()"></app-move-booking></div>
-    <app-cancel-booking [eventId]="ledger.eventsId" (cancelled)="onCancelled()"></app-cancel-booking>
+    <!-- ===== the money in one band: the ledger's own figures (PaymentLedger.Compute on the server) ===== -->
+    <section class="ui-card pl-summary pl-cards" aria-label="Money for this booking">
+      <header class="pl-summary-head">
+        <div>
+          <span class="ui-kicker">{{ ledger.invoiced > 0 ? 'Invoiced' : ledger.quoted !== null ? 'Accepted quote' : 'Nothing owed yet' }}</span>
+          <div class="pl-owed"><span class="pl-owed-num">₹{{ ledger.billed | number:'1.2-2' }}</span> <span class="pl-owed-cap">owed</span></div>
+          @if (ledger.credited > 0) { <span class="pl-note-line">after ₹{{ ledger.credited | number:'1.2-2' }} credited</span> }
+        </div>
+        <app-fin-status [status]="ledger.status"></app-fin-status>
+      </header>
+      @if (ledger.billed > 0) {
+        <div class="ui-bar pl-bar" role="progressbar" aria-valuemin="0" [attr.aria-valuemax]="ledger.billed" [attr.aria-valuenow]="ledger.received"
+             [attr.aria-valuetext]="'₹' + (ledger.received | number:'1.2-2') + ' received of ₹' + (ledger.billed | number:'1.2-2') + ' owed'">
+          <i [style.width.%]="ledger.received >= ledger.billed ? 100 : (ledger.received / ledger.billed) * 100"></i>
+        </div>
+      }
+      <dl class="ui-stats pl-stats">
+        <div><dt>Received</dt><dd>₹{{ ledger.received | number:'1.2-2' }}</dd>
+          @if (ledger.refunded > 0) { <span class="pl-note-line">₹{{ ledger.refunded | number:'1.2-2' }} refunded</span> }</div>
+        <div><dt>Still to pay</dt><dd>₹{{ ledger.balance | number:'1.2-2' }}</dd></div>
+        <div [class.pl-alert]="ledger.overdue > 0"><dt>Overdue</dt><dd>₹{{ ledger.overdue | number:'1.2-2' }}</dd>
+          @if (ledger.overdue > 0) { <span class="pl-note-line">part of what is still to pay</span> }</div>
+        <div><dt>Deposit held</dt><dd>₹{{ ledger.depositHeld | number:'1.2-2' }}</dd>
+          @if (ledger.depositHeld > 0) { <span class="pl-note-line">not counted as paid</span> }</div>
+      </dl>
+    </section>
 
     @if (ledger.billed === 0) {
-      <div class="ui-card pl-note" role="status">Nothing is owed yet: this event has no accepted quote or issued invoice. Payments recorded now count as an advance.</div>
+      <div class="ui-note pl-note" role="status">Nothing is owed yet: this booking has no accepted quote or issued invoice. Payments recorded now count as an advance.</div>
     }
 
-    @if (perm.has('portal.manage')) {
-      <div class="ui-card">
-        <div class="ui-card-head pl-head">
-          <strong class="pl-grow">Customer link</strong>
-          <app-send-portal-link [eventId]="ledger.eventsId" (sent)="onLinkSent($event)"></app-send-portal-link>
-          <button type="button" class="ui-btn ui-btn-sm" (click)="createLink()" [disabled]="linkBusy">New link to copy</button>
-        </div>
-        @if (newLink) {
-          <div class="pl-note" role="status">
-            <p class="ui-small">@if (newLink.sentBy) {Sent by {{ newLink.sentBy }}. }Copy this now if you need it; it is not shown again. It lets the customer see the quote, accept it and pay, until {{ newLink.expiresAt | date:'dd MMM yyyy' }}.</p>
-            <div class="pl-linkbox"><input class="ui-input" readonly [value]="newLink.url" aria-label="Customer link"><button type="button" class="ui-btn ui-btn-primary" (click)="copyLink()">Copy</button></div>
+    <div class="pl-grid">
+      <div class="ui-stack-lg pl-main">
+        <!-- ===== instalment plan ===== -->
+        <section class="ui-card" aria-label="Instalment plan">
+          <header class="ui-card-head pl-head">
+            <div><span class="ui-kicker">When it is due</span><h2>Instalment plan</h2></div>
+            @if (perm.has('payments.record')) {
+              <button type="button" class="ui-btn ui-btn-sm" (click)="openPlan(planDialog)">{{ ledger.plan.length ? 'Edit plan' : 'Plan instalments' }}</button>
+            }
+          </header>
+          @if (!ledger.plan.length) {
+            <app-empty-state icon="calender" title="No plan yet" text="Split what is owed into an advance, a second payment and a final payment, each with a due date."></app-empty-state>
+          } @else {
+            <div class="ui-table-wrap">
+              <table class="ui-table">
+                <thead><tr><th>Instalment</th><th>Due</th><th class="ui-num">Amount</th><th>State</th></tr></thead>
+                <tbody>
+                  @for (step of ledger.plan; track step.label + step.dueDate) {
+                    <tr [class.pl-row-late]="step.state === 'Overdue'">
+                      <td data-label="Instalment"><b>{{ step.label }}</b></td>
+                      <td data-label="Due" class="ui-tabular">{{ step.dueDate | date:'dd MMM yyyy' }}</td>
+                      <td data-label="Amount" class="ui-num ui-tabular">₹{{ step.amount | number:'1.2-2' }}@if (step.state !== 'Paid' && step.unpaid < step.amount) {<div class="ui-small pl-left">₹{{ step.unpaid | number:'1.2-2' }} left</div>}</td>
+                      <td data-label="State"><app-fin-status [status]="step.state"></app-fin-status></td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+            <p class="ui-help pl-foot-help">Money received pays the instalments in date order.</p>
+          }
+        </section>
+
+        <!-- ===== entries ===== -->
+        <section class="ui-card" aria-label="Entries">
+          <header class="ui-card-head pl-head">
+            <div><span class="ui-kicker">What came in and went out</span><h2>Entries</h2></div>
+          </header>
+          @if (!ledger.payments.length) {
+            <app-empty-state icon="receipt" title="Nothing recorded yet" text="Payments, deposits and refunds for this booking are listed here, each with its receipt."></app-empty-state>
+          } @else {
+            <div class="ui-table-wrap">
+              <table class="ui-table">
+                <thead><tr><th>Date</th><th>What</th><th>Receipt</th><th class="ui-num">Amount</th><th><span class="ui-sr-only">Actions</span></th></tr></thead>
+                <tbody>
+                  @for (row of ledger.payments; track row.paymentId) {
+                    <tr [class.pl-off]="row.status === 'Reversed'">
+                      <td data-label="Date" class="ui-tabular">{{ row.receivedOn | date:'dd MMM yyyy' }}</td>
+                      <td data-label="What" class="ui-td-stack">
+                        <div class="pl-what">{{ kindLabel(row.kind) }}@if (row.status === 'Reversed') { <app-fin-status status="Reversed"></app-fin-status> }</div>
+                        <span class="ui-small ui-faint pl-block">{{ row.modeName }}@if (row.reference) { · {{ row.reference }} }@if (row.invoiceNumber) { · against {{ row.invoiceNumber }} }</span>
+                        @if (row.status === 'Reversed') { <span class="ui-small ui-faint pl-block">Reason: {{ row.reverseReason }}</span> }
+                      </td>
+                      <td data-label="Receipt" class="pl-nowrap">
+                        @if (row.receiptNumber) { <a [routerLink]="['/admin/payments', row.paymentId, 'receipt']" target="_blank">{{ row.receiptNumber }}</a> } @else { — }
+                      </td>
+                      <td data-label="Amount" class="ui-num ui-tabular pl-amt" [class.pl-out]="signed(row) < 0">{{ signed(row) < 0 ? '−' : '' }}₹{{ (signed(row) < 0 ? -signed(row) : signed(row)) | number:'1.2-2' }}</td>
+                      <td class="ui-actions-cell">
+                        @if (row.status === 'Recorded' && perm.has('payments.refund')) {
+                          <div class="ui-actions"><button type="button" class="ui-btn ui-btn-sm ui-btn-danger-text" (click)="reverse(row)">Reverse</button></div>
+                        }
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </section>
+
+        <app-event-documents [eventId]="ledger.eventsId"></app-event-documents>
+      </div>
+
+      <aside class="ui-stack-lg pl-side">
+        <!-- ===== customer link ===== -->
+        @if (perm.has('portal.manage')) {
+          <section class="ui-card" aria-label="Customer link">
+            <header class="ui-card-head pl-head">
+              <div><span class="ui-kicker">The customer's page</span><h2>Customer link</h2></div>
+            </header>
+            <div class="pl-side-body">
+              <p class="ui-help">A private page where the customer sees the quote, accepts it and pays online (the portal must be on in Settings).</p>
+              <div class="pl-link-actions">
+                <app-send-portal-link [eventId]="ledger.eventsId" (sent)="onLinkSent($event)"></app-send-portal-link>
+                <button type="button" class="ui-btn ui-btn-sm" (click)="createLink()" [disabled]="linkBusy">New link to copy</button>
+              </div>
+              @if (newLink) {
+                <div class="ui-note pl-note pl-newlink" role="status">
+                  <p class="ui-small">@if (newLink.sentBy) {Sent by {{ newLink.sentBy }}. }Copy this now if you need it; it is not shown again. It works until {{ newLink.expiresAt | date:'dd MMM yyyy' }}.</p>
+                  <div class="pl-linkbox"><input class="ui-input" readonly [value]="newLink.url" aria-label="Customer link"><button type="button" class="ui-btn ui-btn-primary" (click)="copyLink()">Copy</button></div>
+                </div>
+              }
+              @if (links.length) {
+                <ul class="pl-links">
+                  @for (l of links; track l.portalLinkId) {
+                    <li [class.pl-off]="!l.active">
+                      <div class="pl-link-top">
+                        <app-fin-status [status]="l.revokedAt ? 'Switched off' : l.active ? 'Active' : 'Expired'"></app-fin-status>
+                        @if (l.active) { <button type="button" class="ui-btn ui-btn-sm ui-btn-ghost" (click)="revokeLink(l.portalLinkId)">Switch off</button> }
+                      </div>
+                      <span class="ui-small ui-faint">Made {{ l.createdDate | date:'dd MMM yyyy' }} by {{ l.createdByName }} · until {{ l.expiresAt | date:'dd MMM yyyy' }}</span>
+                      <span class="ui-small ui-faint">Opened {{ l.viewCount }} {{ l.viewCount === 1 ? 'time' : 'times' }}@if (l.lastViewedAt) { · last {{ l.lastViewedAt | date:'dd MMM, h:mm a' }} }</span>
+                    </li>
+                  }
+                </ul>
+              } @else if (!newLink) {
+                <p class="ui-small ui-faint pl-none">No link yet.</p>
+              }
+            </div>
+          </section>
+        }
+
+        <!-- ===== the booking ===== -->
+        <section class="ui-card" aria-label="Booking actions">
+          <header class="ui-card-head pl-head"><div><span class="ui-kicker">The booking</span><h2>Date and cancellation</h2></div></header>
+          <div class="pl-side-body pl-booking">
+            <div class="pl-move"><app-move-booking [eventId]="ledger.eventsId" (moved)="onCancelled()"></app-move-booking></div>
+            <app-cancel-booking [eventId]="ledger.eventsId" (cancelled)="onCancelled()"></app-cancel-booking>
           </div>
-        }
-        @if (!links.length) {
-          <div class="ui-empty ui-small">No link yet. Make one to let the customer view, accept and pay online (the portal must be switched on in Settings).</div>
-        } @else {
-          <div class="ui-table-wrap"><table class="ui-table">
-            <thead><tr><th>Made</th><th>By</th><th>Expires</th><th>Opened</th><th>State</th><th></th></tr></thead>
-            <tbody>
-              @for (l of links; track l.portalLinkId) {
-                <tr [class.pl-off]="!l.active">
-                  <td>{{ l.createdDate | date:'dd MMM yyyy' }}</td><td>{{ l.createdByName }}</td><td>{{ l.expiresAt | date:'dd MMM yyyy' }}</td>
-                  <td>{{ l.viewCount }}@if (l.lastViewedAt) { · last {{ l.lastViewedAt | date:'dd MMM, h:mm a' }} }</td>
-                  <td>{{ l.revokedAt ? 'Switched off' : l.active ? 'Active' : 'Expired' }}</td>
-                  <td>@if (l.active) { <button type="button" class="ui-btn ui-btn-sm ui-btn-ghost" (click)="revokeLink(l.portalLinkId)">Switch off</button> }</td>
-                </tr>
-              }
-            </tbody>
-          </table></div>
-        }
-      </div>
-    }
-
-    <app-event-documents [eventId]="ledger.eventsId"></app-event-documents>
-
-    <div class="ui-card">
-      <div class="ui-card-head pl-head">
-        <strong>Instalment plan</strong>
-        @if (perm.has('payments.record')) {
-          <button type="button" class="ui-btn ui-btn-sm" (click)="openPlan(planDialog)">{{ ledger.plan.length ? 'Edit plan' : 'Plan instalments' }}</button>
-        }
-      </div>
-      @if (!ledger.plan.length) {
-        <div class="ui-empty ui-small">No plan yet. Split what is owed into an advance, a second payment and a final payment, each with a due date.</div>
-      } @else {
-        <div class="ui-table-wrap">
-          <table class="ui-table">
-            <thead><tr><th>Instalment</th><th>Due</th><th class="pl-num">Amount (₹)</th><th>State</th></tr></thead>
-            <tbody>
-              @for (step of ledger.plan; track step.label + step.dueDate) {
-                <tr>
-                  <td data-label="Instalment"><b>{{ step.label }}</b></td>
-                  <td data-label="Due">{{ step.dueDate | date:'dd MMM yyyy' }}</td>
-                  <td data-label="Amount" class="pl-num">{{ step.amount | number:'1.2-2' }}@if (step.state !== 'Paid' && step.unpaid < step.amount) {<div class="ui-small ui-faint">{{ step.unpaid | number:'1.2-2' }} left</div>}</td>
-                  <td data-label="State"><span class="ui-tag {{ step.state === 'Overdue' ? 'pl-bad' : step.state === 'Paid' ? 'pl-good' : 'pl-mid' }}">{{ step.state }}</span></td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        </div>
-      }
-    </div>
-
-    <div class="ui-card">
-      <div class="ui-card-head"><strong>Entries</strong></div>
-      @if (!ledger.payments.length) {
-        <div class="ui-empty ui-small">Nothing recorded yet.</div>
-      } @else {
-        <div class="ui-table-wrap">
-          <table class="ui-table">
-            <thead><tr><th>Date</th><th>What</th><th>How</th><th>Receipt</th><th class="pl-num">Amount (₹)</th><th></th></tr></thead>
-            <tbody>
-              @for (row of ledger.payments; track row.paymentId) {
-                <tr [class.pl-off]="row.status === 'Reversed'">
-                  <td data-label="Date">{{ row.receivedOn | date:'dd MMM yyyy' }}</td>
-                  <td data-label="What">
-                    {{ kindLabel(row.kind) }}
-                    @if (row.invoiceNumber) { <span class="ui-small ui-faint">· {{ row.invoiceNumber }}</span> }
-                    @if (row.status === 'Reversed') { <br><span class="ui-small pl-bad">Reversed: {{ row.reverseReason }}</span> }
-                  </td>
-                  <td data-label="How">{{ row.modeName }}@if (row.reference) { <span class="ui-small ui-faint"> · {{ row.reference }}</span> }</td>
-                  <td data-label="Receipt">
-                    @if (row.receiptNumber) { <a [routerLink]="['/admin/payments', row.paymentId, 'receipt']" target="_blank">{{ row.receiptNumber }}</a> } @else { — }
-                  </td>
-                  <td data-label="Amount" class="pl-num">{{ signed(row) | number:'1.2-2' }}</td>
-                  <td class="pl-actions">
-                    @if (row.status === 'Recorded' && perm.has('payments.refund')) {
-                      <button type="button" class="ui-btn ui-btn-sm ui-btn-ghost" (click)="reverse(row)">Reverse</button>
-                    }
-                  </td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        </div>
-      }
+        </section>
+      </aside>
     </div>
   </div>
 }
@@ -139,20 +189,20 @@
         <select id="plKind" class="ui-select" formControlName="kind">
           @for (k of kinds; track k.value) { <option [value]="k.value">{{ k.label }}</option> }
         </select>
-        @if (form.value.kind === 'Deposit') { <span class="ui-small ui-faint">A deposit is held for the customer and is not counted as paid.</span> }
+        @if (form.value.kind === 'Deposit') { <span class="ui-help">A deposit is held for the customer and is not counted as paid.</span> }
       </div>
       <div class="ui-field">
-        <label for="plAmount">Amount (₹) <span class="pl-req">*</span></label>
+        <label for="plAmount">Amount (₹) <span class="ui-req" aria-hidden="true">*</span></label>
         <input id="plAmount" class="ui-input" formControlName="amount" type="number" min="0.01" step="0.01">
         @if (form.controls.amount.invalid && form.controls.amount.touched) { <span class="ui-err">Enter an amount.</span> }
       </div>
       <div class="ui-field">
         <label for="plDate">Date received</label>
         <input id="plDate" class="ui-input" formControlName="receivedOn" type="date">
-        <span class="ui-small ui-faint">Leave empty for today.</span>
+        <span class="ui-help">Leave empty for today.</span>
       </div>
       <div class="ui-field">
-        <label for="plMode">How it was paid <span class="pl-req">*</span></label>
+        <label for="plMode">How it was paid <span class="ui-req" aria-hidden="true">*</span></label>
         <select id="plMode" class="ui-select" formControlName="paymentModeId">
           <option [ngValue]="null" disabled>Choose…</option>
           @for (m of modes; track m.paymentModeId) { <option [ngValue]="m.paymentModeId">{{ m.name }}</option> }
@@ -190,7 +240,7 @@
     <button type="button" class="ui-modal-x" aria-label="Close" (click)="modal.dismiss('Cross click')"></button>
   </div>
   <div class="ui-modal-body">
-    <p class="ui-small ui-faint">Money received pays the instalments in date order. One shows as overdue the day after its due date if it is not covered.</p>
+    <p class="ui-help">Money received pays the instalments in date order. One shows as overdue the day after its due date if it is not covered.</p>
     <div class="pl-steps">
       @for (step of steps.controls; track step; let i = $index) {
         <div class="pl-step" [formGroup]="step">

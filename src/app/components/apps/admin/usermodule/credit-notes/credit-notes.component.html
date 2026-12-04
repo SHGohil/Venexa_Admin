@@ -1,30 +1,33 @@
-<div class="ui-card cn-card no-print">
-  <div class="ui-card-head cn-head">
-    <strong>Credit notes</strong>
+<section class="ui-card cn-card no-print" aria-label="Credit notes">
+  <header class="ui-card-head cn-head">
+    <div><span class="ui-kicker">Against this invoice</span><h2>Credit notes</h2></div>
     @if (canIssue) { <button type="button" class="ui-btn ui-btn-sm" (click)="open()">Issue a credit note</button> }
-  </div>
+  </header>
   @if (!notes.length) {
-    <div class="ui-empty ui-small">No credit notes. Issue one to take an amount off this invoice (a discount agreed afterwards, a service not delivered, a correction) without changing the invoice.</div>
+    <app-empty-state icon="receipt" title="No credit notes" text="Issue one to take an amount off this invoice (a discount agreed afterwards, a service not delivered, a correction) without changing the invoice."></app-empty-state>
   } @else {
     <div class="ui-table-wrap">
       <table class="ui-table">
-        <thead><tr><th>Credit note</th><th>Date</th><th>Reason</th><th class="cn-num">Amount (₹)</th><th></th></tr></thead>
+        <thead><tr><th>Credit note</th><th>Date</th><th>Reason</th><th class="ui-num">Amount</th><th><span class="ui-sr-only">Documents</span></th></tr></thead>
         <tbody>
           @for (n of notes; track n.creditNoteId) {
             <tr>
               <td data-label="Credit note"><b>{{ n.number }}</b></td>
-              <td data-label="Date">{{ n.creditDate | date:'dd MMM yyyy' }}</td>
+              <td data-label="Date" class="ui-tabular">{{ n.creditDate | date:'dd MMM yyyy' }}</td>
               <td data-label="Reason">{{ n.reason }}</td>
-              <td data-label="Amount" class="cn-num">{{ n.total | number:'1.2-2' }}</td>
-              <td><app-document-actions kind="creditnote" [id]="n.creditNoteId" label="credit note"></app-document-actions></td>
+              <td data-label="Amount" class="ui-num ui-tabular"><b>₹{{ n.total | number:'1.2-2' }}</b></td>
+              <td class="ui-actions-cell"><app-document-actions kind="creditnote" [id]="n.creditNoteId" label="credit note"></app-document-actions></td>
             </tr>
           }
         </tbody>
       </table>
     </div>
-    <p class="ui-small cn-sum">Credited so far ₹{{ credited | number:'1.2-2' }}. Still owed on this invoice before payments: ₹{{ remaining | number:'1.2-2' }}.</p>
+    <dl class="ui-stats cn-sum">
+      <div><dt>Credited so far</dt><dd>₹{{ credited | number:'1.2-2' }}</dd></div>
+      <div><dt>Still owed on this invoice</dt><dd>₹{{ remaining | number:'1.2-2' }}</dd><span class="cn-cap">before payments</span></div>
+    </dl>
   }
-</div>
+</section>
 
 <ng-template #issueDialog let-modal>
   <div class="ui-modal-head">
@@ -32,7 +35,7 @@
     <button type="button" class="ui-modal-x" aria-label="Close" (click)="modal.dismiss('Cross click')"></button>
   </div>
   <div class="ui-modal-body">
-    <p class="ui-small ui-faint">Raise the quantity of anything being credited, or add a line of your own (for example a goodwill discount). GST is worked out the same way as on the invoice. At most ₹{{ remaining | number:'1.2-2' }} can still be credited.</p>
+    <p class="ui-help cn-intro">Raise the quantity of anything being credited, or add a line of your own (for example a goodwill discount). GST is worked out the same way as on the invoice. At most ₹{{ remaining | number:'1.2-2' }} can still be credited.</p>
 
     <div class="ui-field">
       <label for="cnReason">Why is this being credited?</label>
@@ -82,14 +85,14 @@
         }
         @if (preview.totals.roundOff) { <div><span>Round off</span><b>₹{{ preview.totals.roundOff | number:'1.2-2' }}</b></div> }
         <div class="cn-grand"><span>Credit total</span><b>₹{{ preview.totals.total | number:'1.2-2' }}</b></div>
-        @if (!preview.fits) { <div class="cn-error" role="alert">That is more than the ₹{{ preview.remaining | number:'1.2-2' }} still left to credit on this invoice.</div> }
+        @if (!preview.fits) { <div class="ui-note ui-danger cn-error" role="alert">That is more than the ₹{{ preview.remaining | number:'1.2-2' }} still left to credit on this invoice.</div> }
       } @else if (previewError) {
-        <div class="cn-error" role="alert">{{ previewError }}</div>
+        <div class="ui-note ui-danger cn-error" role="alert">{{ previewError }}</div>
       } @else {
         <span class="ui-small ui-faint">Enter a credit quantity on at least one line to see the figures.</span>
       }
     </div>
-    @if (error) { <div class="cn-error" role="alert">{{ error }}</div> }
+    @if (error) { <div class="ui-note ui-danger cn-error" role="alert">{{ error }}</div> }
   </div>
   <div class="ui-modal-foot">
     <button type="button" class="ui-btn" (click)="modal.dismiss('cancel')">Cancel</button>

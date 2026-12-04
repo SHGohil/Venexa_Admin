@@ -13,8 +13,8 @@
 | 04 | Application shell and navigation (switch goes global) | COMPLETED | APPROVED (owner started Phase 05) | 03 Dec 2026 |
 | 05 | Premium dashboard | COMPLETED | APPROVED (owner started Phase 06) | 04 Dec 2026 |
 | 06 | Enquiries and CRM | COMPLETED | APPROVED (owner started Phase 07) | 04 Dec 2026 |
-| 07 | Bookings and calendar | **COMPLETED** | **PENDING** | 04 Dec 2026 |
-| 08 | Finance and documents | NOT STARTED | n/a | |
+| 07 | Bookings and calendar | COMPLETED | APPROVED (owner started Phase 08) | 04 Dec 2026 |
+| 08 | Finance and documents | **IN PROGRESS** (built; final verification pending) | n/a | 04 Dec 2026 |
 | 09 | Event operations | NOT STARTED | n/a | |
 | 10 | Reports, settings and onboarding | NOT STARTED (Business profile done as Phase 02 representative) | n/a | |
 | 11 | Final QA and polish | NOT STARTED | n/a | |
@@ -145,7 +145,7 @@
 
 ## Phase 07: Bookings and calendar
 
-- **Status:** COMPLETED · **Approval:** PENDING
+- **Status:** COMPLETED · **Approval:** APPROVED (owner started Phase 08)
 - **Branch:** `ui/luxe-redesign` (local, not pushed), its own commit.
 - **Docs:** `VENEXA_BOOKING_IMPLEMENTATION.md`, `VENEXA_CALENDAR_DESIGN.md`, `VENEXA_BOOKING_WORKFLOW_MAPPING.md`, `VENEXA_AVAILABILITY_VALIDATION.md`, `VENEXA_BOOKING_UI_VALIDATION.md`. Screens: `prototype-review/phase07/`. Two documents the brief named (`VENEXA_ENQUIRIES_IMPLEMENTATION.md`, `VENEXA_SALES_WORKFLOW_DESIGN.md`) never existed; Phase 06 is in `VENEXA_CRM_IMPLEMENTATION.md`.
 - **Done:**
@@ -161,7 +161,36 @@
   - Lint 133 → 128 on the touched folders; production build passes.
 - **Known limitations:** API gaps C1–C8 in `VENEXA_BOOKING_IMPLEMENTATION.md` §4. Most visible: a multi-day booking shows on its first day only in the calendar; no pending-approval or cancelled marker in the calendar. `Events/owners` can exceed the perf command limit as users grow. Failure states reviewed in code, not forced.
 
-## Phases 08–11
+## Phase 08: Finance, payments and documents
+
+- **Status:** IN PROGRESS: the work is built and committed locally; final verification is pending (below). · **Approval:** n/a until verified
+- **Docs:** `VENEXA_FINANCE_IMPLEMENTATION.md`, `VENEXA_FINANCE_API_MAPPING.md`, `VENEXA_PAYMENT_WORKFLOW_VALIDATION.md`, `VENEXA_DOCUMENT_DESIGN_VALIDATION.md`, `VENEXA_FINANCE_UI_REVIEW.md`. Screens: `prototype-review/phase08/`.
+- **Done:**
+  - **Shared:** one status badge for every money and document state (`<app-fin-status>`); a screen-only document frame (sticky bar, framed sheet, the line table scrolling inside the sheet up to 1100px).
+  - **Booking ledger:** one money band with relations spelled out; plan, entries and agreements in the main column; customer link, date and cancellation in a side column.
+  - **Payments:** status filter, Next due, and an honest failure state (it used to say "Nothing is due").
+  - **Quotes:** list badges; editor sections and a server-totals panel ("Taxable value", "Total payable").
+  - **Invoices:** event date and badges in the list; document bar and cancelled note on the document.
+  - **Credit notes, agreements and the email dialog:** credit notes as a titled panel with a strip; the agreement signing track (written → sent → signed); email notices on the system tones.
+  - **Reports and pricing:** Cancellations and Accounts export as strips; rate card and packages with badges, quieter inactive rows and package cards.
+  - **Print:** the loading bar no longer prints.
+- **Verified:**
+  - Run A, full e2e: 134/138; three failures were wording and hooks this phase changed (fixed), one a server stall.
+  - Run B, targeted, after the fixes: 25/25 passed, including credit, cancelling with a refund, the three document tests, recording a payment, customer pays (simulated) and Indian grouping. The run was then stopped by Claude Code for low memory.
+  - Sweep: 88 views, 0 overflow.
+  - Role walk: 5 roles × 11 routes.
+  - PDFs: quote, invoice and receipt downloaded.
+  - Print rendering: the sheet only.
+- **Pending (needs enough free memory):**
+  1. Re-run `sharing`, `pricing` and `perf`.
+  2. Production build.
+  3. Lint on the touched folders.
+  4. Then mark COMPLETED.
+
+  `VenexaE2E` (the e2e throwaway database) was left behind by the stopped run; the next `run-e2e.ps1` drops it first.
+- **Known limitations:** F1–F8 in `VENEXA_FINANCE_API_MAPPING.md` §3 (no cross-booking payments, receipts or credit-note lists, no document centre, no refund states, no WhatsApp PDFs, the own-scope pop-up); the customer portal is not redesigned (Phase 10); Razorpay not tested (no credentials).
+
+## Phases 09–11
 
 - **Status:** NOT STARTED. Tasks as in `VENEXA_UI_UX_IMPLEMENTATION_PLAN.md`.
 

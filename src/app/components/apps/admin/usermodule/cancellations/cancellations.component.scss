@@ -25,3 +25,15 @@
 .cn-open {
   color: var(--lost);
 }
+
+// Phase 08: stats strip and table on the design system
+.cr-summary { padding: var(--space-2, 0.5rem) var(--card-pad, 1.25rem); }
+.cr-summary .cr-stats { border: 0; }
+.cr-cap { display: block; margin-top: 3px; font-size: 0.75rem; color: var(--text-2); }
+.cr-card { padding: 0; }
+.cr-refund { margin-top: 3px; }
+@media (max-width: 700px) {
+  .cr-summary .cr-stats { grid-template-columns: 1fr 1fr; }
+  .cr-summary .cr-stats > div:nth-child(3) { border-left: 0; padding-left: 0; }
+  .cr-summary .cr-stats > div:nth-child(n + 3) { border-top: 1px solid var(--border-subtle, var(--border)); }
+}

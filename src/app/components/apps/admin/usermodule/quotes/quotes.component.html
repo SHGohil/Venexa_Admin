@@ -1,31 +1,32 @@
 <div class="ui-stack-lg">
-  <app-page-header title="Quotes" subtitle="{{ loading ? '' : total + ' quote' + (total === 1 ? '' : 's') }}">
+  <app-page-header kicker="Finance" title="Quotes" subtitle="{{ loading ? '' : total + ' quote' + (total === 1 ? '' : 's') }}">
     @if (canManage) {
       <button class="ui-btn ui-btn-primary" (click)="openNew(newDialog)" [disabled]="business && !business.isReadyForQuotes">+ New quote</button>
     }
   </app-page-header>
 
   @if (business && !business.isReadyForQuotes) {
-    <div class="ui-card qt-note" role="status">
+    <div class="ui-note ui-warn qt-note" role="status">
       Quotes need your business state to work out GST.
       @if (perm.has('settings.manage')) { <a routerLink="/settings/business">Set up the business profile</a>. }
       @else { Ask an administrator to set up the business profile. }
     </div>
   }
 
-  <div class="ui-card">
+  <div class="ui-card qt-card">
     <div class="ui-tabs qt-tabs" role="tablist">
       @for (tab of tabs; track tab.value) {
         <button type="button" role="tab" class="ui-tab" [class.ui-active]="status === tab.value" (click)="setStatus(tab.value)">{{ tab.label }}</button>
       }
     </div>
-    <div class="ui-card-head">
+    <div class="ui-card-head qt-head">
+      <p class="ui-help qt-help">Every total is worked out by the server from your rate card and GST settings.</p>
       <input type="search" class="ui-input qt-search" aria-label="Search quotes" placeholder="Search by quote number or customer" [ngModel]="search" (ngModelChange)="onSearch($event)">
     </div>
 
     <div class="ui-table-wrap">
       <table class="ui-table">
-        <thead><tr><th>Quote</th><th>Customer</th><th>Event date</th><th>Valid until</th><th>Status</th><th class="qt-num">Total (₹)</th></tr></thead>
+        <thead><tr><th>Quote</th><th>Customer</th><th>Event date</th><th>Valid until</th><th>Status</th><th class="ui-num">Quote total</th></tr></thead>
         @if (loading) {
           <tbody><tr><td colspan="6"><div class="ui-skeleton" style="height: 120px;"></div></td></tr></tbody>
         }
@@ -43,13 +44,13 @@
         @if (!loading && rows.length) {
           <tbody>
             @for (row of rows; track row.quoteId) {
-              <tr class="qt-row" tabindex="0" uiKeyClick (click)="open(row, editor)">
-                <td data-label="Quote"><b>{{ row.number }}</b> <span class="ui-faint">v{{ row.version }}</span></td>
+              <tr class="qt-row ui-clickable" tabindex="0" uiKeyClick (click)="open(row, editor)" [class.qt-faded]="row.status === 'Superseded' || row.status === 'Rejected' || row.status === 'Expired'">
+                <td data-label="Quote"><b class="ui-tabular">{{ row.number }}</b> <span class="ui-faint ui-small">v{{ row.version }}</span></td>
                 <td data-label="Customer">{{ row.customerName || '—' }}</td>
-                <td data-label="Event date">{{ row.eventDate ? (row.eventDate | date:'dd MMM yyyy') : '—' }}</td>
-                <td data-label="Valid until">{{ row.validUntil | date:'dd MMM yyyy' }}</td>
-                <td data-label="Status"><span class="ui-tag {{ tagClass(row.status) }}">{{ row.status }}</span></td>
-                <td data-label="Total" class="qt-num">{{ row.total | number:'1.2-2' }}</td>
+                <td data-label="Event date" class="ui-tabular">{{ row.eventDate ? (row.eventDate | date:'dd MMM yyyy') : '—' }}</td>
+                <td data-label="Valid until" class="ui-tabular">{{ row.validUntil | date:'dd MMM yyyy' }}</td>
+                <td data-label="Status"><app-fin-status [status]="row.status"></app-fin-status></td>
+                <td data-label="Quote total" class="ui-num ui-tabular qt-total">₹{{ row.total | number:'1.2-2' }}</td>
               </tr>
             }
           </tbody>
@@ -58,13 +59,13 @@
     </div>
 
     @if (pageCount > 1) {
-      <div class="ui-card-head">
-        <div class="ui-row">
+      <nav class="ui-pager" aria-label="Pages">
+        <span class="ui-pager-info">Page {{ page }} of {{ pageCount }}</span>
+        <span class="ui-pager-btns">
           <button type="button" class="ui-btn ui-btn-sm" [disabled]="page <= 1" (click)="load(page - 1)">Previous</button>
-          <span class="ui-small">Page {{ page }} of {{ pageCount }}</span>
           <button type="button" class="ui-btn ui-btn-sm" [disabled]="page >= pageCount" (click)="load(page + 1)">Next</button>
-        </div>
-      </div>
+        </span>
+      </nav>
     }
   </div>
 </div>
@@ -96,12 +97,13 @@
     <div class="ui-modal-head">
       <h6 class="ui-modal-title">
         {{ quote.number }} <span class="ui-faint">v{{ quote.version }}</span>
-        <span class="ui-tag {{ tagClass(quote.status) }} qt-status">{{ quote.status }}</span>
+        <app-fin-status class="qt-status" [status]="quote.status"></app-fin-status>
       </h6>
       <button type="button" class="ui-modal-x" aria-label="Close" (click)="modal.dismiss('Cross click')"></button>
     </div>
 
     <div class="ui-modal-body qt-body">
+      <h3 class="qt-sec">Customer and tax</h3>
       <form [formGroup]="form" class="ui-formgrid">
         <div class="ui-field">
           <label for="qtCustomer">Customer</label>
@@ -121,7 +123,7 @@
           <select id="qtPlace" class="ui-select" formControlName="placeOfSupplyState" [attr.disabled]="editable ? null : true">
             @for (s of states; track s.code) { <option [value]="s.code">{{ s.name }}</option> }
           </select>
-          <span class="ui-small ui-faint">{{ totals?.intra ? 'Same state: CGST + SGST' : 'Another state: IGST' }}</span>
+          <span class="ui-help">{{ totals?.intra ? 'Same state: CGST + SGST' : 'Another state: IGST' }}</span>
         </div>
         <div class="ui-field qt-wide">
           <label for="qtAddress">Billing address</label>
@@ -129,11 +131,11 @@
         </div>
       </form>
 
-      <h6 class="qt-heading">Items</h6>
+      <h3 class="qt-sec">Items</h3>
       <div class="ui-table-wrap">
         <table class="ui-table qt-lines">
           <thead>
-            <tr><th>Description</th><th class="qt-num">Qty</th><th class="qt-num">Price (₹)</th><th class="qt-num">Disc %</th><th class="qt-num">GST %</th><th class="qt-num">Amount (₹)</th>@if (editable) { <th></th> }</tr>
+            <tr><th>Description</th><th class="qt-num">Qty</th><th class="qt-num">Price (₹)</th><th class="qt-num">Disc %</th><th class="qt-num">GST %</th><th class="qt-num">Amount (₹)</th>@if (editable) { <th><span class="ui-sr-only">Remove</span></th> }</tr>
           </thead>
           <tbody>
             @for (line of lines; track $index; let i = $index) {
@@ -183,8 +185,9 @@
       }
 
       @if (totals; as t) {
-        <dl class="qt-totals">
-          <div><dt>Subtotal</dt><dd>{{ t.subtotal | number:'1.2-2' }}</dd></div>
+        <dl class="qt-totals" aria-live="polite">
+          <div class="qt-totals-cap"><dt>Worked out by the server</dt><dd></dd></div>
+          <div><dt>Taxable value</dt><dd>{{ t.subtotal | number:'1.2-2' }}</dd></div>
           @if (t.intra) {
             <div><dt>CGST</dt><dd>{{ t.cgst | number:'1.2-2' }}</dd></div>
             <div><dt>SGST</dt><dd>{{ t.sgst | number:'1.2-2' }}</dd></div>
@@ -192,10 +195,11 @@
             <div><dt>IGST</dt><dd>{{ t.igst | number:'1.2-2' }}</dd></div>
           }
           @if (t.roundOff) { <div><dt>Round off</dt><dd>{{ t.roundOff | number:'1.2-2' }}</dd></div> }
-          <div class="qt-grand"><dt>Total (₹)</dt><dd>{{ t.total | number:'1.2-2' }}</dd></div>
+          <div class="qt-grand"><dt>Total payable (₹)</dt><dd>{{ t.total | number:'1.2-2' }}</dd></div>
         </dl>
       }
 
+      <h3 class="qt-sec">Notes and terms</h3>
       <form [formGroup]="form" class="ui-formgrid qt-text">
         <div class="ui-field qt-wide">
           <label for="qtNotes">Notes for the customer</label>
@@ -214,7 +218,7 @@
       @if (canManage) {
         @switch (quote.status) {
           @case ('Draft') {
-            <button type="button" class="ui-btn ui-btn-ghost" (click)="discard()" [disabled]="working">Delete draft</button>
+            <button type="button" class="ui-btn ui-btn-danger-text" (click)="discard()" [disabled]="working">Delete draft</button>
             <button type="button" class="ui-btn" (click)="save()" [disabled]="working">Save</button>
             <button type="button" class="ui-btn ui-btn-primary" (click)="send()" [disabled]="working">Save and mark as sent</button>
           }

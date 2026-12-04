@@ -4,11 +4,21 @@
   <div class="ui-card ui-empty"><strong>This receipt could not be opened.</strong></div>
 } @else {
   <div class="qp-actions no-print">
-    <button type="button" class="ui-btn ui-btn-primary" (click)="print()">Print / Save as PDF</button>
-    @if (receipt.receiptNumber) { <app-document-actions kind="receipt" [id]="receipt.paymentId" label="receipt"></app-document-actions> }
-    <a class="ui-btn ui-btn-ghost" [routerLink]="['/admin/payments/event', receipt.eventsId]">Back to payments</a>
-    @if (receipt.status === 'Reversed') { <span class="ui-small pr-note">Reversed: {{ receipt.reverseReason }}</span> }
+    <div class="ui-docbar-id">
+      <a class="ui-btn ui-btn-ghost ui-btn-icon" [routerLink]="['/admin/payments/event', receipt.eventsId]" aria-label="Back to payments" data-tooltip="Back to payments">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg>
+      </a>
+      <div><span class="ui-kicker">{{ title }}</span><span class="ui-docbar-num">{{ receipt.receiptNumber || 'No receipt number' }}</span></div>
+      <app-fin-status [status]="receipt.status"></app-fin-status>
+    </div>
+    <div class="ui-docbar-actions">
+      @if (receipt.receiptNumber) { <app-document-actions kind="receipt" [id]="receipt.paymentId" label="receipt"></app-document-actions> }
+      <button type="button" class="ui-btn ui-btn-primary" (click)="print()">Print / Save as PDF</button>
+    </div>
   </div>
+  @if (receipt.status === 'Reversed') {
+    <p class="ui-note ui-danger ui-docbar-note pr-note no-print" role="status">Reversed: {{ receipt.reverseReason }}. It stays on record and no longer counts as received.</p>
+  }
 
   <article class="qp-sheet" [class.pr-void]="receipt.status === 'Reversed'">
     @if (receipt.status === 'Reversed') { <div class="pr-stamp" aria-hidden="true">REVERSED</div> }

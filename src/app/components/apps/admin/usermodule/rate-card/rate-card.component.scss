@@ -3,7 +3,7 @@
 .rc-num { text-align: right; white-space: nowrap; }
 .rc-wide { grid-column: 1 / -1; }
 .rc-req { color: var(--lost); margin-left: 2px; }
-.rc-off { opacity: 0.6; }
+.rc-off td { color: var(--text-2); }
 
 .rc-actions {
   display: flex;
@@ -11,3 +11,8 @@
   justify-content: flex-end;
   white-space: nowrap;
 }
+
+// Phase 08: notes, badges and row actions from the design system
+.rc-note { margin: 0; }
+.rc-card { padding: 0; }
+.rc-head { align-items: flex-end; justify-content: space-between; }

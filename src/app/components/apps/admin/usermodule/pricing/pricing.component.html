@@ -1,5 +1,5 @@
 <div class="ui-stack-lg">
-  <app-page-header title="Packages and seasons" subtitle="Ready-made bundles and seasonal price changes for new quote lines">
+  <app-page-header kicker="Pricing" title="Packages and seasons" subtitle="Ready-made bundles and seasonal price changes for new quote lines">
     @if (canManage) {
       @if (tab === 'seasons') {
         <button class="ui-btn ui-btn-primary" (click)="openRule(ruleDialog)">+ Add seasonal price</button>
@@ -17,28 +17,30 @@
   @if (loading) {
     <div class="ui-skeleton" style="height: 160px; border-radius: var(--r-lg);"></div>
   } @else if (tab === 'seasons') {
-    <p class="ui-small pr-note">A seasonal price changes the rate card price a quote line starts with, for events on those days. Where more than one applies, the most specific one is used (one item, then a category, then everything) and they never add together. Quotes already made are never changed.</p>
+    <p class="ui-note pr-note">A seasonal price changes the rate card price a quote line starts with, for events on those days. Where more than one applies, the most specific one is used (one item, then a category, then everything) and they never add together. Quotes already made are never changed.</p>
     @if (!rules.length) {
       <app-empty-state icon="tag" title="No seasonal prices yet" text="For example: +20% on hall rent for the wedding season, or 10% off on weekdays in the monsoon."></app-empty-state>
     } @else {
-      <div class="ui-card">
+      <div class="ui-card pr-card">
         <div class="ui-table-wrap">
           <table class="ui-table">
-            <thead><tr><th>Name</th><th>From</th><th>To</th><th>Days</th><th>Applies to</th><th class="pr-num">Change</th><th></th><th></th></tr></thead>
+            <thead><tr><th>Name</th><th>From</th><th>To</th><th>Days</th><th>Applies to</th><th class="ui-num">Change</th><th>Status</th><th><span class="ui-sr-only">Actions</span></th></tr></thead>
             <tbody>
               @for (rule of rules; track rule.priceRuleId) {
                 <tr [class.pr-off]="!rule.isActive">
                   <td data-label="Name"><b>{{ rule.name }}</b></td>
-                  <td data-label="From">{{ rule.startDate | date:'dd MMM yyyy' }}</td>
-                  <td data-label="To">{{ rule.endDate | date:'dd MMM yyyy' }}</td>
+                  <td data-label="From" class="ui-tabular">{{ rule.startDate | date:'dd MMM yyyy' }}</td>
+                  <td data-label="To" class="ui-tabular">{{ rule.endDate | date:'dd MMM yyyy' }}</td>
                   <td data-label="Days">{{ daysOf(rule) }}</td>
                   <td data-label="Applies to">{{ appliesTo(rule) }}</td>
-                  <td data-label="Change" class="pr-num"><b>{{ change(rule) }}</b></td>
-                  <td>@if (!rule.isActive) { <span class="ui-tag">Off</span> }</td>
-                  <td class="pr-actions">
+                  <td data-label="Change" class="ui-num ui-tabular"><b>{{ change(rule) }}</b></td>
+                  <td data-label="Status"><span class="ui-badge" [class.ui-confirmed]="rule.isActive" [class.ui-neutral]="!rule.isActive">{{ rule.isActive ? 'On' : 'Off' }}</span></td>
+                  <td class="ui-actions-cell">
                     @if (canManage) {
-                      <button type="button" class="ui-btn ui-btn-sm" (click)="openRule(ruleDialog, rule)">Edit</button>
-                      <button type="button" class="ui-btn ui-btn-sm ui-btn-ghost" (click)="removeRule(rule)">Delete</button>
+                      <div class="ui-actions">
+                        <button type="button" class="ui-btn ui-btn-sm" (click)="openRule(ruleDialog, rule)">Edit</button>
+                        <button type="button" class="ui-btn ui-btn-sm ui-btn-danger-text" (click)="removeRule(rule)">Delete</button>
+                      </div>
                     }
                   </td>
                 </tr>
@@ -49,29 +51,35 @@
       </div>
     }
   } @else {
-    <p class="ui-small pr-note">A package puts several lines on a quote at once. A line tied to a rate card item follows that item's price (and any seasonal price); a line without one keeps its own price. "Per guest" lines use the booking's guest count.</p>
+    <p class="ui-note pr-note">A package puts several lines on a quote at once. A line tied to a rate card item follows that item's price (and any seasonal price); a line without one keeps its own price. "Per guest" lines use the booking's guest count.</p>
     @if (!packages.length) {
       <app-empty-state icon="tag" title="No packages yet" text="For example: Wedding Gold, with the hall, a per-plate dinner and stage decor."></app-empty-state>
     } @else {
+      <div class="pr-packs">
       @for (pack of packages; track pack.salesPackageId) {
-        <div class="ui-card" [class.pr-off]="!pack.isActive">
-          <div class="ui-card-head">
-            <strong>{{ pack.name }}</strong>
-            @if (!pack.isActive) { <span class="ui-tag">Not offered</span> }
-            <span class="pr-spacer"></span>
-            @if (canManage) {
-              <button type="button" class="ui-btn ui-btn-sm" (click)="openPackage(packageDialog, pack)">Edit</button>
-              <button type="button" class="ui-btn ui-btn-sm ui-btn-ghost" (click)="removePackage(pack)">Delete</button>
-            }
-          </div>
-          @if (pack.description) { <p class="ui-small pr-desc">{{ pack.description }}</p> }
+        <section class="ui-card pr-pack" [class.pr-off]="!pack.isActive" [attr.aria-label]="pack.name">
+          <header class="ui-card-head pr-pack-head">
+            <div><span class="ui-kicker">Package</span><h2>{{ pack.name }}</h2></div>
+            <span class="ui-badge" [class.ui-confirmed]="pack.isActive" [class.ui-neutral]="!pack.isActive">{{ pack.isActive ? 'Offered' : 'Not offered' }}</span>
+          </header>
+          @if (pack.description) { <p class="ui-help pr-desc">{{ pack.description }}</p> }
           <ul class="pr-lines">
             @for (line of pack.lines; track $index) {
-              <li>{{ line.description }} — {{ line.perGuest ? 'per guest' : '× ' + line.quantity }}, ₹{{ line.unitPrice | number:'1.0-2' }} / {{ line.unit }}@if (line.rateItemId != null) { <span class="ui-small"> (follows the rate card)</span> }</li>
+              <li>
+                <span class="pr-line-name">{{ line.description }}@if (line.rateItemId != null) { <span class="ui-tag ui-tag-brand pr-follow">follows the rate card</span> }</span>
+                <span class="pr-line-terms ui-tabular">{{ line.perGuest ? 'per guest' : '× ' + line.quantity }} · ₹{{ line.unitPrice | number:'1.0-2' }} / {{ line.unit }}</span>
+              </li>
             }
           </ul>
-        </div>
+          @if (canManage) {
+            <footer class="ui-card-foot pr-pack-foot">
+              <button type="button" class="ui-btn ui-btn-sm ui-btn-danger-text" (click)="removePackage(pack)">Delete</button>
+              <button type="button" class="ui-btn ui-btn-sm" (click)="openPackage(packageDialog, pack)">Edit</button>
+            </footer>
+          }
+        </section>
       }
+      </div>
     }
   }
 </div>

@@ -1,5 +1,5 @@
 <div class="ui-stack-lg">
-  <app-page-header title="Rate card" subtitle="{{ loading ? '' : items.length + ' item' + (items.length === 1 ? '' : 's') }}">
+  <app-page-header kicker="Pricing" title="Rate card" subtitle="{{ loading ? '' : items.length + ' item' + (items.length === 1 ? '' : 's') }}">
     @if (perm.has('settings.manage')) {
       <button class="ui-btn ui-btn-primary" (click)="openNew(dialog)">+ Add item</button>
     }
@@ -8,30 +8,32 @@
   @if (loading) {
     <div class="ui-skeleton" style="height: 160px; border-radius: var(--r-lg);"></div>
   } @else if (!items.length) {
-    <div class="ui-card ui-empty">
-      <strong>Your rate card is empty</strong>
-      <p class="ui-small">Add what you sell (hall rent, food packages, decor, services) with its price and GST rate. Quotes are built from it.</p>
+    <div class="ui-card">
+      <app-empty-state icon="tag" title="Your rate card is empty" text="Add what you sell (hall rent, food packages, decor, services) with its price and GST rate. Quotes are built from it."></app-empty-state>
     </div>
   } @else {
+    <p class="ui-note rc-note">Every quote line starts from this price and GST rate; the server works out the tax. Packages and seasonal prices build on it. "Not offered" items stay on old quotes but cannot be added to new ones.</p>
     @for (group of groups; track group.name) {
-      <div class="ui-card">
-        <div class="ui-card-head"><strong>{{ group.name }}</strong></div>
+      <section class="ui-card rc-card" [attr.aria-label]="group.name">
+        <header class="ui-card-head rc-head"><div><span class="ui-kicker">Category</span><h2>{{ group.name }}</h2></div><span class="ui-small ui-faint">{{ group.items.length }} {{ group.items.length === 1 ? 'item' : 'items' }}</span></header>
         <div class="ui-table-wrap">
           <table class="ui-table">
-            <thead><tr><th>Item</th><th>Per</th><th class="rc-num">Price (₹)</th><th class="rc-num">GST</th><th>HSN/SAC</th><th></th><th></th></tr></thead>
+            <thead><tr><th>Item</th><th>Per</th><th class="ui-num">Price</th><th class="ui-num">GST</th><th>HSN/SAC</th><th>Status</th><th><span class="ui-sr-only">Actions</span></th></tr></thead>
             <tbody>
               @for (item of group.items; track item.rateItemId) {
                 <tr [class.rc-off]="!item.isActive">
                   <td data-label="Item"><b>{{ item.name }}</b></td>
                   <td data-label="Per">{{ item.unit }}</td>
-                  <td data-label="Price" class="rc-num">{{ item.unitPrice | number:'1.2-2' }}</td>
-                  <td data-label="GST" class="rc-num">{{ item.gstRate }}%</td>
-                  <td data-label="HSN/SAC">{{ item.sacCode || '—' }}</td>
-                  <td>@if (!item.isActive) { <span class="ui-tag">Not offered</span> }</td>
-                  <td class="rc-actions">
+                  <td data-label="Price" class="ui-num ui-tabular"><b>₹{{ item.unitPrice | number:'1.2-2' }}</b></td>
+                  <td data-label="GST" class="ui-num ui-tabular">{{ item.gstRate }}%</td>
+                  <td data-label="HSN/SAC" class="ui-tabular">{{ item.sacCode || '—' }}</td>
+                  <td data-label="Status"><span class="ui-badge" [class.ui-confirmed]="item.isActive" [class.ui-neutral]="!item.isActive">{{ item.isActive ? 'Offered' : 'Not offered' }}</span></td>
+                  <td class="ui-actions-cell">
                     @if (perm.has('settings.manage')) {
-                      <button type="button" class="ui-btn ui-btn-sm" (click)="openEdit(item, dialog)">Edit</button>
-                      <button type="button" class="ui-btn ui-btn-sm ui-btn-ghost" (click)="remove(item)">Delete</button>
+                      <div class="ui-actions">
+                        <button type="button" class="ui-btn ui-btn-sm" (click)="openEdit(item, dialog)">Edit</button>
+                        <button type="button" class="ui-btn ui-btn-sm ui-btn-danger-text" (click)="remove(item)">Delete</button>
+                      </div>
                     }
                   </td>
                 </tr>
@@ -39,7 +41,7 @@
             </tbody>
           </table>
         </div>
-      </div>
+      </section>
     }
   }
 </div>

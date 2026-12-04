@@ -1,33 +1,61 @@
 :host { display: block; }
 
-.ms-note { padding: 0.8rem 1.25rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+// Notes, the summary strip, badges, the filter (.ui-seg), switches, the pager and row actions come from the
+// design system. Only this screen's composition is here; shared rules are beaten by nesting under a screen class.
 
-.ms-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: 1rem; }
-.ms-card { padding: 0.9rem 1.25rem; display: flex; flex-direction: column; gap: 0.2rem; strong { font-size: 1.4rem; font-variant-numeric: tabular-nums; } }
-.ms-card-bad strong { color: var(--lost); }
+.ms-note { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4, 1rem); flex-wrap: wrap; }
 
-.ms-sub { border-bottom: 1px solid var(--border); }
-.ms-good { color: var(--confirmed); }
-.ms-bad { color: var(--lost); }
-.ms-mid { color: var(--tentative); }
-.ms-off { color: var(--text-3); }
-.ms-wide { grid-column: 1 / -1; }
+// Outcome strip: a swatch per state doubles as the legend for the badges below.
+.ms-summary { padding: var(--space-2, 0.5rem) var(--card-pad, 1.25rem); }
+.ms-summary .ms-stats {
+  border: 0;
+  .ms-key-good { background: var(--confirmed); }
+  .ms-key-mid { background: var(--tentative); }
+  .ms-key-bad { background: var(--lost); }
+  .ms-key-off { background: var(--text-3); }
+  .ms-stat-bad dd { color: var(--lost-ink, var(--lost)); }
+
+  // phones: two by two, so "Not sent" does not wrap
+  @media (max-width: 600px) {
+    grid-template-columns: 1fr 1fr;
+    > div:nth-child(3) { border-left: 0; padding-left: 0; }
+    > div:nth-child(n + 3) { border-top: 1px solid var(--border-subtle, var(--border)); }
+  }
+}
+
+.ms-filter { justify-content: space-between; align-items: center; }
+.ms-head { display: grid; gap: var(--space-1, 0.25rem); }
+
+.ms-msg { min-width: 16rem; }
+@media (max-width: 700px) { .ms-msg { min-width: 0; } }
+.ms-kind { display: block; margin-bottom: 2px; }
+.ms-body { display: block; color: var(--text); }
+.ms-error { display: block; margin-top: var(--space-1, 0.25rem); font-size: 0.8125rem; color: var(--lost-ink, var(--lost)); }
 .ms-says { max-width: 34rem; color: var(--text-2); }
-.ms-actions { text-align: right; white-space: nowrap; }
+.ms-wide { grid-column: 1 / -1; }
+.ms-master { padding: var(--space-3, 0.75rem) var(--space-4, 1rem); border-radius: var(--radius-md, var(--r-md)); background: var(--hover, var(--surface-2)); }
 
-.ms-settings { padding: 1.25rem; }
-.ms-foot { margin-top: 1rem; }
-.ms-h { margin: 0 0 0.25rem; font-size: 1rem; }
-.ms-test { display: grid; grid-template-columns: 1fr 1fr auto; gap: 0.5rem; margin-top: 0.5rem; @media (max-width: 640px) { grid-template-columns: 1fr; } }
+.ms-settings { padding: 0; }
+.ms-settings.ui-form-section { padding: var(--card-pad, 1.25rem); }
+.ms-test {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  gap: var(--space-2, 0.5rem);
+  margin-top: var(--space-2, 0.5rem);
+  @media (max-width: 640px) { grid-template-columns: 1fr; }
+}
 
+.ms-details { display: block; }
 .ms-chip {
-  margin: 0.15rem 0.25rem 0 0;
-  padding: 0.1rem 0.5rem;
-  border: 1px solid var(--border);
-  border-radius: var(--r-pill);
-  background: var(--primary-soft);
+  margin: var(--space-1, 0.25rem) var(--space-1, 0.25rem) 0 0;
+  padding: 0.15rem 0.55rem;
+  border: 1px solid color-mix(in srgb, var(--primary) 18%, transparent);
+  border-radius: var(--r-pill, 999px);
+  background: var(--selected, var(--primary-soft));
   color: var(--primary-ink);
-  font: inherit;
-  font-size: 0.75rem;
+  font: 500 0.75rem/1.5 var(--font-mono, monospace);
   cursor: pointer;
+  transition: var(--transition-colors, background-color 0.15s);
+  &:hover { border-color: var(--primary); }
+  &:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 }

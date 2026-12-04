@@ -1,42 +1,48 @@
 :host { display: block; grid-column: 1 / -1; }
 
+// Sits inside the booking edit dialog: a quiet inset panel, so it reads as part of the booking, not as a second form.
 .ef-box {
-  margin-top: 0.5rem;
-  padding: 0.75rem 1rem;
-  border: 1px solid var(--border);
-  border-radius: var(--r-md);
+  margin-top: var(--space-2, 0.5rem);
+  padding: var(--space-4, 0.75rem 1rem);
+  background: var(--surface-2);
+  border: 1px solid var(--border-subtle, var(--border));
+  border-radius: var(--radius-md, var(--r-md));
 }
 
-.ef-title { margin: 0 0 0.5rem; }
-
-.ef-none { margin: 0 0 0.5rem; }
+.ef-title { margin: 0 0 var(--space-3, 0.5rem); }
+.ef-none { margin: 0 0 var(--space-3, 0.5rem); }
 
 .ef-list {
   list-style: none;
-  margin: 0 0 0.75rem;
+  margin: 0 0 var(--space-3, 0.75rem);
   padding: 0;
   display: grid;
-  gap: 0.4rem;
 }
 
 .ef-item {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--space-2, 0.5rem);
+  padding: var(--space-2, 0.5rem) 0;
   font-size: 0.875rem;
 
-  .ef-when { color: var(--text-2); white-space: nowrap; }
+  & + & { border-top: 1px solid var(--border-subtle, var(--border)); }
+  .ef-when { color: var(--text-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
   .ef-note { flex: 1; min-width: 8rem; }
 }
 
-.ef-done { opacity: 0.65; }
-.ef-late .ef-when { color: var(--lost); font-weight: 600; }
+.ef-badge { margin-left: var(--space-1, 0.25rem); vertical-align: 1px; }
+.ef-done .ef-when, .ef-done .ef-note { color: var(--text-3); }
 
 .ef-form {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
+  gap: var(--space-2, 0.5rem);
+  padding-top: var(--space-3, 0.75rem);
+  border-top: 1px dashed var(--border-subtle, var(--border));
 
+  .ui-input[type=date] { flex: 0 1 11rem; }
+  .ui-select { flex: 0 1 9rem; }
   .ef-note-input { flex: 1; min-width: 10rem; }
 }

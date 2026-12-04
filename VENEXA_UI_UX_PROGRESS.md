@@ -11,8 +11,8 @@
 | 02 | Design system foundation | COMPLETED | APPROVED (owner started Phase 03) | 03 Dec 2026 |
 | 03 | Motion and animation system | COMPLETED | APPROVED (owner started Phase 04) | 03 Dec 2026 |
 | 04 | Application shell and navigation (switch goes global) | COMPLETED | APPROVED (owner started Phase 05) | 03 Dec 2026 |
-| 05 | Premium dashboard | **COMPLETED** | **PENDING** | 03 Dec 2026 |
-| 06 | Enquiries and CRM | NOT STARTED (Follow-ups and Customers done as Phase 02 representatives) | n/a | |
+| 05 | Premium dashboard | COMPLETED | APPROVED (owner started Phase 06) | 04 Dec 2026 |
+| 06 | Enquiries and CRM | **COMPLETED** | **PENDING** | 04 Dec 2026 |
 | 07 | Bookings and calendar | NOT STARTED | n/a | |
 | 08 | Finance and documents | NOT STARTED | n/a | |
 | 09 | Event operations | NOT STARTED | n/a | |
@@ -116,7 +116,7 @@
 
 ## Phase 05: Premium dashboard
 
-- **Status:** COMPLETED · **Approval:** PENDING
+- **Status:** COMPLETED · **Approval:** APPROVED (owner started Phase 06)
 - **Docs:** `VENEXA_DASHBOARD_IMPLEMENTATION.md`, `VENEXA_DASHBOARD_API_MAPPING.md`, `VENEXA_DASHBOARD_VALIDATION.md`, `VENEXA_DASHBOARD_UI_REVIEW.md`. Screens: `prototype-review/phase05/`.
 - **Done:**
   - Figures corrected to the API's definitions: **Enquiries received** (creation date, not event date), **Revenue billed** (invoices incl. GST, less credit notes) with **collected** shown separately, **Pending payments** "as of today".
@@ -127,7 +127,23 @@
 - **Validated:** dashboard script 89/89 (figures equal the API for every period, five roles, six widths, dark, reduced motion); shell 52/52; e2e 127/132 (the 5 failures are the port-5096 credit test and four booking-clash failures on a reused database, none touching the dashboard; not re-run on a fresh copy); lint no new findings; production build passes.
 - **Known limitations:** 18 requests per visit and a full download for recent enquiries (API gaps A1, A4); no confirmation-date figure (A2); monthly chart only (A3); the global error pop-up still appears when a non-Insights call fails; Operations and Floor staff have no `dashboard.view` (a permission decision).
 
-## Phases 06–11
+## Phase 06: Enquiries and CRM
+
+- **Status:** COMPLETED · **Approval:** PENDING
+- **Branch:** `ui/luxe-redesign` (local, not pushed): one commit for Phases 00–05, one for Phase 06.
+- **Docs:** `VENEXA_CRM_IMPLEMENTATION.md`. Screens (before and after): `prototype-review/phase06/`.
+- **Done:**
+  - New Enquiry: numbered steps with help lines, two columns at most, shared switch and required markers, sticky save bar on phones. Field order and every hook unchanged.
+  - Messages: notes as `.ui-note`, counts as a `ui-stats` strip, an outbox filter as `ui-seg` (was a second tab row), status badges, switches, shared pager, settings as form sections.
+  - Assistant: attention list and finder side by side on wide screens, status badges, notes, a draft panel, quote table alignment.
+  - Notifications: shared empty state. Event follow-ups (edit dialog): inset panel, Overdue badge.
+  - Follow-ups and Customers: done in Phase 02, re-checked here.
+  - Shared: `td.ui-td-stack` for long text cells on phones (documented in the component standards).
+  - HTML and SCSS only; no TypeScript, service or API change.
+- **Validated:** e2e **133/133** on a fresh database (`run-e2e.ps1`); New Enquiry payload identical before and after; 6 routes × 5 widths + dark with 0 overflow, 0 failed calls; lint unchanged (38/38, pre-existing); production build passes.
+- **Known limitations:** two template helpers (`statusClass`, `tagClass`) are now unused but kept (no TS changes in this phase); Notifications shows every card at once (paging is a behaviour change); "How did they hear of us?" sits alone on its row (moving it is decision 9).
+
+## Phases 07–11
 
 - **Status:** NOT STARTED. Tasks as in `VENEXA_UI_UX_IMPLEMENTATION_PLAN.md`.
 

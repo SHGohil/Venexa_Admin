@@ -4,12 +4,12 @@
   <form class="ui-card aq-card" [formGroup]="form">
     <section class="aq-section">
       <header class="aq-heading">
-        <span class="aq-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg></span>
-        <h3>Guest information</h3>
+        <span class="aq-step" aria-hidden="true">1</span>
+        <div><h3>Guest information</h3><p class="ui-help">Who is asking, and who looks after them.</p></div>
       </header>
-      <div class="aq-grid">
+      <div class="ui-formgrid aq-grid">
         <div class="ui-field">
-          <label for="personName">Attending sales executive <span class="aq-req">*</span></label>
+          <label for="personName">Attending sales executive <span class="ui-req" aria-hidden="true">*</span></label>
           <input id="personName" class="ui-input" formControlName="personName" type="text">
           @if (form.controls.personName.invalid && form.controls.personName.touched && form.controls.personName.errors.required) {
             <span class="ui-err">Attending sales executive is required.</span>
@@ -25,12 +25,12 @@
                 <option [ngValue]="o.userId">{{ o.userName }}</option>
               }
             </select>
-            <span class="ui-small ui-faint">Who follows the enquiry up and sees it as their own.</span>
+            <span class="ui-help">Who follows the enquiry up and sees it as their own.</span>
           </div>
         }
 
         <div class="ui-field">
-          <label for="guestName">Guest name <span class="aq-req">*</span></label>
+          <label for="guestName">Guest name <span class="ui-req" aria-hidden="true">*</span></label>
           <input id="guestName" class="ui-input" formControlName="guestName" type="text">
           @if (form.controls.guestName.invalid && form.controls.guestName.touched && form.controls.guestName.errors.required) {
             <span class="ui-err">Guest name is required.</span>
@@ -38,7 +38,7 @@
         </div>
 
         <div class="ui-field">
-          <label for="phonenumber">Phone number <span class="aq-req">*</span></label>
+          <label for="phonenumber">Phone number <span class="ui-req" aria-hidden="true">*</span></label>
           <input id="phonenumber" class="ui-input" formControlName="phonenumber" type="text" maxlength="15" minlength="6" inputmode="tel" (input)="onPhoneNumberInput($event)">
           @if (form.controls.phonenumber.invalid && form.controls.phonenumber.touched) {
             @if (form.controls.phonenumber.errors.required) {
@@ -63,10 +63,10 @@
 
     <section class="aq-section">
       <header class="aq-heading">
-        <span class="aq-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg></span>
-        <h3>Event details</h3>
+        <span class="aq-step" aria-hidden="true">2</span>
+        <div><h3>Event details</h3><p class="ui-help">Pick the date first, then the venue: only the free slots there can be chosen.</p></div>
       </header>
-      <div class="aq-grid">
+      <div class="ui-formgrid aq-grid">
         <div class="ui-field">
           <label for="eventDate">Event date</label>
           <input class="ui-input" formControlName="eventDate" type="date" id="eventDate" (change)="onDateChange($event.target.value)">
@@ -75,12 +75,12 @@
         <div class="ui-field">
           <label for="eventEndDate">Last day</label>
           <input class="ui-input" formControlName="eventEndDate" type="date" id="eventEndDate" [min]="form.controls.eventDate.value">
-          <span class="ui-small ui-faint">Leave empty for a one-day event.</span>
+          <span class="ui-help">Leave empty for a one-day event.</span>
         </div>
 
         <!-- Date, then venue, then the slots free there (T38): the slots depend on both. -->
         <div class="ui-field aq-wide">
-          <label for="venueIds">Venue <span class="aq-req">*</span></label>
+          <label for="venueIds">Venue <span class="ui-req" aria-hidden="true">*</span></label>
           <div class="aq-venue">
             <ng-select id="venueIds" formControlName="venueIds" [items]="venueData$"
               bindLabel="venueName" bindValue="venueId" [multiple]="true"
@@ -88,11 +88,10 @@
             </ng-select>
             <!-- standalone: this checkbox is a plain component property, not a control on `form`. Without it Angular throws
             NG01350 and the whole screen fails to render. -->
-            <label class="aq-toggle">
-              <input type="checkbox" id="totalVenue" [(ngModel)]="isAllVenueSelected" [ngModelOptions]="{standalone: true}" (click)="getValue($event.target.checked)">
-              <span class="aq-toggle-track"><span class="aq-toggle-thumb"></span></span>
-              <span class="aq-toggle-label">All venues</span>
-            </label>
+            <div class="ui-check aq-all">
+              <input type="checkbox" class="ui-switch" role="switch" id="totalVenue" [(ngModel)]="isAllVenueSelected" [ngModelOptions]="{standalone: true}" (click)="getValue($event.target.checked)">
+              <label class="ui-check-label" for="totalVenue">All venues</label>
+            </div>
           </div>
         </div>
 
@@ -101,7 +100,7 @@
           <ng-select id="eventTimeIds" formControlName="eventTimeIds" [items]="timedata"
             bindLabel="eventTimeName" bindValue="eventTimeId"
             [multiple]="true" placeholder="Select" (change)="onSelectTime($event)"></ng-select>
-          @if (slotsNote) { <span class="ui-small ui-faint" role="status">{{ slotsNote }}</span> }
+          @if (slotsNote) { <span class="ui-help" role="status">{{ slotsNote }}</span> }
         </div>
 
         <div class="ui-field">
@@ -165,8 +164,8 @@
 
     <section class="aq-section aq-last">
       <header class="aq-heading">
-        <span class="aq-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg></span>
-        <h3>Additional information</h3>
+        <span class="aq-step" aria-hidden="true">3</span>
+        <div><h3>Additional information</h3><p class="ui-help">Anything the team should know before calling back.</p></div>
       </header>
       <div class="ui-field">
         <label for="comment">Comment</label>
@@ -174,7 +173,7 @@
       </div>
     </section>
 
-    <footer class="aq-actions">
+    <footer class="ui-form-actions aq-actions">
       <button type="button" class="ui-btn" (click)="onclickcancel()">Cancel</button>
       <!-- Locked while saving: a double click used to create the same enquiry twice. -->
       @if (missingNote) { <p class="ui-err aq-missing" role="alert">{{ missingNote }}</p> }

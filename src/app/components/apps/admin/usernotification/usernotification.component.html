@@ -9,9 +9,8 @@
     </div>
   }
   @if (!notificationLoading && !usernotificationData?.length) {
-    <div class="ui-card ui-empty">
-      <strong>Nothing new</strong>
-      <p class="ui-small">You're all caught up.</p>
+    <div class="ui-card">
+      <app-empty-state icon="bell" title="Nothing new" text="You're all caught up. Changes to your events will show here."></app-empty-state>
     </div>
   }
   <div class="ui-grid ui-cols">
@@ -23,7 +22,7 @@
 
 <ng-template #content let-modal>
   <div class="ui-modal-head">
-    <h4 class="ui-modal-title">Event Details</h4>
+    <h6 class="ui-modal-title">Event details</h6>
     <button type="button" class="ui-modal-x" aria-label="Close" (click)="modal.dismiss('Cross click')"></button>
   </div>
   <div class="ui-modal-body">

@@ -1,6 +1,6 @@
 @if (perm.has('followups.view') && id !== null) {
   <section class="ef-box" aria-label="Follow-ups">
-    <h6 class="ef-title">Follow-ups</h6>
+    <h6 class="ef-title ui-kicker">Follow-ups</h6>
 
     @if (loading) {
       <div class="ui-skeleton" style="height: 40px;"></div>
@@ -12,7 +12,7 @@
           <li class="ef-item" [class.ef-done]="row.doneAt" [class.ef-late]="row.isOverdue">
             <span class="ui-tag">{{ typeLabel(row.type) }}</span>
             <span class="ef-when">
-              @if (row.doneAt) { Done {{ row.doneAt | date:'dd MMM' }} } @else { Due {{ row.dueDate | date:'dd MMM yyyy' }} @if (row.isOverdue) { (overdue) } }
+              @if (row.doneAt) { Done {{ row.doneAt | date:'dd MMM' }} } @else { Due {{ row.dueDate | date:'dd MMM yyyy' }} @if (row.isOverdue) { <span class="ui-badge ui-lost ef-badge">Overdue</span> } }
             </span>
             <span class="ef-note">{{ row.doneAt ? (row.doneNote || row.note) : row.note }}</span>
             @if (!row.doneAt && perm.has('followups.manage')) {

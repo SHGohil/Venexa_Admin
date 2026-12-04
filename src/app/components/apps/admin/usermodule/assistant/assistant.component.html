@@ -2,7 +2,7 @@
   <app-page-header title="Assistant" subtitle="Suggestions for you to edit and decide. Nothing is sent or saved until you do it yourself."></app-page-header>
 
   @if (status && !canAsk) {
-    <div class="ui-card as-note" role="status">
+    <div class="ui-note ui-warn" role="status">
       @if (!status.ready) { The assistant is not set up on this server, so drafts are not available. }
       @else { The assistant is switched off.
         @if (perm.has('settings.manage')) { <a routerLink="/settings/assistant">Switch it on in settings.</a> } @else { Ask the owner to switch it on. }
@@ -11,11 +11,15 @@
     </div>
   }
 
+  <div class="as-top">
   <!-- ===== needs attention ===== -->
   <section class="ui-card as-card" aria-label="Needs attention">
-    <div class="ui-card-head"><strong>Needs attention</strong> <span class="ui-small ui-faint">open enquiries and holds that are slipping, by simple rules</span></div>
+    <header class="ui-card-head as-head">
+      <div><span class="ui-kicker">By simple rules</span><h2>Needs attention</h2></div>
+      <span class="ui-help">Open enquiries and holds that are slipping</span>
+    </header>
     @if (loadingAttention) {
-      <div class="ui-skeleton" style="height: 90px; margin: 1rem;"></div>
+      <div class="as-pad"><div class="ui-skeleton" style="height: 90px;"></div></div>
     } @else if (!attention.length) {
       <app-empty-state icon="check-circle" title="Nothing is slipping" text="Every open enquiry has a plan and recent activity."></app-empty-state>
     } @else {
@@ -23,14 +27,19 @@
         @for (a of attention; track a.eventsId) {
           <li>
             <div class="as-main">
-              <b>{{ a.guestName || 'Guest' }}</b>
-              <span class="ui-small ui-faint">{{ a.status }}@if (a.eventDate) { · event {{ a.eventDate | date:'dd MMM yyyy' }} }</span>
+              <div class="as-who">
+                <b>{{ a.guestName || 'Guest' }}</b>
+                <span class="ui-badge ui-{{ (a.status || 'neutral') | lowercase }}">{{ a.status }}</span>
+              </div>
+              @if (a.eventDate) { <span class="ui-small ui-faint ui-tabular">Event {{ a.eventDate | date:'dd MMM yyyy' }}</span> }
               <div class="as-reasons">
                 @for (r of a.reasons; track $index) { <span class="as-chip" [class.as-chip-high]="a.level === 'high'">{{ r }}</span> }
               </div>
             </div>
-            @if (canAsk) { <button type="button" class="ui-btn ui-btn-sm" (click)="choose(a)">Ask the assistant</button> }
-            @if (perm.has('followups.view')) { <a class="ui-btn ui-btn-sm ui-btn-ghost" routerLink="/admin/follow-ups">Follow-ups</a> }
+            <div class="ui-actions as-acts">
+              @if (canAsk) { <button type="button" class="ui-btn ui-btn-sm ui-btn-outline" (click)="choose(a)">Ask the assistant</button> }
+              @if (perm.has('followups.view')) { <a class="ui-btn ui-btn-sm ui-btn-ghost" routerLink="/admin/follow-ups">Follow-ups</a> }
+            </div>
           </li>
         }
       </ul>
@@ -38,8 +47,11 @@
   </section>
 
   <!-- ===== find a booking ===== -->
-  <section class="ui-card as-card" aria-label="Find a booking">
-    <label class="as-label" for="asFind">Find a booking</label>
+  <section class="ui-card as-card as-find-card" aria-label="Find a booking">
+    <header class="ui-card-head as-head">
+      <div><span class="ui-kicker">Any booking</span><h2><label for="asFind">Find a booking</label></h2></div>
+    </header>
+    <div class="as-pad">
     <input id="asFind" type="search" class="ui-input as-find" placeholder="Guest name or phone number" [ngModel]="term" (ngModelChange)="onTerm($event)" autocomplete="off">
     @if (choices.length) {
       <ul class="as-choices">
@@ -51,28 +63,30 @@
         }
       </ul>
     }
+    </div>
   </section>
+  </div>
 
   @if (selected) {
-    <section class="ui-card as-card" aria-label="Assistant for this booking">
-      <div class="as-selected">
-        <div><b>{{ selected.guestName || 'Booking ' + selected.eventsId }}</b> <span class="ui-small ui-faint">booking {{ selected.eventsId }}</span></div>
+    <section class="ui-card as-card" aria-label="Assistant for this booking" animate.enter="ui-enter">
+      <header class="ui-card-head as-head as-selected">
+        <div><span class="ui-kicker">Booking {{ selected.eventsId }}</span><h2>{{ selected.guestName || 'Booking ' + selected.eventsId }}</h2></div>
         <button type="button" class="ui-btn ui-btn-sm ui-btn-ghost" (click)="selected = null">Close</button>
-      </div>
+      </header>
 
-      <div class="ui-tabs" role="tablist">
+      <div class="ui-tabs as-tabs" role="tablist">
         <button type="button" role="tab" class="ui-tab" [class.ui-active]="tab === 'summary'" (click)="setTab('summary')">Summary and next steps</button>
         <button type="button" role="tab" class="ui-tab" [class.ui-active]="tab === 'reply'" (click)="setTab('reply')">Draft a reply</button>
         <button type="button" role="tab" class="ui-tab" [class.ui-active]="tab === 'quote'" (click)="setTab('quote')">Draft a quote</button>
         <button type="button" role="tab" class="ui-tab" [class.ui-active]="tab === 'history'" (click)="setTab('history')">History</button>
       </div>
 
-      @if (error) { <div class="as-error" role="alert">{{ error }}</div> }
+      @if (error) { <div class="ui-note ui-danger as-error" role="alert">{{ error }}</div> }
 
       <!-- summary -->
       @if (tab === 'summary') {
         <div class="as-body">
-          <p class="ui-small ui-faint">The assistant reads the facts of this booking (never the customer's name or contact details) and suggests what to do next.</p>
+          <p class="ui-help">The assistant reads the facts of this booking (never the customer's name or contact details) and suggests what to do next.</p>
           <button type="button" class="ui-btn ui-btn-primary" (click)="askSummary()" [disabled]="!canAsk || busy">{{ busy ? 'Thinking…' : summary ? 'Ask again' : 'Summarise and suggest' }}</button>
 
           @if (summary) {
@@ -118,15 +132,15 @@
 
           @if (reply) {
             <div class="as-result">
-              <label class="as-label" for="asReply">Edit it before you use it</label>
+              <label class="as-label ui-kicker" for="asReply">Edit it before you use it</label>
               <textarea id="asReply" class="ui-textarea" rows="6" [(ngModel)]="replyText" maxlength="1200"></textarea>
-              @if (reply.notes) { <p class="ui-small ui-faint">Check before sending: {{ reply.notes }}</p> }
+              @if (reply.notes) { <p class="ui-note ui-warn">Check before sending: {{ reply.notes }}</p> }
               <div class="as-foot">
                 <button type="button" class="ui-btn" (click)="copyReply()">Copy to clipboard</button>
                 <button type="button" class="ui-btn ui-btn-primary" (click)="finishReply(true)">I used it</button>
                 <button type="button" class="ui-btn ui-btn-ghost" (click)="finishReply(false)">Dismiss</button>
               </div>
-              <p class="ui-small ui-faint">Copy it into WhatsApp and send it yourself; the assistant never sends anything.</p>
+              <p class="ui-help">Copy it into WhatsApp and send it yourself; the assistant never sends anything.</p>
             </div>
           }
         </div>
@@ -135,11 +149,11 @@
       <!-- quote -->
       @if (tab === 'quote') {
         <div class="as-body">
-          <p class="ui-small ui-faint">The assistant picks items from your rate card and quantities. Prices and GST always come from the rate card.</p>
+          <p class="ui-help">The assistant picks items from your rate card and quantities. Prices and GST always come from the rate card.</p>
           <button type="button" class="ui-btn ui-btn-primary" (click)="askQuote()" [disabled]="!canAsk || busy">{{ busy && !quote ? 'Thinking…' : quote ? 'Suggest again' : 'Suggest quote lines' }}</button>
 
           @if (quoteMade) {
-            <div class="as-ok" role="status">Draft quote {{ quoteMade.number }} made. <a routerLink="/admin/quotes">Open Quotes</a> to review and send it.</div>
+            <div class="ui-note as-ok" role="status">Draft quote {{ quoteMade.number }} made. <a routerLink="/admin/quotes">Open Quotes</a> to review and send it.</div>
           }
 
           @if (quote) {
@@ -147,22 +161,22 @@
               @if (quote.reasoning) { <p class="as-summary">{{ quote.reasoning }}</p> }
               <div class="ui-table-wrap">
                 <table class="ui-table">
-                  <thead><tr><th>Item</th><th>Per</th><th class="as-num">Quantity</th><th class="as-num">Rate (₹)</th><th class="as-num">GST</th><th></th></tr></thead>
+                  <thead><tr><th>Item</th><th>Per</th><th class="ui-num">Quantity</th><th class="ui-num">Rate (₹)</th><th class="ui-num">GST</th><th><span class="ui-sr-only">Actions</span></th></tr></thead>
                   <tbody>
                     @for (l of quote.lines; track l.rateItemId; let i = $index) {
                       <tr>
                         <td data-label="Item"><b>{{ l.name }}</b>@if (l.note) { <br><span class="ui-small ui-faint">{{ l.note }}</span> }</td>
                         <td data-label="Per">{{ l.unit }}</td>
-                        <td data-label="Quantity" class="as-num"><input class="ui-input as-qty" type="number" min="0.01" step="0.01" [(ngModel)]="l.quantity" [attr.aria-label]="'Quantity of ' + l.name"></td>
-                        <td data-label="Rate" class="as-num">{{ l.unitPrice | number:'1.2-2' }}</td>
-                        <td data-label="GST" class="as-num">{{ l.gstRate }}%</td>
-                        <td><button type="button" class="ui-btn ui-btn-sm ui-btn-ghost" (click)="removeLine(i)">Remove</button></td>
+                        <td data-label="Quantity" class="ui-num ui-tabular"><input class="ui-input as-qty" type="number" min="0.01" step="0.01" [(ngModel)]="l.quantity" [attr.aria-label]="'Quantity of ' + l.name"></td>
+                        <td data-label="Rate" class="ui-num ui-tabular">{{ l.unitPrice | number:'1.2-2' }}</td>
+                        <td data-label="GST" class="ui-num ui-tabular">{{ l.gstRate }}%</td>
+                        <td class="ui-actions-cell"><div class="ui-actions"><button type="button" class="ui-btn ui-btn-sm ui-btn-danger-text" (click)="removeLine(i)">Remove</button></div></td>
                       </tr>
                     }
                   </tbody>
                 </table>
               </div>
-              <p class="ui-small">Before GST: ₹ {{ lineTotal | number:'1.2-2' }}</p>
+              <p class="as-total">Before GST <b class="ui-tabular">₹ {{ lineTotal | number:'1.2-2' }}</b></p>
               <div class="as-foot">
                 @if (perm.has('quotes.manage')) {
                   <button type="button" class="ui-btn ui-btn-primary" (click)="makeQuote()" [disabled]="busy || !quote.lines.length">Make a draft quote</button>
@@ -184,7 +198,7 @@
               @for (h of history; track h.suggestionId) {
                 <li>
                   <div class="as-main">
-                    <b>{{ kindLabel(h.kind) }}</b> <span class="as-status" [class]="statusClass(h.status)">{{ h.status }}</span>
+                    <div class="as-who"><b>{{ kindLabel(h.kind) }}</b> <span class="ui-badge" [class.ui-confirmed]="h.status === 'Accepted'" [class.ui-tentative]="h.status === 'Edited'" [class.ui-neutral]="h.status !== 'Accepted' && h.status !== 'Edited'">{{ h.status }}</span></div>
                     <span class="ui-small ui-faint">{{ h.requestedByName }} · {{ h.createdDate | date:'dd MMM yyyy, h:mm a' }}</span>
                     @if (h.finalText) { <pre class="as-pre">{{ h.finalText }}</pre> }
                   </div>

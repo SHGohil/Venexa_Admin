@@ -99,7 +99,7 @@ States: hover (tint, border), active (pressed fill), focus-visible (outline), di
 - **Alignment:** numbers and money right (`.ui-num`); dates and amounts `.ui-tabular`, which never wraps.
 - **Row actions:** always in `.ui-actions` inside the cell (a flex `<td>` breaks the row dividers). Primary action first; the destructive one last as `ui-btn-danger-text`. A long action list goes in the CDK menu (`.ui-menu`, `.ui-menu-item`, `.ui-menu-item.ui-danger`, `.ui-menu-sep`).
 - Clickable rows: `tr.ui-clickable[tabindex=0][uiKeyClick]`. Selected: `tr.ui-selected`.
-- **Phones (≤700px):** each row becomes a card. Every cell needs `data-label`; action cells don't.
+- **Phones (≤700px):** each row becomes a card. Every cell needs `data-label`; action cells don't. A cell holding long text (a message, a note) adds `ui-td-stack`, which puts its label above the value instead of beside it.
 - **Empty:** `<app-empty-state>` in a full-width cell (a different message for "no matches" and "nothing yet"); loading: `ui-skeleton`.
 - **Pagination:** `nav.ui-pager[aria-label="Pages"]` > `.ui-pager-info` ("Page 2 of 7") + `.ui-pager-btns` (Previous / Next, disabled at the ends).
 

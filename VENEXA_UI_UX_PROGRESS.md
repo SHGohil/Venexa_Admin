@@ -516,3 +516,38 @@
   - Infrastructure implementation can start once the owner approves hosting and its cost.
   - Test the live server for a forged token (R-04) now.
   - A first-customer pilot needs R-01 to R-03, R-06, R-11, R-12 and R-14 closed first, with online payment tested or off.
+
+## Product gap, feature completion and UI functionality audit (05 Dec 2026)
+
+**Audit only:** no application code, schema, migration or data changed.
+
+**Documents:**
+- `VENEXA_MASTER_PRODUCT_GAP_REGISTER.md` (G-01 to G-41)
+- `VENEXA_REMAINING_DEVELOPMENT_ROADMAP.md`
+- `VENEXA_STATIC_UI_AND_BUTTON_AUDIT.md`
+- `VENEXA_COMPLETE_PRODUCT_COMPLETION_AUDIT.md`
+
+**Results:**
+- **Actions:** 453 template actions traced into code and the API.
+  - **368 WORKING**, 85 NOT VERIFIED.
+  - **0** static, mocked, frontend-only or broken.
+- **Elements outside the bound actions:**
+  - bell items are plain text and never refresh (G-13);
+  - the help panel's support contact is a placeholder (G-29);
+  - the detail dialog shows empty Bump in/out labels (G-41);
+  - one harmless stub (G-32).
+- **API:** 291 routes and 234 staff-app calls.
+  - One call targets a deleted route; it sits in an unused service (G-30).
+  - 26 routes have no screen. One is worth a screen: the customer-link open log (G-06).
+- **Database:** 93 tables and 58 foreign keys, none untrusted.
+  - The local database has 59 of 70 migrations (G-05).
+  - Historical data needs a review during the migration rehearsal (G-35).
+- **Tests:**
+  - page sweep 82 / 82;
+  - functional specs 83 / 84 (the failure is a test-data dependency on the reused preview copy, `people.spec.ts:156`);
+  - backend 626 / 626.
+- **Gaps:** 41 product gaps (P0 0, P1 4, P2 9, P3 28), on top of the Phase 17 production items R-01 to R-58.
+  - The P1s are all "built but never run live": Razorpay, WhatsApp, real e-mail, plus the production API address.
+- **Not verified:** live providers, Safari and Firefox, screen reader, `perf.spec`, the fresh-database `run-e2e.ps1`.
+- **Assessment:** functionally complete for the documented scope (~95 %, an estimate). Not production-ready until the Phase 17 P0 environment items are closed.
+- **Status:** waiting for the owner's approval before any implementation.

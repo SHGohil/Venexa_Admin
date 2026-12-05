@@ -1,0 +1,174 @@
+# Venexa deployment runbook
+
+*05 Dec 2026. Covers a single-venue deployment: one Windows server with IIS (what the API's `web.config` sets up) and SQL Server. Each step was rehearsed locally on throwaway copies in Phase 15, except where marked **(not rehearsed)**.*
+
+**Never run any step against production without:**
+- an approved change window;
+- a verified backup taken in that window (step 2).
+
+**Placeholders:**
+- `<API_HOST>`, e.g. `api.venue.example`;
+- `<APP_HOST>`, e.g. `app.venue.example`;
+- `<SQL>`: the SQL Server instance;
+- `<DB>`: the database name.
+
+## 0. Before the change window
+
+| # | Item | Notes |
+|---|---|---|
+| 0.1 | Server, SQL Server (Standard or Azure SQL recommended; Express works but caps memory), the .NET 10 Hosting Bundle on the IIS server | **(not rehearsed: no server)** |
+| 0.2 | DNS for `<APP_HOST>` and `<API_HOST>`, and TLS certificates for both | DNS change needs approval |
+| 0.3 | A secrets store or IIS application-pool environment variables for the settings in §1 | Never in a file in the deployment folder |
+| 0.4 | Backup storage off the database server; a backup schedule (§6) | SQL Server Express has no SQL Agent: use Windows Task Scheduler with `sqlcmd` |
+| 0.5 | **Rehearse steps 2–4 on a restored copy of the live backup** and fix anything the checks find | Phase 15 rehearsed it on a copy of the development data |
+| 0.6 | Razorpay: sandbox test passed (order, payment, webhook, refund), then live keys and webhook secret ready. **Or** decide to launch with `Payments:Gateway=none` | |
+| 0.7 | E-mail service (SMTP) and sending domain (SPF, DKIM); WhatsApp Business account if used | |
+
+## 1. Configuration
+
+Set these as environment variables (`:` becomes `__`) on the API's application pool or service. Nothing secret goes in `appsettings.json`.
+
+| Setting | Required | Value |
+|---|---|---|
+| `ASPNETCORE_ENVIRONMENT` | yes | `Production` |
+| `ConnectionStrings__DefaultConnection` | yes | To `<SQL>`/`<DB>`, least-privilege login (`db_datareader`, `db_datawriter`, `EXECUTE`; schema changes are made separately by the migration script) |
+| `Jwt__key` | yes | 48+ random characters; unique per environment. The API refuses to start under 32 |
+| `Jwt__Issuer`, `Jwt__Audience` | yes | Any fixed values; changing them signs everyone out |
+| `Cors__AllowedOrigins__0` | yes | `https://<APP_HOST>`. The API refuses `http` origins and an empty list in Production |
+| `Portal__BaseUrl` | yes, for customer links | `https://<APP_HOST>` |
+| `Alerts__Email` | yes | Comma-separated addresses for background-job failures |
+| `Payments__Gateway` | yes | `razorpay` or `none`. **Never `simulated`**: in Production it silently becomes `none` |
+| `Payments__Razorpay__KeyId`, `__KeySecret`, `__WebhookSecret` | if razorpay | From the Razorpay dashboard. Webhook URL: `https://<API_HOST>/api/gateway/webhook` |
+| `Email__Provider`, `Email__FromAddress`, `Email__Smtp__Host`, `__Port`, `__User`, `__Password` | for e-mail | `smtp`. Without it, e-mail is only logged |
+| `Messaging__Provider`, `Messaging__WhatsApp__AccessToken`, `__PhoneNumberId`, `__ApiVersion`, `__LanguageCode` | for WhatsApp | `WhatsAppCloud`. Default `Log` sends nothing |
+| `Ai__Provider`, `Ai__ApiKey` | optional | Default `none` |
+| `Auth__RefreshCookieSameSite` | only if app and API are on different sites | `None` (otherwise leave unset: Strict) |
+| `AllowedHosts` | recommended | `<API_HOST>` |
+| Leave unset | | `Swagger__Enabled`, `Payments__AllowSimulated`, `Ai__AllowSimulated`, `Cors__AllowInsecureOrigins`, `Diagnostics__CountQueries` |
+
+## 2. Back up (in the window, before anything changes)
+
+```sql
+BACKUP DATABASE [<DB>] TO DISK = N'<backup path>\<DB>_predeploy_<yyyymmdd_hhmm>.bak'
+  WITH COPY_ONLY, CHECKSUM, INIT, FORMAT, NAME = N'Pre-deploy <date>';
+RESTORE VERIFYONLY FROM DISK = N'<same path>' WITH CHECKSUM;   -- must say "The backup set ... is valid"
+```
+
+Copy the file off the server. Also keep the current API folder and the current web app folder (rename them with the date).
+
+## 3. Data checks (all must return 0, except as noted)
+
+Run on the target **before** migrating. They are read-only.
+
+```sql
+SELECT 'undated events' chk, COUNT(*) n FROM Events WHERE EventDate IS NULL
+UNION ALL SELECT 'orphan change requests', COUNT(*) FROM EventChangeRequests c WHERE NOT EXISTS (SELECT 1 FROM Events e WHERE e.EventsId = c.EventsId)
+UNION ALL SELECT 'orphan histories', COUNT(*) FROM EventHistories h WHERE NOT EXISTS (SELECT 1 FROM Events e WHERE e.EventsId = h.EventsId)
+UNION ALL SELECT 'orphan notifications', COUNT(*) FROM EventNotifications n WHERE n.EventId IS NOT NULL AND NOT EXISTS (SELECT 1 FROM Events e WHERE e.EventsId = n.EventId)
+UNION ALL SELECT 'bad status ids', COUNT(*) FROM Events e WHERE EventStatusId IS NOT NULL AND NOT EXISTS (SELECT 1 FROM EventStatuses s WHERE s.EventStatusId = e.EventStatusId)
+UNION ALL SELECT 'users with missing role', COUNT(*) FROM Users u WHERE RoleId IS NOT NULL AND NOT EXISTS (SELECT 1 FROM Roles r WHERE r.RolesId = u.RoleId)
+UNION ALL SELECT 'duplicate user names', COUNT(*) FROM (SELECT UserName FROM Users GROUP BY UserName HAVING COUNT(*) > 1) d;
+```
+
+**On an older live database**, `HANDOFF.md` step 2 also lists checks for tables the migrations later remove (`EventBookings`). Run those too if the tables exist.
+
+**After migrating** (step 4), review the confirmed bookings that hold no slot:
+
+```sql
+SELECT e.EventsId, e.EventDate FROM Events e
+WHERE e.EventStatusId = 2 AND e.EventDate >= CAST(GETDATE() AS date)
+  AND NOT EXISTS (SELECT 1 FROM Bookings b WHERE b.EventId = e.EventsId);   -- each one: resolve with the venue before go-live
+```
+
+## 4. Migrate the database
+
+1. **On a workstation, from the release commit:**
+   ```
+   dotnet tool restore
+   dotnet ef migrations script --idempotent -o migrate.sql
+   ```
+2. **Review `migrate.sql`.** Expected drops are default-constraint swaps and the two documented table drops (`Conventions`, `EventBookings`). Anything else: stop.
+3. **Run it on the target** with a login that may alter the schema:
+   ```
+   sqlcmd -S <SQL> -d <DB> -b -i migrate.sql
+   ```
+   `-b` stops at the first error; the script is idempotent, so a re-run skips what's applied.
+4. **Confirm nothing is pending:**
+   ```
+   dotnet ef migrations list --connection "<conn>"
+   ```
+   No line should end in `(Pending)`.
+
+**Brand-new database (no live data):** migrations cannot build a database from nothing. Follow `tools/demo/build-demo.ps1`'s approach:
+- generate the schema with `dotnet ef dbcontext script`;
+- record every migration as applied;
+- insert the Admin role, the four statuses (0–3) and the first Admin account.
+
+Write a production version of that script first. **(not rehearsed for production: P2 item)**
+
+## 5. Deploy the API, then the web app
+
+**API:**
+1. **Build and publish:**
+   ```
+   dotnet publish VenexaConventionAPI.csproj -c Release -r win-x64 --self-contained false -o out
+   ```
+2. **Remove from `out`:** the `Logs` folder (it holds local test logs), `appsettings.Development.json`, `appsettings.example.json` and `*.pdb`.
+3. **Stop the application pool**, replace the folder contents, then start the pool.
+4. **Check `https://<API_HOST>/health/ready`**: it should answer `Healthy`. If it doesn't, see the rollback plan.
+
+**Web app:**
+1. **Set the production address:** in `src/environments/environment.prod.ts` set `backendAPIURL: 'https://<API_HOST>/api'`. It is a placeholder today.
+2. **Build:**
+   ```
+   npx ng build --configuration production
+   ```
+   This writes `dist/cuba`.
+3. **Copy `dist/cuba` to the web site.**
+4. **Host settings:**
+   - HTTPS only, with HSTS;
+   - `index.html` served with `Cache-Control: no-cache`;
+   - hashed `*.js`/`*.css` served with a one-year immutable cache;
+   - gzip or Brotli on;
+   - a Content-Security-Policy allowing `self`, the API host, `fonts.googleapis.com`, `fonts.gstatic.com`, Razorpay's checkout script if used, and the hash of the one inline script in `index.html`;
+   - `X-Frame-Options: DENY`, except allow framing for `/` if the enquiry page is embedded on the venue's website (the page is `/#/enquire`, so the frame rule applies to `index.html`).
+5. **Routing:** none needed. The app uses hash URLs (`/#/…`).
+
+## 6. Backups (from the first day)
+
+- **Recovery model:** FULL on the production database.
+- **Schedule:** full backup nightly and transaction-log backup every 15 minutes, all `WITH CHECKSUM`, copied off the server, kept at least 30 days.
+- **Express:** a Task Scheduler job running `sqlcmd`; alert when the newest backup is older than 26 hours.
+- **Restore test:** monthly, on another server or database name (see the rollback plan); record the time it takes.
+
+## 7. Smoke test (right after deploying)
+
+| # | Check | Expected |
+|---|---|---|
+| 1 | `GET https://<API_HOST>/health/live`, `/health/ready`, `/health/jobs` | 200 Healthy |
+| 2 | `GET https://<API_HOST>/api/Users` with no token | 401 |
+| 3 | `GET https://<API_HOST>/swagger/index.html` | 404 |
+| 4 | Response headers | Include `Strict-Transport-Security`, `X-Frame-Options: DENY`, `Content-Security-Policy` |
+| 5 | Staff sign-in | The dashboard loads; the browser console shows no failed `/api` calls |
+| 6 | Open each area once | Calendar, Daily Report, Payments, Invoices, Day Operations, Business Reports, Settings → Users |
+| 7 | Create a test enquiry, then delete it | Use an agreed test name |
+| 8 | Send a customer link to a staff member's own e-mail and open it on a phone (Safari and Chrome) | Page loads; nothing from other bookings |
+| 9 | If Razorpay is on | A ₹1 test payment on a test booking, then refund it from the dashboard; the receipt appears |
+| 10 | Logs | `Logs/apilog-<today>.json` is being written; no errors |
+| 11 | Alerts | `Alerts:Email` receives the test (stop the message job's database access briefly in staging, not production) **(not rehearsed)** |
+
+## 8. Rehearsal evidence (Phase 15, local, throwaway data)
+
+**Steps 2, 3 and 4 (inspection only):**
+- backup, verify and restore: 236, 40 and 444 ms;
+- `DBCC CHECKDB` clean;
+- 0 row-count differences over 93 tables;
+- 0 pending migrations, no model drift;
+- the idempotent script reviewed.
+
+**Step 5 (published Release, Production mode):**
+- refused every unsafe setting tried;
+- served all 54 pages (108 loads) with 0 problems;
+- ran 8 users at p99 80 ms.
+
+See `VENEXA_PHASE_15_PRODUCTION_HARDENING_REPORT.md`.

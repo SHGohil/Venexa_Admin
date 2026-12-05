@@ -20,7 +20,8 @@
 | 11 | Business reports and analytics | COMPLETED | APPROVED (owner started Phase 12) | 05 Dec 2026 |
 | 12 | Customer portal and public enquiry page | COMPLETED | APPROVED (owner started Phase 13) | 05 Dec 2026 |
 | 13 | Application-wide QA and production readiness | COMPLETED (audit and fixes); **production readiness NOT established** (P1 items open) | APPROVED (owner started performance engineering) | 05 Dec 2026 |
-| P | Performance engineering audit and optimisation | COMPLETED; stall (PERF-1) fixed; score 5 → 7.5 | PENDING | 05 Dec 2026 |
+| P | Performance engineering audit and optimisation | COMPLETED; stall (PERF-1) fixed; score 5 → 7.5 | APPROVED (owner started Phase 15) | 05 Dec 2026 |
+| 15 | Production hardening and deployment readiness audit | COMPLETED (audit, local staging rehearsal, runbooks); **go-live NOT recommended yet** (4 P0, 10 P1, mostly infrastructure) | PENDING | 05 Dec 2026 |
 
 ---
 
@@ -380,7 +381,7 @@
 
 ## Performance engineering (after Phase 13)
 
-- **Status:** COMPLETED · **Approval:** PENDING · **Report:** `VENEXA_PERFORMANCE_ENGINEERING_REPORT.md`; scripts and raw results in `ui-review/perf-engineering/`.
+- **Status:** COMPLETED · **Approval:** APPROVED (owner started Phase 15) · **Report:** `VENEXA_PERFORMANCE_ENGINEERING_REPORT.md`; scripts and raw results in `ui-review/perf-engineering/`.
 - **Root cause of the stalls (PERF-1):** two queries asked SQL Server for ~10.5 MB of query memory each (used 0.1–0.3 MB), because they sorted or de-duplicated `Events` rows that carry six `nvarchar(max)` columns. Four such requests filled the 47 MB grant pool and every query queued (`RESOURCE_SEMAPHORE`), for up to 25 s.
 - **Fixed, no schema or API change:**
   - B1: the event lists sort only keys, in `EventsController.PageAndMapAsync`;
@@ -413,3 +414,49 @@
 | 10 | **New:** card radius 16 (the prototype had 20) | Phase 02 review | |
 | 11 | **New:** Customers' detail as a drawer (the prototype of the drawer pattern) | Phase 02 review | |
 | 12 | **New:** self-host fonts (downloads font files into the repo) | Phase 02 review | |
+
+## Phase 15: Production hardening and deployment readiness
+
+- **Status:** COMPLETED (audit; no application code changed) · **Approval:** PENDING · **Go-live:** NOT recommended yet.
+- **Documents:**
+  - `VENEXA_PHASE_15_PRODUCTION_HARDENING_REPORT.md`
+  - `VENEXA_DEPLOYMENT_RUNBOOK.md`
+  - `VENEXA_PRODUCTION_GO_LIVE_CHECKLIST.md`
+  - `VENEXA_ROLLBACK_AND_RECOVERY_PLAN.md`
+- **Verified:**
+  - the Release build in Production mode refused a missing or short JWT key and missing or `http` CORS origins;
+  - headers, 401, Swagger off, CORS, the sign-in rate limit (429) and error bodies without internals;
+  - backup → verify → restore → `CHECKDB` → 0 row differences over 93 tables (throwaway copy);
+  - migrations: no drift, 0 pending, idempotent script reviewed;
+  - local staging rehearsal: 108 / 108 page loads clean, 8 users p99 80 ms;
+  - backend 625 / 625;
+  - production frontend build.
+- **P0:**
+  - no production or staging environment;
+  - the frontend production API address is a placeholder;
+  - no production backup schedule (Express, SIMPLE recovery);
+  - the live server's older API may accept a made-up token (unconfirmed).
+- **P1:**
+  - rehearse the migration on a copy of the live backup;
+  - a production restore test;
+  - Razorpay (or launch with payments off);
+  - keep local logs out of the publish output;
+  - configuration list;
+  - forwarded headers if a proxy is used;
+  - web-host CSP;
+  - alerts and an uptime monitor;
+  - Safari and Firefox;
+  - e-mail delivery.
+- **SaaS:** not applicable today. The application is single-tenant (one venue per deployment); there are no tenants, onboarding, invitations or subscriptions.
+- **Scores:**
+
+  | Area | Score |
+  |---|---|
+  | Infrastructure | 2 |
+  | Configuration | 6 |
+  | Database | 6 |
+  | Security | 7.5 |
+  | Monitoring | 5 |
+  | Deployment | 4 |
+  | SaaS | 2 |
+  | **Overall** | **4.5** |

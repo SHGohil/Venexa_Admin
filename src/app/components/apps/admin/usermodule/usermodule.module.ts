@@ -39,6 +39,7 @@ import { OperationsDayComponent } from './operations-day/operations-day.componen
 import { OperationsEventComponent } from './operations-event/operations-event.component';
 import { ChecklistSettingsComponent } from './checklist-settings/checklist-settings.component';
 import { SettingsNavComponent } from './settings-nav/settings-nav.component';
+import { SettingsHomeComponent } from './settings-home/settings-home.component';
 import { AccountingSettingsComponent } from './accounting-settings/accounting-settings.component';
 import { PaymentLedgerComponent } from './payment-ledger/payment-ledger.component';
 import { PaymentReceiptComponent } from './payment-receipt/payment-receipt.component';
@@ -81,6 +82,7 @@ import { SharedModule } from 'src/app/shared/shared.module';
     OperationsEventComponent,
     ChecklistSettingsComponent,
     SettingsNavComponent,
+    SettingsHomeComponent,
     AccountingComponent,
     AccountingSettingsComponent,
     AddqueryComponent,

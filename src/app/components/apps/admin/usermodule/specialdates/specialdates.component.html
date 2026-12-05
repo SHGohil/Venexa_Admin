@@ -1,5 +1,5 @@
 <div class="ui-stack-lg">
-  <app-page-header title="Special Dates" subtitle="Year {{currentYear}} &middot; {{selectedThisYear}} date{{selectedThisYear === 1 ? '' : 's'}} selected">
+  <app-page-header title="Special dates" subtitle="Year {{currentYear}} &middot; {{selectedThisYear}} date{{selectedThisYear === 1 ? '' : 's'}} selected">
     @if (perm.has('specialdates.manage')) {
       <button class="ui-btn ui-btn-primary" (click)="post()">Save</button>
     }

@@ -1,5 +1,5 @@
 <div class="ui-stack-lg">
-  <app-page-header title="Users" subtitle="{{ usersLoading ? '' : (userdata?.length || 0) + ' user' + (userdata?.length === 1 ? '' : 's') }}">
+  <app-page-header title="Users" subtitle="People who can sign in, and the role each has{{ usersLoading ? '' : ' · ' + (userdata?.length || 0) + ' user' + (userdata?.length === 1 ? '' : 's') }}">
     @if (perm.has('users.manage')) {
       <button class="ui-btn ui-btn-primary" (click)="add(content)">+ Add user</button>
     }
@@ -25,10 +25,10 @@
         <thead>
           <tr>
             <th scope="col">User</th>
-            <th scope="col">Mobile</th>
+            <th scope="col" class="us-md-hide">Mobile</th>
             <th scope="col">Role</th>
             <th scope="col">Status</th>
-            <th scope="col">Created</th>
+            <th scope="col" class="us-md-hide">Created</th>
             <th scope="col"><span class="ui-sr-only">Actions</span></th>
           </tr>
         </thead>
@@ -55,11 +55,11 @@
                 <td data-label="User">
                   <div class="us-who">
                     <span class="ui-avatar" aria-hidden="true">{{ (item.userName || '?').slice(0,2).toUpperCase() }}</span>
-                    <span class="us-id"><b>{{item.userName}}</b><span class="us-email">{{item.email}}</span></span>
+                    <span class="us-id"><b>{{item.userName}}</b><span class="us-email">{{item.email}}</span>@if (item.mobileNumber) { <span class="us-mobile-inline">{{ item.mobileNumber }}</span> }</span>
                   </div>
                 </td>
-                <td data-label="Mobile" class="us-mono">{{item.mobileNumber || '—'}}</td>
-                <td data-label="Role"><span class="us-role">{{item.roleName}}</span></td>
+                <td data-label="Mobile" class="us-mono us-md-hide">{{item.mobileNumber || '—'}}</td>
+                <td data-label="Role"><span class="us-role" [attr.title]="item.roleName">{{item.roleName}}</span></td>
                 <td data-label="Status">
                   <span class="us-status">
                     @if (item.isActive === false) { <span class="ui-badge ui-lost users-off" title="Cannot sign in">Off</span> }
@@ -67,10 +67,10 @@
                     @if (isLocked(item)) { <span class="ui-badge ui-tentative users-locked" [title]="'Too many wrong passwords. Locked until ' + (item.lockedUntil | date:'h:mm a')">Locked</span> }
                   </span>
                 </td>
-                <td data-label="Created"><span class="us-created">{{item.createdDate|date:'dd MMM yyyy'}}@if (item.createdByName) { <span class="us-by">by {{item.createdByName}}</span> }</span></td>
+                <td data-label="Created" class="us-md-hide"><span class="us-created">{{item.createdDate|date:'dd MMM yyyy'}}@if (item.createdByName) { <span class="us-by">by {{item.createdByName}}</span> }</span></td>
                 <td class="ui-actions-cell">
                   @if (perm.has('users.manage')) {
-                    <button class="ui-btn ui-btn-sm" type="button" [cdkMenuTriggerFor]="rowMenu" [attr.aria-label]="'Options'" [attr.title]="'Options for ' + item.userName">Options</button>
+                    <button class="ui-btn ui-btn-sm" type="button" [cdkMenuTriggerFor]="rowMenu" [attr.aria-label]="'Options for ' + item.userName">Options</button>
                     <ng-template #rowMenu>
                       <div class="ui-menu" cdkMenu>
                         <button type="button" class="ui-menu-item" cdkMenuItem (cdkMenuItemTriggered)="edit(item,content)">Edit</button>

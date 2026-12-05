@@ -1,0 +1,33 @@
+<div class="ui-stack-lg sh">
+  <app-page-header title="All settings" [subtitle]="total + ' screens you can open, in five groups'"></app-page-header>
+
+  <div class="sh-find">
+    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <input type="search" class="ui-input" [(ngModel)]="search" placeholder="Find a setting, for example GST, logo or reminders" aria-label="Find a setting" aria-describedby="shCount">
+    <span class="ui-help" id="shCount" role="status">{{ search ? count + ' found' : '' }}</span>
+  </div>
+
+  @if (!shown.length) {
+    <div class="ui-card"><app-empty-state icon="search" title="No setting matches" text="Try another word, or clear the search to see every setting."><button type="button" class="ui-btn" (click)="search = ''">Clear the search</button></app-empty-state></div>
+  }
+
+  @for (g of shown; track g.name) {
+    <section class="sh-group" [attr.aria-labelledby]="'sh-' + $index">
+      <div class="sh-group-head">
+        <h2 class="sh-title" [id]="'sh-' + $index">{{ g.name }}</h2>
+        <p class="ui-help">{{ g.text }}</p>
+      </div>
+      <ul class="sh-grid">
+        @for (l of g.links; track l.path) {
+          <li>
+            <a class="ui-card sh-link" [routerLink]="l.path">
+              <span class="sh-icon" aria-hidden="true"><app-svg-icon [icon]="l.icon"></app-svg-icon></span>
+              <span class="sh-text"><b>{{ l.title }}</b><span>{{ l.text }}</span></span>
+              <svg class="sh-go" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"></polyline></svg>
+            </a>
+          </li>
+        }
+      </ul>
+    </section>
+  }
+</div>

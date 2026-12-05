@@ -9,16 +9,23 @@
 }
 .us-n { margin-left: 4px; font-variant-numeric: tabular-nums; color: var(--text-2); font-weight: 500; }
 .us-who { display: flex; align-items: center; gap: var(--space-3, .75rem); min-width: 0; }
-.us-id { display: grid; gap: 1px; min-width: 0; b { font-weight: var(--fw-semibold, 600); overflow-wrap: anywhere; } }
-.us-email { font-size: .8125rem; color: var(--text-2); overflow-wrap: anywhere; }
+.us-id { display: grid; gap: 1px; min-width: 0; b { font-weight: var(--fw-semibold, 600); overflow-wrap: break-word; } }
+.us-email { font-size: .8125rem; color: var(--text-2); overflow-wrap: break-word; word-break: break-word; }
+.us-mobile-inline { display: none; font-size: .8125rem; color: var(--text-2); font-variant-numeric: tabular-nums; }
 .us-mono { font-variant-numeric: tabular-nums; white-space: nowrap; }
-.us-role { display: inline-block; padding: 2px 10px; border-radius: var(--radius-pill, 999px); background: var(--selected, var(--hover)); color: var(--primary-ink); font-size: .75rem; font-weight: 600; line-height: 1.5; max-width: 16rem; overflow-wrap: anywhere; }
+.us-role { display: inline-block; padding: 2px 10px; border-radius: var(--radius-pill, 999px); background: var(--selected, var(--hover)); color: var(--primary-ink); font-size: .75rem; font-weight: 600; line-height: 1.5; max-width: 14rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; vertical-align: middle; }
 .us-status { display: inline-flex; flex-wrap: wrap; gap: 4px; }
 .us-created { display: grid; gap: 1px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .us-by { font-size: .75rem; color: var(--text-2); }
 .us-row-off .us-id b { color: var(--text-2); }
 .us-danger { color: var(--lost-ink, var(--lost)); }
 @media (max-width: 700px) { .us-find { flex-basis: 100%; } }
+/* a tablet: Mobile and Created give way, and the number moves under the email (the phone layout stacks every field anyway) */
+@media (min-width: 701px) and (max-width: 1180px) {
+  .us-md-hide { display: none; }
+  .us-mobile-inline { display: block; }
+  .us-role { max-width: 11rem; }
+}
 
 // ---- the access dialog: permissions in groups, the role's answer beside the person's
 .access-body { max-height: 65vh; overflow-y: auto; }

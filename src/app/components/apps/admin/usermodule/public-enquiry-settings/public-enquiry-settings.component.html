@@ -15,8 +15,8 @@
         </div>
         <div class="ui-set-body">
           <label class="ui-set-row pes-switch" for="pesOn">
-            <div><b>Show the enquiry page</b><span class="ui-help">While this is off the page and its calendar do not exist for visitors.</span></div>
-            <input type="checkbox" class="ui-switch" role="switch" id="pesOn" formControlName="enabled">
+            <div><b id="pesOn-t">Show the enquiry page</b><span class="ui-help" id="pesOn-d">While this is off the page and its calendar do not exist for visitors.</span></div>
+            <input type="checkbox" class="ui-switch" role="switch" id="pesOn" aria-labelledby="pesOn-t" aria-describedby="pesOn-d" formControlName="enabled">
           </label>
         </div>
       </div>

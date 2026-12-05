@@ -23,10 +23,10 @@
         <div class="ui-set-body">
           <label class="ui-set-row au-switch" for="auFirst">
             <div>
-              <b>Add a first follow-up to every new enquiry</b>
-              <span class="ui-help">A call, due the day the enquiry arrives, for the enquiry's owner: it appears on Follow-ups, and its owner gets the usual "follow-up due" message.</span>
+              <b id="auFirst-t">Add a first follow-up to every new enquiry</b>
+              <span class="ui-help" id="auFirst-d">A call, due the day the enquiry arrives, for the enquiry's owner: it appears on Follow-ups, and its owner gets the usual "follow-up due" message.</span>
             </div>
-            <input type="checkbox" class="ui-switch" role="switch" id="auFirst" formControlName="autoFirstFollowUp">
+            <input type="checkbox" class="ui-switch" role="switch" id="auFirst" aria-labelledby="auFirst-t" aria-describedby="auFirst-d" formControlName="autoFirstFollowUp">
           </label>
           <div class="ui-field au-num">
             <label for="auHours">Flag an enquiry nobody has acted on after</label>
@@ -49,10 +49,10 @@
           </div>
           <label class="ui-set-row au-switch" for="auHold">
             <div>
-              <b>Remind the customer the day before their hold on a date runs out</b>
-              <span class="ui-help">The seller is already told on the notifications list.</span>
+              <b id="auHold-t">Remind the customer the day before their hold on a date runs out</b>
+              <span class="ui-help" id="auHold-d">The seller is already told on the notifications list.</span>
             </div>
-            <input type="checkbox" class="ui-switch" role="switch" id="auHold" formControlName="holdExpiryReminder">
+            <input type="checkbox" class="ui-switch" role="switch" id="auHold" aria-labelledby="auHold-t" aria-describedby="auHold-d" formControlName="holdExpiryReminder">
           </label>
         </div>
       </div>

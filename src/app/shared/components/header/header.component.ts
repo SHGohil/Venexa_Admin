@@ -10,6 +10,11 @@ import { LayoutService } from "../../services/layout.service";
 import { PermissionService } from "../../services/permission.service";
 import { PrototypeSkinService } from "../../services/prototype-skin.service";
 
+import { SETTINGS_GROUPS } from "../../../components/apps/admin/usermodule/settings-nav/settings-groups";
+
+/** The settings screens, shown in the breadcrumb under All settings. */
+const SETTINGS_PATHS = new Set(SETTINGS_GROUPS.flatMap(g => g.links.map(l => l.path)));
+
 @Component({
     selector: "app-header",
     templateUrl: "./header.component.html",
@@ -65,14 +70,20 @@ export class HeaderComponent implements OnInit {
   get crumbParent(): Menu | undefined {
     const item = this.menuItem;
     const url = this.router.url.split(/[?#]/)[0];
-    return item && url !== item.path ? item : undefined;
+    if (item && url !== item.path) { return item; }
+    // a settings screen sits under "All settings" (the overview at /settings), when the person may open it
+    if (item && SETTINGS_PATHS.has(item.path!)) {
+      return ((this.navServices.items.value as Menu[]) ?? []).find(i => i.path === '/settings');
+    }
+    return undefined;
   }
 
   /** The current page's name: its menu title, or on a detail page the route's own title ("Event payments"). */
   get crumbTitle(): string {
     const item = this.menuItem;
     const routeTitle = (this.titles.getTitle() || "").replace(/\s*·\s*Venexa\s*$/, "").trim();
-    if (item && !this.crumbParent) { return item.title ?? routeTitle; }
+    const url = this.router.url.split(/[?#]/)[0];
+    if (item && (!this.crumbParent || url === item.path)) { return item.title ?? routeTitle; }
     return routeTitle || item?.title || "Venexa";
   }
 

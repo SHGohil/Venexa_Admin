@@ -40,6 +40,26 @@ test.describe('settings', () => {
     await expect(page.getByRole('navigation', { name: 'Data and records settings' }).getByRole('link', { name: 'Import from Excel' })).toHaveAttribute('aria-current', 'page');
   });
 
+  test('All settings lists every screen in its group, finds one by a word, and settings pages sit under it in the breadcrumb', async ({ page }) => {
+    await signInQuick(page);
+    await page.goto('/#/settings');
+    await expect(page.getByRole('heading', { name: 'All settings', level: 1 })).toBeVisible({ timeout: 15_000 });
+    for (const group of ['Your venue', 'Prices and policies', 'Customers and messages', 'Data and records', 'Administration'])
+      await expect(page.getByRole('heading', { name: group, level: 2 })).toBeVisible();
+    await expect(page.locator('.sh-link')).toHaveCount(20);   // the admin may open all twenty
+
+    await page.getByLabel('Find a setting').fill('GST');
+    await expect(page.locator('.sh-link', { hasText: 'Business Profile' })).toBeVisible();
+    await expect(page.locator('.sh-link', { hasText: 'Users' })).toHaveCount(0);
+    await page.locator('.sh-link', { hasText: 'Business Profile' }).click();
+    await expect(page).toHaveURL(/settings\/business/);
+    const crumb = page.getByRole('navigation', { name: 'Breadcrumb' });
+    await expect(crumb).toContainText('All settings');
+    await expect(crumb).toContainText('Business Profile');
+    await page.getByRole('navigation', { name: 'Your venue settings' }).getByRole('link', { name: 'All settings' }).click();
+    await expect(page).toHaveURL(/#\/settings$/);
+  });
+
   test('settings that could not be loaded are not offered for saving', async ({ page }) => {
     await signInQuick(page);
     await page.route('**/api/Settings/automations', route => route.request().method() === 'GET'

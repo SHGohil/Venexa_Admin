@@ -1,5 +1,5 @@
 <div class="ui-stack-lg">
-  <app-page-header kicker="Pricing" title="Rate card" subtitle="{{ loading ? '' : items.length + ' item' + (items.length === 1 ? '' : 's') }}">
+  <app-page-header title="Rate card" subtitle="Everything you charge for, with its price and GST rate{{ loading ? '' : ' · ' + items.length + ' item' + (items.length === 1 ? '' : 's') }}">
     @if (perm.has('settings.manage')) {
       <button class="ui-btn ui-btn-primary" (click)="openNew(dialog)">+ Add item</button>
     }

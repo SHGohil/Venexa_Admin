@@ -82,8 +82,8 @@
         </div>
       }
       <label class="ui-set-row md-wide md-switch" for="mdActive">
-        <div><b>In use</b><span class="ui-help">Switch off to retire it from new bookings. Events that already use it keep it.</span></div>
-        <input type="checkbox" class="ui-switch" role="switch" id="mdActive" formControlName="isActive">
+        <div><b id="mdActive-t">In use</b><span class="ui-help" id="mdActive-d">Switch off to retire it from new bookings. Events that already use it keep it.</span></div>
+        <input type="checkbox" class="ui-switch" role="switch" id="mdActive" aria-labelledby="mdActive-t" aria-describedby="mdActive-d" formControlName="isActive">
       </label>
     </form>
   </div>

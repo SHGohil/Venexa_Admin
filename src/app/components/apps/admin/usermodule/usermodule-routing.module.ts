@@ -41,7 +41,11 @@ import { MasterDataComponent } from './master-data/master-data.component';
  * Keeping the routing here, loaded only via routes.ts's "settings" entry,
  * means it's registered exactly once.
  */
+import { SettingsHomeComponent } from './settings-home/settings-home.component';
+import { SETTINGS_PERMISSIONS } from './settings-nav/settings-groups';
+
 const routes: Routes = [
+  { path: '', pathMatch: 'full', title: 'All settings · Venexa', component: SettingsHomeComponent, canActivate: [PermissionGuard], data: { permission: SETTINGS_PERMISSIONS } },
   // Each screen names the permission it needs; PermissionGuard sends anyone without it to the dashboard.
   { path: 'users', title: 'Users · Venexa', component: UsersComponent, canActivate: [PermissionGuard], data: { permission: 'users.view' } },
   { path: 'roles', title: 'Roles · Venexa', component: RolesComponent, canActivate: [PermissionGuard], data: { permission: 'roles.manage' } },
@@ -57,7 +61,7 @@ const routes: Routes = [
   { path: 'automations', title: 'Automations · Venexa', component: AutomationSettingsComponent, canActivate: [PermissionGuard], data: { permission: 'settings.manage' } },
   { path: 'cancellation', title: 'Cancellation policy · Venexa', component: CancellationSettingsComponent, canActivate: [PermissionGuard], data: { permission: 'settings.manage' } },
   { path: 'privacy', title: 'Privacy · Venexa', component: PrivacySettingsComponent, canActivate: [PermissionGuard], data: { permission: 'settings.manage' } },
-  { path: 'import', title: 'Import · Venexa', component: DataImportComponent, canActivate: [PermissionGuard], data: { permission: 'settings.manage' } },
+  { path: 'import', title: 'Import from Excel · Venexa', component: DataImportComponent, canActivate: [PermissionGuard], data: { permission: 'settings.manage' } },
   { path: 'setup', title: 'Getting set up · Venexa', component: SetupChecklistComponent, canActivate: [PermissionGuard], data: { permission: 'settings.manage' } },
   { path: 'public-enquiry', title: 'Website enquiries · Venexa', component: PublicEnquirySettingsComponent, canActivate: [PermissionGuard], data: { permission: 'settings.manage' } },
   { path: 'rooms', title: 'Rooms · Venexa', component: RoomsComponent, canActivate: [PermissionGuard], data: { permission: 'lookups.manage' } },

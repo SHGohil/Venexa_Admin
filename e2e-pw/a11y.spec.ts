@@ -40,6 +40,63 @@ for (const theme of ['light', 'dark']) {
   });
 }
 
+// Phase 10.1: the pages and dialogs the menu loop above does not reach: the sign-in page with its two password cards (signed
+// out), and the settings dialogs, in both themes.
+for (const theme of ['light', 'dark']) {
+  test(`contrast and focus on sign-in and the settings dialogs, ${theme} theme`, async ({ page }) => {
+    test.setTimeout(5 * 60_000);
+    await page.addInitScript(t => { try { localStorage.setItem('theme', t); } catch { /* storage blocked: the default theme */ } }, theme);
+    const all: (Finding & { where: string })[] = [];
+    const check = async (where: string) => {
+      await page.waitForTimeout(300);
+      for (const f of await contrast(page)) all.push({ ...f, where });
+      for (const f of await focusOutline(page)) all.push({ ...f, where });
+    };
+
+    await page.goto('/#/auth/login');
+    await expect(page.locator('#email')).toBeVisible();
+    await check('sign in');
+    await page.getByRole('button', { name: 'Forgot password?' }).click();
+    await check('forgot password');
+
+    await signInQuick(page);
+    await page.goto('/#/settings/users');
+    await page.reload();   // the quick sign-in applies on a page load; the hash change above is not one
+    await page.getByLabel('Search users').fill('e2e_admin');
+    await page.getByRole('button', { name: /^Options for e2e_admin$/ }).click();
+    await page.getByRole('menuitem', { name: 'Edit' }).click();
+    await check('user dialog');
+    await page.keyboard.press('Escape');
+    await page.goto('/#/settings/roles');
+    await page.getByRole('button', { name: '+ New role' }).click();
+    await check('role editor');
+    await page.keyboard.press('Escape');
+    await page.goto('/#/settings/master-data');
+    await page.getByRole('button', { name: /^\+ Add/ }).click();
+    await check('master data dialog');
+
+    const lines = [...new Set(all.map(f => `| ${f.where} | ${f.kind} | ${f.fg} on ${f.bg} | ${f.ratio} (needs ${f.need}) | ${f.what.replace(/\|/g, '/')} |`))];
+    mkdirSync('test-results/a11y', { recursive: true });
+    writeFileSync(`test-results/a11y/signin-dialogs-${theme}.md`, `# Sign-in and settings dialogs, ${theme} theme\n\n| Where | Kind | Colours | Ratio | Example |\n|---|---|---|---|---|\n${lines.join('\n')}\n`);
+    expect(lines, `contrast or focus problems on sign-in or the dialogs, ${theme} theme`).toEqual([]);
+  });
+}
+
+test.describe('settings for screen readers (Phase 10.1)', () => {
+  test('a settings switch is named by its setting and described by its effect; row menus say whose they are', async ({ page }) => {
+    await signInQuick(page);
+    await page.goto('/#/settings/automations');
+    const sw = page.getByRole('switch', { name: 'Add a first follow-up to every new enquiry', exact: true });
+    await expect(sw).toBeVisible({ timeout: 15_000 });
+    await expect(sw).toHaveAttribute('aria-describedby', 'auFirst-d');
+    await expect(page.locator('#auFirst-d')).toContainText('appears on Follow-ups');
+
+    await page.goto('/#/settings/users');
+    await expect(page.getByRole('button', { name: 'Options for e2e_admin', exact: true })).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByRole('navigation', { name: 'Breadcrumb' })).toContainText('All settings');
+  });
+});
+
 // ---- keyboard and screen-reader behaviour (T38) ----------------------------------------------------------------------------------
 
 test.describe('keyboard and screen readers', () => {

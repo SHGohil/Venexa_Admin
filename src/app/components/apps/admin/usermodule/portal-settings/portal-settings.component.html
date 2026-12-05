@@ -15,8 +15,8 @@
         </div>
         <div class="ui-set-body">
           <label class="ui-set-row ps-switch" for="psOn">
-            <div><b>Customer portal is on</b><span class="ui-help">While off, existing links stop working and new ones cannot be made.</span></div>
-            <input type="checkbox" class="ui-switch" role="switch" id="psOn" formControlName="enabled">
+            <div><b id="psOn-t">Customer portal is on</b><span class="ui-help" id="psOn-d">While off, existing links stop working and new ones cannot be made.</span></div>
+            <input type="checkbox" class="ui-switch" role="switch" id="psOn" aria-labelledby="psOn-t" aria-describedby="psOn-d" formControlName="enabled">
           </label>
         </div>
       </div>

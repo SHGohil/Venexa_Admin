@@ -15,8 +15,8 @@
         </div>
         <div class="ui-set-body">
           <label class="ui-set-row ds-switch" for="dsEmailOn">
-            <div><b>Staff can email documents to customers</b><span class="ui-help">Adds "Email to customer" beside Download PDF on quotes, invoices, receipts and agreements.</span></div>
-            <input type="checkbox" class="ui-switch" role="switch" id="dsEmailOn" formControlName="emailEnabled">
+            <div><b id="dsEmailOn-t">Staff can email documents to customers</b><span class="ui-help" id="dsEmailOn-d">Adds "Email to customer" beside Download PDF on quotes, invoices, receipts and agreements.</span></div>
+            <input type="checkbox" class="ui-switch" role="switch" id="dsEmailOn" aria-labelledby="dsEmailOn-t" aria-describedby="dsEmailOn-d" formControlName="emailEnabled">
           </label>
           <div class="ds-status">
             @if (info?.emailReady) {
@@ -44,8 +44,8 @@
         </div>
         <div class="ui-set-body">
           <label class="ui-set-row ds-switch" for="dsRequire">
-            <div><b>Wait for the signature</b><span class="ui-help">An online advance does not confirm the booking while a sent agreement is unsigned.</span></div>
-            <input type="checkbox" class="ui-switch" role="switch" id="dsRequire" formControlName="requireAgreement" aria-label="An online advance does not confirm the booking while a sent agreement is unsigned">
+            <div><b id="dsRequire-t">Wait for the signature</b><span class="ui-help" id="dsRequire-d">An online advance does not confirm the booking while a sent agreement is unsigned.</span></div>
+            <input type="checkbox" class="ui-switch" role="switch" id="dsRequire" aria-labelledby="dsRequire-t" aria-describedby="dsRequire-d" formControlName="requireAgreement">
           </label>
           <div class="ui-field">
             <div class="ds-labelrow">

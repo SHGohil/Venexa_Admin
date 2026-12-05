@@ -1,5 +1,5 @@
 <div class="ui-stack-lg">
-  <app-page-header title="Roles" subtitle="{{ loading ? '' : roles.length + ' role' + (roles.length === 1 ? '' : 's') }}">
+  <app-page-header title="Roles" subtitle="Named sets of permissions given to people{{ loading ? '' : ' · ' + roles.length + ' role' + (roles.length === 1 ? '' : 's') }}">
     @if (templates.length) {
       <button class="ui-btn" (click)="openStandard(standardDialog)">Add standard roles…</button>
     }
@@ -45,7 +45,7 @@
                 <td data-label="Description" class="rl-desc">{{ role.description || '—' }}</td>
                 <td data-label="People" class="rl-n">@if (role.userCount) { {{ role.userCount }} } @else { <span class="rl-none">None</span> }</td>
                 <td class="ui-actions-cell">
-                  <button class="ui-btn ui-btn-sm" type="button" [cdkMenuTriggerFor]="roleMenu" [attr.title]="'Options for ' + role.roleName">Options</button>
+                  <button class="ui-btn ui-btn-sm" type="button" [cdkMenuTriggerFor]="roleMenu" [attr.aria-label]="'Options for ' + role.roleName">Options</button>
                   <ng-template #roleMenu>
                     <div class="ui-menu" cdkMenu>
                       <button type="button" class="ui-menu-item" cdkMenuItem (cdkMenuItemTriggered)="edit(role, editor)">{{ role.isSystem ? "View" : "Edit" }}</button>

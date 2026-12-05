@@ -13,7 +13,7 @@
 
     <nav class="vx-nav ui-nav">
       @for (item of topItems; track item.path) {
-        <a class="vx-nav-link" [routerLink]="[item.path]" routerLinkActive="ui-active" ariaCurrentWhenActive="page" [attr.title]="navServices.collapseSidebar ? item.title : null">
+        <a class="vx-nav-link" [routerLink]="[item.path]" routerLinkActive="ui-active" [routerLinkActiveOptions]="{ exact: !!item.exact }" ariaCurrentWhenActive="page" [attr.title]="navServices.collapseSidebar ? item.title : null">
           <app-svg-icon [icon]="item.icon"></app-svg-icon>
           <span>{{ item.title }}</span>
         </a>
@@ -27,7 +27,7 @@
           <div class="vx-nav-items" [id]="'vx-g-' + group.key">
             <div class="vx-nav-inner">
               @for (item of group.items; track item.path) {
-                <a class="vx-nav-link" [routerLink]="[item.path]" routerLinkActive="ui-active" ariaCurrentWhenActive="page" [attr.title]="navServices.collapseSidebar ? item.title : null"
+                <a class="vx-nav-link" [routerLink]="[item.path]" routerLinkActive="ui-active" [routerLinkActiveOptions]="{ exact: !!item.exact }" ariaCurrentWhenActive="page" [attr.title]="navServices.collapseSidebar ? item.title : null"
                    [attr.tabindex]="isOpen(group) ? null : -1">
                   <app-svg-icon [icon]="item.icon"></app-svg-icon>
                   <span>{{ item.title }}</span>
@@ -57,7 +57,7 @@
         @if (item.headTitle1) {
           <div class="ui-nav-label">{{ item.headTitle1 }}</div>
         } @else {
-          <a [routerLink]="[item.path]" routerLinkActive="ui-active" ariaCurrentWhenActive="page" [title]="item.title">
+          <a [routerLink]="[item.path]" routerLinkActive="ui-active" [routerLinkActiveOptions]="{ exact: !!item.exact }" ariaCurrentWhenActive="page" [title]="item.title">
             <app-svg-icon [icon]="item.icon"></app-svg-icon>
             <span>{{ item.title }}</span>
           </a>

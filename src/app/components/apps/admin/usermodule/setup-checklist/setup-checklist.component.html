@@ -74,8 +74,8 @@
           <div class="sc-modules">
             @for (m of modules; track m.key) {
               <label class="sc-module" [for]="'mod-' + m.key">
-                <span class="sc-mod-text"><b>{{ m.name }}</b><span class="ui-help">{{ m.description }}</span></span>
-                <input type="checkbox" class="ui-switch" role="switch" [id]="'mod-' + m.key" [(ngModel)]="m.on">
+                <span class="sc-mod-text"><b [id]="'mod-' + m.key + '-t'">{{ m.name }}</b><span class="ui-help" [id]="'mod-' + m.key + '-d'">{{ m.description }}</span></span>
+                <input type="checkbox" class="ui-switch" role="switch" [id]="'mod-' + m.key" [(ngModel)]="m.on" [attr.aria-labelledby]="'mod-' + m.key + '-t'" [attr.aria-describedby]="'mod-' + m.key + '-d'">
               </label>
             }
           </div>

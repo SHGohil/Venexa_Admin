@@ -16,7 +16,7 @@
 | 07 | Bookings and calendar | COMPLETED | APPROVED (owner started Phase 08) | 04 Dec 2026 |
 | 08 | Finance and documents (with 08.1 corrections) | COMPLETED | APPROVED (owner started Phase 09) | 04 Dec 2026 |
 | 09 | Event operations | COMPLETED | APPROVED (owner started Phase 10) | 04 Dec 2026 |
-| 10 | Authentication and settings | COMPLETED | PENDING | 04 Dec 2026 |
+| 10 | Authentication and settings (with 10.1 corrections) | COMPLETED | PENDING (10.1 verification done; see the 10.1 report) | 04 Dec 2026 |
 | 10b | Business reports, customer portal, public enquiry | NOT STARTED | n/a | |
 | 11 | Final QA and polish | NOT STARTED | n/a | |
 
@@ -271,6 +271,35 @@
   - A wrong password is still a pop-up.
   - No screen-reader audit.
 - **Recommended next:** owner review of Phase 10. Then business reports, the customer portal and public enquiry, and the final QA (not started).
+
+## Phase 10.1: sign-in and settings, final review, corrections and verification
+
+- **Status:** COMPLETED · **Approval:** PENDING (Phase 10 is approved together with 10.1)
+- **Report:** `VENEXA_PHASE_10_1_FINAL_VERIFICATION_REPORT.md` (screenshots in `ui-review/phase-10-1/`).
+- **Information architecture:**
+  - a new **All settings** page (`/settings`): groups, a description per screen, search, permission-aware;
+  - a menu entry and a breadcrumb "All settings › …";
+  - the strip leads back to it;
+  - one shared list (`SETTINGS_GROUPS`) for all three;
+  - page titles, kickers and descriptions aligned with the menu.
+- **Accessibility:**
+  - switches are named by the setting and described by its effect;
+  - row menus are named per row;
+  - the sign-in brand pane is exposed;
+  - error links are conditional;
+  - the a11y spec now covers sign-in and three settings dialogs in both themes (0 findings).
+- **Responsive:** the Users table fits tablets; the strip leads with its links on a phone.
+- **Verified:**
+  - sweep: 216 views and dialogs, 0 overflow, 0 failed calls, 0 script errors;
+  - the new and changed specs: 8 / 8 on the review stack;
+  - production build passed;
+  - lint equal to the Phase 10 commit, plus one `prefer-standalone` (convention);
+  - full e2e on a fresh database: 154 / 157 in a run broken by the machine sleeping (14.9 h). The 3 failures (`flows` ×2, `observability`; not in sign-in or settings) passed 15 / 15 on a fresh re-run of their specs.
+- **Open (needs a decision):**
+  - the global pop-up on a failed load (F8 family);
+  - the wrong password shown as a pop-up;
+  - a leave-page guard;
+  - a successful reset is not testable without a test mailbox.
 
 ## Phase 11
 

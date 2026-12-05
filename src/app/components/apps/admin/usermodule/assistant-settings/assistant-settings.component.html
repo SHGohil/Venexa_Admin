@@ -15,8 +15,8 @@
         </div>
         <div class="ui-set-body">
           <label class="ui-set-row ast-switch" for="astOn">
-            <div><b>The assistant is on</b><span class="ui-help">While off, nobody can ask it anything and nothing leaves the system.</span></div>
-            <input type="checkbox" class="ui-switch" role="switch" id="astOn" formControlName="enabled">
+            <div><b id="astOn-t">The assistant is on</b><span class="ui-help" id="astOn-d">While off, nobody can ask it anything and nothing leaves the system.</span></div>
+            <input type="checkbox" class="ui-switch" role="switch" id="astOn" aria-labelledby="astOn-t" aria-describedby="astOn-d" formControlName="enabled">
           </label>
           <div class="ast-status">
             @if (info?.ready) {

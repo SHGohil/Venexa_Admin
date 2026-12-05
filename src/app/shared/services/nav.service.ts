@@ -3,6 +3,7 @@ import { Subject, BehaviorSubject, fromEvent } from "rxjs";
 import { takeUntil, debounceTime, filter } from "rxjs/operators";
 import { NavigationEnd, Router } from "@angular/router";
 import { PermissionService } from "./permission.service";
+import { SETTINGS_PERMISSIONS } from "../../components/apps/admin/usermodule/settings-nav/settings-groups";
 
 // Menu
 export interface Menu {
@@ -19,6 +20,10 @@ export interface Menu {
   children?: Menu[];
   /** Permission the signed-in user needs to see this item (see PermissionService). No value = everyone. */
   permission?: string;
+  /** Shown to anyone holding at least one of these (the settings overview). */
+  anyPermission?: string[];
+  /** Marked as the current page only on its own address, not on the pages under it. */
+  exact?: boolean;
 }
 
 @Injectable({
@@ -142,6 +147,7 @@ export class NavService implements OnDestroy {
     { path: "/admin/notification", title: "Notification", icon: "bell", type: "link", permission: "notifications.view" },
     // In the order a new venue sets things up (the setup checklist's order), the checklist itself first.
     { headTitle1: "Settings" },
+    { path: "/settings", title: "All settings", icon: "grid", type: "link", anyPermission: SETTINGS_PERMISSIONS, exact: true },
     { path: "/settings/setup", title: "Getting Set Up", icon: "list-check", type: "link", permission: "settings.manage" },
     { path: "/settings/business", title: "Business Profile", icon: "briefcase", type: "link", permission: "settings.manage" },
     { path: "/settings/master-data", title: "Master Data", icon: "database", type: "link", permission: "lookups.manage" },
@@ -169,7 +175,9 @@ export class NavService implements OnDestroy {
   private buildMenu(): Menu[] {
     const visible: Menu[] = [];
     for (const item of this.allMenuItems) {
-      if (item.headTitle1 || !item.permission || this.permissions.has(item.permission)) {
+      const allowed = item.anyPermission ? item.anyPermission.some(p => this.permissions.has(p))
+        : !item.permission || this.permissions.has(item.permission);
+      if (item.headTitle1 || allowed) {
         visible.push(item);
       }
     }

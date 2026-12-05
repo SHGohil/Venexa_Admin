@@ -1,0 +1,43 @@
+/**
+ * Every settings screen, in groups of related ones: the one list behind the settings overview (`/settings`) and the related-settings
+ * strip on each page. Titles and permissions are the menu's own (`NavService`); the sentence says what the screen changes.
+ * The menu keeps its own order (the setup checklist's, T34). A new settings screen goes in the menu and here.
+ */
+export interface SettingsLink { path: string; title: string; permission: string; icon: string; text: string; }
+export interface SettingsGroup { name: string; text: string; links: SettingsLink[]; }
+
+export const SETTINGS_GROUPS: SettingsGroup[] = [
+  { name: 'Your venue', text: 'The business, its halls and slots, and the dates and tasks every event shares.', links: [
+    { path: '/settings/setup', title: 'Getting Set Up', permission: 'settings.manage', icon: 'list-check', text: 'What a new venue needs before its first booking, step by step, and the parts of Venexa you use.' },
+    { path: '/settings/business', title: 'Business Profile', permission: 'settings.manage', icon: 'briefcase', text: 'Name, address, GST and PAN, logo, document numbers, quote validity and hold length, bank details.' },
+    { path: '/settings/master-data', title: 'Master Data', permission: 'lookups.manage', icon: 'database', text: 'Venues, time slots, food and event types, payment modes, dishes, lead sources and lost reasons.' },
+    { path: '/settings/rooms', title: 'Rooms', permission: 'lookups.manage', icon: 'layers', text: 'Halls sold in parts, and the setup and clearing-up time kept free around events.' },
+    { path: '/settings/specials', title: 'Special Dates', permission: 'specialdates.view', icon: 'gift', text: 'Festivals and peak days, marked on the calendar so sellers see them when quoting.' },
+    { path: '/settings/checklist', title: 'Standard Checklist', permission: 'operations.view', icon: 'list', text: 'The tasks every event needs, added to an event in one click.' },
+  ] },
+  { name: 'Prices and policies', text: 'What you charge and what is kept when a booking is cancelled.', links: [
+    { path: '/settings/rate-card', title: 'Rate Card', permission: 'quotes.view', icon: 'tag', text: 'Everything you charge for, with its price and GST rate.' },
+    { path: '/settings/pricing', title: 'Packages & Seasons', permission: 'quotes.view', icon: 'package', text: 'Ready-made bundles, and seasonal price changes for new quote lines.' },
+    { path: '/settings/cancellation', title: 'Cancellation Policy', permission: 'settings.manage', icon: 'percent', text: 'How much of a booking is kept when it is cancelled, by days before the event.' },
+  ] },
+  { name: 'Customers and messages', text: 'What customers see and receive, and what happens by itself.', links: [
+    { path: '/settings/portal', title: 'Customer Portal', permission: 'settings.manage', icon: 'globe', text: 'The private link where customers view, accept and pay, and the advance that confirms a booking.' },
+    { path: '/settings/public-enquiry', title: 'Website Enquiries', permission: 'settings.manage', icon: 'monitor', text: 'The public page with free dates and an enquiry form, and who is told when one arrives.' },
+    { path: '/settings/documents', title: 'Documents & Email', permission: 'settings.manage', icon: 'mail', text: 'Emailing quotes, invoices and receipts, and the wording of the booking agreement.' },
+    { path: '/settings/automations', title: 'Automations', permission: 'settings.manage', icon: 'zap', text: 'First follow-ups, alerts for untouched enquiries, and reminders to customers.' },
+    { path: '/settings/assistant', title: 'Assistant Settings', permission: 'settings.manage', icon: 'sliders', text: 'Switch the assistant on or off, its house style, and what leaves the system.' },
+  ] },
+  { name: 'Data and records', text: 'Your accountant\'s books, bringing data in, and how long details are kept.', links: [
+    { path: '/settings/accounting', title: 'Accounting & Calendar', permission: 'settings.manage', icon: 'link', text: 'Account names for the Tally export, and the team calendar link.' },
+    { path: '/settings/import', title: 'Import from Excel', permission: 'settings.manage', icon: 'upload', text: 'Bring in customers, the rate card and bookings from a spreadsheet, checked first.' },
+    { path: '/settings/privacy', title: 'Privacy', permission: 'settings.manage', icon: 'lock', text: 'The privacy notice, how long details are kept, and clearing what is past that time.' },
+  ] },
+  { name: 'Administration', text: 'Who can sign in, what each role may do, and the record of changes.', links: [
+    { path: '/settings/users', title: 'Users', permission: 'users.view', icon: 'user', text: 'People who can sign in, their roles, exceptions for one person, handing over and switching off.' },
+    { path: '/settings/roles', title: 'Roles', permission: 'roles.manage', icon: 'shield', text: 'Named sets of permissions, and the standard roles to start from.' },
+    { path: '/settings/audit', title: 'Access Log', permission: 'audit.view', icon: 'eye', text: 'Who changed which role, permission, user or setting, and when.' },
+  ] },
+];
+
+/** Every permission that opens at least one settings screen: the overview is for anyone holding one of them. */
+export const SETTINGS_PERMISSIONS = [...new Set(SETTINGS_GROUPS.flatMap(g => g.links.map(l => l.permission)))];

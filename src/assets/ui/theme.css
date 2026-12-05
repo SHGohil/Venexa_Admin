@@ -334,6 +334,9 @@ td.ui-empty{display:table-cell;text-align:center;padding:2rem}
 .ui-modal-x::before,.ui-modal-x::after{content:"";position:absolute;width:16px;height:2px;border-radius:2px;background:currentColor}
 .ui-modal-x::before{transform:rotate(45deg)}.ui-modal-x::after{transform:rotate(-45deg)}
 .ui-modal-body{padding:1.25rem;overflow-y:auto;flex:1 1 auto;min-height:0}
+/* A component that holds the body and footer (e.g. <app-editevent>) sits between the dialog and .ui-modal-body;
+   pass the dialog's height limit through it, or the body never scrolls and the bottom of the form is cut off. */
+.cdk-dialog-container>:has(>.ui-modal-body){display:flex;flex-direction:column;flex:1 1 auto;min-height:0}
 .ui-modal-foot{display:flex;justify-content:flex-end;gap:.5rem;padding:1rem 1.25rem;border-top:1px solid var(--border);background:var(--surface-2);flex:none}
 @media(max-width:600px){.ui-modal-pane .cdk-dialog-container{border-radius:var(--r-md)}.ui-modal-body{padding:1rem}}
 

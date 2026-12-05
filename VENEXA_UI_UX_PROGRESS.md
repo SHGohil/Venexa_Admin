@@ -21,7 +21,8 @@
 | 12 | Customer portal and public enquiry page | COMPLETED | APPROVED (owner started Phase 13) | 05 Dec 2026 |
 | 13 | Application-wide QA and production readiness | COMPLETED (audit and fixes); **production readiness NOT established** (P1 items open) | APPROVED (owner started performance engineering) | 05 Dec 2026 |
 | P | Performance engineering audit and optimisation | COMPLETED; stall (PERF-1) fixed; score 5 → 7.5 | APPROVED (owner started Phase 15) | 05 Dec 2026 |
-| 15 | Production hardening and deployment readiness audit | COMPLETED (audit, local staging rehearsal, runbooks); **go-live NOT recommended yet** (4 P0, 10 P1, mostly infrastructure) | PENDING | 05 Dec 2026 |
+| 15 | Production hardening and deployment readiness audit | COMPLETED (audit, local staging rehearsal, runbooks); **go-live NOT recommended yet** (4 P0, 10 P1, mostly infrastructure) | APPROVED (owner started Phase 16) | 05 Dec 2026 |
+| 16 | Cloud-independent deployment architecture and infrastructure gap assessment | COMPLETED (assessment only); recommended: one Linux VM per venue + Azure SQL (or SQL Express), ~US$66 (India) / ~US$72 (UAE) a month; overall deployment readiness 5/10 | PENDING | 05 Dec 2026 |
 
 ---
 
@@ -417,7 +418,7 @@
 
 ## Phase 15: Production hardening and deployment readiness
 
-- **Status:** COMPLETED (audit; no application code changed) · **Approval:** PENDING · **Go-live:** NOT recommended yet.
+- **Status:** COMPLETED (audit; no application code changed) · **Approval:** APPROVED (owner started Phase 16) · **Go-live:** NOT recommended yet.
 - **Documents:**
   - `VENEXA_PHASE_15_PRODUCTION_HARDENING_REPORT.md`
   - `VENEXA_DEPLOYMENT_RUNBOOK.md`
@@ -460,3 +461,30 @@
   | Deployment | 4 |
   | SaaS | 2 |
   | **Overall** | **4.5** |
+
+## Phase 16: Cloud-independent deployment architecture
+
+- **Status:** COMPLETED (assessment only: nothing provisioned, deployed or changed in code, schema or DNS) · **Approval:** PENDING.
+- **Documents:**
+  - `VENEXA_PHASE_16_DEPLOYMENT_ARCHITECTURE_ASSESSMENT.md` (findings, target architecture, options A/B/C, decision, scores);
+  - `VENEXA_CLOUD_PROVIDER_COMPARISON.md` (regions, capabilities, confirmed and estimated prices, sources);
+  - `VENEXA_DEPLOYMENT_COST_ESTIMATION.md` (budget, recommended and high-availability tiers);
+  - `VENEXA_INFRASTRUCTURE_GAP_ANALYSIS.md` (G1–G20);
+  - `VENEXA_CUSTOMER_DATA_RESIDENCY_POLICY.md` (draft);
+  - `VENEXA_DEPLOYMENT_IMPLEMENTATION_ROADMAP.md` (R1–R6).
+- **Decision proposed:** one isolated deployment per venue in the customer's country. Ubuntu VM, Caddy + Kestrel (systemd), static web app on the same host with `/api` proxied; Azure SQL S0 where available, else SQL Server Express on the VM; per-customer bucket for backups. Docker and fully managed stacks rejected as the standard.
+- **Critical gaps:** Linux never verified (G1); no new-database/first-admin script (G2); API address compiled into the web build (G4); no backup automation (G7); India-only business logic blocks UAE customers (G5, a separate product project).
+- **Scores:**
+
+  | Area | Score |
+  |---|---|
+  | Deployment portability | 6 |
+  | Infrastructure compatibility | 7 |
+  | Database hosting readiness | 6 |
+  | Storage readiness | 8 |
+  | Configuration readiness | 6 |
+  | Security readiness | 7 |
+  | Monitoring readiness | 4 |
+  | Backup and recovery readiness | 4 |
+  | Deployment automation readiness | 2 |
+  | **Overall** | **5** |

@@ -74,8 +74,8 @@ export class CancellationsService {
   private http = inject(HttpClient);
   private api = `${environment.backendAPIURL}/Cancellations`;
 
-  policy() {
-    return this.http.get<CancellationBand[]>(`${this.api}/policy`);
+  policy(quiet = false) {
+    return this.http.get<CancellationBand[]>(`${this.api}/policy`, quiet ? { context: skipGlobalErrorDialog() } : {});
   }
 
   savePolicy(bands: CancellationBand[]) {

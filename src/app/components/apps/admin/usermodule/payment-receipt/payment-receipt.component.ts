@@ -22,7 +22,7 @@ export class PaymentReceiptComponent implements OnInit {
 
   ngOnInit(): void {
     const id = Number(this.route.snapshot.paramMap.get('id'));
-    forkJoin({ receipt: this.payments.receipt(id), business: this.billing.business() }).subscribe({
+    forkJoin({ receipt: this.payments.receipt(id, true), business: this.billing.business(true) }).subscribe({
       next: ({ receipt, business }) => { this.receipt = receipt; this.business = business; this.loading = false; this.cdr.markForCheck(); },
       error: () => { this.failed = true; this.loading = false; this.cdr.markForCheck(); },
     });

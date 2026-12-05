@@ -78,8 +78,8 @@ export class PublicEnquiryService {
     return this.http.post<{ status: string; reference: number | null }>(`${this.api}/public/enquiry`, body, { context: skipGlobalErrorDialog() });
   }
 
-  settings(): Observable<PublicSettings> {
-    return this.http.get<PublicSettings>(`${this.api}/Settings/public`);
+  settings(quiet = false): Observable<PublicSettings> {
+    return this.http.get<PublicSettings>(`${this.api}/Settings/public`, quiet ? { context: skipGlobalErrorDialog() } : {});
   }
 
   saveSettings(body: { enabled: boolean; venueIds: number[]; intro: string | null; alertPhones: string | null }): Observable<void> {

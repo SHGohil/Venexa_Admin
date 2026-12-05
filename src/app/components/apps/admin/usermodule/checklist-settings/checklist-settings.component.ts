@@ -27,7 +27,7 @@ export class ChecklistSettingsComponent implements OnInit {
   load(): void {
     this.loading = true;
     this.failed = false;
-    this.api.template().subscribe({
+    this.api.template(true).subscribe({
       next: t => { this.keep(t); this.loading = false; this.cdr.markForCheck(); },
       error: () => { this.loading = false; this.failed = true; this.cdr.markForCheck(); },
     });

@@ -35,7 +35,7 @@ export class CancellationSettingsComponent implements OnInit {
   load(): void {
     this.loading = true;
     this.failed = false;
-    this.api.policy().subscribe({
+    this.api.policy(true).subscribe({
       next: bands => {
         this.rows = bands.map(b => ({ daysBefore: b.daysBefore, chargePercent: b.chargePercent }));
         this.loading = false;

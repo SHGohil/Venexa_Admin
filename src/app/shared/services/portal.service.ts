@@ -137,8 +137,8 @@ export class PortalService {
     return this.http.post<{ status: string; amount: number }>(`${this.api}/portal/${token}/pay/${attemptId}/simulate`, {}, { context: skipGlobalErrorDialog() });
   }
 
-  links(eventId: number): Observable<PortalLinkRow[]> {
-    return this.http.get<PortalLinkRow[]>(`${this.api}/PortalLinks`, { params: { eventId } });
+  links(eventId: number, quiet = false): Observable<PortalLinkRow[]> {
+    return this.http.get<PortalLinkRow[]>(`${this.api}/PortalLinks`, { params: { eventId }, ...(quiet ? { context: skipGlobalErrorDialog() } : {}) });
   }
 
   createLink(eventsId: number, days: number): Observable<{ portalLinkId: number; token: string; expiresAt: string }> {
@@ -169,8 +169,8 @@ export class PortalService {
     return this.http.post<void>(`${this.api}/PortalLinks/${id}/revoke`, {});
   }
 
-  settings(): Observable<PortalSettings> {
-    return this.http.get<PortalSettings>(`${this.api}/Settings/portal`);
+  settings(quiet = false): Observable<PortalSettings> {
+    return this.http.get<PortalSettings>(`${this.api}/Settings/portal`, quiet ? { context: skipGlobalErrorDialog() } : {});
   }
 
   saveSettings(body: { enabled: boolean; advancePercent: number }): Observable<void> {

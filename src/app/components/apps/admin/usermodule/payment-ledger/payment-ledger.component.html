@@ -161,6 +161,8 @@
                     </li>
                   }
                 </ul>
+              } @else if (linksFailed) {
+                <p class="ui-small ui-faint pl-none" role="alert">The links could not be loaded. Reload the page to try again.</p>
               } @else if (!newLink) {
                 <p class="ui-small ui-faint pl-none">No link yet.</p>
               }

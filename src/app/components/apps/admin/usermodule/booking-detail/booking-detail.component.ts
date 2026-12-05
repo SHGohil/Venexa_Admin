@@ -81,7 +81,7 @@ export class BookingDetailComponent implements OnInit, OnDestroy {
     });
     if (this.perm.has('payments.view')) {
       this.ledgerFailed = false;
-      this.payments.ledger(this.id).subscribe({
+      this.payments.ledger(this.id, true).subscribe({
         next: l => { this.ledger = l; this.cdr.markForCheck(); },
         error: () => { this.ledger = null; this.ledgerFailed = true; this.cdr.markForCheck(); },
       });

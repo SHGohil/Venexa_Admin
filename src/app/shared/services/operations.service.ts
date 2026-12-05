@@ -85,7 +85,7 @@ export class OperationsService {
   setDone(taskId: number, done: boolean): Observable<OpsTask> { return this.http.post<OpsTask>(`${this.api}/tasks/${taskId}/done`, { done }, this.own); }
   deleteTask(taskId: number): Observable<void> { return this.http.post<void>(`${this.api}/tasks/${taskId}/delete`, {}, this.own); }
 
-  template(): Observable<OpsTemplateItem[]> { return this.http.get<OpsTemplateItem[]>(`${this.api}/template`); }
+  template(quiet = false): Observable<OpsTemplateItem[]> { return this.http.get<OpsTemplateItem[]>(`${this.api}/template`, quiet ? { context: skipGlobalErrorDialog() } : {}); }
   saveTemplate(items: OpsTemplateItem[]): Observable<OpsTemplateItem[]> { return this.http.put<OpsTemplateItem[]>(`${this.api}/template`, items, this.own); }
   applyTemplate(eventId: number): Observable<{ added: number; skipped: number }> {
     return this.http.post<{ added: number; skipped: number }>(`${this.api}/event/${eventId}/tasks/from-template`, {}, this.own);

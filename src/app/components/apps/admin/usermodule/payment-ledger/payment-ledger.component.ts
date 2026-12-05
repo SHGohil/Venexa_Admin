@@ -32,6 +32,7 @@ export class PaymentLedgerComponent implements OnInit {
   failed = false;
   saving = false;
   links: PortalLinkRow[] = [];
+  linksFailed = false;
   newLink: { url: string; expiresAt: string; sentBy?: string } | null = null;
   linkBusy = false;
 
@@ -83,7 +84,11 @@ export class PaymentLedgerComponent implements OnInit {
 
   private loadLinks(): void {
     if (!this.perm.has('portal.manage')) { return; }
-    this.portal.links(this.eventId).subscribe({ next: l => { this.links = l; this.cdr.markForCheck(); } });
+    this.portal.links(this.eventId, true).subscribe({
+      next: l => { this.links = l; this.linksFailed = false; this.cdr.markForCheck(); },
+      // Said on the card (not the global pop-up, which also fired when the booking itself could not be opened: F8).
+      error: () => { this.links = []; this.linksFailed = true; this.cdr.markForCheck(); },
+    });
   }
 
   createLink(): void {
@@ -120,7 +125,7 @@ export class PaymentLedgerComponent implements OnInit {
   }
 
   private load(): void {
-    this.payments.ledger(this.eventId).subscribe({
+    this.payments.ledger(this.eventId, true).subscribe({
       next: ledger => { this.ledger = ledger; this.loading = false; this.cdr.markForCheck(); },
       error: () => { this.failed = true; this.loading = false; this.cdr.markForCheck(); },
     });

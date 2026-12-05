@@ -52,7 +52,7 @@ export class InvoiceViewComponent implements OnInit {
   private loadBookingLedger(): void {
     if (!this.invoice || !this.perm.has('payments.view')) { return; }
     this.bookingLedgerFailed = false;
-    this.payments.ledger(this.invoice.eventsId).subscribe({
+    this.payments.ledger(this.invoice.eventsId, true).subscribe({
       next: l => { this.bookingLedger = l; this.cdr.markForCheck(); },
       error: () => { this.bookingLedger = null; this.bookingLedgerFailed = true; this.cdr.markForCheck(); },
     });

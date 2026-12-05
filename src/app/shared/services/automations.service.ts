@@ -21,8 +21,8 @@ export class AutomationsService {
   private http = inject(HttpClient);
   private base = environment.backendAPIURL + '/Settings/automations';
 
-  settings(): Observable<AutomationSettings> {
-    return this.http.get<AutomationSettings>(this.base);
+  settings(quiet = false): Observable<AutomationSettings> {
+    return this.http.get<AutomationSettings>(this.base, quiet ? { context: skipGlobalErrorDialog() } : {});
   }
 
   save(body: Partial<Omit<AutomationSettings, 'messagesEnabled'>>): Observable<void> {

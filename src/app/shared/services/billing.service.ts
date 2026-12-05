@@ -212,8 +212,8 @@ export class BillingService {
   constructor(private http: HttpClient) {}
 
   // business profile
-  business(): Observable<BusinessProfile> {
-    return this.http.get<BusinessProfile>(`${this.api}/Settings/business`);
+  business(quiet = false): Observable<BusinessProfile> {
+    return this.http.get<BusinessProfile>(`${this.api}/Settings/business`, quiet ? { context: skipGlobalErrorDialog() } : {});
   }
 
   saveBusiness(body: Partial<BusinessProfile>): Observable<void> {
@@ -267,8 +267,8 @@ export class BillingService {
     );
   }
 
-  quote(id: number): Observable<QuoteDetail> {
-    return this.http.get<QuoteDetail>(`${this.api}/Quotes/${id}`);
+  quote(id: number, quiet = false): Observable<QuoteDetail> {
+    return this.http.get<QuoteDetail>(`${this.api}/Quotes/${id}`, quiet ? { context: skipGlobalErrorDialog() } : {});
   }
 
   eventSearch(term: string): Observable<EventChoice[]> {

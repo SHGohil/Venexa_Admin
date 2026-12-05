@@ -150,6 +150,24 @@ test.describe('editing a booking', () => {
     expect(problems.failed).toEqual([]);
   });
 
+  test('the edit dialog scrolls on a short screen, so the whole form and its buttons can be reached', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 600 });
+    await signInQuick(page);
+    const guest = `E2E Scroll ${unique()}`;
+    await booking(guest, 236, 236, '2', '1');
+    await page.goto('/#/admin/daily-report');
+    await page.locator('#drSearch').fill(guest);
+    await page.locator('tr.bk-row', { hasText: guest }).click();
+    const body = page.locator('cdk-dialog-container .ui-modal-body');
+    await expect(page.locator('#ee-guestName')).toBeVisible();
+    // the form is taller than the dialog: its body must scroll (it was cut off with no scroll bar, Phase 17 R-UI3)
+    const box = await body.evaluate(el => ({ scroll: el.scrollHeight, client: el.clientHeight }));
+    expect(box.scroll, 'the form is taller than the dialog here').toBeGreaterThan(box.client);
+    await page.locator('#ee-comment').scrollIntoViewIfNeeded();
+    await expect(page.locator('#ee-comment')).toBeInViewport();
+    await expect(page.getByRole('button', { name: 'Save', exact: true }), 'Save stays on screen').toBeInViewport();
+  });
+
   test('a save over a colleague\'s change is refused inside the dialog with the reason, and nothing typed is lost', async ({ page }) => {
     await signInQuick(page);
     const guest = `E2E Conflict ${unique()}`;

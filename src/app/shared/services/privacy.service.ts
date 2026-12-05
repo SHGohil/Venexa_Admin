@@ -58,8 +58,8 @@ export class PrivacyService {
     return this.http.post<{ anonymised: number; skipped: string[] }>(`${this.api}/anonymise`, { customers, bookings }, { context: skipGlobalErrorDialog() });
   }
 
-  settings(): Observable<PrivacySettings> {
-    return this.http.get<PrivacySettings>(`${environment.backendAPIURL}/Settings/privacy`);
+  settings(quiet = false): Observable<PrivacySettings> {
+    return this.http.get<PrivacySettings>(`${environment.backendAPIURL}/Settings/privacy`, quiet ? { context: skipGlobalErrorDialog() } : {});
   }
 
   saveSettings(body: { noticeText: string | null; enquiryRetentionMonths: number; bookedRetentionYears: number }): Observable<void> {

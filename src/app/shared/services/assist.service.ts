@@ -54,7 +54,7 @@ export class AssistService {
 
   history(eventId: number): Observable<AssistHistoryRow[]> { return this.http.get<AssistHistoryRow[]>(`${this.api}/event/${eventId}/suggestions`, this.own); }
 
-  settings(): Observable<AssistSettings> { return this.http.get<AssistSettings>(`${environment.backendAPIURL}/Settings/assist`); }
+  settings(quiet = false): Observable<AssistSettings> { return this.http.get<AssistSettings>(`${environment.backendAPIURL}/Settings/assist`, quiet ? { context: skipGlobalErrorDialog() } : {}); }
   saveSettings(body: { enabled?: boolean; note?: string | null }): Observable<void> {
     return this.http.post<void>(`${environment.backendAPIURL}/Settings/assist`, body, this.own);
   }

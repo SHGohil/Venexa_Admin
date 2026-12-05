@@ -134,12 +134,12 @@ export class PaymentsService {
     return this.http.get<OutstandingRow[]>(`${this.api}/Payments/outstanding`);
   }
 
-  ledger(eventId: number): Observable<EventLedger> {
-    return this.http.get<EventLedger>(`${this.api}/Payments/event/${eventId}`);
+  ledger(eventId: number, quiet = false): Observable<EventLedger> {
+    return this.http.get<EventLedger>(`${this.api}/Payments/event/${eventId}`, quiet ? { context: skipGlobalErrorDialog() } : {});
   }
 
-  receipt(id: number): Observable<PaymentReceipt> {
-    return this.http.get<PaymentReceipt>(`${this.api}/Payments/${id}`);
+  receipt(id: number, quiet = false): Observable<PaymentReceipt> {
+    return this.http.get<PaymentReceipt>(`${this.api}/Payments/${id}`, quiet ? { context: skipGlobalErrorDialog() } : {});
   }
 
   // The screens show the API's own message in a dialog, so the global pop-up is skipped for these.

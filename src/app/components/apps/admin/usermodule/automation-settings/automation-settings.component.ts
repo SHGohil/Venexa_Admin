@@ -41,7 +41,7 @@ export class AutomationSettingsComponent implements OnInit {
   load(): void {
     this.loading = true;
     this.failed = false;
-    this.api.settings().subscribe({
+    this.api.settings(true).subscribe({
       next: s => {
         this.info = s;
         this.form.reset({ autoFirstFollowUp: s.autoFirstFollowUp, untouchedAlertHours: s.untouchedAlertHours, quoteExpiryReminderDays: s.quoteExpiryReminderDays, holdExpiryReminder: s.holdExpiryReminder });

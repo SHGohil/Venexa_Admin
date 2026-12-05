@@ -35,7 +35,7 @@ export class DocumentsSettingsComponent implements OnInit {
   load(): void {
     this.loading = true;
     this.failed = false;
-    this.docs.settings().subscribe({
+    this.docs.settings(true).subscribe({
       next: s => {
         this.info = s;
         this.form.reset({

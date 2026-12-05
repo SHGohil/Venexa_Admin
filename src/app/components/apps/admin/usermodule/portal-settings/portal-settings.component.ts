@@ -32,7 +32,7 @@ export class PortalSettingsComponent implements OnInit {
   load(): void {
     this.loading = true;
     this.failed = false;
-    this.api.settings().subscribe({
+    this.api.settings(true).subscribe({
       next: s => {
         this.info = s;
         this.form.reset({ enabled: s.enabled, advancePercent: s.advancePercent });

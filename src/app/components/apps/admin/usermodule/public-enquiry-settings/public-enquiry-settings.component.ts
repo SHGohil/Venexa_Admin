@@ -35,7 +35,7 @@ export class PublicEnquirySettingsComponent implements OnInit {
     this.loading = true;
     this.failed = false;
     this.api.venues().subscribe({ next: v => { this.venues = v; this.cdr.markForCheck(); } });
-    this.api.settings().subscribe({
+    this.api.settings(true).subscribe({
       next: s => {
         this.chosen = new Set(s.venueIds);
         this.form.reset({ enabled: s.enabled, intro: s.intro ?? '', alertPhones: s.alertPhones ?? '' });

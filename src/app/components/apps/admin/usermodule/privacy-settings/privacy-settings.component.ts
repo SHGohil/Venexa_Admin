@@ -44,7 +44,7 @@ export class PrivacySettingsComponent implements OnInit {
 
   load(): void {
     this.error = null;
-    this.api.settings().subscribe({
+    this.api.settings(true).subscribe({
       next: s => {
         this.settings = s;
         this.noticeText = s.noticeText ?? '';

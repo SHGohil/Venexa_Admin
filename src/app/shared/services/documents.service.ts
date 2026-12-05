@@ -96,7 +96,7 @@ export class DocumentsService {
 
   // ---- settings ----------------------------------------------------------------------------------------------------
 
-  settings(): Observable<DocumentSettings> { return this.http.get<DocumentSettings>(`${this.api}/Settings/documents`); }
+  settings(quiet = false): Observable<DocumentSettings> { return this.http.get<DocumentSettings>(`${this.api}/Settings/documents`, quiet ? { context: skipGlobalErrorDialog() } : {}); }
   saveSettings(body: { emailEnabled?: boolean; emailFromName?: string | null; emailReplyTo?: string | null; agreementTemplate?: string | null; requireAgreement?: boolean }): Observable<void> {
     return this.http.post<void>(`${this.api}/Settings/documents`, body, this.own);
   }

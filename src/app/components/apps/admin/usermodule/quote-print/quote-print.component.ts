@@ -21,7 +21,7 @@ export class QuotePrintComponent implements OnInit {
 
   ngOnInit(): void {
     const id = Number(this.route.snapshot.paramMap.get('id'));
-    forkJoin({ quote: this.billing.quote(id), business: this.billing.business() }).subscribe({
+    forkJoin({ quote: this.billing.quote(id, true), business: this.billing.business(true) }).subscribe({
       next: ({ quote, business }) => { this.quote = quote; this.business = business; this.loading = false; this.cdr.markForCheck(); },
       error: () => { this.failed = true; this.loading = false; this.cdr.markForCheck(); },
     });

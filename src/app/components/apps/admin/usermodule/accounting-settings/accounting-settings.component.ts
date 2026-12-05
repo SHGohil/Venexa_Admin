@@ -42,7 +42,7 @@ export class AccountingSettingsComponent implements OnInit {
 
   load(): void {
     this.failed = false;
-    this.api.settings().subscribe({
+    this.api.settings(true).subscribe({
       next: s => {
         this.info = s;
         this.form.reset({

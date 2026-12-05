@@ -69,12 +69,26 @@ test.describe('settings', () => {
     await expect(page.getByText('The automations could not be loaded')).toBeVisible({ timeout: 15_000 });
     await expect(page.getByRole('button', { name: 'Save', exact: true }), 'no Save over the real settings').toHaveCount(0);
 
-    // the global error pop-up may also say so; close it, then the page loads once the server answers
-    if (await page.locator('.swal2-popup').count()) { await page.locator('.swal2-confirm').click(); }
+    // the page says it on its own: no global error pop-up on top (Phase 10 "double error", Phase 17 R-F8)
+    await expect(page.locator('.swal2-popup'), 'no second error pop-up').toHaveCount(0);
     await page.unroute('**/api/Settings/automations');
     await page.getByRole('button', { name: 'Try again' }).click();
     await expect(page.getByLabel('Flag an enquiry nobody has acted on after')).toBeVisible({ timeout: 15_000 });
     await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeVisible();
+  });
+
+  test('a booking, quote or receipt that cannot be opened is said on the page only, with no global pop-up (F8)', async ({ page }) => {
+    await signInQuick(page);
+    // an id nobody has: the API answers 404, as it does for a booking outside the person's own scope
+    for (const [url, text] of [
+      ['/#/admin/payments/event/987654321', "This booking's money could not be opened"],
+      ['/#/admin/quotes/987654321/print', 'This quote could not be opened.'],
+      ['/#/admin/payments/987654321/receipt', 'This receipt could not be opened.'],
+    ]) {
+      await page.goto(url);
+      await expect(page.getByText(text), url).toBeVisible({ timeout: 15_000 });
+      await expect(page.locator('.swal2-popup'), `${url}: no second error pop-up`).toHaveCount(0);
+    }
   });
 
   test('the Users list filters by status, and Delete asks with a danger button', async ({ page }) => {

@@ -81,8 +81,8 @@ export class AccountingService {
     return this.http.get<AccountingHistoryRow[]>(`${this.api}/Accounting/history`);
   }
 
-  settings(): Observable<AccountingSettings> {
-    return this.http.get<AccountingSettings>(`${this.api}/Settings/accounting`);
+  settings(quiet = false): Observable<AccountingSettings> {
+    return this.http.get<AccountingSettings>(`${this.api}/Settings/accounting`, quiet ? { context: skipGlobalErrorDialog() } : {});
   }
 
   saveSettings(body: AccountingSettingsWrite): Observable<void> {

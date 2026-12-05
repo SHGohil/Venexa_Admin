@@ -165,7 +165,7 @@
   --text-on-brand: #FFFFFF; --text-placeholder: #6A7470;   /* 4.8:1 on white: placeholders are text too */
   --shadow-xs: var(--vx-shadow-xs); --shadow-sm: var(--vx-shadow-sm); --shadow-md: var(--vx-shadow-md);
   --shadow-lg: var(--vx-shadow-lg); --shadow-xl: var(--vx-shadow-xl);
-  --chart-1: var(--vx-teal); --chart-2: var(--vx-chart-2); --chart-series-1: var(--vx-series-1); --chart-series-2: var(--vx-series-2); --chart-grid: var(--vx-border); --chart-text: var(--vx-text-2);
+  --chart-1: var(--vx-series-1); --chart-2: var(--vx-series-2); --chart-series-1: var(--vx-series-1); --chart-series-2: var(--vx-series-2);   /* Phase 13: the dashboard moves to the validated pair (Phase 11); the old #174B50 / #9C7F55 failed the palette validator */ --chart-grid: var(--vx-border); --chart-text: var(--vx-text-2);
   --overlay-scrim: rgba(13, 38, 40, .42);
 
   /* theme.css names re-pointed (every ui-* class and per-screen SCSS reads these) */

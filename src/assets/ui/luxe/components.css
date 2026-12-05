@@ -691,6 +691,8 @@ html.vx-luxe summary { cursor: pointer; transition: var(--transition-colors); }
   html.vx-luxe .qp-sheet { max-width: 100%; }
   html.vx-luxe .qp-sheet .qp-table { display: block; overflow-x: auto; -webkit-overflow-scrolling: touch; }
 }
+/* a short screen (a laptop at 768 px high, a phone on its side): the bar would hide too much of the document, totals included */
+@media screen and (max-height: 760px) { html.vx-luxe .qp-actions { position: static; } }
 @media screen and (max-width: 700px) {
   html.vx-luxe .qp-actions { position: static; }
   html.vx-luxe .qp-sheet { padding: var(--space-4); font-size: .8125rem; }

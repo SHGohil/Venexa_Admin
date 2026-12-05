@@ -18,8 +18,8 @@
 | 09 | Event operations | COMPLETED | APPROVED (owner started Phase 10) | 04 Dec 2026 |
 | 10 | Authentication and settings (with 10.1 corrections) | COMPLETED | APPROVED (owner started Phase 11) | 04 Dec 2026 |
 | 11 | Business reports and analytics | COMPLETED | APPROVED (owner started Phase 12) | 05 Dec 2026 |
-| 12 | Customer portal and public enquiry page | COMPLETED | PENDING | 05 Dec 2026 |
-| 13 | Final QA and polish | NOT STARTED | n/a | |
+| 12 | Customer portal and public enquiry page | COMPLETED | APPROVED (owner started Phase 13) | 05 Dec 2026 |
+| 13 | Application-wide QA and production readiness | COMPLETED (audit and fixes); **production readiness NOT established** (P1 items open) | PENDING | 05 Dec 2026 |
 
 ---
 
@@ -328,7 +328,7 @@
 
 ## Phase 12: Customer portal and public enquiry page
 
-- **Status:** COMPLETED · **Approval:** PENDING
+- **Status:** COMPLETED · **Approval:** APPROVED (owner started Phase 13)
 - **Report:** `VENEXA_PHASE_12_CUSTOMER_EXPERIENCE_REPORT.md` (screenshots in `ui-review/phase-12/`).
 - **What exists:** one private-link page per booking (no customer accounts) and one public enquiry page. No quote reject, profile or password exists in the API, so none is shown.
 - **Changes:**
@@ -348,9 +348,31 @@
   - Razorpay untested (no sandbox);
   - no screen-reader session.
 
-## Phase 13
+## Phase 13: Application-wide QA, production readiness and final audit
 
-- **Status:** NOT STARTED. Tasks as in `VENEXA_UI_UX_IMPLEMENTATION_PLAN.md`.
+- **Status:** COMPLETED as an audit with fixes · **Approval:** PENDING · **Production readiness:** NOT established
+- **Reports:** `VENEXA_PHASE_13_FINAL_QA_REPORT.md`, `VENEXA_PRODUCTION_READINESS_CHECKLIST.md`; screenshots in `ui-review/final-audit/<module>/`.
+- **Verified:**
+  - 54 pages, 648 page loads (Chrome at 7 sizes, Edge at 3, dark): 0 overflow, failed calls, errors, unnamed controls or unlabelled fields;
+  - backend 625 / 625;
+  - e2e: 161 / 165, all 4 failures the PERF-1 stall (`perf` p95 15.3 s; 3 specs timing out during it, which then passed 8 / 8 on re-run);
+  - financial cross-check: 37 ledgers, 22 invoiced bookings, the customer page against staff, all 0 differences;
+  - security checks (401, headers, rate limits, Swagger off, no secrets in Git, isolation);
+  - production and Release builds clean.
+- **Fixed:**
+  - A11Y-1: the New Enquiry pickers had no names;
+  - VIS-1: the dashboard chart colours now pass the palette validator;
+  - UI-1: the sticky document bar on short screens;
+  - UI-2: a 1 px overflow on the dashboard.
+- **Open, P1:**
+  - **PERF-1** database stalls (memory-grant starvation on SQL Express; root cause found, needs hosting and query decisions);
+  - **PAY-1** Razorpay untested;
+  - **DEP-1** deployment not started.
+- **Open, P2:**
+  - F8;
+  - the access token in `localStorage`, to be mitigated with a CSP on the host;
+  - password reset not verified end to end (no mailbox);
+  - Firefox and Safari untested (not installed). Tasks as in `VENEXA_UI_UX_IMPLEMENTATION_PLAN.md`.
 
 ---
 

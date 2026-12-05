@@ -106,8 +106,8 @@ export class DashRevenueComponent {
   }
 
   private buildChart(months: InsightMoney[]) {
-    const teal = this.token('--chart-1', '#174B50');
-    const bronze = this.token('--chart-2', '#9C7F55');
+    const teal = this.token('--chart-1', '#008F8A');
+    const bronze = this.token('--chart-2', '#BD8230');
     const grid = this.token('--chart-grid', '#E7E5DE');
     const surface = this.token('--surface', '#FFFFFF');
     const thisMonth = `${this.today.getFullYear()}-${String(this.today.getMonth() + 1).padStart(2, '0')}`;

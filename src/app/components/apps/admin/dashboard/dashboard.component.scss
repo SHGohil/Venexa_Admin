@@ -38,7 +38,7 @@ app-dash-kpis, app-dash-revenue, app-dash-attention, app-dash-upcoming, app-dash
 
 // ------------------------------------------------------------------ period: which days the key figures cover
 .db-period { display: grid; gap: var(--space-3); margin-bottom: calc(var(--space-2) - var(--section-gap) / 2); }
-.db-period-bar { display: flex; align-items: center; gap: var(--space-4); flex-wrap: wrap; }
+.db-period-bar { display: flex; align-items: center; gap: var(--space-4); flex-wrap: wrap; min-width: 0; max-width: 100%; }
 .db-period-label { font: 600 .72rem/1 var(--font-body); letter-spacing: .14em; text-transform: uppercase; color: var(--text-2); }
 .db .db-period-seg { max-width: 100%; overflow-x: auto; scrollbar-width: none; &::-webkit-scrollbar { display: none; } button { white-space: nowrap; } }
 .db-period-short { display: none; }

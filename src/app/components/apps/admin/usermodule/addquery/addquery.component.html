@@ -82,7 +82,7 @@
         <div class="ui-field aq-wide">
           <label for="venueIds">Venue <span class="ui-req" aria-hidden="true">*</span></label>
           <div class="aq-venue">
-            <ng-select id="venueIds" formControlName="venueIds" [items]="venueData$"
+            <ng-select id="venueIds" ariaLabel="Venue" formControlName="venueIds" [items]="venueData$"
               bindLabel="venueName" bindValue="venueId" [multiple]="true"
               placeholder="Select" (change)="onSelect($event)">
             </ng-select>
@@ -97,7 +97,7 @@
 
         <div class="ui-field">
           <label for="eventTimeIds">Time of event</label>
-          <ng-select id="eventTimeIds" formControlName="eventTimeIds" [items]="timedata"
+          <ng-select id="eventTimeIds" ariaLabel="Time of event" formControlName="eventTimeIds" [items]="timedata"
             bindLabel="eventTimeName" bindValue="eventTimeId"
             [multiple]="true" placeholder="Select" (change)="onSelectTime($event)"></ng-select>
           @if (slotsNote) { <span class="ui-help" role="status">{{ slotsNote }}</span> }

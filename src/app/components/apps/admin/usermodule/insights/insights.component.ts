@@ -1,6 +1,5 @@
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, DOCUMENT, DestroyRef, OnInit, inject } from '@angular/core';
 import * as FileSaver from 'file-saver';
-import * as XLSX from 'xlsx';
 import { InsightFilters, InsightReport, InsightStat, InsightsService } from 'src/app/shared/services/insights.service';
 import { formatValue } from 'src/app/shared/utils/format';
 
@@ -271,9 +270,11 @@ export class InsightsComponent implements OnInit {
     window.print();
   }
 
-  exportExcel(): void {
+  async exportExcel(): Promise<void> {
     const r = this.report;
     if (!r) { return; }
+    // SheetJS is about 300 kB compressed: loaded on the first export instead of with every staff page
+    const XLSX = await import('xlsx');
     const stat = (s: any) => ({
       Name: s.name, Enquiries: s.enquiries, Open: s.open, Tentative: s.tentative, Confirmed: s.confirmed, Lost: s.lost,
       'Conversion %': s.conversionPercent, 'Value of confirmed (₹)': s.revenue, 'Average per booking (₹)': s.averageValue,

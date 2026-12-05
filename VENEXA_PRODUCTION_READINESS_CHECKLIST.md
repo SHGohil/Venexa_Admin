@@ -17,7 +17,7 @@ Nothing has been deployed or migrated by this audit.
 | Backend Release build | ✅ | `dotnet build -c Release`: 0 warnings, 0 errors |
 | TypeScript | ✅ | `tsc --noEmit` clean |
 | Backend tests | ✅ | 625 / 625 (`dotnet test`) |
-| End-to-end tests | ⚠️ | 161 / 165 on a fresh database. The 4 failures are the PERF-1 stall (`perf` p95 15.3 s); the 3 functional specs it disrupted pass on re-run (Phase 13 report §11). Must be fully green after PERF-1 is fixed |
+| End-to-end tests | ✅ | 165 / 165 on a fresh database after the performance fix (`VENEXA_PERFORMANCE_ENGINEERING_REPORT.md`) |
 | Lint | ⬜ | 619 findings, mostly convention and old debt (report §13); not a release blocker |
 | Dependencies | ⬜ | Backend: no vulnerable packages. Frontend: `xlsx` advisory, so switch to SheetJS's fixed build (P3) |
 
@@ -66,8 +66,9 @@ Nothing has been deployed or migrated by this audit.
 
 | Item | Status | Evidence / action |
 |---|---|---|
-| **Database server sized for the load (PERF-1)** | ⚠️ | SQL Express here: 476 MB target, 47 MB query-grant pool; reads stalled 7–25 s under 4 parallel callers. Use SQL Server Standard or Azure SQL with enough memory; set `max server memory` |
-| **Narrow the four heavy queries** | ⬜ | `Insights/filters` executives, `Operations/day` run of show, events-by-date: select only the needed columns and add indexes (needs approval). Then re-run `probe13.cjs` (4 callers, 4 minutes) and `perf.spec`: no request over 2 s |
+| Database stall (PERF-1) | ✅ | Fixed in code: the two queries that reserved ~10 MB of query memory each now sort only keys; 0 requests over 2 s at 4 and 8 callers (performance report §3) |
+| Database server sized for the load | ⬜ | Still recommended: SQL Server Standard or Azure SQL with `max server memory` set; Read Committed Snapshot on |
+| Bounded lengths for `Events`' six `nvarchar(max)` columns | ⬜ | Needs approval (a migration); removes the root cause for future queries |
 | Frontend payload | ✅ | 244 kB compressed initial; lazy modules |
 | Gzip / Brotli and long cache headers for the hashed bundles on the web host | ⬜ | — |
 

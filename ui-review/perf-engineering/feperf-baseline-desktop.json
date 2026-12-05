@@ -1,0 +1,155 @@
+{
+ "label": "baseline",
+ "profile": "desktop",
+ "pages": {
+  "dashboard": {
+   "lcp": 1312,
+   "cls": 0,
+   "inp": 56,
+   "ready": 1886,
+   "apiCalls": 21,
+   "kb": 1345,
+   "heapMB": 17.3,
+   "dup": []
+  },
+  "calendar": {
+   "lcp": 1212,
+   "cls": 0,
+   "inp": 40,
+   "ready": 1658,
+   "apiCalls": 8,
+   "kb": 867,
+   "heapMB": 16.8,
+   "dup": []
+  },
+  "daily-report": {
+   "lcp": 1076,
+   "cls": 0,
+   "inp": 40,
+   "ready": 1583,
+   "apiCalls": 12,
+   "kb": 884,
+   "heapMB": 16.9,
+   "dup": []
+  },
+  "payments": {
+   "lcp": 412,
+   "cls": 0,
+   "inp": 0,
+   "ready": 922,
+   "apiCalls": 3,
+   "kb": 912,
+   "heapMB": 14.6,
+   "dup": []
+  },
+  "insights": {
+   "lcp": 416,
+   "cls": 0,
+   "inp": 40,
+   "ready": 933,
+   "apiCalls": 4,
+   "kb": 1189,
+   "heapMB": 16.9,
+   "dup": []
+  },
+  "operations": {
+   "lcp": 408,
+   "cls": 0,
+   "inp": 24,
+   "ready": 892,
+   "apiCalls": 4,
+   "kb": 818,
+   "heapMB": 15.5,
+   "dup": []
+  },
+  "booking": {
+   "lcp": 416,
+   "cls": 0,
+   "inp": 32,
+   "ready": 979,
+   "apiCalls": 11,
+   "kb": 914,
+   "heapMB": 14.3,
+   "dup": []
+  },
+  "invoice": {
+   "lcp": 404,
+   "cls": 0,
+   "inp": 24,
+   "ready": 952,
+   "apiCalls": 6,
+   "kb": 956,
+   "heapMB": 15.6,
+   "dup": []
+  },
+  "portal": {
+   "lcp": 732,
+   "cls": 0,
+   "inp": 16,
+   "ready": 1300,
+   "apiCalls": 2,
+   "kb": 511,
+   "heapMB": 9,
+   "dup": []
+  },
+  "enquire": {
+   "lcp": 240,
+   "cls": 0.012,
+   "inp": 32,
+   "ready": 805,
+   "apiCalls": 3,
+   "kb": 415,
+   "heapMB": 8.5,
+   "dup": []
+  },
+  "login": {
+   "lcp": 208,
+   "cls": 0,
+   "inp": 16,
+   "ready": 785,
+   "apiCalls": 0,
+   "kb": 411,
+   "heapMB": 8.2,
+   "dup": []
+  }
+ },
+ "nav": {
+  "/admin/calendar": [
+   100,
+   76
+  ],
+  "/admin/daily-report": [
+   99,
+   90
+  ],
+  "/admin/customers": [
+   77,
+   58
+  ],
+  "/admin/payments": [
+   60,
+   63
+  ],
+  "/admin/quotes": [
+   70,
+   85
+  ],
+  "/admin/insights": [
+   107,
+   76
+  ],
+  "/admin/operations": [
+   96,
+   66
+  ],
+  "/settings/users": [
+   158,
+   63
+  ],
+  "/admin/dashboard": [
+   95,
+   99
+  ]
+ },
+ "heapAfterNavMB": 22.5
+}

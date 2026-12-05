@@ -19,7 +19,8 @@
 | 10 | Authentication and settings (with 10.1 corrections) | COMPLETED | APPROVED (owner started Phase 11) | 04 Dec 2026 |
 | 11 | Business reports and analytics | COMPLETED | APPROVED (owner started Phase 12) | 05 Dec 2026 |
 | 12 | Customer portal and public enquiry page | COMPLETED | APPROVED (owner started Phase 13) | 05 Dec 2026 |
-| 13 | Application-wide QA and production readiness | COMPLETED (audit and fixes); **production readiness NOT established** (P1 items open) | PENDING | 05 Dec 2026 |
+| 13 | Application-wide QA and production readiness | COMPLETED (audit and fixes); **production readiness NOT established** (P1 items open) | APPROVED (owner started performance engineering) | 05 Dec 2026 |
+| P | Performance engineering audit and optimisation | COMPLETED; stall (PERF-1) fixed; score 5 → 7.5 | PENDING | 05 Dec 2026 |
 
 ---
 
@@ -376,6 +377,26 @@
 
 ---
 
+
+## Performance engineering (after Phase 13)
+
+- **Status:** COMPLETED · **Approval:** PENDING · **Report:** `VENEXA_PERFORMANCE_ENGINEERING_REPORT.md`; scripts and raw results in `ui-review/perf-engineering/`.
+- **Root cause of the stalls (PERF-1):** two queries asked SQL Server for ~10.5 MB of query memory each (used 0.1–0.3 MB), because they sorted or de-duplicated `Events` rows that carry six `nvarchar(max)` columns. Four such requests filled the 47 MB grant pool and every query queued (`RESOURCE_SEMAPHORE`), for up to 25 s.
+- **Fixed, no schema or API change:**
+  - B1: the event lists sort only keys, in `EventsController.PageAndMapAsync`;
+  - B2: the executives filter is built from narrow pairs, in `InsightsController.Filters`.
+- **Effect:** at 4 callers over 4 minutes, p99 24,953 → 278 ms, slowest 25,553 → 1,096 ms, over 2 s 36 → 0, memory waits 460 → 0, 2.6× the throughput. At 8 callers the slowest was 586 ms. Full e2e 165 / 165, `perf.spec` p95 123 ms (was 15,317 ms in Phase 13).
+- **Frontend:**
+  - SheetJS loads on first export (every staff page downloads ~120 kB less);
+  - an unused font family dropped;
+  - the phone layout shift fixed (CLS 0.10–0.20 → ≤0.006 on booking, invoice, payments, operations).
+  - Desktop LCP is 0.2–0.6 s on every page measured.
+- **Open, needs approval:**
+  - bounded lengths for `Events`' text columns (migration);
+  - splitting `UsermoduleModule` (throttled phone LCP still ~5 s);
+  - count-only endpoints for the bell and the dashboard list;
+  - Read Committed Snapshot and the database edition in production.
+- **Open, recommendation:** the calendar's remaining phone shift (0.11).
 ## Open decisions
 
 | # | Decision | Needed by | Answer |

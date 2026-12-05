@@ -6,7 +6,6 @@ import { EventDataService } from 'src/app/shared/services/event-data.service';
 import { ReportsService } from 'src/app/shared/services/reports.service';
 import { TodaysqueryService } from 'src/app/shared/services/todaysquery.service';
 import { ToastService } from 'src/app/shared/services/toast.service';
-import * as XLSX from 'xlsx';
 import * as FileSaver from 'file-saver';
 import { PermissionService } from 'src/app/shared/services/permission.service';
 import { LeadSource, LeadSourcesService } from 'src/app/shared/services/lead-sources.service';
@@ -434,7 +433,7 @@ geteventdetails(id: number) {
     this.viewdails = apidata;
   });
 }
-  exportToExcel(): void {
+  async exportToExcel(): Promise<void> {
     // What is on the screen: this tab, the executive, hall and search filters (every matching row, not only the first page).
     const exportData = this.filteredRows.map(event => ({
       Date:new Date(event?.eventDate),
@@ -459,8 +458,10 @@ geteventdetails(id: number) {
       BumpOut: event?.bumpOUT ? new Date(event.bumpOUT) : ''
     }));
 
-    const worksheet: XLSX.WorkSheet = XLSX.utils.json_to_sheet(exportData);
-    const workbook: XLSX.WorkBook = {
+    // SheetJS is about 300 kB compressed: loaded on the first export instead of with every staff page
+    const XLSX = await import('xlsx');
+    const worksheet = XLSX.utils.json_to_sheet(exportData);
+    const workbook = {
       Sheets: { 'Events': worksheet },
       SheetNames: ['Events']
     };

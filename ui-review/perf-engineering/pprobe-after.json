@@ -1,0 +1,98 @@
+{
+ "label": "after",
+ "callers": 4,
+ "secs": 240,
+ "requests": 3782,
+ "errors": 0,
+ "p50": 29,
+ "p95": 140,
+ "p99": 278,
+ "max": 1096,
+ "over2s": 0,
+ "endpoints": {
+  "/me": {
+   "n": 316,
+   "p50": 18,
+   "p95": 58,
+   "max": 883,
+   "status": "200"
+  },
+  "/Events/2/status?page=1&pageSize=50": {
+   "n": 316,
+   "p50": 38,
+   "p95": 149,
+   "max": 497,
+   "status": "200"
+  },
+  "/Calenderview/2026/12": {
+   "n": 316,
+   "p50": 31,
+   "p95": 111,
+   "max": 239,
+   "status": "200"
+  },
+  "/SpecialDates": {
+   "n": 315,
+   "p50": 17,
+   "p95": 44,
+   "max": 807,
+   "status": "200"
+  },
+  "/Operations/day?date=2026-12-05&mine=false": {
+   "n": 314,
+   "p50": 41,
+   "p95": 198,
+   "max": 676,
+   "status": "200"
+  },
+  "/Customers?page=1&pageSize=50": {
+   "n": 314,
+   "p50": 24,
+   "p95": 74,
+   "max": 143,
+   "status": "200"
+  },
+  "/Assist/attention": {
+   "n": 315,
+   "p50": 32,
+   "p95": 127,
+   "max": 1036,
+   "status": "200"
+  },
+  "/Insights?from=2026-01-01&to=2026-12-05": {
+   "n": 315,
+   "p50": 58,
+   "p95": 289,
+   "max": 684,
+   "status": "200"
+  },
+  "/Insights/filters": {
+   "n": 315,
+   "p50": 26,
+   "p95": 104,
+   "max": 233,
+   "status": "200"
+  },
+  "/Payments/outstanding": {
+   "n": 316,
+   "p50": 33,
+   "p95": 150,
+   "max": 1096,
+   "status": "200"
+  },
+  "/EventNotifications": {
+   "n": 315,
+   "p50": 37,
+   "p95": 153,
+   "max": 317,
+   "status": "200"
+  },
+  "/FollowUps?tab=today": {
+   "n": 315,
+   "p50": 23,
+   "p95": 72,
+   "max": 174,
+   "status": "200"
+  }
+ }
+}

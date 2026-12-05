@@ -1,199 +1,318 @@
-<main class="pt">
-  @if (loading) {
-    <div class="ui-skeleton" style="height: 320px; border-radius: var(--r-lg);"></div>
-  } @else if (unavailable || !view) {
+@if (loading) {
+  <main class="pt pt-narrow"><div class="ui-skeleton" style="height: 360px; border-radius: var(--r-lg);"></div></main>
+} @else if (unavailable || !view) {
+  <main class="pt pt-narrow">
     <div class="ui-card pt-card pt-center">
-      <strong>This page is not available.</strong>
-      <p class="ui-small ui-faint">The link may have expired or been switched off. Please contact the venue for a new one.</p>
+      <span class="pt-gone-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+      </span>
+      <h1 class="pt-gone-title">This page is not available.</h1>
+      <p>The link may have expired or been switched off. Please contact the venue for a new one.</p>
     </div>
-  } @else {
-    <header class="pt-head">
-      @if (logoUrl) { <img class="pt-logo" [src]="logoUrl" [alt]="view.business + ' logo'"> }
-      <h1>{{ view.business }}</h1>
-      <p>
-        Your booking
-        @if (view.phone) { · {{ view.phone }} }
-        @if (view.email) { · {{ view.email }} }
-      </p>
-    </header>
+  </main>
+} @else {
+  <!-- the venue: its own name and logo, and how to reach it -->
+  <header class="pt-bar">
+    <div class="pt-bar-in">
+      <div class="pt-brand">
+        @if (logoUrl) { <img class="pt-logo" [src]="logoUrl" [alt]="view.business + ' logo'"> }
+        <span class="pt-bizname">{{ view.business }}</span>
+      </div>
+      @if (view.phone || view.email) {
+        <nav class="pt-contact" aria-label="Contact the venue">
+          @if (view.phone) { <a class="ui-btn ui-btn-sm ui-btn-ghost" [href]="'tel:' + view.phone">{{ view.phone }}</a> }
+          @if (view.email) { <a class="ui-btn ui-btn-sm ui-btn-ghost pt-mail" [href]="'mailto:' + view.email">{{ view.email }}</a> }
+        </nav>
+      }
+    </div>
+  </header>
 
-    <section class="ui-card pt-card">
-      <h2>Your event</h2>
+  <main class="pt">
+    <!-- the booking at a glance -->
+    <section class="pt-hero" aria-labelledby="ptTitle">
+      <span class="ui-kicker">Your booking</span>
+      <h1 id="ptTitle">{{ view.event.guestName || 'Your event' }}</h1>
+      <p class="pt-hero-line">
+        @if (dateText) { <span>{{ dateText }}</span> }
+        @if (view.event.venues.length) { <span>{{ view.event.venues.join(', ') }}</span> }
+        @if (view.event.status) { <span class="ui-badge ui-{{ statusTone }}">{{ view.event.status }}</span> }
+        @if (daysToGo !== null) { <span class="pt-count">{{ daysToGo === 0 ? 'Today' : daysToGo === 1 ? 'Tomorrow' : daysToGo + ' days to go' }}</span> }
+      </p>
+    </section>
+
+    <!-- what waits for the customer -->
+    <section class="ui-card pt-todo" aria-labelledby="ptTodoTitle">
+      <h2 id="ptTodoTitle" class="pt-todo-title">{{ actions.length ? 'What needs your attention' : 'Nothing needs your attention' }}</h2>
+      @if (actions.length) {
+        <ul class="pt-actions">
+          @for (a of actions; track a.key) {
+            <li>
+              <button type="button" class="pt-action" [class.pt-urgent]="a.urgent" (click)="go(a.target)">
+                <span class="pt-action-mark" aria-hidden="true"></span>
+                <span class="pt-action-text"><b>{{ a.title }}</b><span>{{ a.detail }}</span></span>
+                <svg class="pt-action-go" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"></polyline></svg>
+              </button>
+            </li>
+          }
+        </ul>
+      } @else {
+        <p class="pt-todo-none">Everything is up to date. We will be in touch as your event comes closer.</p>
+      }
+    </section>
+
+    @if (sections.length > 2) {
+      <nav class="pt-sections" aria-label="Parts of this page">
+        @for (s of sections; track s.id) { <button type="button" (click)="go(s.id)">{{ s.label }}</button> }
+      </nav>
+    }
+
+    <!-- the event -->
+    <section class="ui-card pt-card" id="pt-event" tabindex="-1" aria-labelledby="ptEventTitle">
+      <h2 id="ptEventTitle">Your event</h2>
       <dl class="pt-facts">
         @if (view.event.guestName) { <div><dt>Name</dt><dd>{{ view.event.guestName }}</dd></div> }
         @if (dateText) { <div><dt>Date</dt><dd>{{ dateText }}</dd></div> }
         @if (view.event.venues.length) { <div><dt>Venue</dt><dd>{{ view.event.venues.join(', ') }}</dd></div> }
         @if (view.event.slots.length) { <div><dt>Time</dt><dd>{{ view.event.slots.join(', ') }}</dd></div> }
-        @if (view.event.guestCount) { <div><dt>Guests</dt><dd>{{ view.event.guestCount }}</dd></div> }
+        @if (view.event.guestCount) { <div><dt>Guests</dt><dd>{{ view.event.guestCount | number }}</dd></div> }
         @if (view.event.eventType) { <div><dt>Menu</dt><dd>{{ view.event.eventType }}</dd></div> }
         @if (view.event.status) { <div><dt>Booking</dt><dd>{{ view.event.status }}</dd></div> }
       </dl>
     </section>
 
+    <!-- the quote, as a document -->
     @if (view.quote; as q) {
-      <section class="ui-card pt-card">
-        <h2>Quote {{ q.number }} <span class="ui-small ui-faint">version {{ q.version }}</span> <a class="pt-pdf" [href]="pdf('quote', q.quoteId)" target="_blank" rel="noopener">Download PDF</a></h2>
-        <div class="pt-scroll">
-          <table class="pt-table">
-            <thead><tr><th>Item</th><th class="pt-num">Qty</th><th class="pt-num">Rate</th><th class="pt-num">GST</th><th class="pt-num">Amount</th></tr></thead>
-            <tbody>
-              @for (l of q.lines; track $index) {
-                <tr>
-                  <td>{{ l.description }}</td>
-                  <td class="pt-num">{{ l.quantity }} {{ l.unit }}</td>
-                  <td class="pt-num">{{ l.unitPrice | number:'1.2-2' }}</td>
-                  <td class="pt-num">{{ l.gstRate }}%</td>
-                  <td class="pt-num">{{ l.amount | number:'1.2-2' }}</td>
-                </tr>
-              }
-              <tr><td colspan="4" class="pt-num">Subtotal</td><td class="pt-num">{{ q.subtotal | number:'1.2-2' }}</td></tr>
-              @if (q.cgst) { <tr><td colspan="4" class="pt-num">CGST</td><td class="pt-num">{{ q.cgst | number:'1.2-2' }}</td></tr> }
-              @if (q.sgst) { <tr><td colspan="4" class="pt-num">SGST</td><td class="pt-num">{{ q.sgst | number:'1.2-2' }}</td></tr> }
-              @if (q.igst) { <tr><td colspan="4" class="pt-num">IGST</td><td class="pt-num">{{ q.igst | number:'1.2-2' }}</td></tr> }
-              @if (q.roundOff) { <tr><td colspan="4" class="pt-num">Round off</td><td class="pt-num">{{ q.roundOff | number:'1.2-2' }}</td></tr> }
-              <tr class="pt-total"><td colspan="4" class="pt-num">Total (₹)</td><td class="pt-num">{{ q.total | number:'1.2-2' }}</td></tr>
-            </tbody>
-          </table>
+      <section class="ui-card pt-card pt-doc" id="pt-quote" tabindex="-1" aria-labelledby="ptQuoteTitle">
+        <header class="pt-doc-head">
+          <div>
+            <span class="ui-kicker">Quote</span>
+            <h2 id="ptQuoteTitle">{{ q.number }} <span class="pt-ver">version {{ q.version }}</span></h2>
+            <p class="pt-doc-meta">
+              @if (q.acceptedAt) { <span class="ui-badge ui-confirmed">Accepted</span> }
+              @else if (q.canAccept) { <span class="ui-badge ui-open">Waiting for you</span><span>Valid until {{ q.validUntil | date:'dd MMM yyyy' }}</span> }
+              @else { <span class="ui-badge ui-neutral">{{ q.status }}</span> }
+            </p>
+          </div>
+          <a class="ui-btn ui-btn-sm pt-pdf" [href]="pdf('quote', q.quoteId)" target="_blank" rel="noopener">Download PDF</a>
+        </header>
+
+        <div class="pt-lines" role="table" aria-label="Quote lines">
+          <div class="pt-line pt-line-head" role="row">
+            <span role="columnheader">Item</span><span role="columnheader" class="pt-num">Qty</span><span role="columnheader" class="pt-num">Rate</span><span role="columnheader" class="pt-num">GST</span><span role="columnheader" class="pt-num">Amount (₹)</span>
+          </div>
+          @for (l of q.lines; track $index) {
+            <div class="pt-line" role="row">
+              <span role="cell" class="pt-line-item">{{ l.description }}</span>
+              <span role="cell" class="pt-num pt-line-qty"><span class="pt-k">Qty </span>{{ l.quantity }} {{ l.unit }}</span>
+              <span role="cell" class="pt-num pt-line-rate"><span class="pt-k">× ₹</span>{{ l.unitPrice | number:'1.2-2' }}</span>
+              <span role="cell" class="pt-num pt-line-gst"><span class="pt-k">GST </span>{{ l.gstRate }}%</span>
+              <span role="cell" class="pt-num pt-line-amt"><b>{{ l.amount | number:'1.2-2' }}</b></span>
+            </div>
+          }
         </div>
-        @if (q.terms) { <p class="ui-small ui-faint">{{ q.terms }}</p> }
-        @if (q.notes) { <p class="ui-small">{{ q.notes }}</p> }
+
+        <dl class="pt-totals">
+          <div><dt>Subtotal</dt><dd>{{ q.subtotal | number:'1.2-2' }}</dd></div>
+          @if (q.cgst) { <div><dt>CGST</dt><dd>{{ q.cgst | number:'1.2-2' }}</dd></div> }
+          @if (q.sgst) { <div><dt>SGST</dt><dd>{{ q.sgst | number:'1.2-2' }}</dd></div> }
+          @if (q.igst) { <div><dt>IGST</dt><dd>{{ q.igst | number:'1.2-2' }}</dd></div> }
+          @if (q.roundOff) { <div><dt>Round off</dt><dd>{{ q.roundOff | number:'1.2-2' }}</dd></div> }
+          <div class="pt-grand"><dt>Total (₹)</dt><dd>{{ q.total | number:'1.2-2' }}</dd></div>
+        </dl>
+        <p class="pt-taxnote">Amounts in rupees. GST is shown line by line and in the totals, as worked out by the venue's system.</p>
+
+        @if (q.terms) { <div class="pt-terms"><b>Terms</b><p>{{ q.terms }}</p></div> }
+        @if (q.notes) { <p class="pt-notes">{{ q.notes }}</p> }
 
         @if (q.acceptedAt) {
-          <p class="pt-ok" role="status">Accepted{{ q.acceptedName ? ' by ' + q.acceptedName : '' }} on {{ q.acceptedAt | date:'dd MMM yyyy, h:mm a' }}.</p>
+          <p class="ui-note pt-ok" role="status">Accepted{{ q.acceptedName ? ' by ' + q.acceptedName : '' }} on {{ q.acceptedAt | date:'dd MMM yyyy, h:mm a' }}.</p>
         } @else if (q.canAccept) {
-          <p class="ui-small ui-faint">Valid until {{ q.validUntil | date:'dd MMM yyyy' }}.</p>
-          <form class="pt-accept" (ngSubmit)="accept()">
-            <label class="ui-label">Type your full name to accept
-              <input class="ui-input" name="acceptName" [(ngModel)]="acceptName" maxlength="100" autocomplete="name">
-            </label>
+          <form class="pt-form" (ngSubmit)="accept()" aria-labelledby="ptAcceptTitle">
+            <h3 id="ptAcceptTitle">Accept this quote</h3>
+            <p class="pt-form-sum">You are accepting quote <b>{{ q.number }}</b> (version {{ q.version }}) for <b>₹{{ q.total | number:'1.2-2' }}</b>, with its terms.</p>
+            <div class="ui-field">
+              <label for="ptAcceptName">Type your full name to accept</label>
+              <input id="ptAcceptName" class="ui-input" name="acceptName" [(ngModel)]="acceptName" maxlength="100" autocomplete="name">
+            </div>
             <label class="pt-check">
-              <input type="checkbox" name="acceptAgree" [(ngModel)]="acceptAgree">
+              <input type="checkbox" class="ui-check-input" name="acceptAgree" [(ngModel)]="acceptAgree">
               <span>I have read this quote and its terms and I accept it.</span>
             </label>
-            @if (acceptError) { <div class="pt-error" role="alert">{{ acceptError }}</div> }
-            <button type="submit" class="ui-btn ui-btn-primary" [disabled]="!canAcceptNow">{{ accepting ? 'Saving…' : 'Accept quote' }}</button>
+            @if (acceptError) { <div class="ui-note ui-danger pt-error" role="alert">{{ acceptError }}</div> }
+            <button type="submit" class="ui-btn ui-btn-primary pt-go" [disabled]="!canAcceptNow">{{ accepting ? 'Saving…' : 'Accept quote' }}</button>
+            <p class="pt-fine">Your typed name, the time, your connection's address and this quote's version are recorded. To change anything, contact us before accepting.</p>
           </form>
         } @else {
-          <p class="ui-small ui-faint">This quote can no longer be accepted online. Please contact us.</p>
+          <p class="ui-note pt-info">This quote can no longer be accepted online. Please contact us.</p>
         }
       </section>
     }
 
+    <!-- the agreement -->
     @if (view.agreement; as ag) {
-      <section class="ui-card pt-card">
-        <h2>{{ ag.title }} <a class="pt-pdf" [href]="pdf('agreement', ag.agreementId)" target="_blank" rel="noopener">Download PDF</a></h2>
-        <div class="pt-agreement">{{ ag.body }}</div>
+      <section class="ui-card pt-card pt-doc" id="pt-agreement" tabindex="-1" aria-labelledby="ptAgTitle">
+        <header class="pt-doc-head">
+          <div>
+            <span class="ui-kicker">Agreement</span>
+            <h2 id="ptAgTitle">{{ ag.title }}</h2>
+            <p class="pt-doc-meta">
+              @if (ag.status === 'Signed') { <span class="ui-badge ui-confirmed">Signed</span> } @else { <span class="ui-badge ui-open">Waiting for your signature</span> }
+              @if (ag.sentAt) { <span>Sent {{ ag.sentAt | date:'dd MMM yyyy' }}</span> }
+            </p>
+          </div>
+          <a class="ui-btn ui-btn-sm pt-pdf" [href]="pdf('agreement', ag.agreementId)" target="_blank" rel="noopener">Download PDF</a>
+        </header>
+        <div class="pt-agreement" tabindex="0" aria-label="Agreement text">{{ ag.body }}</div>
         @if (ag.status === 'Signed') {
-          <p class="pt-ok" role="status">Signed by {{ ag.signedName }} on {{ ag.signedAt | date:'dd MMM yyyy, h:mm a' }}. Thank you.</p>
+          <p class="ui-note pt-ok" role="status">Signed by {{ ag.signedName }} on {{ ag.signedAt | date:'dd MMM yyyy, h:mm a' }}. Thank you.</p>
+          @if (ag.fingerprint) { <p class="pt-fine">Record of the exact text signed: <code>{{ ag.fingerprint.slice(0, 16) }}…</code></p> }
         } @else {
-          <form class="pt-accept" (ngSubmit)="sign()">
-            <p class="ui-small ui-faint">Please read the agreement above. To sign, type your full name and tick the box.@if (view.canPay) { Your booking is confirmed once the advance is paid and this is signed. }</p>
-            <label class="ui-label">Type your full name to sign
-              <input class="ui-input" name="signName" [(ngModel)]="signName" maxlength="100" autocomplete="name">
-            </label>
+          <form class="pt-form" (ngSubmit)="sign()" aria-labelledby="ptSignTitle">
+            <h3 id="ptSignTitle">Sign the agreement</h3>
+            <p class="pt-form-sum">Please read the agreement above. To sign, type your full name and tick the box.@if (view.canPay) { Your booking is confirmed once the advance is paid and this is signed. }</p>
+            <div class="ui-field">
+              <label for="ptSignName">Type your full name to sign</label>
+              <input id="ptSignName" class="ui-input" name="signName" [(ngModel)]="signName" maxlength="100" autocomplete="name">
+            </div>
             <label class="pt-check">
-              <input type="checkbox" name="signAgree" [(ngModel)]="signAgree">
+              <input type="checkbox" class="ui-check-input" name="signAgree" [(ngModel)]="signAgree">
               <span>I have read this agreement and I agree to it.</span>
             </label>
-            @if (signError) { <div class="pt-error" role="alert">{{ signError }}</div> }
-            <button type="submit" class="ui-btn ui-btn-primary" [disabled]="!canSignNow">{{ signing ? 'Saving…' : 'Sign agreement' }}</button>
+            @if (signError) { <div class="ui-note ui-danger pt-error" role="alert">{{ signError }}</div> }
+            <button type="submit" class="ui-btn ui-btn-primary pt-go" [disabled]="!canSignNow">{{ signing ? 'Saving…' : 'Sign agreement' }}</button>
+            <p class="pt-fine">Your typed name, the time and your connection's address are recorded with a fingerprint of the exact text.</p>
           </form>
         }
       </section>
     }
 
+    <!-- money -->
     @if (view.money.billed > 0 || view.money.payments.length) {
-      <section class="ui-card pt-card">
-        <h2>Payments</h2>
-        <div class="pt-money">
-          <div class="pt-stat"><b>₹{{ view.money.billed | number:'1.2-2' }}</b><span>Total</span></div>
-          <div class="pt-stat"><b>₹{{ view.money.received | number:'1.2-2' }}</b><span>Paid</span></div>
-          <div class="pt-stat" [class.pt-due]="view.money.balance > 0"><b>₹{{ view.money.balance | number:'1.2-2' }}</b><span>Still to pay</span></div>
-        </div>
+      <section class="ui-card pt-card" id="pt-payments" tabindex="-1" aria-labelledby="ptPayTitle">
+        <header class="pt-doc-head">
+          <div>
+            <span class="ui-kicker">Payments</span>
+            <h2 id="ptPayTitle">Your payments</h2>
+          </div>
+          @if (view.money.status) { <span class="ui-badge" [class.ui-confirmed]="view.money.status === 'Paid'" [class.ui-lost]="view.money.status === 'Overdue'" [class.ui-tentative]="view.money.status === 'Part paid'" [class.ui-neutral]="view.money.status === 'Unpaid'">{{ view.money.status }}</span> }
+        </header>
 
-        @if (view.invoices.length) {
-          <p class="ui-small"><b>Invoices:</b>
-            @for (i of view.invoices; track i.invoiceId) { <a class="pt-pdf" [href]="pdf('invoice', i.invoiceId)" target="_blank" rel="noopener">{{ i.number }} (₹{{ i.total | number:'1.2-2' }})</a> }
-          </p>
-        }
+        <dl class="pt-money">
+          <div><dt>Booking total</dt><dd>₹{{ view.money.billed | number:'1.2-2' }}</dd></div>
+          <div><dt>Paid so far</dt><dd>₹{{ view.money.received | number:'1.2-2' }}</dd></div>
+          <div [class.pt-due]="view.money.balance > 0"><dt>Still to pay</dt><dd>₹{{ view.money.balance | number:'1.2-2' }}</dd></div>
+        </dl>
+        @if (view.money.overdue > 0) { <p class="ui-note ui-danger pt-overdue" role="status"><b>₹{{ view.money.overdue | number:'1.2-2' }}</b> of this was due already.</p> }
+        <p class="pt-fine">Paid so far counts what we have received, less any refund; a security deposit is held separately and is not counted here.</p>
 
-        @if (view.creditNotes.length) {
-          <p class="ui-small"><b>Credit notes:</b>
-            @for (c of view.creditNotes; track c.creditNoteId) { <a class="pt-pdf" [href]="pdf('creditnote', c.creditNoteId)" target="_blank" rel="noopener">{{ c.number }} (₹{{ c.total | number:'1.2-2' }} off {{ c.invoiceNumber }})</a> }
-          </p>
+        @if (view.canPay) {
+          <div class="pt-paybox" id="pt-pay" tabindex="-1">
+            <h3>Pay online</h3>
+            <div class="pt-pay">
+              <div class="ui-field">
+                <label for="ptAmount">Amount to pay (₹)</label>
+                <input id="ptAmount" class="ui-input" type="number" name="amount" [(ngModel)]="amount" min="1" [max]="view.money.balance" step="0.01" inputmode="decimal" aria-describedby="ptAmountHelp">
+              </div>
+              <button type="button" class="ui-btn ui-btn-primary pt-go" (click)="pay()" [disabled]="!canStartPayment">{{ paying ? 'Please wait…' : 'Pay now' }}</button>
+            </div>
+            <span class="pt-fine" id="ptAmountHelp">Up to ₹{{ view.money.balance | number:'1.2-2' }}. UPI, cards and net banking. Your card or bank details never reach us.</span>
+            @if (view.gateway === 'simulated') { <span class="ui-badge ui-tentative pt-test">Test mode: no real money moves</span> }
+            @if (payMessage) { <div class="ui-note pt-ok" role="status">{{ payMessage }}</div> }
+            @if (payError) { <div class="ui-note ui-danger pt-error" role="alert">{{ payError }}</div> }
+          </div>
+        } @else if (payMessage) {
+          <div class="ui-note pt-ok" role="status">{{ payMessage }}</div>
         }
 
         @if (view.money.plan.length) {
-          <div class="pt-scroll">
-            <table class="pt-table">
-              <thead><tr><th>Instalment</th><th>Due</th><th class="pt-num">Amount</th><th>State</th></tr></thead>
-              <tbody>
-                @for (s of view.money.plan; track $index) {
-                  <tr><td>{{ s.label }}</td><td>{{ s.dueDate | date:'dd MMM yyyy' }}</td><td class="pt-num">{{ s.amount | number:'1.2-2' }}@if (s.state !== 'Paid' && s.unpaid < s.amount) {<div class="ui-small ui-faint">₹{{ s.unpaid | number:'1.2-2' }} left to pay</div>}</td><td>{{ s.state }}</td></tr>
-                }
-              </tbody>
-            </table>
-          </div>
+          <h3 class="pt-sub">Payment plan</h3>
+          <ul class="pt-list">
+            @for (s of view.money.plan; track $index) {
+              <li class="pt-row">
+                <span class="pt-row-main"><b>{{ s.label }}</b><span>Due {{ s.dueDate | date:'dd MMM yyyy' }}</span></span>
+                <span class="pt-row-amt">₹{{ s.amount | number:'1.2-2' }}@if (s.state !== 'Paid' && s.unpaid < s.amount) {<span class="pt-left">₹{{ s.unpaid | number:'1.2-2' }} left to pay</span>}</span>
+                <span class="ui-badge ui-{{ planTone(s.state) }}">{{ s.state }}</span>
+              </li>
+            }
+          </ul>
         }
 
         @if (view.money.payments.length) {
-          <div class="pt-scroll">
-            <table class="pt-table">
-              <thead><tr><th>Date</th><th>For</th><th>Mode</th><th>Receipt</th><th class="pt-num">Amount</th></tr></thead>
-              <tbody>
-                @for (p of view.money.payments; track $index) {
-                  <tr><td>{{ p.receivedOn | date:'dd MMM yyyy' }}</td><td>{{ p.kind }}</td><td>{{ p.mode }}</td><td>@if (p.receiptNumber) { <a class="pt-pdf" [href]="pdf('receipt', p.paymentId)" target="_blank" rel="noopener">{{ p.receiptNumber }}</a> }</td><td class="pt-num">{{ p.amount | number:'1.2-2' }}</td></tr>
-                }
-              </tbody>
-            </table>
-          </div>
+          <h3 class="pt-sub">Payments received</h3>
+          <ul class="pt-list">
+            @for (p of view.money.payments; track $index) {
+              <li class="pt-row">
+                <span class="pt-row-main"><b>{{ p.receivedOn | date:'dd MMM yyyy' }}</b><span>{{ p.kind }} · {{ p.mode }}</span></span>
+                <span class="pt-row-amt" [class.pt-refund]="p.kind === 'Refund'">{{ p.kind === 'Refund' ? '−' : '' }}₹{{ p.amount | number:'1.2-2' }}</span>
+                @if (p.receiptNumber) { <a class="pt-pdf pt-doclink" [href]="pdf('receipt', p.paymentId)" target="_blank" rel="noopener" [attr.aria-label]="'Receipt ' + p.receiptNumber + ', PDF'">Receipt {{ p.receiptNumber }}</a> } @else { <span></span> }
+              </li>
+            }
+          </ul>
         }
 
-        @if (view.canPay) {
-          <div class="pt-accept">
-            <div class="pt-pay">
-              <label class="ui-label">Amount to pay (₹)
-                <input class="ui-input" type="number" name="amount" [(ngModel)]="amount" min="1" [max]="view.money.balance" step="0.01">
-              </label>
-              <button type="button" class="ui-btn ui-btn-primary" (click)="pay()" [disabled]="!canStartPayment">{{ paying ? 'Please wait…' : 'Pay now' }}</button>
-            </div>
-            <span class="ui-small ui-faint">UPI, cards and net banking. Your card or bank details never reach us.</span>
-            @if (view.gateway === 'simulated') { <span class="ui-small ui-faint">Test mode: no real money moves.</span> }
-            @if (payMessage) { <div class="pt-ok" role="status">{{ payMessage }}</div> }
-            @if (payError) { <div class="pt-error" role="alert">{{ payError }}</div> }
-          </div>
-        } @else if (payMessage) {
-          <div class="pt-ok" role="status">{{ payMessage }}</div>
+        @if (view.invoices.length || view.creditNotes.length) {
+          <h3 class="pt-sub">Invoices and credit notes</h3>
+          <ul class="pt-list">
+            @for (i of view.invoices; track i.invoiceId) {
+              <li class="pt-row">
+                <span class="pt-row-main"><b>Invoice {{ i.number }}</b><span>{{ i.invoiceDate | date:'dd MMM yyyy' }}@if (i.dueDate) { · due {{ i.dueDate | date:'dd MMM yyyy' }} }</span></span>
+                <span class="pt-row-amt">₹{{ i.total | number:'1.2-2' }}</span>
+                <a class="pt-pdf pt-doclink" [href]="pdf('invoice', i.invoiceId)" target="_blank" rel="noopener" [attr.aria-label]="'Invoice ' + i.number + ', PDF'">PDF</a>
+              </li>
+            }
+            @for (c of view.creditNotes; track c.creditNoteId) {
+              <li class="pt-row">
+                <span class="pt-row-main"><b>Credit note {{ c.number }}</b><span>{{ c.creditDate | date:'dd MMM yyyy' }} · against {{ c.invoiceNumber }}</span></span>
+                <span class="pt-row-amt pt-refund">−₹{{ c.total | number:'1.2-2' }}</span>
+                <a class="pt-pdf pt-doclink" [href]="pdf('creditnote', c.creditNoteId)" target="_blank" rel="noopener" [attr.aria-label]="'Credit note ' + c.number + ', PDF'">PDF</a>
+              </li>
+            }
+          </ul>
         }
       </section>
     }
 
+    <!-- the function sheet -->
     @if (view.functionSheet; as fs) {
-      <section class="ui-card pt-card">
-        <h2>Function sheet <span class="ui-small ui-faint">version {{ fs.version }}, issued {{ fs.issuedAt | date:'dd MMM yyyy' }}</span></h2>
+      <section class="ui-card pt-card" id="pt-sheet" tabindex="-1" aria-labelledby="ptSheetTitle">
+        <header class="pt-doc-head">
+          <div>
+            <span class="ui-kicker">Function sheet</span>
+            <h2 id="ptSheetTitle">How your event will run</h2>
+            <p class="pt-doc-meta"><span>Version {{ fs.version }}, issued {{ fs.issuedAt | date:'dd MMM yyyy' }}</span></p>
+          </div>
+        </header>
         <div class="pt-sheet">
-          @if (fs.content.setupStyle) { <p><b>Setup:</b> {{ fs.content.setupStyle }}</p> }
-          @if (fs.content.layoutNotes) { <p><b>Layout:</b> {{ fs.content.layoutNotes }}</p> }
+          @if (fs.content.setupStyle || fs.content.layoutNotes) {
+            <div class="pt-sheet-block"><h3>Set-up</h3>
+              @if (fs.content.setupStyle) { <p>{{ fs.content.setupStyle }}</p> }
+              @if (fs.content.layoutNotes) { <p class="pt-muted">{{ fs.content.layoutNotes }}</p> }
+            </div>
+          }
           @if (fs.content.timings.length) {
-            <p><b>Timings</b></p>
-            @for (t of fs.content.timings; track $index) { <p>{{ t.time }} · {{ t.label }}</p> }
+            <div class="pt-sheet-block"><h3>Timings</h3>
+              <ol class="pt-timeline">@for (t of fs.content.timings; track $index) { <li><b>{{ t.time }}</b><span>{{ t.label }}</span></li> }</ol>
+            </div>
           }
           @if (fs.content.menu.length) {
-            <p><b>Menu</b></p>
-            @for (m of fs.content.menu; track $index) { <p>{{ m.section }}: {{ m.item }} @if (m.notes) { <span class="ui-faint">({{ m.notes }})</span> }</p> }
+            <div class="pt-sheet-block"><h3>Menu</h3>
+              <ul class="pt-menu">@for (m of fs.content.menu; track $index) { <li><span class="pt-muted">{{ m.section }}</span><b>{{ m.item }}</b>@if (m.notes) { <span class="pt-muted">({{ m.notes }})</span> }</li> }</ul>
+            </div>
           }
           @if (fs.content.counts.length) {
-            <p><b>Guest counts</b></p>
-            @for (c of fs.content.counts; track $index) { <p>{{ c.meal }} {{ c.foodType }}: {{ c.guests }}</p> }
+            <div class="pt-sheet-block"><h3>Guest counts</h3>
+              @for (c of fs.content.counts; track $index) { <p>{{ c.meal }} {{ c.foodType }}: <b>{{ c.guests | number }}</b></p> }
+            </div>
           }
-          @if (fs.content.specialRequests) { <p><b>Special requests:</b> {{ fs.content.specialRequests }}</p> }
-          @if (fs.content.onDayContactName) { <p><b>On the day:</b> {{ fs.content.onDayContactName }} {{ fs.content.onDayContactPhone }}</p> }
+          @if (fs.content.specialRequests) { <div class="pt-sheet-block"><h3>Special requests</h3><p>{{ fs.content.specialRequests }}</p></div> }
+          @if (fs.content.onDayContactName) { <div class="pt-sheet-block"><h3>On the day</h3><p>{{ fs.content.onDayContactName }} {{ fs.content.onDayContactPhone }}</p></div> }
         </div>
       </section>
     }
 
-    <section class="ui-card pt-card">
-      <h2>Your details</h2>
+    <!-- the customer's own choices -->
+    <section class="ui-card pt-card" id="pt-details" tabindex="-1" aria-labelledby="ptDetailsTitle">
+      <h2 id="ptDetailsTitle">Your details</h2>
       @if (view.messagesOn !== null) {
         <div class="pt-messages">
           <p>WhatsApp updates about this booking: <b>{{ view.messagesOn ? 'on' : 'off' }}</b></p>
@@ -201,7 +320,7 @@
             {{ changingMessages ? 'Saving…' : (view.messagesOn ? 'Stop WhatsApp updates' : 'Turn WhatsApp updates on') }}
           </button>
         </div>
-        @if (messagesError) { <div class="pt-error" role="alert">{{ messagesError }}</div> }
+        @if (messagesError) { <div class="ui-note ui-danger pt-error" role="alert">{{ messagesError }}</div> }
       }
       @if (notice) {
         <details class="pt-notice">
@@ -211,6 +330,9 @@
       }
     </section>
 
-    <p class="pt-foot">This private link works until {{ view.linkExpiresAt | date:'dd MMM yyyy' }}. Please do not share it.</p>
-  }
-</main>
+    <footer class="pt-footer">
+      <p class="pt-foot">This private link works until {{ view.linkExpiresAt | date:'dd MMM yyyy' }}. Please do not share it.</p>
+      <p class="pt-foot-biz">{{ view.business }}@if (view.phone) { · {{ view.phone }} }@if (view.email) { · {{ view.email }} }</p>
+    </footer>
+  </main>
+}

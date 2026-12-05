@@ -1,3 +1,4 @@
+import { PrototypeSkinService } from 'src/app/shared/services/prototype-skin.service';
 import { environment } from 'src/environments/environment';
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { FormBuilder, Validators } from '@angular/forms';
@@ -17,6 +18,9 @@ function pad(n: number): string { return String(n).padStart(2, '0'); }
   changeDetection: ChangeDetectionStrategy.Eager,
 })
 export class PublicEnquiryComponent implements OnInit {
+  /** Asked for here so the design system is on when a customer opens this page straight from a link (no app shell). */
+  readonly skin = inject(PrototypeSkinService);
+
   readonly weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
   readonly startedAt = Date.now();
 
@@ -151,6 +155,14 @@ export class PublicEnquiryComponent implements OnInit {
   toggleSlot(slot: PublicSlot): void {
     if (this.isBusy(slot)) { return; }
     this.slotIds = this.slotIds.includes(slot.eventTimeId) ? this.slotIds.filter(s => s !== slot.eventTimeId) : [...this.slotIds, slot.eventTimeId];
+  }
+
+  /** Where the visitor is: 1 choosing a venue, 2 a date, 3 a time, 4 their details. */
+  get step(): number { return !this.venue ? 1 : !this.date ? 2 : !this.slotIds.length ? 3 : 4; }
+
+  /** The chosen times, by name, in the venue's own order. */
+  get chosenSlots(): string {
+    return (this.info?.slots ?? []).filter(s => this.slotIds.includes(s.eventTimeId)).map(s => s.name).join(', ');
   }
 
   get chosenDateText(): string {

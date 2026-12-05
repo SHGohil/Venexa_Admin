@@ -17,9 +17,9 @@
 | 08 | Finance and documents (with 08.1 corrections) | COMPLETED | APPROVED (owner started Phase 09) | 04 Dec 2026 |
 | 09 | Event operations | COMPLETED | APPROVED (owner started Phase 10) | 04 Dec 2026 |
 | 10 | Authentication and settings (with 10.1 corrections) | COMPLETED | APPROVED (owner started Phase 11) | 04 Dec 2026 |
-| 11 | Business reports and analytics | COMPLETED | PENDING | 05 Dec 2026 |
-| 11b | Customer portal, public enquiry | NOT STARTED | n/a | |
-| 12 | Final QA and polish | NOT STARTED | n/a | |
+| 11 | Business reports and analytics | COMPLETED | APPROVED (owner started Phase 12) | 05 Dec 2026 |
+| 12 | Customer portal and public enquiry page | COMPLETED | PENDING | 05 Dec 2026 |
+| 13 | Final QA and polish | NOT STARTED | n/a | |
 
 ---
 
@@ -304,7 +304,7 @@
 
 ## Phase 11: Business reports and analytics
 
-- **Status:** COMPLETED · **Approval:** PENDING
+- **Status:** COMPLETED · **Approval:** APPROVED (owner started Phase 12)
 - **Report:** `VENEXA_PHASE_11_REPORTS_ANALYTICS_REPORT.md` (screenshots in `ui-review/phase-11/`).
 - **Scope:** Business reports (`/admin/insights`) is the one analytics screen. The other report-like screens (Daily Report, Cancellations, Payments, Accounts Export, dashboard) were done in Phases 05–08 and are unchanged. Notifications is a feed, not a report.
 - **Changes:**
@@ -326,7 +326,29 @@
   - no API for room, event-type, payment-method or follow-up breakdowns, or for past "overdue";
   - period comparison needs a decision.
 
-## Phase 12
+## Phase 12: Customer portal and public enquiry page
+
+- **Status:** COMPLETED · **Approval:** PENDING
+- **Report:** `VENEXA_PHASE_12_CUSTOMER_EXPERIENCE_REPORT.md` (screenshots in `ui-review/phase-12/`).
+- **What exists:** one private-link page per booking (no customer accounts) and one public enquiry page. No quote reject, profile or password exists in the API, so none is shown.
+- **Changes:**
+  - both pages on the design system with the venue's name and logo (decision #7 answered);
+  - **Portal:** "What needs your attention" first, section links, the quote as a document with an explicit acceptance summary, the agreement with what is recorded, payments in three figures with plan, receipts, invoices and credit notes, and a structured function sheet;
+  - **Enquiry page:** a four-step indicator, venue and time tiles, a 44 px calendar, labelled required and optional fields, a sending spinner, a summary panel, and a confirmation with what was sent.
+- **Verified:**
+  - new `customer.spec`: 3 / 3, covering next steps, **data isolation** (another booking's invoice and quote refused through a link) and the enquiry form's refusal, failure and double-click;
+  - customer-page contrast and focus in both themes: 0 findings;
+  - 40 views clean;
+  - production build passed;
+  - lint unchanged;
+  - full e2e on a fresh database: 164 / 165. The one failure was a Playwright trace-file error in `roles` (not a customer page); a re-run of `roles` passed 6 / 6.
+- **Open:**
+  - no quote reject in the API;
+  - the public page has no address, photos or capacities (not in the API);
+  - Razorpay untested (no sandbox);
+  - no screen-reader session.
+
+## Phase 13
 
 - **Status:** NOT STARTED. Tasks as in `VENEXA_UI_UX_IMPLEMENTATION_PLAN.md`.
 
@@ -342,7 +364,7 @@
 | 4 | Event name (the event type shown meanwhile) | Phase 05 → still open | Event type kept as the title; needs an API field (A6) |
 | 5 | Calendar year or April–March year for the KPIs | Phase 05 | **April–March** used for "This financial year"; open for review |
 | 6 | API improvements for the dashboard (currently excluded) | Phase 05 → still open | Seven listed in `VENEXA_DASHBOARD_API_MAPPING.md` §4; none implemented |
-| 7 | Customer portal and public enquiry pages: exclude or light treatment | Phase 10 | |
+| 7 | Customer portal and public enquiry pages: exclude or light treatment | Phase 10 | **Full treatment** (Phase 12 brief): the design system with the venue's own name and logo |
 | 8 | Print documents: keep or redesign | Phase 08 | |
 | 9 | Product-level UX changes (booking workspace, merged lists): out of scope unless approved | Any | |
 | 10 | **New:** card radius 16 (the prototype had 20) | Phase 02 review | |

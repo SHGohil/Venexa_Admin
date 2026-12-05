@@ -1,5 +1,6 @@
+import { PrototypeSkinService } from 'src/app/shared/services/prototype-skin.service';
 import { environment } from 'src/environments/environment';
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnDestroy, OnInit } from '@angular/core';
+import { inject, ChangeDetectionStrategy, ChangeDetectorRef, Component, OnDestroy, OnInit } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { PortalOrder, PortalService, PortalView } from 'src/app/shared/services/portal.service';
 
@@ -24,6 +25,9 @@ function errorText(e: any, fallback: string): string {
   changeDetection: ChangeDetectionStrategy.Eager,
 })
 export class PortalComponent implements OnInit, OnDestroy {
+  /** Asked for here so the design system is on when a customer opens this page straight from a link (no app shell). */
+  readonly skin = inject(PrototypeSkinService);
+
   token = '';
   view: PortalView | null = null;
   loading = true;
@@ -86,6 +90,72 @@ export class PortalComponent implements OnInit, OnDestroy {
       error: () => { this.unavailable = true; this.loading = false; this.cdr.markForCheck(); },
     });
   }
+
+  // ---- what the customer sees first -------------------------------------------------------------------------------------
+
+  /** What waits for the customer, from the page's own data: a quote to accept, an agreement to sign, money to pay. */
+  get actions(): { key: string; title: string; detail: string; target: string; urgent: boolean }[] {
+    const v = this.view;
+    if (!v) { return []; }
+    const out: { key: string; title: string; detail: string; target: string; urgent: boolean }[] = [];
+    if (v.quote && !v.quote.acceptedAt && v.quote.canAccept) {
+      out.push({ key: 'quote', title: 'Accept your quote', detail: `Quote ${v.quote.number}, valid until ${this.day(v.quote.validUntil)}`, target: 'pt-quote', urgent: false });
+    }
+    if (v.agreement && v.agreement.status === 'Sent') {
+      out.push({ key: 'agreement', title: 'Sign the booking agreement', detail: v.agreement.title, target: 'pt-agreement', urgent: false });
+    }
+    if (v.canPay && v.money.balance > 0) {
+      out.push({ key: 'pay', title: v.money.overdue > 0 ? 'A payment is overdue' : 'Make a payment',
+        detail: v.money.overdue > 0 ? `₹${this.money(v.money.overdue)} was due already` : `₹${this.money(v.money.balance)} still to pay`, target: 'pt-pay', urgent: v.money.overdue > 0 });
+    } else if (v.money.overdue > 0) {
+      out.push({ key: 'overdue', title: 'A payment is overdue', detail: `₹${this.money(v.money.overdue)} was due already. Please contact us to pay.`, target: 'pt-payments', urgent: true });
+    }
+    return out;
+  }
+
+  /** The parts of this page, for the links at the top (only those that are there). */
+  get sections(): { id: string; label: string }[] {
+    const v = this.view;
+    if (!v) { return []; }
+    return [
+      { id: 'pt-event', label: 'Event', on: true },
+      { id: 'pt-quote', label: 'Quote', on: !!v.quote },
+      { id: 'pt-agreement', label: 'Agreement', on: !!v.agreement },
+      { id: 'pt-payments', label: 'Payments', on: v.money.billed > 0 || v.money.payments.length > 0 },
+      { id: 'pt-sheet', label: 'Function sheet', on: !!v.functionSheet },
+      { id: 'pt-details', label: 'Your details', on: true },
+    ].filter(x => x.on);
+  }
+
+  /** Move to a part of the page (the app's addresses use the # already, so these are buttons, not anchors). */
+  go(id: string): void {
+    const el = document.getElementById(id);
+    if (!el) { return; }
+    el.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+    el.focus({ preventScroll: true });
+  }
+
+  /** Days from today to the event, when it is still to come. */
+  get daysToGo(): number | null {
+    const d = this.view?.event.eventDate;
+    if (!d) { return null; }
+    const today = new Date(); today.setHours(0, 0, 0, 0);
+    const n = Math.round((new Date(d.slice(0, 10) + 'T00:00:00').getTime() - today.getTime()) / 864e5);
+    return n >= 0 ? n : null;
+  }
+
+  /** A tone for the booking's status words (the API sends them in the customer's language). */
+  get statusTone(): string {
+    const s = (this.view?.event.status ?? '').toLowerCase();
+    return /cancel|lost|declin/.test(s) ? 'lost' : /confirm/.test(s) ? 'confirmed' : /hold|held|tentative|reserv/.test(s) ? 'tentative' : 'open';
+  }
+
+  planTone(state: string): string {
+    return state === 'Paid' ? 'confirmed' : state === 'Overdue' ? 'lost' : 'open';
+  }
+
+  private money(v: number): string { return v.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+  private day(d: string): string { return new Date(d).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }); }
 
   get canAcceptNow(): boolean {
     return this.acceptName.trim().length >= 2 && this.acceptAgree && !this.accepting;

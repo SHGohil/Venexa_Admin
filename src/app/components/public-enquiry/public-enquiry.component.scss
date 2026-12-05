@@ -1,47 +1,123 @@
-:host { display: block; min-height: 100vh; background: var(--bg); }
+// The public enquiry page: the venue's own name and logo on the design system, phone first. Hooks used by the e2e suite:
+// .pe-logo .pe-venue .pe-day (.pe-free) .pe-slot #peType #peConsent, the form control names and the button labels.
+:host { display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; background: var(--bg); color: var(--text); }
 
-.pe { max-width: 46rem; margin: 0 auto; padding: 1.5rem 1rem 3rem; display: flex; flex-direction: column; gap: 1rem; }
-.pe-logo { display: block; max-width: 220px; max-height: 72px; margin: 0 auto 0.6rem; object-fit: contain; }
-.pe-head { text-align: center; padding: 0.5rem 0; h1 { margin: 0 0 0.35rem; font-size: 1.6rem; } p { margin: 0; color: var(--text-2); } }
-.pe-card { padding: 1.1rem 1.25rem; h2 { margin: 0 0 0.8rem; font-size: 1.05rem; display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; } }
-.pe-center { text-align: center; padding: 2.5rem 1.25rem; display: flex; flex-direction: column; align-items: center; gap: 0.35rem; h1 { margin: 0.4rem 0 0; font-size: 1.35rem; } p { margin: 0; } }
-.pe-tick { display: grid; place-items: center; width: 3rem; height: 3rem; border-radius: 50%; background: var(--confirmed); color: var(--on-status); font-size: 1.5rem; }
-.pe-step { display: inline-grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: 50%; background: var(--primary); color: var(--on-primary); font-size: 0.8rem; }
-.pe-req { color: var(--lost); margin-left: 2px; }
-.pe-wide { grid-column: 1 / -1; }
-.pe-notice { font-size: 0.875rem; summary { cursor: pointer; color: var(--primary-ink); } p { white-space: pre-line; color: var(--text-2); margin: 0.5rem 0 0; } }
+// ---- the venue bar
+.pe-bar { background: var(--sidebar-bg, #123E42); color: #fff; }
+.pe-bar-in { max-width: 72rem; margin: 0 auto; padding: var(--space-3, .75rem) var(--space-5, 1.25rem); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2, .5rem) var(--space-4, 1rem); }
+.pe-brand { display: flex; align-items: center; gap: var(--space-3, .75rem); min-width: 0; }
+.pe-logo { display: block; max-width: 160px; max-height: 40px; object-fit: contain; background: #fff; border-radius: 8px; padding: 4px 8px; }   // a logo is made for white paper
+.pe-bizname { font: 700 1.0625rem/1.2 var(--font-heading, inherit); letter-spacing: -.01em; }
+.pe-bar-note { font-size: .8125rem; color: var(--vx-side-label, #A9BEBF); }
 
-.pe-venues { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: 0.6rem; }
-.pe-venue, .pe-slot {
-  display: flex; flex-direction: column; gap: 0.15rem; text-align: left; padding: 0.7rem 0.9rem;
-  border: 1px solid var(--border); border-radius: var(--r-md); background: var(--surface); color: var(--text); font: inherit; cursor: pointer;
-  &:hover:not(:disabled) { border-color: var(--primary); }
-  &.pe-on { border-color: var(--primary); background: var(--primary-soft); }
-  &:disabled { opacity: 0.5; cursor: not-allowed; }
+.pe { flex: 1; width: 100%; max-width: 72rem; margin: 0 auto; padding: var(--space-8, 2rem) var(--space-5, 1.25rem) var(--space-12, 3rem); display: flex; flex-direction: column; gap: var(--space-6, 1.5rem); }
+
+// ---- the introduction
+.pe-hero { display: grid; gap: var(--space-2, .5rem); max-width: 46rem;
+  .ui-kicker { margin: 0; }
+  h1 { margin: 0; font: 400 clamp(2rem, 5vw, 3rem)/1.08 var(--font-display, Georgia, serif); color: var(--text); }
 }
-.pe-slots { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: 0.6rem; }
+.pe-intro { margin: 0; font-size: 1.0625rem; line-height: 1.55; color: var(--text-2); white-space: pre-line; }
+.pe-steps { list-style: none; margin: var(--space-3, .75rem) 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--space-2, .5rem) var(--space-5, 1.25rem);
+  li { display: inline-flex; align-items: center; gap: var(--space-2, .5rem); font-size: .875rem; color: var(--text-2); font-weight: 500; }
+}
+.pe-step-n { width: 24px; height: 24px; border-radius: 50%; display: inline-grid; place-items: center; border: 1.5px solid var(--control-border, var(--border-strong)); font: 600 .75rem/1 var(--font-body, inherit); }
+.pe-step-on { color: var(--text) !important; font-weight: 600 !important; .pe-step-n { background: var(--primary); border-color: var(--primary); color: var(--on-primary); } }
+.pe-step-done .pe-step-n { background: var(--confirmed); border-color: var(--confirmed); color: var(--on-status, #fff); }
 
-.pe-month { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.6rem; }
-.pe-cal { width: 100%; border-collapse: separate; border-spacing: 0.25rem; table-layout: fixed;
-  th { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-3); font-weight: 700; text-align: center; padding: 0.2rem 0; }
-  td { text-align: center; padding: 0; height: 2.6rem; }
+// ---- the steps and the summary beside them
+.pe-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-5, 1.25rem); align-items: start; }
+@media (min-width: 1024px) { .pe-layout { grid-template-columns: minmax(0, 1fr) 20rem; } .pe-aside { position: sticky; top: var(--space-5, 1.25rem); } }
+.pe-main { display: grid; gap: var(--space-5, 1.25rem); min-width: 0; }
+
+.pe-card { padding: var(--space-5, 1.25rem); display: grid; gap: var(--space-4, 1rem);
+  h2 { margin: 0; font: var(--type-section, 700 1.1875rem/1.3 inherit); letter-spacing: var(--ls-section, -.015em); display: flex; align-items: center; gap: var(--space-3, .75rem); flex-wrap: wrap; }
+}
+.pe-step { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--primary); color: var(--on-primary); font: 600 .8125rem/1 var(--font-body, inherit); flex: none; }
+.pe-h-sub { font: 500 .875rem/1.3 var(--font-body, inherit); color: var(--text-2); letter-spacing: 0; }
+.pe-fine { margin: 0; font-size: .8125rem; color: var(--text-2); line-height: 1.5; }
+.pe-msg { margin: 0; }
+
+// venues and times: large, tappable choices
+.pe-venues { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr)); gap: var(--space-3, .75rem); }
+.pe-venue, .pe-slot {
+  display: flex; gap: var(--space-3, .75rem); text-align: left; min-height: 56px; padding: var(--space-3, .75rem) var(--space-4, 1rem);
+  border: 1px solid var(--border); border-radius: var(--radius-md, 10px); background: var(--surface); color: var(--text); font: inherit; cursor: pointer;
+  transition: border-color var(--dur-hover, .15s), background-color var(--dur-hover, .15s), box-shadow var(--dur-hover, .15s);
+  &:hover:not(:disabled) { border-color: var(--primary); }
+  &.pe-on { border-color: var(--primary); background: var(--selected, var(--hover)); box-shadow: inset 0 0 0 1px var(--primary); }
+  &:disabled { opacity: .55; cursor: not-allowed; }
+}
+.pe-venue { align-items: flex-start; }
+.pe-venue-mark { flex: none; width: 18px; height: 18px; margin-top: 2px; border-radius: 50%; border: 1.5px solid var(--control-border, var(--border-strong)); position: relative; }
+.pe-on .pe-venue-mark { border-color: var(--primary); &::after { content: ""; position: absolute; inset: 3px; border-radius: 50%; background: var(--primary); } }
+.pe-venue-text { display: grid; gap: 2px; min-width: 0; b { font-weight: 600; } span { font-size: .8125rem; color: var(--text-2); } }
+.pe-slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 11rem), 1fr)); gap: var(--space-3, .75rem); }
+.pe-slot { flex-direction: column; gap: 2px; b { font-weight: 600; } span { font-size: .8125rem; color: var(--text-2); font-variant-numeric: tabular-nums; } }
+
+// the calendar
+.pe-month { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3, .75rem); b { font: 600 1rem/1.2 var(--font-heading, inherit); } }
+.pe-cal { width: 100%; border-collapse: separate; border-spacing: 4px; table-layout: fixed; margin: 0 -4px;
+  th { font: 600 .6875rem/1.2 var(--font-body, inherit); text-transform: uppercase; letter-spacing: .06em; color: var(--text-2); text-align: center; padding: 4px 0; }
+  td { text-align: center; padding: 0; }
 }
 .pe-day {
-  width: 100%; height: 2.6rem; border-radius: var(--r-sm); border: 1px solid transparent; font: inherit; font-weight: 600; cursor: pointer; color: var(--text);
-  &.pe-free { background: color-mix(in srgb, var(--confirmed) 14%, transparent); }
-  &.pe-partly { background: color-mix(in srgb, var(--tentative) 18%, transparent); }
-  &.pe-busy { background: color-mix(in srgb, var(--lost) 14%, transparent); color: var(--text-3); text-decoration: line-through; cursor: not-allowed; }
-  &.pe-past { background: transparent; color: var(--text-3); opacity: 0.5; cursor: default; }
-  &.pe-picked { border-color: var(--primary); box-shadow: 0 0 0 2px var(--primary); }
-  &:hover:not(:disabled) { border-color: var(--primary); }
+  width: 100%; height: 44px; border-radius: var(--radius-sm, 8px); border: 1px solid transparent; font: 600 .9375rem/1 var(--font-body, inherit); cursor: pointer; color: var(--text); font-variant-numeric: tabular-nums;
+  &.pe-free { background: color-mix(in srgb, var(--confirmed) 13%, var(--surface)); }
+  &.pe-partly { background: color-mix(in srgb, var(--tentative) 18%, var(--surface)); }
+  &.pe-busy { background: color-mix(in srgb, var(--lost) 10%, var(--surface)); color: var(--text-2); text-decoration: line-through; cursor: not-allowed; }
+  &.pe-past { background: transparent; color: var(--text-3); cursor: default; }
+  &.pe-picked { background: var(--primary); color: var(--on-primary); border-color: var(--primary); box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--primary); }
+  &:hover:not(:disabled):not(.pe-picked) { border-color: var(--primary); }
 }
-.pe-legend { display: flex; gap: 1rem; flex-wrap: wrap; margin-top: 0.6rem; color: var(--text-2); }
-.pe-dot { display: inline-block; width: 0.8rem; height: 0.8rem; border-radius: 3px; margin-right: 0.3rem; vertical-align: -1px;
-  &.pe-free { background: color-mix(in srgb, var(--confirmed) 40%, transparent); }
-  &.pe-partly { background: color-mix(in srgb, var(--tentative) 45%, transparent); }
-  &.pe-busy { background: color-mix(in srgb, var(--lost) 40%, transparent); }
+.pe-legend { display: flex; gap: var(--space-2, .5rem) var(--space-5, 1.25rem); flex-wrap: wrap; font-size: .8125rem; color: var(--text-2); span { display: inline-flex; align-items: center; gap: 6px; } }
+.pe-dot { display: inline-block; width: 12px; height: 12px; border-radius: 3px;
+  &.pe-free { background: color-mix(in srgb, var(--confirmed) 45%, var(--surface)); }
+  &.pe-partly { background: color-mix(in srgb, var(--tentative) 50%, var(--surface)); }
+  &.pe-busy { background: color-mix(in srgb, var(--lost) 40%, var(--surface)); }
 }
 
+// the form
+.pe-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4, 1rem); .ui-field { margin: 0; min-width: 0; } }
+.pe-wide { grid-column: 1 / -1; }
+.pe-opt { font-weight: 400; color: var(--text-2); }
+.pe-consent { display: flex; gap: var(--space-2, .5rem); align-items: flex-start; cursor: pointer; font-size: .9375rem; min-height: 32px; input { margin-top: 3px; flex: none; } }
+.pe-notice { font-size: .875rem; summary { cursor: pointer; color: var(--primary-ink); font-weight: 600; min-height: 32px; display: flex; align-items: center; } p { white-space: pre-line; color: var(--text-2); margin: var(--space-2, .5rem) 0 0; } }
 .pe-trap { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
-.pe-error { padding: 0.6rem 0.8rem; border: 1px solid var(--lost); border-radius: var(--r-md); color: var(--lost); }
-.pe-send { width: 100%; height: 2.8rem; font-size: 1rem; }
+.pe-error { margin: 0; }
+.pe-sendrow { display: grid; gap: var(--space-2, .5rem); }
+.pe-send { width: 100%; min-height: 52px; font-size: 1rem; display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2, .5rem); }
+.pe-spin { width: 16px; height: 16px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: pe-spin .8s linear infinite; }
+@keyframes pe-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .pe-spin { animation: none; } }
+
+// the summary
+.pe-aside { padding: var(--space-5, 1.25rem); display: grid; gap: var(--space-3, .75rem); }
+.pe-aside-title { margin: 0; font: var(--type-card-title, 700 1rem/1.35 inherit); }
+.pe-sum { margin: 0; display: grid; gap: var(--space-3, .75rem);
+  dt { font: 500 .75rem/1.2 var(--font-body, inherit); color: var(--text-2); }
+  dd { margin: 2px 0 0; font-weight: 600; overflow-wrap: anywhere; }
+}
+
+// unavailable and sent
+.pe-center { text-align: center; justify-items: center; padding: var(--space-10, 2.5rem) var(--space-5, 1.25rem); max-width: 36rem; width: 100%; margin: 0 auto; gap: var(--space-3, .75rem);
+  h1 { margin: var(--space-2, .5rem) 0 0; font: 400 clamp(1.6rem, 4vw, 2rem)/1.15 var(--font-display, Georgia, serif); }
+  p { margin: 0; color: var(--text-2); }
+}
+.pe-center-title { font: var(--type-section, 700 1.1875rem/1.3 inherit) !important; }
+.pe-tick { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: var(--confirmed); color: var(--on-status, #fff); }
+.pe-sum-done { width: 100%; text-align: left; padding: var(--space-4, 1rem); border-radius: var(--radius-md, 10px); background: var(--hover); }
+.pe-ref { font-size: .9375rem; b { color: var(--text); font-variant-numeric: tabular-nums; } }
+
+.pe-footer { padding: var(--space-5, 1.25rem); text-align: center; border-top: 1px solid var(--border-subtle, var(--border)); p { margin: 0; font-size: .8125rem; color: var(--text-2); } }
+
+@media (max-width: 1023px) { .pe-aside { display: none; } }   // on a narrow screen each choice already shows where it was made
+@media (max-width: 600px) {
+  .pe { padding-top: var(--space-6, 1.5rem); padding-left: var(--space-4, 1rem); padding-right: var(--space-4, 1rem); }
+  .pe-form { grid-template-columns: minmax(0, 1fr); }
+  .pe-cal { border-spacing: 3px; }
+  .pe-day { height: 40px; font-size: .875rem; }
+  .pe-bar-in { justify-content: center; }
+  .pe-bar-note { display: none; }
+  .pe-aside .pe-fine { display: none; }
+}

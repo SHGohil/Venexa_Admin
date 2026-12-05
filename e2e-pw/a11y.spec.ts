@@ -82,6 +82,51 @@ for (const theme of ['light', 'dark']) {
   });
 }
 
+// Phase 12: the customer's pages (no staff sign-in): a booking's private page and the enquiry page, in both themes.
+for (const theme of ['light', 'dark']) {
+  test(`contrast and focus on the customer pages, ${theme} theme`, async ({ page }) => {
+    test.setTimeout(3 * 60_000);
+    await page.addInitScript(t => { try { localStorage.setItem('theme', t); } catch { /* storage blocked: the default theme */ } }, theme);
+    const a = api();
+    await a.post('/Settings/portal', { enabled: true, advancePercent: 25 });
+    const venues: { venueId: number }[] = await a.get('/Venues');
+    await a.post('/Settings/public', { enabled: true, venueIds: venues.map(v => v.venueId), intro: 'E2E intro', alertPhones: '' });
+    let eventsId = 0;
+    for (const venue of ['6', '5', '4', '3', '2']) {
+      try {
+        eventsId = (await a.post('/Events', { eventDate: `${iso(230)}T00:00:00`, eventEndDate: `${iso(230)}T00:00:00`, personName: 'E2E Exec', guestName: 'E2E A11y Customer',
+          phonenumber: `95${String(Date.now() % 1e8).padStart(8, '0')}`, venueIds: venue, eventTypeId: 1, eventTimeIds: '1', eventStatusId: 0, eventFoodtypeId: 1, comment: 'e2e', guestCount: 50 })).eventsId;
+        break;
+      } catch (e) { if (!/already booked/i.test(String(e))) throw e; }
+    }
+    await a.post('/Settings/business', { legalName: 'E2E Venue', stateCode: '36', gstin: '36ABCDE1234F1Z5' });
+    const q = await a.post('/Quotes', { eventsId, lines: [{ description: 'Hall rent', quantity: 1, unitPrice: 100000, gstRate: 18, discountPercent: 0, unit: 'event', sacCode: '997212' }] });
+    await a.post(`/Quotes/${q.quoteId}/send`);
+    const link = await a.post('/PortalLinks', { eventsId });
+
+    const all: (Finding & { where: string })[] = [];
+    const check = async (where: string) => {
+      await page.waitForTimeout(300);
+      for (const f of await contrast(page)) all.push({ ...f, where });
+      for (const f of await focusOutline(page)) all.push({ ...f, where });
+    };
+    await page.goto(`/#/portal/${link.token}`);
+    await expect(page.locator('.pt-facts')).toBeVisible({ timeout: 15_000 });
+    await check('customer page');
+    await page.goto('/#/enquire');
+    await page.reload();
+    await expect(page.locator('.pe-venue').first()).toBeVisible({ timeout: 15_000 });
+    await page.locator('.pe-venue').first().click();
+    await expect(page.locator('.pe-day').first()).toBeVisible();
+    await check('enquiry page');
+
+    const lines = [...new Set(all.map(f => `| ${f.where} | ${f.kind} | ${f.fg} on ${f.bg} | ${f.ratio} (needs ${f.need}) | ${f.what.replace(/\|/g, '/')} |`))];
+    mkdirSync('test-results/a11y', { recursive: true });
+    writeFileSync(`test-results/a11y/customer-${theme}.md`, `# Customer pages, ${theme} theme` + '\n\n' + lines.join('\n') + '\n');
+    expect(lines, `contrast or focus problems on the customer pages, ${theme} theme`).toEqual([]);
+  });
+}
+
 test.describe('settings for screen readers (Phase 10.1)', () => {
   test('a settings switch is named by its setting and described by its effect; row menus say whose they are', async ({ page }) => {
     await signInQuick(page);

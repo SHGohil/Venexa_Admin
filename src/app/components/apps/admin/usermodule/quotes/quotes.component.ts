@@ -324,7 +324,7 @@ export class QuotesComponent implements OnInit {
           this.working = false;
           this.modal.dismissAll();
           this.toast.success('Invoice issued', invoice.number);
-          this.router.navigate(['/admin/invoices', invoice.invoiceId]);
+          this.router.navigate(['/invoices', invoice.invoiceId]);
         },
         error: () => { this.working = false; this.cdr.markForCheck(); },
       });

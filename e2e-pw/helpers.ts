@@ -3,9 +3,9 @@ import { Page, expect } from '@playwright/test';
 
 /** Every page in the menu: opened by pages.spec.ts (does it work) and perf.spec.ts (how fast is it). */
 export const ROUTES = [
-  '/admin/dashboard', '/admin/daily-query', '/admin/todays-events', '/admin/daily-report', '/admin/insights', '/admin/confirmed-events', '/admin/calendar',
-  '/admin/operations', '/admin/function-sheets', '/admin/follow-ups', '/admin/customers', '/admin/assistant', '/admin/messages', '/admin/quotes',
-  '/admin/invoices', '/admin/payments', '/admin/accounting', '/admin/cancellations', '/admin/notification',
+  '/dashboard', '/daily-query', '/todays-events', '/daily-report', '/insights', '/confirmed-events', '/calendar',
+  '/operations', '/function-sheets', '/follow-ups', '/customers', '/assistant', '/messages', '/quotes',
+  '/invoices', '/payments', '/accounting', '/cancellations', '/notification',
   '/settings', '/settings/rate-card', '/settings/pricing', '/settings/master-data', '/settings/assistant', '/settings/checklist', '/settings/accounting', '/settings/portal', '/settings/cancellation', '/settings/privacy', '/settings/import', '/settings/setup',
   '/settings/documents', '/settings/public-enquiry', '/settings/automations', '/settings/rooms', '/settings/business', '/settings/specials', '/settings/users', '/settings/roles', '/settings/approvals', '/settings/audit',
 ];

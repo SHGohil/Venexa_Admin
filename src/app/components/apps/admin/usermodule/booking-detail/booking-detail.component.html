@@ -9,7 +9,7 @@
     <div class="ui-card">
       @if (failed === 'missing') {
         <app-empty-state icon="search" title="This booking cannot be shown" text="It does not exist, or it is not one of the bookings you may see.">
-          <a class="ui-btn ui-btn-sm" routerLink="/admin/calendar">Open the calendar</a>
+          <a class="ui-btn ui-btn-sm" routerLink="/calendar">Open the calendar</a>
         </app-empty-state>
       } @else {
         <div class="ui-note ui-danger bd-fail" role="alert">The booking could not be loaded. <button type="button" class="ui-btn ui-btn-sm" (click)="load()">Try again</button></div>
@@ -20,7 +20,7 @@
   <div class="ui-stack-lg">
     <app-page-header kicker="Bookings" [title]="event.guestName || ('Booking ' + id)" [subtitle]="'Booking ' + id + (event.eventType?.eventTypeName ? ' · ' + event.eventType.eventTypeName.trim() : '')">
       @if (perm.has('payments.view')) {
-        <a class="ui-btn" [routerLink]="['/admin/payments/event', id]">Payments and documents</a>
+        <a class="ui-btn" [routerLink]="['/payments/event', id]">Payments and documents</a>
       }
       @if (perm.canEditEvents && !confirmed) {
         <button type="button" class="ui-btn ui-btn-primary" (click)="edit(editDialog)">{{ rule?.needsApproval ? 'Request a change' : 'Edit booking' }}</button>
@@ -93,7 +93,7 @@
           <section class="ui-card ui-panel" aria-label="Money">
             <header class="ui-card-head">
               <div><span class="ui-kicker">Finance</span><h2>Money</h2></div>
-              <a class="ui-btn ui-btn-sm ui-btn-outline" [routerLink]="['/admin/payments/event', id]">Open the ledger</a>
+              <a class="ui-btn ui-btn-sm ui-btn-outline" [routerLink]="['/payments/event', id]">Open the ledger</a>
             </header>
             @if (ledger; as l) {
               <dl class="ui-stats bd-money">
@@ -113,7 +113,7 @@
             @if (invoices?.length) {
               <ul class="bd-docs">
                 @for (inv of invoices; track inv.invoiceId) {
-                  <li><a [routerLink]="['/admin/invoices', inv.invoiceId]">{{ inv.number }}</a> <span class="ui-faint ui-small">{{ inv.invoiceDate | date:'dd MMM yyyy' }} · {{ inv.status }}</span> <span class="ui-tabular">₹{{ inv.total | number:'1.2-2' }}</span></li>
+                  <li><a [routerLink]="['/invoices', inv.invoiceId]">{{ inv.number }}</a> <span class="ui-faint ui-small">{{ inv.invoiceDate | date:'dd MMM yyyy' }} · {{ inv.status }}</span> <span class="ui-tabular">₹{{ inv.total | number:'1.2-2' }}</span></li>
                 }
               </ul>
             }
@@ -140,16 +140,16 @@
               <app-move-booking [eventId]="id" [rowVersion]="event.rowVersion" (moved)="load()"></app-move-booking>
             }
             @if (confirmed && perm.has('functionsheets.view')) {
-              <a class="ui-btn ui-btn-block" [routerLink]="['/admin/function-sheets/event', id]">Function sheet</a>
+              <a class="ui-btn ui-btn-block" [routerLink]="['/function-sheets/event', id]">Function sheet</a>
             }
             @if (confirmed && perm.has('operations.view')) {
-              <a class="ui-btn ui-btn-block" [routerLink]="['/admin/operations/event', id]">Event operations</a>
+              <a class="ui-btn ui-btn-block" [routerLink]="['/operations/event', id]">Event operations</a>
             }
             @if (perm.has('assist.use')) {
-              <a class="ui-btn ui-btn-block ui-btn-ghost" [routerLink]="['/admin/assistant', id]">Ask the assistant</a>
+              <a class="ui-btn ui-btn-block ui-btn-ghost" [routerLink]="['/assistant', id]">Ask the assistant</a>
             }
             @if (perm.has('calendar.view')) {
-              <a class="ui-btn ui-btn-block ui-btn-ghost" routerLink="/admin/calendar">Calendar</a>
+              <a class="ui-btn ui-btn-block ui-btn-ghost" routerLink="/calendar">Calendar</a>
             }
           </div>
           @if (confirmed) {

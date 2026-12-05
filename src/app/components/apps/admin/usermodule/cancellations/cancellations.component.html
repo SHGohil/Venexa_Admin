@@ -57,7 +57,7 @@
                   <td data-label="Notice">{{ row.daysBefore != null ? row.daysBefore + ' days' : '—' }}</td>
                   <td data-label="Kept" class="ui-num ui-tabular">₹{{ row.chargeAmount | number:'1.0-0' }}<div class="ui-small ui-faint">{{ row.chargePercent | number:'1.0-2' }}%@if (row.policyPercent != null && row.policyPercent !== row.chargePercent) { (policy {{ row.policyPercent | number:'1.0-2' }}%)}</div></td>
                   <td data-label="Refund" class="ui-num ui-tabular">@if (row.refundDue > 0) { ₹{{ row.refundDue | number:'1.0-0' }}<div class="cr-refund"><span class="ui-badge" [class.ui-confirmed]="row.refundRecorded" [class.ui-tentative]="!row.refundRecorded">{{ row.refundRecorded ? 'Recorded' : 'Still to pay' }}</span></div> } @else { — }</td>
-                  <td class="ui-actions-cell"><div class="ui-actions"><a class="ui-btn ui-btn-sm" [routerLink]="['/admin/payments/event', row.eventsId]">Money</a></div></td>
+                  <td class="ui-actions-cell"><div class="ui-actions"><a class="ui-btn ui-btn-sm" [routerLink]="['/payments/event', row.eventsId]">Money</a></div></td>
                 </tr>
               }
             </tbody>

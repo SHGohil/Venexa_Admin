@@ -2,13 +2,13 @@
   <div class="ui-skeleton" style="height: 360px; border-radius: var(--r-lg);"></div>
 } @else if (failed || !detail) {
   <div class="ui-card"><app-empty-state icon="search" title="This function sheet could not be opened" text="The booking may have been deleted, or you may not be allowed to see it.">
-    <a class="ui-btn" routerLink="/admin/function-sheets">All function sheets</a>
+    <a class="ui-btn" routerLink="/function-sheets">All function sheets</a>
   </app-empty-state></div>
 } @else {
   <div class="ui-stack-lg fe">
     <app-page-header title="{{ detail.booking.guestName || 'Function sheet' }}" subtitle="{{ detail.booking.eventDate ? (detail.booking.eventDate | date:'EEEE, dd MMMM yyyy') : 'Date to be confirmed' }}">
-      <a class="ui-btn ui-btn-ghost" routerLink="/admin/function-sheets">All sheets</a>
-      <a class="ui-btn" [routerLink]="['/admin/function-sheets/event', eventId, 'print']" target="_blank">{{ detail.issuedVersion ? 'Print issued sheet' : 'Print preview' }}</a>
+      <a class="ui-btn ui-btn-ghost" routerLink="/function-sheets">All sheets</a>
+      <a class="ui-btn" [routerLink]="['/function-sheets/event', eventId, 'print']" target="_blank">{{ detail.issuedVersion ? 'Print issued sheet' : 'Print preview' }}</a>
       @if (canEdit) {
         <button type="button" class="ui-btn" (click)="save()" [disabled]="saving">Save draft</button>
         <button type="button" class="ui-btn ui-btn-primary" (click)="issue()" [disabled]="saving || !detail.canIssue" [attr.title]="detail.canIssue ? null : 'Only a confirmed booking can be issued'">
@@ -144,7 +144,7 @@
                 <span>{{ v.issuedAt | date:'dd MMM yyyy, h:mm a' }}@if (v.issuedByName) { · {{ v.issuedByName }} }</span>
                 @if (v.note) { <span class="fe-vnote">{{ v.note }}</span> }
               </span>
-              <a class="ui-btn ui-btn-sm ui-btn-ghost" [routerLink]="['/admin/function-sheets/event', eventId, 'print']" [queryParams]="{ version: v.version }" target="_blank" [attr.aria-label]="'Print version ' + v.version">Print</a>
+              <a class="ui-btn ui-btn-sm ui-btn-ghost" [routerLink]="['/function-sheets/event', eventId, 'print']" [queryParams]="{ version: v.version }" target="_blank" [attr.aria-label]="'Print version ' + v.version">Print</a>
             </li>
           }
         </ol>

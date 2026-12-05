@@ -39,7 +39,7 @@ test.describe('quote totals (I2)', () => {
     const q = await a.post('/Quotes', { eventsId: id, lines: [HALL] });   // a draft
 
     await signInQuick(page);
-    await page.goto('/#/admin/quotes');
+    await page.goto('/#/quotes');
     await page.getByLabel('Search quotes').fill(q.number);
     await page.locator('.qt-row', { hasText: q.number }).first().click();
 
@@ -78,7 +78,7 @@ test.describe('the booking ledger says what its figures mean', () => {
 
     await signInQuick(page);
     const problems = watch(page);
-    await page.goto(`/#/admin/payments/event/${id}`);
+    await page.goto(`/#/payments/event/${id}`);
     await expect(page.locator('.pl-overdue-cap')).toHaveText('unpaid instalments past their due date', { timeout: 15_000 });
     await expect(page.locator('.pl-refunded')).toContainText('after ₹5,000.00 refunded');
     await expect(page.locator('.pl-held')).toContainText('held, not counted as paid');
@@ -93,7 +93,7 @@ test.describe('the booking ledger says what its figures mean', () => {
     await a.post('/CreditNotes', { invoiceId: inv.invoiceId, reason: 'e2e goodwill', lines: [{ description: 'Goodwill', quantity: 1, unitPrice: 10000, gstRate: 18, discountPercent: 0, unit: 'event', sacCode: '997212' }] });
 
     await signInQuick(page);
-    await page.goto(`/#/admin/payments/event/${id}`);
+    await page.goto(`/#/payments/event/${id}`);
     const over = page.locator('.pl-over');
     await expect(over).toContainText('Nothing', { timeout: 15_000 });
     await expect(over).toContainText('₹11,800.00 received over what is owed');   // 1,18,000 received, 1,06,200 owed
@@ -108,7 +108,7 @@ test.describe('the invoice page', () => {
     await a.post('/Payments', { eventsId: id, paymentModeId: await mode(), kind: 'Payment', amount: 18000 });
 
     await signInQuick(page);
-    await page.goto(`/#/admin/invoices/${inv.invoiceId}`);
+    await page.goto(`/#/invoices/${inv.invoiceId}`);
     const panel = page.locator('.iv-booking');
     await expect(panel).toContainText('Whole booking, not this invoice alone', { timeout: 15_000 });
     await expect(panel).toContainText('₹18,000.00');
@@ -128,7 +128,7 @@ test.describe('the invoice page', () => {
     await a.post(`/Invoices/${inv.invoiceId}/cancel`, { reason: 'e2e correction' });
 
     await signInQuick(page);
-    await page.goto(`/#/admin/invoices/${inv.invoiceId}`);
+    await page.goto(`/#/invoices/${inv.invoiceId}`);
     await expect(page.locator('.iv-note')).toContainText('no longer counts as invoiced', { timeout: 15_000 });
     await expect(page.locator('.iv-note')).toContainText('goes back to the accepted quote');
   });

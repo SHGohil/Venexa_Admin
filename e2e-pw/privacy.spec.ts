@@ -44,7 +44,7 @@ test.describe('privacy', () => {
 
     await signInQuick(page);
     const problems = watch(page);
-    await page.goto('/#/admin/customers');
+    await page.goto('/#/customers');
     await page.getByLabel('Search customers').fill(guest);
     await page.locator('tr.cu-row', { hasText: guest }).click();
     await expect(page.locator('.cu-consents')).toContainText('Agreed');

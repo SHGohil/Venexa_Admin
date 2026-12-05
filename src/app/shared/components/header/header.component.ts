@@ -66,7 +66,7 @@ export class HeaderComponent implements OnInit {
     return items.sort((a, b) => b.path!.length - a.path!.length)[0];
   }
 
-  /** On a detail page (e.g. /admin/payments/event/12) the menu page it belongs to, shown as a link back to it. */
+  /** On a detail page (e.g. /payments/event/12) the menu page it belongs to, shown as a link back to it. */
   get crumbParent(): Menu | undefined {
     const item = this.menuItem;
     const url = this.router.url.split(/[?#]/)[0];

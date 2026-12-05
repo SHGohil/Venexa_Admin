@@ -5,14 +5,14 @@
 } @else {
   <div class="qp-actions no-print">
     <div class="ui-docbar-id">
-      <a class="ui-btn ui-btn-ghost ui-btn-icon" routerLink="/admin/invoices" aria-label="All invoices" data-tooltip="All invoices">
+      <a class="ui-btn ui-btn-ghost ui-btn-icon" routerLink="/invoices" aria-label="All invoices" data-tooltip="All invoices">
         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg>
       </a>
       <div><span class="ui-kicker">Tax invoice</span><span class="ui-docbar-num">{{ invoice.number }}</span></div>
       <app-fin-status [status]="invoice.status"></app-fin-status>
     </div>
     <div class="ui-docbar-actions">
-      @if (perm.has('payments.view')) { <a class="ui-btn" [routerLink]="['/admin/payments/event', invoice.eventsId]">Payments</a> }
+      @if (perm.has('payments.view')) { <a class="ui-btn" [routerLink]="['/payments/event', invoice.eventsId]">Payments</a> }
       <app-document-actions kind="invoice" [id]="invoice.invoiceId" label="invoice"></app-document-actions>
       <button type="button" class="ui-btn ui-btn-primary" (click)="print()">Print / Save as PDF</button>
       @if (invoice.status === 'Issued' && perm.has('invoices.cancel')) {
@@ -105,7 +105,7 @@
     <section class="ui-card iv-booking no-print" aria-label="This booking's payments">
       <header class="ui-card-head iv-booking-head">
         <div><span class="ui-kicker">Whole booking, not this invoice alone</span><h2>This booking's payments</h2></div>
-        <a class="ui-btn ui-btn-sm ui-btn-outline" [routerLink]="['/admin/payments/event', invoice.eventsId]">Open the ledger</a>
+        <a class="ui-btn ui-btn-sm ui-btn-outline" [routerLink]="['/payments/event', invoice.eventsId]">Open the ledger</a>
       </header>
       @if (bookingLedger; as l) {
         <dl class="ui-stats iv-booking-stats">

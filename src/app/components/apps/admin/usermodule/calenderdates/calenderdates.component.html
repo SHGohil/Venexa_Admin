@@ -1,7 +1,7 @@
 <div class="ui-stack-lg">
   <app-page-header title="Calendar" subtitle="Who has which hall, day by day. A blank day only means nothing is recorded there yet.">
     @if (perm.has('events.create')) {
-      <a class="ui-btn ui-btn-primary" routerLink="/admin/daily-query">New enquiry</a>
+      <a class="ui-btn ui-btn-primary" routerLink="/daily-query">New enquiry</a>
     }
   </app-page-header>
 
@@ -215,7 +215,7 @@
           <div><span class="ui-kicker">Chosen day</span><h2>{{ currentdate | date:'EEEE, dd MMMM yyyy' }}</h2></div>
           <div class="ui-actions">
             @if (perm.has('events.create') && selectedDay && !isPast(selectedDay)) {
-              <a class="ui-btn ui-btn-sm ui-btn-outline" routerLink="/admin/daily-query" [queryParams]="{ date: selectedDay }">New enquiry on {{ currentdate | date:'dd MMM' }}</a>
+              <a class="ui-btn ui-btn-sm ui-btn-outline" routerLink="/daily-query" [queryParams]="{ date: selectedDay }">New enquiry on {{ currentdate | date:'dd MMM' }}</a>
             }
             <button type="button" class="ui-btn ui-btn-sm ui-btn-ghost" (click)="closeDay()">Close</button>
           </div>

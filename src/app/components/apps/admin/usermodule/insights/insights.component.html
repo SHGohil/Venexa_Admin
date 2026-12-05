@@ -143,7 +143,7 @@
           <h3 id="inOverTitle">Overdue now</h3>
           <p class="in-big" [class.in-bad]="report.overdueNow > 0" [title]="inr(report.overdueNow)">{{ inr(report.overdueNow) }}</p>
           <p class="ui-help">Instalments past their due date and not yet paid, as on the dashboard and the payments screens.</p>
-          @if (report.overdueNow > 0) { <a class="ui-btn ui-btn-sm" routerLink="/admin/payments">Open payments</a> }
+          @if (report.overdueNow > 0) { <a class="ui-btn ui-btn-sm" routerLink="/payments">Open payments</a> }
         </section>
 
         <section class="ui-card in-block in-mini in-next" aria-labelledby="inNextTitle">

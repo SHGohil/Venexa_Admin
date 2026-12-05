@@ -147,7 +147,7 @@ test.describe('settings for screen readers (Phase 10.1)', () => {
 test.describe('keyboard and screen readers', () => {
   test('the menu says where you are, opens and closes from the keyboard, and the account menu opens with a tap', async ({ page }) => {
     await signInQuick(page);
-    await page.goto('/#/admin/daily-report');
+    await page.goto('/#/daily-report');
     await expect(page.locator('.ui-nav a[aria-current="page"]')).toHaveText(/Daily Report/);
 
     const account = page.getByRole('button', { name: 'Account menu' });
@@ -171,7 +171,7 @@ test.describe('keyboard and screen readers', () => {
 
   test('tabs are one stop, say which is chosen, and the arrow keys move between them', async ({ page }) => {
     await signInQuick(page);
-    await page.goto('/#/admin/follow-ups');
+    await page.goto('/#/follow-ups');
     const tabs = page.getByRole('tab');
     await expect(tabs.first()).toHaveAttribute('aria-selected', 'true');
     await expect(page.locator('[role="tab"][tabindex="0"]')).toHaveCount(1);
@@ -186,7 +186,7 @@ test.describe('keyboard and screen readers', () => {
 
   test('the calendar is one stop moved with the arrows, and says what each day holds', async ({ page }) => {
     await signInQuick(page);
-    await page.goto('/#/admin/calendar');
+    await page.goto('/#/calendar');
     const cells = page.locator('td[data-cell]');
     await expect(cells.first()).toBeVisible({ timeout: 15_000 });
     await expect(page.locator('td[data-cell][tabindex="0"]')).toHaveCount(1);
@@ -198,7 +198,7 @@ test.describe('keyboard and screen readers', () => {
 
   test('a clickable row opens with Space, and the dialog it opens is named by its title', async ({ page }) => {
     await signInQuick(page);
-    await page.goto('/#/admin/customers');
+    await page.goto('/#/customers');
     const row = page.locator('tr.ui-clickable').first();
     await expect(row).toBeVisible({ timeout: 15_000 });
     await row.focus();
@@ -219,7 +219,7 @@ test.describe('keyboard and screen readers', () => {
     });
 
     await signInQuick(page);
-    await page.goto('/#/admin/daily-query');
+    await page.goto('/#/daily-query');
 
     // nothing filled in: said beside the button, and the cursor goes to the first field to fix
     await page.getByRole('button', { name: 'Save enquiry' }).click();

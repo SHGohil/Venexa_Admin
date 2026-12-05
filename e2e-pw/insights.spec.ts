@@ -14,7 +14,7 @@ const iso = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.ge
 
 async function openYear(page: Page): Promise<any> {
   await signInQuick(page);
-  await page.goto('/#/admin/insights');
+  await page.goto('/#/insights');
   await expect(page.getByRole('button', { name: 'This year' })).toBeVisible({ timeout: 15_000 });
   const from = `${new Date().getFullYear()}-01-01`;
   const answer = page.waitForResponse(r => r.url().includes('/api/Insights?') && r.url().includes(`from=${from}`) && r.status() === 200);
@@ -63,7 +63,7 @@ test.describe('business reports', () => {
 
   test('quick periods set the dates, and a period over 366 days is refused on the page in the API\'s words', async ({ page }) => {
     await signInQuick(page);
-    await page.goto('/#/admin/insights');
+    await page.goto('/#/insights');
     await expect(page.getByRole('button', { name: 'Last month' })).toBeVisible({ timeout: 15_000 });
 
     const now = new Date();

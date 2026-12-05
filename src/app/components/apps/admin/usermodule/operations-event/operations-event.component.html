@@ -2,13 +2,13 @@
   <div class="ui-skeleton" style="height: 320px; border-radius: var(--r-lg);"></div>
 } @else if (failed || !pack) {
   <div class="ui-card"><app-empty-state icon="search" title="This event could not be opened" text="It may have been deleted, or you may not be allowed to see it.">
-    <a class="ui-btn" routerLink="/admin/operations">Back to day operations</a>
+    <a class="ui-btn" routerLink="/operations">Back to day operations</a>
   </app-empty-state></div>
 } @else {
   <div class="ui-stack-lg oe">
     <app-page-header [title]="pack.event.guestName || 'Event'" [subtitle]="dateText + (pack.event.venues.length ? ' · ' + pack.event.venues.join(', ') : '')">
-      <a class="ui-btn ui-btn-ghost" routerLink="/admin/operations">Day operations</a>
-      @if (perm.has('functionsheets.view')) { <a class="ui-btn" [routerLink]="['/admin/function-sheets/event', eventId]">Function sheet</a> }
+      <a class="ui-btn ui-btn-ghost" routerLink="/operations">Day operations</a>
+      @if (perm.has('functionsheets.view')) { <a class="ui-btn" [routerLink]="['/function-sheets/event', eventId]">Function sheet</a> }
     </app-page-header>
 
     <!-- the booking, as the floor team needs it -->

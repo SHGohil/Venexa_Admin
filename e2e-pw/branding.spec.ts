@@ -103,7 +103,7 @@ test.describe('the venue as customers see it', () => {
     await a.post(`/Quotes/${q.quoteId}/accept`);
 
     await signInQuick(page);
-    await page.goto(`/#/admin/payments/event/${id}`);
+    await page.goto(`/#/payments/event/${id}`);
     await expect(page.locator('.pl-cards')).toContainText('11,80,000.00');   // 10,00,000 plus 18% GST
     await expect(page.locator('.pl-cards')).not.toContainText('1,180,000');
   });

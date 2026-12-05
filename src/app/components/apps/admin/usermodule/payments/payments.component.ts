@@ -70,7 +70,7 @@ export class PaymentsComponent implements OnInit {
   }
 
   open(eventId: number): void {
-    this.router.navigate(['/admin/payments/event', eventId]);
+    this.router.navigate(['/payments/event', eventId]);
   }
 
   tagClass(status: string): string {

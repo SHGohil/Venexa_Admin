@@ -27,7 +27,7 @@ test.describe('emailing a document', () => {
 
     await signInQuick(page);
     const problems = watch(page);
-    await page.goto(`/#/admin/quotes/${quoteId}/print`);
+    await page.goto(`/#/quotes/${quoteId}/print`);
     await page.getByRole('button', { name: 'Email to customer' }).click();
     await expect(page.locator('#daSubject')).toHaveValue(/^Quotation QT\//);
     await expect(page.locator('#daMessage')).toHaveValue(/Please find attached our quotation/);
@@ -46,7 +46,7 @@ test.describe('emailing a document', () => {
     await a.post('/Settings/documents', { emailEnabled: true });
     const { quoteId } = await accepted(`E2E Mail Bad ${unique()}`, 310, '2');
     await signInQuick(page);
-    await page.goto(`/#/admin/quotes/${quoteId}/print`);
+    await page.goto(`/#/quotes/${quoteId}/print`);
     await page.getByRole('button', { name: 'Email to customer' }).click();
     await page.locator('#daTo').fill('nobody');
     await expect(page.getByRole('button', { name: 'Send email' })).toBeDisabled();
@@ -70,7 +70,7 @@ test.describe('the booking agreement', () => {
 
     await signInQuick(page);
     const problems = watch(page);
-    await page.goto(`/#/admin/payments/event/${eventId}`);
+    await page.goto(`/#/payments/event/${eventId}`);
 
     // staff: write it from the template, send it
     await page.getByRole('button', { name: 'Write the agreement' }).click();

@@ -288,19 +288,19 @@ export class DashboardDataService {
     const billed = now.totalBilled, received = now.totalReceived;
     return [
       {
-        state: 'ready', key: 'enquiries', label: 'Enquiries received', icon: 'enquiries', value: f.enquiries, format: 'int', link: '/admin/daily-report',
+        state: 'ready', key: 'enquiries', label: 'Enquiries received', icon: 'enquiries', value: f.enquiries, format: 'int', link: '/daily-report',
         trend: this.trendOf(change(f.enquiries, before.funnel.enquiries), 'int', p.compareLabel),
         mix, foot: f.enquiries ? `${f.open} open · ${f.tentative} tentative · ${f.lost} lost` : 'None received in this period',
         aria: `Enquiries received: ${f.enquiries}`,
       },
       {
-        state: 'ready', key: 'confirmed', label: 'Confirmed bookings', icon: 'confirmed', value: f.confirmed, format: 'int', link: '/admin/confirmed-events',
+        state: 'ready', key: 'confirmed', label: 'Confirmed bookings', icon: 'confirmed', value: f.confirmed, format: 'int', link: '/confirmed-events',
         note: f.enquiries ? `${Math.round(f.conversionPercent)}% of these enquiries confirmed` : undefined,
         foot: 'From the enquiries received in this period',
         aria: `Confirmed bookings from this period's enquiries: ${f.confirmed}`,
       },
       {
-        state: 'ready', key: 'revenue', label: 'Revenue billed', icon: 'revenue', value: billed, format: 'inr-compact', feature: true, link: '/admin/insights',
+        state: 'ready', key: 'revenue', label: 'Revenue billed', icon: 'revenue', value: billed, format: 'inr-compact', feature: true, link: '/insights',
         exact: formatValue(billed, 'inr'),
         trend: this.trendOf(change(billed, before.totalBilled), 'inr', p.compareLabel),
         foot: `${formatValue(received, 'inr-compact')} collected · invoices incl. GST, less credit notes`,
@@ -345,7 +345,7 @@ export class DashboardDataService {
     }
     const { balance, overdue, events } = d.data;
     return {
-      state: 'ready', key: 'dues', label: 'Pending payments', icon: 'dues', value: balance, format: 'inr-compact', link: '/admin/payments',
+      state: 'ready', key: 'dues', label: 'Pending payments', icon: 'dues', value: balance, format: 'inr-compact', link: '/payments',
       exact: formatValue(balance, 'inr'),
       trend: overdue > 0
         ? { dir: 'flat', tone: 'warn', strong: formatValue(overdue, 'inr'), text: 'overdue now' }
@@ -405,12 +405,12 @@ export class DashboardDataService {
     const s = this.followUpSummary();
     if (s.state === 'ready' && s.data.overdue) {
       list.push({ key: 'fu', tone: 'error', icon: 'phone', title: `${plural(s.data.overdue, 'overdue follow-up')}`,
-        text: 'Customers waiting to hear back from the team.', link: '/admin/follow-ups' });
+        text: 'Customers waiting to hear back from the team.', link: '/follow-ups' });
     }
     const d = this.dues();
     if (d.state === 'ready' && d.data.overdue) {
       list.push({ key: 'pay', tone: 'warning', icon: 'wallet', title: `${formatValue(d.data.overdue, 'inr')} overdue`,
-        text: 'Instalments past their due date.', link: '/admin/payments' });
+        text: 'Instalments past their due date.', link: '/payments' });
     }
     const b = this.bookings();
     if (b.state === 'ready') {
@@ -418,13 +418,13 @@ export class DashboardDataService {
       const lapsing = b.data.tentative.filter(e => e.holdExpires && e.holdExpires.getTime() <= soon).length;
       if (lapsing) {
         list.push({ key: 'holds', tone: 'warning', icon: 'clock', title: `${plural(lapsing, 'tentative hold')} lapsing`,
-          text: 'Within three days: confirm or extend them.', link: '/admin/calendar' });
+          text: 'Within three days: confirm or extend them.', link: '/calendar' });
       }
     }
     const quotes = this.quotesAwaiting();
     if (quotes) {
       list.push({ key: 'quotes', tone: 'info', icon: 'file', title: `${plural(quotes, 'quote')} awaiting an answer`,
-        text: 'Sent to customers and not yet accepted.', link: '/admin/quotes' });
+        text: 'Sent to customers and not yet accepted.', link: '/quotes' });
     }
     const setup = this.setupLeft();
     if (setup) {

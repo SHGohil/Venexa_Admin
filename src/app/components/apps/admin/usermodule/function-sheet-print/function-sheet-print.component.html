@@ -5,14 +5,14 @@
 } @else {
   <div class="qp-actions no-print">
     <div class="ui-docbar-id">
-      <a class="ui-btn ui-btn-ghost ui-btn-icon" [routerLink]="['/admin/function-sheets/event', eventId]" aria-label="Back to the sheet" data-tooltip="Back to the sheet">
+      <a class="ui-btn ui-btn-ghost ui-btn-icon" [routerLink]="['/function-sheets/event', eventId]" aria-label="Back to the sheet" data-tooltip="Back to the sheet">
         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg>
       </a>
       <div><span class="ui-kicker">Function sheet</span><span class="ui-docbar-num">{{ issued ? 'Version ' + issued.version : 'Working copy' }}</span></div>
       <span class="ui-badge" [class.ui-confirmed]="issued && !outOfDate && !olderVersion" [class.ui-lost]="outOfDate" [class.ui-neutral]="olderVersion" [class.ui-tentative]="!issued">{{ !issued ? 'Draft' : outOfDate ? 'Needs reissue' : olderVersion ? 'Earlier version' : 'Issued' }}</span>
     </div>
     <div class="ui-docbar-actions">
-      <a class="ui-btn ui-btn-ghost" [routerLink]="['/admin/function-sheets/event', eventId]">Back to the sheet</a>
+      <a class="ui-btn ui-btn-ghost" [routerLink]="['/function-sheets/event', eventId]">Back to the sheet</a>
       <button type="button" class="ui-btn ui-btn-primary" (click)="print()">Print / Save as PDF</button>
     </div>
   </div>

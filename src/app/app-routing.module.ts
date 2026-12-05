@@ -1,5 +1,5 @@
-import { NgModule } from '@angular/core';
-import { RouterModule, Routes } from '@angular/router';
+import { NgModule, inject } from '@angular/core';
+import { Router, RouterModule, Routes } from '@angular/router';
 import { LoginComponent } from './auth/login/login.component';
 import { PortalComponent } from './components/portal/portal.component';
 import { PublicEnquiryComponent } from './components/public-enquiry/public-enquiry.component';
@@ -29,6 +29,16 @@ const routes: Routes = [
     path: 'enquire',
     title: 'Enquire about a date',
     component: PublicEnquiryComponent
+  },
+  {
+    // Addresses from before the /admin prefix was dropped (bookmarks, links already sent, the API's setup links):
+    // #/admin/payments/event/12?x=1 goes to #/payments/event/12?x=1.
+    path: 'admin',
+    children: [{
+      path: '**',
+      redirectTo: ({ url, queryParams, fragment }) =>
+        inject(Router).createUrlTree(['/', ...(url.length ? url.map(s => s.path) : ['dashboard'])], { queryParams, fragment: fragment ?? undefined }),
+    }],
   },
   {
     path: '',

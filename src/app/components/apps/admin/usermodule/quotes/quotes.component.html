@@ -232,7 +232,7 @@
     </div>
 
     <div class="ui-modal-foot">
-      <a class="ui-btn qt-print" [routerLink]="['/admin/quotes', quote.quoteId, 'print']" target="_blank">Print / PDF</a>
+      <a class="ui-btn qt-print" [routerLink]="['/quotes', quote.quoteId, 'print']" target="_blank">Print / PDF</a>
       <span class="qt-spacer"></span>
       @if (canManage) {
         @switch (quote.status) {

@@ -24,7 +24,7 @@ test.describe('sending the customer their link', () => {
 
     await signInQuick(page);
     const problems = watch(page);
-    await page.goto(`/#/admin/payments/event/${id}`);
+    await page.goto(`/#/payments/event/${id}`);
     await page.getByRole('button', { name: 'Send link to customer…' }).click();
 
     await expect(page.getByRole('button', { name: 'Send by WhatsApp' }), 'WhatsApp cannot be used here').toBeDisabled();
@@ -59,7 +59,7 @@ test.describe('one approval rule', () => {
 
     await signIn(page, 'e2e_seller');
     const problems = watch(page);
-    await page.goto('/#/admin/daily-report');
+    await page.goto('/#/daily-report');
     await page.locator('#drSearch').fill(guest);   // the list draws 50 rows at a time: find it as a person would
     await page.locator('tr.bk-row', { hasText: guest }).click();
     await expect(page.locator('.ee-rule-approval')).toContainText('sent for approval');
@@ -77,7 +77,7 @@ test.describe('one approval rule', () => {
     const context = await browser.newContext();
     const admin = await context.newPage();
     await signInQuick(admin);
-    await admin.goto('/#/admin/daily-report');
+    await admin.goto('/#/daily-report');
     await admin.locator('#drSearch').fill(guest);   // the list draws 50 rows at a time: find it as a person would
     await admin.locator('tr.bk-row', { hasText: guest }).click();
     await expect(admin.locator('.ee-rule')).toContainText('closes that request');

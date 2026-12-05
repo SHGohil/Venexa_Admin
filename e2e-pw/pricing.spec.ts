@@ -42,7 +42,7 @@ test('a package goes onto a quote with the seasonal price and the booking\'s gue
   await expect(page.locator('app-pricing')).toContainText('per guest');
 
   // the quote editor takes the package priced for the booking's day
-  await page.goto('/#/admin/quotes');
+  await page.goto('/#/quotes');
   await page.getByLabel('Search quotes').fill(guest);
   await page.locator('.qt-row').first().click();
   await page.getByLabel('Add a package').selectOption({ label: packageName });

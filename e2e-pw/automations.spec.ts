@@ -46,7 +46,7 @@ test.describe('automations', () => {
     });
 
     await signInQuick(page);
-    await page.goto('/#/admin/follow-ups');
+    await page.goto('/#/follow-ups');
     await expect(page.getByText(guest).first()).toBeVisible({ timeout: 15_000 });
     await expect(page.getByText('First call: thank them', { exact: false }).first()).toBeVisible();
   });

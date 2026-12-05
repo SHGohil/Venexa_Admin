@@ -58,7 +58,7 @@ test.describe('signing in', () => {
     // The access token goes bad, as it does after 30 minutes: the next screen renews it from the cookie instead of signing out.
     const broken = stored.token.slice(0, -4) + (stored.token.endsWith('AAAA') ? 'BBBB' : 'AAAA');
     await page.evaluate(t => { const u = JSON.parse(localStorage.getItem('user')!); u.token = t; localStorage.setItem('user', JSON.stringify(u)); }, broken);
-    await page.goto('/#/admin/customers');
+    await page.goto('/#/customers');
     await page.waitForLoadState('networkidle');
     // A hash change does not reload the app, so "network idle" can come before the screen's first call: wait for the renewal itself,
     // then check it neither signed out nor showed an error.
@@ -74,7 +74,7 @@ test.describe('signing in', () => {
     expect(menu).toMatch(/Calendar/i);
     for (const hidden of ['Payments', 'Invoices', 'Customers', 'Roles', 'Accounts Export', 'Assistant']) expect(menu, `${hidden} is hidden`).not.toContain(hidden);
 
-    for (const blocked of [/admin\/payments/, /settings\/roles/]) {
+    for (const blocked of [/\/payments/, /settings\/roles/]) {
       await page.goto(`/#/${blocked === undefined ? '' : blocked.source.replace('\\/', '/')}`);
       await expect(page).not.toHaveURL(blocked, { timeout: 10_000 });   // sent back to what they may use
     }
@@ -88,7 +88,7 @@ test.describe('a new enquiry', () => {
     await signInQuick(page);
     // the form looks the phone number up as it is typed; "no such customer yet" is a normal 404 there
     const problems = watch(page, [/404 .*\/Customers\/by-phone\//]);
-    await page.goto('/#/admin/daily-query');
+    await page.goto('/#/daily-query');
     const guest = `E2E Form Guest ${unique()}`;
 
     await page.locator('#personName').fill('E2E Exec');
@@ -136,7 +136,7 @@ test.describe('editing a booking', () => {
     const guest = `E2E MultiDay ${unique()}`;
     const id = await booking(guest, 230, 232, '2', '1');
 
-    await page.goto('/#/admin/daily-report');
+    await page.goto('/#/daily-report');
     await page.locator('#drSearch').fill(guest);   // the list draws 50 rows at a time: find it as a person would
     await page.locator('tr.bk-row', { hasText: guest }).click();
     await expect(page.locator('#ee-eventEndDate'), 'the last day is shown').toHaveValue(iso(232));
@@ -155,7 +155,7 @@ test.describe('editing a booking', () => {
     await signInQuick(page);
     const guest = `E2E Scroll ${unique()}`;
     await booking(guest, 236, 236, '2', '1');
-    await page.goto('/#/admin/daily-report');
+    await page.goto('/#/daily-report');
     await page.locator('#drSearch').fill(guest);
     await page.locator('tr.bk-row', { hasText: guest }).click();
     const body = page.locator('cdk-dialog-container .ui-modal-body');
@@ -173,7 +173,7 @@ test.describe('editing a booking', () => {
     const guest = `E2E Conflict ${unique()}`;
     const id = await booking(guest, 240, 240, '3', '2');
 
-    await page.goto('/#/admin/daily-report');
+    await page.goto('/#/daily-report');
     await page.evaluate(() => ((window as any).__stillHere = true));
     await page.locator('#drSearch').fill(guest);   // the list draws 50 rows at a time: find it as a person would
     await page.locator('tr.bk-row', { hasText: guest }).click();
@@ -200,7 +200,7 @@ test.describe('editing a booking', () => {
     const guest = `E2E Calendar ${unique()}`;
     const id = await booking(guest, offset, offset, '4', '3');
 
-    await page.goto('/#/admin/calendar');
+    await page.goto('/#/calendar');
     await expect(page.locator('td.cal-cell').first()).toBeVisible({ timeout: 20_000 });
     await page.locator('td.cal-cell').nth(dayOfMonth - 1).click();   // the first venue's row, today's column
     await page.locator('article.cal-ev', { hasText: guest }).click();
@@ -219,7 +219,7 @@ test.describe('editing a booking', () => {
     const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
     const now = new Date();
     const label = page.locator('.cal-month-label');
-    await page.goto('/#/admin/calendar');
+    await page.goto('/#/calendar');
     await expect(label).toHaveText(`${months[now.getMonth()]} ${now.getFullYear()}`, { timeout: 20_000 });
 
     // a whole year forward always passes a December (in December it used to do nothing at all)
@@ -239,7 +239,7 @@ test.describe('editing a booking', () => {
 
   test('Daily Query cannot be saved twice by a double click', async ({ page }) => {
     await signInQuick(page);
-    await page.goto('/#/admin/daily-query');
+    await page.goto('/#/daily-query');
     const guest = `E2E Double ${unique()}`;
     await page.locator('#personName').fill('E2E Exec');
     await page.locator('#guestName').fill(guest);
@@ -269,7 +269,7 @@ test.describe('money', () => {
 
     await signInQuick(page);
     const problems = watch(page);
-    await page.goto(`/#/admin/payments/event/${id}`);
+    await page.goto(`/#/payments/event/${id}`);
     await expect(page.locator('body')).toContainText('1,18,000.00');
 
     await page.getByRole('button', { name: '+ Record payment' }).click();
@@ -291,7 +291,7 @@ test.describe('money', () => {
 
     // staff make the link on the payments screen
     await signInQuick(page);
-    await page.goto(`/#/admin/payments/event/${id}`);
+    await page.goto(`/#/payments/event/${id}`);
     await page.getByRole('button', { name: 'New link' }).click();
     const link: string = await page.locator('input[aria-label="Customer link"]').inputValue();
     expect(link).toContain('#/portal/');
@@ -335,7 +335,7 @@ test.describe('the floor team', () => {
     await a.post(`/Operations/event/${id}/tasks`, { title, dueDate: iso(0), assigneeUserId: Number(process.env.E2E_ADMIN_ID ?? 29) });
 
     await signInQuick(page);
-    await page.goto('/#/admin/operations');
+    await page.goto('/#/operations');
     const row = page.locator('.od-tasks li', { hasText: title });
     await expect(row).toBeVisible();
     await row.locator('.od-box').click();
@@ -356,7 +356,7 @@ test.describe('the assistant', () => {
 
     await signInQuick(page);
     const problems = watch(page);
-    await page.goto('/#/admin/assistant');
+    await page.goto('/#/assistant');
     await page.locator('#asFind').fill(guest);
     await page.locator('.as-choice', { hasText: guest }).click();
     await page.getByRole('button', { name: 'Summarise and suggest' }).click();

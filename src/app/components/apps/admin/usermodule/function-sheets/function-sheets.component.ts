@@ -63,7 +63,7 @@ export class FunctionSheetsComponent implements OnInit {
   }
 
   open(row: SheetListRow): void {
-    this.router.navigate(['/admin/function-sheets/event', row.eventsId]);
+    this.router.navigate(['/function-sheets/event', row.eventsId]);
   }
 
   tagClass(state: string): string {

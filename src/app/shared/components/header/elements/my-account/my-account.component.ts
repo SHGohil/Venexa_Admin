@@ -54,6 +54,6 @@ export class MyAccountComponent implements OnInit {
   }
 
   changepassword(){
-    this.router.navigateByUrl('admin/resetpassword')
+    this.router.navigateByUrl('/resetpassword')
   }
 }

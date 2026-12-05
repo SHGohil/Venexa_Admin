@@ -109,7 +109,7 @@ test.describe('who owns a booking', () => {
     const seller = await person('e2e_seller');
     await signInQuick(page);
     const problems = watch(page, [/404 .*\/Customers\/by-phone\//]);
-    await page.goto('/#/admin/daily-query');
+    await page.goto('/#/daily-query');
     const guest = `E2E Owner Guest ${unique()}`;
 
     await page.locator('#ownerUserId').selectOption({ label: seller.userName });
@@ -138,7 +138,7 @@ test.describe('who owns a booking', () => {
 
     await signInQuick(page);
     const problems = watch(page);
-    await page.goto('/#/admin/daily-report');
+    await page.goto('/#/daily-report');
     await page.locator('#drSearch').fill(guest);   // the list draws 50 rows at a time: find it as a person would
     await page.locator('tr.bk-row', { hasText: guest }).click();
     const me = ((await a.get('/Users')) as { userId: number; userName: string }[]).find(u => u.userId === ADMIN_ID)!;
@@ -175,7 +175,7 @@ test.describe('cancelling a booking', () => {
     const modes: { paymentModeId: number }[] = await a.get('/PaymentModes');
     await a.post('/Payments', { eventsId: id, amount: 20000, paymentModeId: modes[0].paymentModeId, reference: 'E2E ADV' });
 
-    await page.goto(`/#/admin/payments/event/${id}`);
+    await page.goto(`/#/payments/event/${id}`);
     await page.getByRole('button', { name: 'Cancel booking…' }).click();
     await expect(page.locator('.cb-figures')).toContainText('59,000.00');           // 50% of 1,18,000
     await expect(page.locator('body')).toContainText('The policy says 50%');
@@ -203,7 +203,7 @@ test.describe('cancelling a booking', () => {
     expect(record.refundPaymentId).toBeTruthy();
 
     // the report
-    await page.goto('/#/admin/cancellations');
+    await page.goto('/#/cancellations');
     const row = page.locator('tbody tr', { hasText: guest });
     await expect(row).toContainText('Family emergency');
     await expect(row).toContainText('8,200');

@@ -5,7 +5,7 @@
 } @else {
   <div class="qp-actions no-print">
     <div class="ui-docbar-id">
-      <a class="ui-btn ui-btn-ghost ui-btn-icon" [routerLink]="['/admin/payments/event', receipt.eventsId]" aria-label="Back to payments" data-tooltip="Back to payments">
+      <a class="ui-btn ui-btn-ghost ui-btn-icon" [routerLink]="['/payments/event', receipt.eventsId]" aria-label="Back to payments" data-tooltip="Back to payments">
         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg>
       </a>
       <div><span class="ui-kicker">{{ title }}</span><span class="ui-docbar-num">{{ receipt.receiptNumber || 'No receipt number' }}</span></div>

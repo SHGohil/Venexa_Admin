@@ -24,7 +24,7 @@
               <app-empty-state icon="search" title="No invoices match" text="Try another word, or clear the filter."></app-empty-state>
             } @else {
               <app-empty-state icon="receipt" title="No invoices yet" text="Open an accepted quote and choose Issue invoice.">
-                @if (perm.has('quotes.view')) { <a class="ui-btn" routerLink="/admin/quotes">Go to quotes</a> }
+                @if (perm.has('quotes.view')) { <a class="ui-btn" routerLink="/quotes">Go to quotes</a> }
               </app-empty-state>
             }
           </td></tr></tbody>

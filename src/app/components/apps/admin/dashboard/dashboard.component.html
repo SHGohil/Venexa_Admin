@@ -9,13 +9,13 @@
       <p class="db-overview">{{ data.overview() }}</p>
       <div class="db-cta">
         @if (can.create) {
-          <a routerLink="/admin/daily-query" class="ui-btn ui-btn-primary ui-btn-lg">
+          <a routerLink="/daily-query" class="ui-btn ui-btn-primary ui-btn-lg">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
             New enquiry
           </a>
         }
         @if (can.calendar) {
-          <a routerLink="/admin/calendar" class="ui-btn ui-btn-lg db-btn-quiet">
+          <a routerLink="/calendar" class="ui-btn ui-btn-lg db-btn-quiet">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="16" rx="2.5"/><path d="M3 9.5h18M8 3v3M16 3v3"/></svg>
             View calendar
           </a>
@@ -32,17 +32,17 @@
         </div>
       }
       @if (can.followUps) {
-        <a class="ui-ledger-item" routerLink="/admin/follow-ups">
+        <a class="ui-ledger-item" routerLink="/follow-ups">
           <dt>Follow-ups due</dt>
           <dd>@if (l.dueToday === null) {<span class="ui-skeleton db-sk-num"></span>} @else { {{ l.dueToday }} }</dd>
         </a>
-        <a class="ui-ledger-item" routerLink="/admin/follow-ups" [class.ui-alert]="(l.overdue ?? 0) > 0">
+        <a class="ui-ledger-item" routerLink="/follow-ups" [class.ui-alert]="(l.overdue ?? 0) > 0">
           <dt>Overdue</dt>
           <dd>@if (l.overdue === null) {<span class="ui-skeleton db-sk-num"></span>} @else { {{ l.overdue }} }</dd>
         </a>
       } @else if (can.payments) {
         @let d = data.dues();
-        <a class="ui-ledger-item" routerLink="/admin/payments" [class.ui-alert]="d.state === 'ready' && d.data.overdue > 0">
+        <a class="ui-ledger-item" routerLink="/payments" [class.ui-alert]="d.state === 'ready' && d.data.overdue > 0">
           <dt>Payments overdue</dt>
           <dd>@if (d.state === 'ready') { {{ fmtCompact(d.data.overdue) }} } @else {<span class="ui-skeleton db-sk-num"></span>}</dd>
         </a>

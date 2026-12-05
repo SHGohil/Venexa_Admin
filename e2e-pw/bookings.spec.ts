@@ -24,7 +24,7 @@ test.describe('the booking page', () => {
     const id = await enquiry(guest, 240);
     await signInQuick(page);
     const problems = watch(page);
-    await page.goto(`/#/admin/bookings/${id}`);
+    await page.goto(`/#/bookings/${id}`);
 
     await expect(page.locator('h1')).toHaveText(guest, { timeout: 20_000 });
     await expect(page.locator('[aria-label="Booking details"]')).toContainText('75');
@@ -39,11 +39,11 @@ test.describe('the booking page', () => {
     const guest = `E2E Find ${unique()}`;
     const id = await enquiry(guest, 241);
     await signInQuick(page);
-    await page.goto('/#/admin/daily-report');
+    await page.goto('/#/daily-report');
     await page.locator('#drSearch').fill(guest);
     await expect(page.locator('tr.bk-row')).toHaveCount(1, { timeout: 20_000 });
     await page.locator('tr.bk-row').getByRole('link', { name: /Open the booking page/ }).click();
-    await expect(page).toHaveURL(new RegExp(`/admin/bookings/${id}$`));
+    await expect(page).toHaveURL(new RegExp(`/bookings/${id}$`));
     await expect(page.locator('h1')).toHaveText(guest);
   });
 
@@ -54,7 +54,7 @@ test.describe('the booking page', () => {
     const name = `e2e_own_${unique()}`;
     await a.post('/Users', { userName: name, password: PASSWORD, email: `${name}@tests.invalid`, roleId: role.rolesId });
     await signIn(page, name);
-    await page.goto(`/#/admin/bookings/${id}`);
+    await page.goto(`/#/bookings/${id}`);
     await expect(page.getByText('This booking cannot be shown')).toBeVisible({ timeout: 20_000 });
     await expect(page.locator('.swal2-popup')).toHaveCount(0);
   });
@@ -66,7 +66,7 @@ test.describe('the calendar views', () => {
     await enquiry(guest, 0);   // today, so the week and month the calendar opens on contain it
     await signInQuick(page);
     const problems = watch(page);
-    await page.goto('/#/admin/calendar');
+    await page.goto('/#/calendar');
     await expect(page.locator('td.cal-cell').first()).toBeVisible({ timeout: 20_000 });
 
     await page.getByRole('button', { name: 'Week', exact: true }).click();
@@ -84,7 +84,7 @@ test.describe('the calendar views', () => {
 
   test('a chosen day starts a new enquiry with that date filled in, and the free slots are still asked of the server', async ({ page }) => {
     await signInQuick(page);
-    await page.goto('/#/admin/calendar');
+    await page.goto('/#/calendar');
     await expect(page.locator('td.cal-cell').first()).toBeVisible({ timeout: 20_000 });
     const now = new Date();
     const last = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();

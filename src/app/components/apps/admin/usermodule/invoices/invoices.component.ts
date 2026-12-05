@@ -60,7 +60,7 @@ export class InvoicesComponent implements OnInit {
   }
 
   open(row: InvoiceRow): void {
-    this.router.navigate(['/admin/invoices', row.invoiceId]);
+    this.router.navigate(['/invoices', row.invoiceId]);
   }
 
   tagClass(status: string): string {

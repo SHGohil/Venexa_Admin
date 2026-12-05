@@ -5,8 +5,8 @@
       <h2 id="db-enq-title">Recent enquiries{{ canFollowUps() ? ' & follow-ups' : '' }}</h2>
     </div>
     <div class="db-head-links">
-      @if (canFollowUps()) { <a class="ui-link" routerLink="/admin/follow-ups">Follow-ups</a> }
-      @if (canReports()) { <a class="ui-link" routerLink="/admin/daily-report">All enquiries <span aria-hidden="true">→</span></a> }
+      @if (canFollowUps()) { <a class="ui-link" routerLink="/follow-ups">Follow-ups</a> }
+      @if (canReports()) { <a class="ui-link" routerLink="/daily-report">All enquiries <span aria-hidden="true">→</span></a> }
     </div>
   </header>
   @switch (bookings().state) {
@@ -74,7 +74,7 @@
         </div>
       } @else {
         <app-empty-state icon="edit" title="No open enquiries" text="New and tentative enquiries for upcoming dates appear here.">
-          @if (canCreate()) { <a routerLink="/admin/daily-query" class="ui-btn ui-btn-primary ui-btn-sm">New enquiry</a> }
+          @if (canCreate()) { <a routerLink="/daily-query" class="ui-btn ui-btn-primary ui-btn-sm">New enquiry</a> }
         </app-empty-state>
       }
     }

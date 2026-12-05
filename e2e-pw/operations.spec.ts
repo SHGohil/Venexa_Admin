@@ -33,7 +33,7 @@ test.describe('the day view', () => {
 
     await signInQuick(page);
     const problems = watch(page);
-    await page.goto('/#/admin/operations');
+    await page.goto('/#/operations');
     const card = page.locator('.od-event', { hasText: guest });
     await expect(card).toBeVisible({ timeout: 15_000 });
     await expect(card.locator('.od-now')).toContainText('All-day line');
@@ -51,7 +51,7 @@ test.describe('the event page', () => {
 
     await signInQuick(page);
     const problems = watch(page);
-    await page.goto(`/#/admin/operations/event/${id}`);
+    await page.goto(`/#/operations/event/${id}`);
 
     // run of show: a new line is unsaved until saved
     await page.getByRole('button', { name: '+ Add a line' }).click();
@@ -86,7 +86,7 @@ test.describe('function sheets', () => {
     const id = await confirmedEvent(guest, 6);
 
     await signInQuick(page);
-    await page.goto('/#/admin/function-sheets');
+    await page.goto('/#/function-sheets');
     const row = page.locator('.fs-row', { hasText: guest });
     await expect(row).toBeVisible({ timeout: 15_000 });
     await expect(row.locator('.ui-badge')).toHaveText('Not started');

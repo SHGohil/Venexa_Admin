@@ -50,14 +50,14 @@ test.describe('getting set up', () => {
         eventDate: `${iso(500)}T00:00:00`, eventEndDate: `${iso(500)}T00:00:00`, personName: 'E2E Exec', guestName: `E2E Modules ${Date.now() % 100000}`,
         phonenumber: `97${String(Date.now() % 100000000).padStart(8, '0')}`, venueIds: '5', eventTypeId: 1, eventTimeIds: '1', eventStatusId: 0, eventFoodtypeId: 1, comment: 'e2e', guestCount: 80,
       });
-      for (const route of ['/admin/dashboard', '/admin/daily-report', '/admin/calendar', '/admin/confirmed-events', '/admin/customers', '/admin/payments', `/admin/payments/event/${e.eventsId}`, '/settings/setup']) {
+      for (const route of ['/dashboard', '/daily-report', '/calendar', '/confirmed-events', '/customers', '/payments', `/payments/event/${e.eventsId}`, '/settings/setup']) {
         await page.goto(`/#${route}`);
         await page.waitForLoadState('networkidle');
         await expect(page.locator('.ui-skeleton')).toHaveCount(0, { timeout: 15_000 });
         await expect(page.locator('.swal2-popup'), `no pop-up on ${route}`).toHaveCount(0);
       }
-      await page.goto('/#/admin/operations');
-      await expect(page, 'a switched-off screen sends you back').not.toHaveURL(/admin\/operations/, { timeout: 10_000 });
+      await page.goto('/#/operations');
+      await expect(page, 'a switched-off screen sends you back').not.toHaveURL(/\/operations/, { timeout: 10_000 });
 
       expect(problems.failed, 'no screen still calls a switched-off part').toEqual([]);
       expect(problems.errors).toEqual([]);

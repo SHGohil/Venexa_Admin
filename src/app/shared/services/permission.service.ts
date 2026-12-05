@@ -60,27 +60,27 @@ export class PermissionService {
    */
   homePath(): string {
     const order: [string, string][] = [
-      ['dashboard.view', '/admin/dashboard'],
-      ['events.view', '/admin/confirmed-events'],
-      ['reports.view', '/admin/todays-events'],
-      ['calendar.view', '/admin/calendar'],
-      ['quotes.view', '/admin/quotes'],
-      ['invoices.view', '/admin/invoices'],
-      ['payments.view', '/admin/payments'],
-      ['messages.view', '/admin/messages'],
-      ['functionsheets.view', '/admin/function-sheets'],
-      ['followups.view', '/admin/follow-ups'],
-      ['customers.view', '/admin/customers'],
-      ['reports.view', '/admin/daily-report'],
-      ['events.create', '/admin/daily-query'],
+      ['dashboard.view', '/dashboard'],
+      ['events.view', '/confirmed-events'],
+      ['reports.view', '/todays-events'],
+      ['calendar.view', '/calendar'],
+      ['quotes.view', '/quotes'],
+      ['invoices.view', '/invoices'],
+      ['payments.view', '/payments'],
+      ['messages.view', '/messages'],
+      ['functionsheets.view', '/function-sheets'],
+      ['followups.view', '/follow-ups'],
+      ['customers.view', '/customers'],
+      ['reports.view', '/daily-report'],
+      ['events.create', '/daily-query'],
       ['users.view', '/settings/users'],
       ['roles.manage', '/settings/roles'],
       ['changerequests.view', '/settings/approvals'],
       ['specialdates.view', '/settings/specials'],
       ['audit.view', '/settings/audit'],
-      ['notifications.view', '/admin/notification'],
+      ['notifications.view', '/notification'],
     ];
-    return order.find(([permission]) => this.has(permission))?.[1] ?? '/admin/resetpassword';
+    return order.find(([permission]) => this.has(permission))?.[1] ?? '/resetpassword';
   }
 
   /** True when the user may edit events at all, directly or by sending a change request for approval. */

@@ -4,7 +4,7 @@
       <span class="ui-kicker">Next 60 days</span>
       <h2 id="db-up-title">Upcoming events</h2>
     </div>
-    @if (canCalendar()) { <a class="ui-link" routerLink="/admin/calendar">Calendar <span aria-hidden="true">→</span></a> }
+    @if (canCalendar()) { <a class="ui-link" routerLink="/calendar">Calendar <span aria-hidden="true">→</span></a> }
   </header>
   @switch (bookings().state) {
     @case ('loading') {
@@ -40,7 +40,7 @@
         </ul>
       } @else {
         <app-empty-state icon="calender" title="Nothing booked in the next 60 days" text="Confirmed and tentative events will line up here.">
-          @if (canCreate()) { <a routerLink="/admin/daily-query" class="ui-btn ui-btn-sm">New enquiry</a> }
+          @if (canCreate()) { <a routerLink="/daily-query" class="ui-btn ui-btn-sm">New enquiry</a> }
         </app-empty-state>
       }
     }

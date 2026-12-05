@@ -35,7 +35,7 @@ test('a booking moves to another date with its payment plan, and a taken date is
 
   await signInQuick(page);
   const problems = watch(page, [/400 .*\/postpone$/]);
-  await page.goto(`/#/admin/payments/event/${id}`);
+  await page.goto(`/#/payments/event/${id}`);
   await page.getByRole('button', { name: 'Move to another date…' }).click();
   const dialog = page.getByRole('dialog');
 

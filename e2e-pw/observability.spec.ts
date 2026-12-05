@@ -6,7 +6,7 @@ import { API, signInQuick } from './helpers';
 
 test('trace ids reach the app, and healthy jobs raise no alarm', async ({ page }) => {
   await signInQuick(page);
-  await page.goto('/#/admin/dashboard');
+  await page.goto('/#/dashboard');
   await page.waitForLoadState('networkidle');
 
   const trace = await page.evaluate(async api => {

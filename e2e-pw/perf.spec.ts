@@ -37,7 +37,7 @@ test('every screen, timed on the real data', async ({ page }) => {
   test.setTimeout(20 * 60_000);
   if (Number(sql(`SELECT COUNT(*) FROM Events WHERE GuestName LIKE '${TAG}%'`)) === 0) await pilotLoad(api());
   const id = busiestEvent();
-  const pages = [...ROUTES, `/admin/payments/event/${id}`, `/admin/operations/event/${id}`, `/admin/function-sheets/event/${id}`];
+  const pages = [...ROUTES, `/payments/event/${id}`, `/operations/event/${id}`, `/function-sheets/event/${id}`];
   await signInQuick(page);
 
   let current = '';

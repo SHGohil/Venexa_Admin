@@ -20,7 +20,7 @@ test('a goodwill credit is issued from the invoice page and lowers what is owed'
 
   await signInQuick(page);
   const problems = watch(page);
-  await page.goto(`/#/admin/invoices/${inv.invoiceId}`);
+  await page.goto(`/#/invoices/${inv.invoiceId}`);
   await expect(page.locator('app-credit-notes')).toContainText('No credit notes');
 
   await page.getByRole('button', { name: 'Issue a credit note' }).click();
@@ -49,7 +49,7 @@ test('a goodwill credit is issued from the invoice page and lowers what is owed'
   await expect(page.locator('app-credit-notes .cn-sum')).toContainText('₹1,06,200.00');
 
   // the ledger now asks for less, and says why
-  await page.goto(`/#/admin/payments/event/${e.eventsId}`);
+  await page.goto(`/#/payments/event/${e.eventsId}`);
   await expect(page.locator('.pl-cards')).toContainText('1,06,200.00');
   await expect(page.locator('.pl-cards')).toContainText('11,800.00 credited');
   expect((await a.get(`/Payments/event/${e.eventsId}`)).billed).toBe(106200);

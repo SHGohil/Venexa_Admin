@@ -53,7 +53,7 @@
               </div>
               <div class="od-event-act">
                 @if (e.openTasks) { <span class="ui-badge ui-tentative">{{ e.openTasks }} task{{ e.openTasks === 1 ? '' : 's' }} open</span> }
-                <a class="ui-btn ui-btn-sm" [routerLink]="['/admin/operations/event', e.event.eventsId]" [attr.aria-label]="'Open the event page for ' + (e.event.guestName || 'this event')">Open event</a>
+                <a class="ui-btn ui-btn-sm" [routerLink]="['/operations/event', e.event.eventsId]" [attr.aria-label]="'Open the event page for ' + (e.event.guestName || 'this event')">Open event</a>
               </div>
             </header>
 

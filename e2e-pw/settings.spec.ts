@@ -81,9 +81,9 @@ test.describe('settings', () => {
     await signInQuick(page);
     // an id nobody has: the API answers 404, as it does for a booking outside the person's own scope
     for (const [url, text] of [
-      ['/#/admin/payments/event/987654321', "This booking's money could not be opened"],
-      ['/#/admin/quotes/987654321/print', 'This quote could not be opened.'],
-      ['/#/admin/payments/987654321/receipt', 'This receipt could not be opened.'],
+      ['/#/payments/event/987654321', "This booking's money could not be opened"],
+      ['/#/quotes/987654321/print', 'This quote could not be opened.'],
+      ['/#/payments/987654321/receipt', 'This receipt could not be opened.'],
     ]) {
       await page.goto(url);
       await expect(page.getByText(text), url).toBeVisible({ timeout: 15_000 });

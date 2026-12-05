@@ -7,15 +7,15 @@
 } @else if (failed || !ledger) {
   <div class="ui-card">
     <app-empty-state icon="wallet" title="This booking's money could not be opened" text="It may not exist, or it is not one you may see. The list of dues has every booking with money owed.">
-      <a class="ui-btn ui-btn-sm" routerLink="/admin/payments">All dues</a>
+      <a class="ui-btn ui-btn-sm" routerLink="/payments">All dues</a>
     </app-empty-state>
   </div>
 } @else {
   <div class="ui-stack-lg">
     <app-page-header kicker="Finance" title="{{ ledger.guestName || 'Guest' }}" subtitle="{{ ledger.phonenumber }}{{ ledger.eventDate ? ' · event on ' + (ledger.eventDate | date:'dd MMM yyyy') : '' }}">
-      <a class="ui-btn ui-btn-ghost" routerLink="/admin/payments">All dues</a>
+      <a class="ui-btn ui-btn-ghost" routerLink="/payments">All dues</a>
       @if (perm.has('events.view')) {
-        <a class="ui-btn" [routerLink]="['/admin/bookings', ledger.eventsId]">Booking page</a>
+        <a class="ui-btn" [routerLink]="['/bookings', ledger.eventsId]">Booking page</a>
       }
       @if (perm.has('payments.record')) {
         <button class="ui-btn ui-btn-primary" (click)="openRecord(recordDialog)">+ Record payment</button>
@@ -110,7 +110,7 @@
                         @if (row.status === 'Reversed') { <span class="ui-small ui-faint pl-block">Reason: {{ row.reverseReason }}</span> }
                       </td>
                       <td data-label="Receipt" class="pl-nowrap">
-                        @if (row.receiptNumber) { <a [routerLink]="['/admin/payments', row.paymentId, 'receipt']" target="_blank">{{ row.receiptNumber }}</a> } @else { — }
+                        @if (row.receiptNumber) { <a [routerLink]="['/payments', row.paymentId, 'receipt']" target="_blank">{{ row.receiptNumber }}</a> } @else { — }
                       </td>
                       <td data-label="Amount" class="ui-num ui-tabular pl-amt" [class.pl-out]="signed(row) < 0">{{ signed(row) < 0 ? '−' : '' }}₹{{ (signed(row) < 0 ? -signed(row) : signed(row)) | number:'1.2-2' }}</td>
                       <td class="ui-actions-cell">

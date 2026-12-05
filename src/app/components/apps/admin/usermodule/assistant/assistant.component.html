@@ -38,7 +38,7 @@
             </div>
             <div class="ui-actions as-acts">
               @if (canAsk) { <button type="button" class="ui-btn ui-btn-sm ui-btn-outline" (click)="choose(a)">Ask the assistant</button> }
-              @if (perm.has('followups.view')) { <a class="ui-btn ui-btn-sm ui-btn-ghost" routerLink="/admin/follow-ups">Follow-ups</a> }
+              @if (perm.has('followups.view')) { <a class="ui-btn ui-btn-sm ui-btn-ghost" routerLink="/follow-ups">Follow-ups</a> }
             </div>
           </li>
         }
@@ -153,7 +153,7 @@
           <button type="button" class="ui-btn ui-btn-primary" (click)="askQuote()" [disabled]="!canAsk || busy">{{ busy && !quote ? 'Thinking…' : quote ? 'Suggest again' : 'Suggest quote lines' }}</button>
 
           @if (quoteMade) {
-            <div class="ui-note as-ok" role="status">Draft quote {{ quoteMade.number }} made. <a routerLink="/admin/quotes">Open Quotes</a> to review and send it.</div>
+            <div class="ui-note as-ok" role="status">Draft quote {{ quoteMade.number }} made. <a routerLink="/quotes">Open Quotes</a> to review and send it.</div>
           }
 
           @if (quote) {

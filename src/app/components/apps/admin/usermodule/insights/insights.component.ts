@@ -1,9 +1,12 @@
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, DOCUMENT, DestroyRef, OnInit, inject } from '@angular/core';
 import * as FileSaver from 'file-saver';
 import * as XLSX from 'xlsx';
-import { InsightFilters, InsightReport, InsightsService } from 'src/app/shared/services/insights.service';
+import { InsightFilters, InsightReport, InsightStat, InsightsService } from 'src/app/shared/services/insights.service';
+import { formatValue } from 'src/app/shared/utils/format';
 
-type Tab = 'sources' | 'team' | 'lost' | 'venues' | 'money';
+type Tab = 'sources' | 'team' | 'lost' | 'venues';
+type Preset = 'week' | 'month' | 'lastMonth' | 'last30' | 'quarter' | 'year' | 'fy';
+type SortKey = 'name' | 'enquiries' | 'confirmed' | 'lost' | 'conversionPercent' | 'revenue' | 'averageValue';
 
 function iso(date: Date): string {
   const pad = (n: number) => String(n).padStart(2, '0');
@@ -11,9 +14,12 @@ function iso(date: Date): string {
 }
 
 /**
- * The owner's one screen: where enquiries come from and which turn into money, how the team and venues are doing,
- * why enquiries are lost, what is billed and collected, and what is booked and expected next. Filter by dates, venue
- * and executive; export to Excel or print.
+ * The owner's one screen, in the three time frames the API works in:
+ * - **Enquiries that arrived in the period**, and what became of them (status now, value of those confirmed);
+ * - **Money in the period**, by the date of the invoice or the payment (invoiced net of credit notes; received net of refunds);
+ * - **From today**: overdue now, confirmed bookings in the next 90 days, money expected by month.
+ * Then breakdowns by source, executive, lost reason, venue and time slot. Every figure is the API's (`api/Insights`);
+ * the page only arranges, sorts and draws them. Filter by dates, venue and executive; export to Excel or print.
  */
 @Component({
   selector: 'app-insights',
@@ -23,9 +29,14 @@ function iso(date: Date): string {
   changeDetection: ChangeDetectionStrategy.Eager,
 })
 export class InsightsComponent implements OnInit {
+  private readonly document = inject(DOCUMENT);
+
   readonly tabs: { id: Tab; label: string }[] = [
-    { id: 'sources', label: 'Sources' }, { id: 'team', label: 'Team' }, { id: 'lost', label: 'Lost reasons' },
-    { id: 'venues', label: 'Venues' }, { id: 'money', label: 'Money and next quarter' },
+    { id: 'sources', label: 'Sources' }, { id: 'team', label: 'Team' }, { id: 'lost', label: 'Lost reasons' }, { id: 'venues', label: 'Venues and time slots' },
+  ];
+  readonly presets: { id: Preset; label: string }[] = [
+    { id: 'week', label: 'This week' }, { id: 'month', label: 'This month' }, { id: 'lastMonth', label: 'Last month' }, { id: 'last30', label: 'Last 30 days' },
+    { id: 'quarter', label: 'This quarter' }, { id: 'year', label: 'This year' }, { id: 'fy', label: 'Financial year' },
   ];
 
   tab: Tab = 'sources';
@@ -33,13 +44,30 @@ export class InsightsComponent implements OnInit {
   to = iso(new Date());
   venueId: number | null = null;
   executive = '';
+  private readonly defaults = { from: this.from, to: this.to };
 
   filters: InsightFilters = { venues: [], executives: [] };
   report: InsightReport | null = null;
   loading = true;
   error: string | null = null;
 
-  constructor(private api: InsightsService, private cdr: ChangeDetectorRef) {}
+  /** Sources or team rows in the chosen order; set when the report or the order changes, never rebuilt by a getter. */
+  sorted: InsightStat[] = [];
+  sortKey: SortKey = 'revenue';
+  sortDir: 'asc' | 'desc' = 'desc';
+
+  /** Money by month as a chart, or as the table behind it. */
+  moneyView: 'chart' | 'table' = 'chart';
+  moneyChart: any = null;
+
+  readonly today = new Date();
+
+  constructor(private api: InsightsService, private cdr: ChangeDetectorRef) {
+    // The chart takes its colours from the theme tokens when it is built: switching light / dark rebuilds it.
+    const observer = new MutationObserver(() => { this.buildChart(); this.cdr.markForCheck(); });
+    observer.observe(this.document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    inject(DestroyRef).onDestroy(() => observer.disconnect());
+  }
 
   ngOnInit(): void {
     this.api.filters().subscribe({ next: f => { this.filters = f; this.cdr.markForCheck(); }, error: () => {} });
@@ -50,7 +78,7 @@ export class InsightsComponent implements OnInit {
     this.loading = true;
     this.error = null;
     this.api.report(this.from, this.to, this.venueId ? Number(this.venueId) : null, this.executive).subscribe({
-      next: report => { this.report = report; this.loading = false; this.cdr.markForCheck(); },
+      next: report => { this.report = report; this.loading = false; this.resort(); this.buildChart(); this.cdr.markForCheck(); },
       error: error => {
         this.loading = false;
         this.error = typeof error?.error === 'string' ? error.error : 'The report could not be loaded.';
@@ -59,33 +87,185 @@ export class InsightsComponent implements OnInit {
     });
   }
 
-  /** Quick periods for the date boxes. */
-  range(kind: 'month' | 'last30' | 'quarter' | 'year'): void {
+  // ---- period ----------------------------------------------------------------------------------------------------------
+
+  private rangeFor(kind: Preset): { from: string; to: string } {
     const now = new Date();
-    if (kind === 'month') { this.from = iso(new Date(now.getFullYear(), now.getMonth(), 1)); }
-    else if (kind === 'last30') { this.from = iso(new Date(now.getTime() - 29 * 864e5)); }
-    else if (kind === 'quarter') { this.from = iso(new Date(now.getFullYear(), Math.floor(now.getMonth() / 3) * 3, 1)); }
-    else { this.from = iso(new Date(now.getFullYear(), 0, 1)); }
-    this.to = iso(now);
+    const y = now.getFullYear(), m = now.getMonth();
+    switch (kind) {
+      case 'week': { const back = (now.getDay() + 6) % 7; return { from: iso(new Date(y, m, now.getDate() - back)), to: iso(now) }; }   // Monday to today
+      case 'month': return { from: iso(new Date(y, m, 1)), to: iso(now) };
+      case 'lastMonth': return { from: iso(new Date(y, m - 1, 1)), to: iso(new Date(y, m, 0)) };
+      case 'last30': return { from: iso(new Date(y, m, now.getDate() - 29)), to: iso(now) };
+      case 'quarter': return { from: iso(new Date(y, Math.floor(m / 3) * 3, 1)), to: iso(now) };
+      case 'year': return { from: iso(new Date(y, 0, 1)), to: iso(now) };
+      case 'fy': return { from: iso(new Date(m >= 3 ? y : y - 1, 3, 1)), to: iso(now) };   // April to today
+    }
+  }
+
+  /** Quick periods for the date boxes. */
+  range(kind: Preset): void {
+    const r = this.rangeFor(kind);
+    this.from = r.from;
+    this.to = r.to;
     this.load();
   }
 
+  /** The quick period the dates match, if any (shown pressed). */
+  get activePreset(): Preset | null {
+    return this.presets.find(p => { const r = this.rangeFor(p.id); return r.from === this.from && r.to === this.to; })?.id ?? null;
+  }
+
+  get filtered(): boolean { return !!this.venueId || !!this.executive || this.from !== this.defaults.from || this.to !== this.defaults.to; }
+
+  reset(): void {
+    this.from = this.defaults.from;
+    this.to = this.defaults.to;
+    this.venueId = null;
+    this.executive = '';
+    this.load();
+  }
+
+  get venueName(): string { return this.filters.venues.find(v => v.venueId === Number(this.venueId))?.name ?? 'One venue'; }
+
+  /** Days in the chosen period, counting both ends. */
+  get days(): number {
+    const a = new Date(this.from + 'T00:00:00'), b = new Date(this.to + 'T00:00:00');
+    return Math.round((b.getTime() - a.getTime()) / 864e5) + 1;
+  }
+
+  // ---- enquiries ---------------------------------------------------------------------------------------------------------
+
+  /** A status's share of the enquiries in the period (for the stacked bar and its legend). */
+  share(n: number): number {
+    const total = this.report?.funnel.enquiries ?? 0;
+    return total > 0 ? (n * 100) / total : 0;
+  }
+
+  get funnelSteps(): { label: string; n: number; tone: string }[] {
+    const f = this.report?.funnel;
+    return f ? [
+      { label: 'Open', n: f.open, tone: 'open' }, { label: 'Tentative', n: f.tentative, tone: 'tentative' },
+      { label: 'Confirmed', n: f.confirmed, tone: 'confirmed' }, { label: 'Lost', n: f.lost, tone: 'lost' },
+    ] : [];
+  }
+
+  // ---- sources and team table ----------------------------------------------------------------------------------------------
+
+  sortBy(key: SortKey): void {
+    if (this.sortKey === key) { this.sortDir = this.sortDir === 'asc' ? 'desc' : 'asc'; }
+    else { this.sortKey = key; this.sortDir = key === 'name' ? 'asc' : 'desc'; }
+    this.resort();
+  }
+
+  ariaSort(key: SortKey): string | null {
+    return this.sortKey === key ? (this.sortDir === 'asc' ? 'ascending' : 'descending') : null;
+  }
+
+  selectTab(tab: Tab): void { this.tab = tab; this.resort(); }
+
+  private resort(): void {
+    const r = this.report;
+    if (!r || (this.tab !== 'sources' && this.tab !== 'team')) { this.sorted = []; return; }
+    const rows = [...(this.tab === 'sources' ? r.bySource : r.byExecutive)];
+    const k = this.sortKey, dir = this.sortDir === 'asc' ? 1 : -1;
+    rows.sort((a, b) => (k === 'name' ? a.name.localeCompare(b.name) : (a[k] as number) - (b[k] as number)) * dir);
+    this.sorted = rows;
+  }
+
+  /** The largest value in the visible table's column, for the in-cell bars. */
+  get maxRevenue(): number { return Math.max(0, ...this.sorted.map(s => s.revenue)); }
+
+  // ---- bars ----------------------------------------------------------------------------------------------------------------
+
   /** A bar's width for a share of the biggest value in its list. */
   width(value: number, max: number): number {
-    return max > 0 ? Math.max(2, Math.round(value * 100 / max)) : 0;
+    return max > 0 && value > 0 ? Math.max(2, Math.round(value * 100 / max)) : 0;
   }
 
   maxOf(values: number[]): number {
     return values.length ? Math.max(...values) : 0;
   }
 
+  get lostTotal(): number { return (this.report?.lostReasons ?? []).reduce((n, l) => n + l.count, 0); }
+  get maxExpected(): number { return this.maxOf((this.report?.expectedCollections ?? []).map(e => e.amount)); }
+
   get totalNextQuarterValue(): number {
     return (this.report?.nextQuarter ?? []).reduce((sum, q) => sum + q.value, 0);
+  }
+
+  get totalNextQuarterEvents(): number {
+    return (this.report?.nextQuarter ?? []).reduce((sum, q) => sum + q.events, 0);
   }
 
   get totalExpected(): number {
     return (this.report?.expectedCollections ?? []).reduce((sum, e) => sum + e.amount, 0);
   }
+
+  get moneyEmpty(): boolean { return (this.report?.months ?? []).every(m => !m.billed && !m.received); }
+
+  inr(v: number): string { return formatValue(v, 'inr'); }
+  compact(v: number): string { return formatValue(v, 'inr-compact'); }
+
+  // ---- the money chart -----------------------------------------------------------------------------------------------------
+
+  private token(name: string, fallback: string): string {
+    return getComputedStyle(this.document.documentElement).getPropertyValue(name).trim() || fallback;
+  }
+
+  /** Invoiced and received side by side for each month of the period: one axis, the same unit (₹), a shared tooltip. */
+  private buildChart(): void {
+    const months = this.report?.months ?? [];
+    if (!months.length) { this.moneyChart = null; return; }
+    const one = this.token('--chart-series-1', '#008F8A');
+    const two = this.token('--chart-series-2', '#BD8230');
+    const grid = this.token('--chart-grid', '#E7E5DE');
+    const text = this.token('--chart-text', '#5E6966');
+    const surface = this.token('--surface', '#FFFFFF');
+    const reduce = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const thisMonth = iso(this.today).slice(0, 7);
+    const many = months.length > 6;
+    this.moneyChart = {
+      series: [
+        { name: 'Invoiced', data: months.map(m => Math.round(m.billed)) },
+        { name: 'Received', data: months.map(m => Math.round(m.received)) },
+      ],
+      chart: { type: 'bar', height: 300, fontFamily: 'Inter, system-ui, sans-serif', toolbar: { show: false }, zoom: { enabled: false }, parentHeightOffset: 0,
+        animations: { enabled: !reduce, speed: 500 }, foreColor: text },
+      colors: [one, two],
+      plotOptions: { bar: { columnWidth: many ? '62%' : '46%', borderRadius: 4, borderRadiusApplication: 'end' } },
+      stroke: { show: true, width: 2, colors: [surface] },   // the 2px surface gap between neighbouring bars
+      dataLabels: { enabled: false },
+      legend: { show: false },   // the legend is HTML above the chart, with the totals
+      grid: { borderColor: grid, strokeDashArray: 3, padding: { left: 6, right: 8, top: -8 }, xaxis: { lines: { show: false } } },
+      xaxis: {
+        categories: months.map(m => (m.label || m.month).split(' ')[0] + (many ? '' : ' ' + (m.label || '').split(' ')[1])),
+        axisBorder: { show: false }, axisTicks: { show: false },
+        labels: { rotate: 0, hideOverlappingLabels: true, style: { fontSize: '12px' } },
+        tooltip: { enabled: false },
+      },
+      yaxis: { labels: { formatter: (v: number) => formatValue(v, 'inr-compact'), style: { fontSize: '12px' } }, tickAmount: 4 },
+      states: { hover: { filter: { type: 'none' } }, active: { filter: { type: 'none' } } },   // the column band under the pointer marks the month
+      tooltip: {
+        shared: true, intersect: false,
+        custom: ({ dataPointIndex }: { dataPointIndex: number }) => {
+          const m = (this.report?.months ?? [])[dataPointIndex];
+          if (!m) { return ''; }
+          return `<div class="ui-chart-tip"><div class="ui-chart-tip-h">${m.label}${m.month === thisMonth ? ' · to date' : ''}</div>`
+            + `<div class="ui-chart-tip-r"><i style="background:${one}"></i>Invoiced<b>${this.inr(m.billed)}</b></div>`
+            + `<div class="ui-chart-tip-r"><i style="background:${two}"></i>Received<b>${this.inr(m.received)}</b></div></div>`;
+        },
+      },
+    };
+  }
+
+  /** What the chart shows, in words, for screen readers. */
+  get moneyChartLabel(): string {
+    const r = this.report;
+    return r ? `Invoiced and received by month, ${r.months[0]?.label ?? ''} to ${r.months[r.months.length - 1]?.label ?? ''}: ${this.inr(r.totalBilled)} invoiced, ${this.inr(r.totalReceived)} received in all. The table view lists every month.` : '';
+  }
+
+  // ---- print and export ----------------------------------------------------------------------------------------------------
 
   print(): void {
     window.print();
@@ -96,23 +276,28 @@ export class InsightsComponent implements OnInit {
     if (!r) { return; }
     const stat = (s: any) => ({
       Name: s.name, Enquiries: s.enquiries, Open: s.open, Tentative: s.tentative, Confirmed: s.confirmed, Lost: s.lost,
-      'Conversion %': s.conversionPercent, 'Revenue (₹)': s.revenue, 'Average per booking (₹)': s.averageValue,
+      'Conversion %': s.conversionPercent, 'Value of confirmed (₹)': s.revenue, 'Average per booking (₹)': s.averageValue,
     });
     const book = XLSX.utils.book_new();
     const add = (name: string, rows: any[]) => XLSX.utils.book_append_sheet(book, XLSX.utils.json_to_sheet(rows.length ? rows : [{ Note: 'Nothing in this period' }]), name);
 
     add('Summary', [
       { Item: 'Period', Value: `${r.from.slice(0, 10)} to ${r.to.slice(0, 10)}` },
-      { Item: 'Enquiries', Value: r.funnel.enquiries }, { Item: 'Confirmed', Value: r.funnel.confirmed }, { Item: 'Conversion %', Value: r.funnel.conversionPercent },
-      { Item: 'Lost', Value: r.funnel.lost }, { Item: 'Billed (₹)', Value: r.totalBilled }, { Item: 'Collected (₹)', Value: r.totalReceived },
-      { Item: 'Overdue now (₹)', Value: r.overdueNow },
+      { Item: 'Venue', Value: this.venueId ? this.venueName : 'All venues' },
+      { Item: 'Executive', Value: this.executive || 'Everyone' },
+      { Item: 'Enquiries that arrived in the period', Value: r.funnel.enquiries }, { Item: 'Of them confirmed', Value: r.funnel.confirmed },
+      { Item: 'Conversion %', Value: r.funnel.conversionPercent }, { Item: 'Of them lost', Value: r.funnel.lost },
+      { Item: 'Value of those confirmed (₹)', Value: r.funnel.revenue },
+      { Item: 'Invoiced in the period, less credit notes (₹)', Value: r.totalBilled },
+      { Item: 'Received in the period, less refunds (₹)', Value: r.totalReceived },
+      { Item: 'Overdue now (₹, as of the export date)', Value: r.overdueNow },
     ]);
     add('Sources', r.bySource.map(stat));
     add('Team', r.byExecutive.map(stat));
     add('Lost reasons', r.lostReasons.map(l => ({ Reason: l.reason, Enquiries: l.count })));
     add('Venue use', r.venueUse.map(v => ({ Venue: v.name, 'Slots booked': v.used, 'Slots available': v.capacity, 'Use %': v.percent })));
     add('Slot use', r.slotUse.map(v => ({ 'Time slot': v.name, 'Booked': v.used, Available: v.capacity, 'Use %': v.percent })));
-    add('Money by month', r.months.map(m => ({ Month: m.label, 'Billed (₹)': m.billed, 'Collected (₹)': m.received })));
+    add('Money by month', r.months.map(m => ({ Month: m.label, 'Invoiced, less credit notes (₹)': m.billed, 'Received, less refunds (₹)': m.received })));
     add('Next quarter', r.nextQuarter.map(q => ({ Month: q.label, 'Confirmed bookings': q.events, Guests: q.guests, 'Value (₹)': q.value })));
     add('Expected collections', r.expectedCollections.map(e => ({ Month: e.label, 'Expected (₹)': e.amount })));
 

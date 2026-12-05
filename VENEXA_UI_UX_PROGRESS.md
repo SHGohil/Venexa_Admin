@@ -16,9 +16,10 @@
 | 07 | Bookings and calendar | COMPLETED | APPROVED (owner started Phase 08) | 04 Dec 2026 |
 | 08 | Finance and documents (with 08.1 corrections) | COMPLETED | APPROVED (owner started Phase 09) | 04 Dec 2026 |
 | 09 | Event operations | COMPLETED | APPROVED (owner started Phase 10) | 04 Dec 2026 |
-| 10 | Authentication and settings (with 10.1 corrections) | COMPLETED | PENDING (10.1 verification done; see the 10.1 report) | 04 Dec 2026 |
-| 10b | Business reports, customer portal, public enquiry | NOT STARTED | n/a | |
-| 11 | Final QA and polish | NOT STARTED | n/a | |
+| 10 | Authentication and settings (with 10.1 corrections) | COMPLETED | APPROVED (owner started Phase 11) | 04 Dec 2026 |
+| 11 | Business reports and analytics | COMPLETED | PENDING | 05 Dec 2026 |
+| 11b | Customer portal, public enquiry | NOT STARTED | n/a | |
+| 12 | Final QA and polish | NOT STARTED | n/a | |
 
 ---
 
@@ -274,7 +275,7 @@
 
 ## Phase 10.1: sign-in and settings, final review, corrections and verification
 
-- **Status:** COMPLETED · **Approval:** PENDING (Phase 10 is approved together with 10.1)
+- **Status:** COMPLETED · **Approval:** APPROVED (owner started Phase 11)
 - **Report:** `VENEXA_PHASE_10_1_FINAL_VERIFICATION_REPORT.md` (screenshots in `ui-review/phase-10-1/`).
 - **Information architecture:**
   - a new **All settings** page (`/settings`): groups, a description per screen, search, permission-aware;
@@ -301,7 +302,31 @@
   - a leave-page guard;
   - a successful reset is not testable without a test mailbox.
 
-## Phase 11
+## Phase 11: Business reports and analytics
+
+- **Status:** COMPLETED · **Approval:** PENDING
+- **Report:** `VENEXA_PHASE_11_REPORTS_ANALYTICS_REPORT.md` (screenshots in `ui-review/phase-11/`).
+- **Scope:** Business reports (`/admin/insights`) is the one analytics screen. The other report-like screens (Daily Report, Cancellations, Payments, Accounts Export, dashboard) were done in Phases 05–08 and are unchanged. Notifications is a feed, not a report.
+- **Changes:**
+  - **Four blocks by time frame:** enquiries in the period; invoiced and received in the period (chart and table); from today (overdue, next 90 days, money expected); breakdowns.
+  - **Filters:** 7 quick periods shown as pressed, reset, and the limits stated.
+  - **Tables:** sortable, with `aria-sort`.
+  - **Excel:** records the filters, and its labels match the page.
+  - **Definitions** beside every money figure.
+  - **New validated chart tokens:** `--chart-series-1/2`.
+- **Verified:**
+  - new `insights.spec`: 3 / 3, checking the page against its own API response, the presets and the 366-day refusal, sorting and the Excel file read back;
+  - chart tooltip in both themes;
+  - 32 views clean;
+  - production build passed;
+  - lint unchanged;
+  - full e2e on a fresh database: 160 / 160 passed.
+- **Open:**
+  - the dashboard's chart colours fail the palette validator (recommended next);
+  - no API for room, event-type, payment-method or follow-up breakdowns, or for past "overdue";
+  - period comparison needs a decision.
+
+## Phase 12
 
 - **Status:** NOT STARTED. Tasks as in `VENEXA_UI_UX_IMPLEMENTATION_PLAN.md`.
 

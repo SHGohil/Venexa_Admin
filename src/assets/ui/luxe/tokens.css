@@ -143,6 +143,9 @@
   --vx-champagne-ink: #806339;   /* kickers: 5.6:1 on white, 4.9:1 on sand */
   --vx-champagne-soft: #F3ECE0;
   --vx-chart-2: #9C7F55;         /* second chart series, 3.6:1 non-text */
+  /* A two-series pair for analytics charts (Phase 11), checked with the dataviz validator: lightness band, chroma floor,
+     colour-blind separation (protan dE 11.9) and normal-vision floor (dE 20.2) all pass on white. */
+  --vx-series-1: #008F8A; --vx-series-2: #BD8230;
   --vx-sand-2: #EDE7DA;          /* skeleton base, empty tracks */
   --vx-hover: #FAF8F3;           /* row and item hover, table header band */
   --vx-border-strong: #D9D5CA;
@@ -162,7 +165,7 @@
   --text-on-brand: #FFFFFF; --text-placeholder: #6A7470;   /* 4.8:1 on white: placeholders are text too */
   --shadow-xs: var(--vx-shadow-xs); --shadow-sm: var(--vx-shadow-sm); --shadow-md: var(--vx-shadow-md);
   --shadow-lg: var(--vx-shadow-lg); --shadow-xl: var(--vx-shadow-xl);
-  --chart-1: var(--vx-teal); --chart-2: var(--vx-chart-2); --chart-grid: var(--vx-border); --chart-text: var(--vx-text-2);
+  --chart-1: var(--vx-teal); --chart-2: var(--vx-chart-2); --chart-series-1: var(--vx-series-1); --chart-series-2: var(--vx-series-2); --chart-grid: var(--vx-border); --chart-text: var(--vx-text-2);
   --overlay-scrim: rgba(13, 38, 40, .42);
 
   /* theme.css names re-pointed (every ui-* class and per-screen SCSS reads these) */
@@ -196,7 +199,7 @@ html.vx-luxe[data-theme="dark"] {
   --vx-success-ink: #74D0A5; --vx-warning-ink: #E7B465; --vx-error-ink: #F09090; --vx-info-ink: #8EC0E6;
   --vx-success-soft: rgba(92, 194, 147, .14); --vx-warning-soft: rgba(224, 168, 82, .14);
   --vx-error-soft: rgba(238, 128, 128, .14); --vx-info-soft: rgba(121, 179, 222, .14);
-  --vx-champagne-ink: #D7BE97; --vx-champagne-soft: rgba(196, 167, 125, .14); --vx-chart-2: #D2B488;
+  --vx-champagne-ink: #D7BE97; --vx-champagne-soft: rgba(196, 167, 125, .14); --vx-chart-2: #D2B488; --vx-series-1: #26A09E; --vx-series-2: #D28C38;
   --vx-sand-2: #183032; --vx-hover: #172C2E;
   --vx-shadow-xs: 0 1px 2px rgba(0, 0, 0, .35); --vx-shadow-sm: 0 10px 28px -8px rgba(0, 0, 0, .55);
   --vx-shadow-md: 0 18px 40px -12px rgba(0, 0, 0, .6); --vx-shadow-lg: 0 24px 56px -12px rgba(0, 0, 0, .65);
@@ -214,7 +217,7 @@ html.vx-luxe[data-theme="dark"] {
     --vx-success-ink: #74D0A5; --vx-warning-ink: #E7B465; --vx-error-ink: #F09090; --vx-info-ink: #8EC0E6;
     --vx-success-soft: rgba(92, 194, 147, .14); --vx-warning-soft: rgba(224, 168, 82, .14);
     --vx-error-soft: rgba(238, 128, 128, .14); --vx-info-soft: rgba(121, 179, 222, .14);
-    --vx-champagne-ink: #D7BE97; --vx-champagne-soft: rgba(196, 167, 125, .14); --vx-chart-2: #D2B488;
+    --vx-champagne-ink: #D7BE97; --vx-champagne-soft: rgba(196, 167, 125, .14); --vx-chart-2: #D2B488; --vx-series-1: #26A09E; --vx-series-2: #D28C38;
     --vx-sand-2: #183032; --vx-hover: #172C2E;
     --vx-shadow-xs: 0 1px 2px rgba(0, 0, 0, .35); --vx-shadow-sm: 0 10px 28px -8px rgba(0, 0, 0, .55);
     --vx-shadow-md: 0 18px 40px -12px rgba(0, 0, 0, .6); --vx-shadow-lg: 0 24px 56px -12px rgba(0, 0, 0, .65);

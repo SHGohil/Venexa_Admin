@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { PASSWORD, api, iso, signIn, signInQuick, watch } from './helpers';
+import { PASSWORD, api, iso, signIn, signInQuick, watch, bookFree } from './helpers';
 
 // Phase 07 (bookings and calendar): the booking page, the calendar's week and agenda views, starting an enquiry from a chosen day,
 // and what someone limited to their own bookings sees. Everything is read from the same endpoints as before; nothing here creates
@@ -11,10 +11,10 @@ const unique = (): number => (Date.now() % 100000) * 10 + (counter++ % 10);
 
 /** An Open enquiry on day `day` (days from today) at the first venue and slot; returns its id. */
 async function enquiry(guest: string, day: number): Promise<number> {
-  const e = await a.post('/Events', {
+  const e = await bookFree(a, {
     eventDate: `${iso(day)}T00:00:00`, eventEndDate: `${iso(day)}T00:00:00`, personName: 'E2E Exec', guestName: guest,
     phonenumber: `92${String(unique()).padStart(8, '0')}`, venueIds: '1', eventTypeId: 1, eventTimeIds: '1', eventStatusId: 0, eventFoodtypeId: 1, comment: 'e2e', guestCount: 75,
-  });
+  }, { keepDay: true });
   return e.eventsId;
 }
 

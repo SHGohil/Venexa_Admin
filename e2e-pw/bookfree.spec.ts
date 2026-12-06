@@ -7,6 +7,9 @@ import { api, bookFree, iso } from './helpers';
 
 const a = api();
 let n = Date.now() % 100000;
+// days far ahead, chosen per run: a second run on the same database must not meet this run's bookings
+const BASE = 1000 + (Date.now() % 2000);
+const far = (k: number) => iso(BASE + k);
 const body = (day: string, venue: string, slot: string, extra: Record<string, unknown> = {}) => ({
   eventDate: `${day}T00:00:00`, eventEndDate: `${day}T00:00:00`, personName: 'E2E Exec', guestName: `E2E Collision ${n}`, phonenumber: `96${String(n++).padStart(8, '0')}`,
   venueIds: venue, eventTypeId: 1, eventTimeIds: slot, eventStatusId: 2, eventFoodtypeId: 1, comment: 'e2e', guestCount: 30, ...extra,
@@ -15,20 +18,20 @@ const place = async (id: number) => { const e = await a.get(`/Events/${id}`); re
 
 test.describe('bookFree on a database that is already used', () => {
   test('the API really refuses a taken place (the premise)', async () => {
-    const day = iso(900);
+    const day = far(0);
     await a.post('/Events', body(day, '3', '2'));
     await expect(a.post('/Events', body(day, '3', '2'))).rejects.toThrow(/already booked/i);
   });
 
   test('a free place is used as asked, on the day asked for', async () => {
-    const day = iso(905);
+    const day = far(5);
     const e = await bookFree(a, body(day, '4', '3'), { keepDay: true });
     expect(e.day).toBe(day);
     expect(await place(e.eventsId)).toMatchObject({ day, venue: '4', slot: '3' });
   });
 
   test('keepDay: a taken venue and slot moves to another place on the same day', async () => {
-    const day = iso(910);
+    const day = far(10);
     const first = await bookFree(a, body(day, '5', '1'), { keepDay: true });
     const second = await bookFree(a, body(day, '5', '1'), { keepDay: true });
     const [p1, p2] = [await place(first.eventsId), await place(second.eventsId)];
@@ -37,33 +40,33 @@ test.describe('bookFree on a database that is already used', () => {
   });
 
   test('keepDay: with every place on the day used, it fails instead of moving the day', async () => {
-    const day = iso(915);
+    const day = far(15);
     for (const venue of ['1', '2', '3', '4', '5', '6', '7', '8']) for (const slot of ['1', '2', '3', '4']) await bookFree(a, body(day, venue, slot), { keepDay: true });
     await expect(bookFree(a, body(day, '1', '1'), { keepDay: true })).rejects.toThrow(/already booked/i);
   });
 
   test('fixedPlace: a taken venue and slot keeps its place and moves to the next free day (the a11y test)', async () => {
-    const day = iso(920);
+    const day = far(20);
     const first = await bookFree(a, body(day, '8', '4'), { fixedPlace: true });
     const second = await bookFree(a, body(day, '8', '4'), { fixedPlace: true });
     const third = await bookFree(a, body(day, '8', '4'), { fixedPlace: true });
     expect(first.day).toBe(day);
-    expect(second.day).toBe(iso(921));
-    expect(third.day).toBe(iso(922));
-    expect(await place(third.eventsId)).toMatchObject({ day: iso(922), venue: '8', slot: '4' });
+    expect(second.day).toBe(far(21));
+    expect(third.day).toBe(far(22));
+    expect(await place(third.eventsId)).toMatchObject({ day: far(22), venue: '8', slot: '4' });
   });
 
   test('a multi-day booking keeps its length when the day moves', async () => {
-    const day = iso(930), end = iso(932);
+    const day = far(30), end = far(32);
     await bookFree(a, body(day, '6', '2', { eventEndDate: `${end}T00:00:00` }), { fixedPlace: true });
     const moved = await bookFree(a, body(day, '6', '2', { eventEndDate: `${end}T00:00:00` }), { fixedPlace: true });
     const e = await a.get(`/Events/${moved.eventsId}`);
-    expect(moved.day).toBe(iso(933));
-    expect(String(e.eventEndDate)).toContain(iso(935));
+    expect(moved.day).toBe(far(33));
+    expect(String(e.eventEndDate)).toContain(far(35));
   });
 
   test('any other refusal is not retried, it is raised at once', async () => {
-    await expect(bookFree(a, body(iso(940), '1', '1', { guestName: '' , phonenumber: 'not-a-number', eventTypeId: 0 }), { keepDay: true })).rejects.not.toThrow(/already booked/i);
+    await expect(bookFree(a, body(far(40), '1', '1', { guestName: '' , phonenumber: 'not-a-number', eventTypeId: 0 }), { keepDay: true })).rejects.not.toThrow(/already booked/i);
   });
 
   test('the place the floor-team test asks for (today, venue 1, slot 3) is taken before it runs', async () => {

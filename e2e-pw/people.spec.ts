@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { API, PASSWORD, api, iso, signInQuick, watch } from './helpers';
+import { API, PASSWORD, api, iso, signInQuick, watch, bookFree } from './helpers';
 
 // The screens for who owns a booking, cancelling one, a forgotten password and switching a person off (backlog T07/T13/T09/T14
 // follow-up). The API prepares the data and checks the result; everything in between is done on the screens.
@@ -18,10 +18,10 @@ async function person(prefix: string): Promise<{ userId: number; userName: strin
 
 /** An Open booking `day` days ahead; returns its id. */
 async function booking(guest: string, day: number, venue: string, slot: string, extra: Record<string, unknown> = {}): Promise<number> {
-  const e = await a.post('/Events', {
+  const e = await bookFree(a, {
     eventDate: `${iso(day)}T00:00:00`, eventEndDate: `${iso(day)}T00:00:00`, personName: 'E2E Exec', guestName: guest, phonenumber: `93${String(unique()).padStart(8, '0')}`,
     venueIds: venue, eventTypeId: 1, eventTimeIds: slot, eventStatusId: 0, eventFoodtypeId: 1, comment: 'e2e', guestCount: 90, ...extra,
-  });
+  }, { keepDay: true });
   return e.eventsId;
 }
 
@@ -157,7 +157,8 @@ test.describe('cancelling a booking', () => {
     await signInQuick(page);
     const problems = watch(page);
 
-    // the policy
+    // the policy (an earlier run on the same database may have saved one, which hides "Start from 90 days": start from none)
+    await a.post('/Cancellations/policy', []);
     await page.goto('/#/settings/cancellation');
     await page.getByRole('button', { name: /Start from 90 days/ }).click();
     await expect(page.locator('[id^=csDays]')).toHaveCount(3);

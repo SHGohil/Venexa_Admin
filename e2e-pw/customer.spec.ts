@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { API, api, iso, watch } from './helpers';
+import { API, api, iso, watch, bookFree } from './helpers';
 
 // Phase 12: the customer's pages. What the customer sees first (what waits for them), that a link opens only its own booking,
 // and the enquiry form's refusals, failures and double clicks. No staff sign-in anywhere: the private link is the only key.
@@ -16,10 +16,10 @@ async function booking(guest: string, day: number, invoiced = false): Promise<{ 
   let eventsId = 0;
   for (const venue of ['6', '5', '4', '3', '2']) {
     try {
-      eventsId = (await a.post('/Events', {
+      eventsId = (await bookFree(a, {
         eventDate: `${iso(day)}T00:00:00`, eventEndDate: `${iso(day)}T00:00:00`, personName: 'E2E Exec', guestName: guest,
         phonenumber: `96${String(unique()).padStart(8, '0')}`, venueIds: venue, eventTypeId: 1, eventTimeIds: '2', eventStatusId: 0, eventFoodtypeId: 1, comment: 'e2e', guestCount: 80,
-      })).eventsId;
+      }, { keepDay: true })).eventsId;
       break;
     } catch (e) { if (!/already booked/i.test(String(e))) throw e; }
   }

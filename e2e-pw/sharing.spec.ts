@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { api, iso, signIn, signInQuick, watch } from './helpers';
+import { api, iso, signIn, signInQuick, watch, bookFree } from './helpers';
 
 // Backlog T18: the portal link sent to the customer from the booking, and one approval rule that the edit dialog states before
 // the save. The API prepares the data and checks the result; everything in between is done on the screens.
@@ -9,10 +9,10 @@ let counter = 0;
 const unique = (): number => (Date.now() % 100000) * 10 + (counter++ % 10);
 
 async function booking(guest: string, day: number, venue: string, slot: string): Promise<number> {
-  const e = await a.post('/Events', {
+  const e = await bookFree(a, {
     eventDate: `${iso(day)}T00:00:00`, eventEndDate: `${iso(day)}T00:00:00`, personName: 'E2E Exec', guestName: guest, phonenumber: `92${String(unique()).padStart(8, '0')}`,
     venueIds: venue, eventTypeId: 1, eventTimeIds: slot, eventStatusId: 0, eventFoodtypeId: 1, comment: 'e2e', guestCount: 70,
-  });
+  }, { keepDay: true });
   return e.eventsId;
 }
 

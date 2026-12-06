@@ -1,6 +1,6 @@
 import { test, expect, Page } from '@playwright/test';
 import { crc32, deflateSync } from 'zlib';
-import { api, iso, signInQuick, watch } from './helpers';
+import { api, iso, signInQuick, watch, bookFree } from './helpers';
 
 // Backlog T17: the venue's logo on its documents and customer pages, amounts in Indian grouping (1,18,000.00), one date format,
 // and the customer's own words on their page and the enquiry page (never "Open", "Lost" or "Veg").
@@ -50,10 +50,10 @@ test.describe('the venue as customers see it', () => {
     await drawn(page, '.bs-logo-img');   // the saved one stays
 
     // the customer's page
-    const id = (await a.post('/Events', {
+    const id = (await bookFree(a, {
       eventDate: `${iso(320)}T00:00:00`, eventEndDate: `${iso(320)}T00:00:00`, personName: 'E2E Exec', guestName: `E2E Brand Guest ${unique()}`, phonenumber: `91${String(unique()).padStart(8, '0')}`,
       venueIds: '7', eventTypeId: 1, eventTimeIds: '3', eventStatusId: 0, eventFoodtypeId: 1, comment: 'e2e', guestCount: 60,
-    })).eventsId;
+    }, { keepDay: true })).eventsId;
     const q = await a.post('/Quotes', { eventsId: id, lines: [{ description: 'Hall rent', quantity: 1, unitPrice: 100000, gstRate: 18, discountPercent: 0, unit: 'event', sacCode: '997212' }] });
     await a.post(`/Quotes/${q.quoteId}/send`);
     const link = await a.post('/PortalLinks', { eventsId: id });
@@ -94,10 +94,10 @@ test.describe('the venue as customers see it', () => {
 
   test('staff screens show amounts in Indian grouping', async ({ page }) => {
     await a.post('/Settings/business', { legalName: 'E2E Venue', stateCode: '36', gstin: '36ABCDE1234F1Z5' });
-    const id = (await a.post('/Events', {
+    const id = (await bookFree(a, {
       eventDate: `${iso(330)}T00:00:00`, eventEndDate: `${iso(330)}T00:00:00`, personName: 'E2E Exec', guestName: `E2E Lakh Guest ${unique()}`, phonenumber: `91${String(unique()).padStart(8, '0')}`,
       venueIds: '8', eventTypeId: 1, eventTimeIds: '2', eventStatusId: 0, eventFoodtypeId: 1, comment: 'e2e', guestCount: 60,
-    })).eventsId;
+    }, { keepDay: true })).eventsId;
     const q = await a.post('/Quotes', { eventsId: id, lines: [{ description: 'Hall rent', quantity: 1, unitPrice: 1000000, gstRate: 18, discountPercent: 0, unit: 'event', sacCode: '997212' }] });
     await a.post(`/Quotes/${q.quoteId}/send`);
     await a.post(`/Quotes/${q.quoteId}/accept`);

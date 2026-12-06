@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { api, iso, signInQuick, watch } from './helpers';
+import { api, iso, signInQuick, watch, bookFree } from './helpers';
 
 // A credit note issued through the dialog, and what it does to the invoice page, the ledger and the GST register.
 
@@ -9,10 +9,10 @@ const unique = (): number => (Date.now() % 100000) * 10 + (counter++ % 10);
 
 test('a goodwill credit is issued from the invoice page and lowers what is owed', async ({ page }) => {
   await a.post('/Settings/business', { legalName: 'E2E Venue', stateCode: '36', gstin: '36ABCDE1234F1Z5' });
-  const e = await a.post('/Events', {
+  const e = await bookFree(a, {
     eventDate: `${iso(330)}T00:00:00`, eventEndDate: `${iso(330)}T00:00:00`, personName: 'E2E Exec', guestName: `E2E Credit Guest ${unique()}`, phonenumber: `95${String(unique()).padStart(8, '0')}`,
     venueIds: '3', eventTypeId: 1, eventTimeIds: '1', eventStatusId: 0, eventFoodtypeId: 1, comment: 'e2e', guestCount: 100,
-  });
+  }, { keepDay: true });
   const q = await a.post('/Quotes', { eventsId: e.eventsId, lines: [{ description: 'Hall rent', quantity: 1, unitPrice: 100000, gstRate: 18, discountPercent: 0, unit: 'event', sacCode: '997212' }] });
   await a.post(`/Quotes/${q.quoteId}/send`);
   await a.post(`/Quotes/${q.quoteId}/accept`);

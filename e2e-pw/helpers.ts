@@ -57,10 +57,19 @@ export async function bookFree(a: Api, body: Record<string, any>, opts: { keepDa
   const venues = opts.fixedPlace ? [String(body.venueIds)] : [String(body.venueIds), ...['1', '2', '3', '4', '5', '6', '7', '8'].filter(v => v !== String(body.venueIds))];
   const slots = opts.fixedPlace ? [String(body.eventTimeIds)] : [String(body.eventTimeIds), ...['1', '2', '3', '4'].filter(t => t !== String(body.eventTimeIds))];
   const days = opts.keepDay ? 1 : 120;
+  // Only a Confirmed booking is refused for a taken place. An enquiry or a hold is accepted anywhere, but it can never be confirmed
+  // there later (by a payment, a signature or an approval, which leave it as it was), so for those the place is checked against the
+  // free-slot list as well. Without this a test that confirms its booking afterwards fails on a database an earlier run has used.
+  const mustBeFree = Number(body.eventStatusId ?? 0) !== 2;
   let last: unknown;
   for (let shift = 0; shift < days; shift++) {
     const day = addDays(first, shift);
     for (const slot of slots) for (const venue of venues) {
+      if (mustBeFree) {
+        const free: any[] = (await a.get(`/EventTimes/available?date=${day}&venueIds=${venue}`)) ?? [];
+        const freeIds = new Set(free.map(t => String(t.eventTimeId)));
+        if (!slot.split(',').every(id => freeIds.has(id.trim()))) { last = new Error('Venue already booked (free-slot list)'); continue; }
+      }
       try {
         const e = await a.post('/Events', { ...body, eventDate: `${day}T00:00:00`, eventEndDate: `${addDays(day, span)}T00:00:00`, venueIds: venue, eventTimeIds: slot });
         return { ...e, day };

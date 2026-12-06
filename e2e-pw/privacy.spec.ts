@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { api, iso, signInQuick, watch } from './helpers';
+import { api, iso, signInQuick, watch, bookFree } from './helpers';
 
 // Backlog T30, India's data protection law (DPDP): the privacy notice and retention on their page, a customer's consent history,
 // their copy of their data and removing their details, and the customer stopping WhatsApp updates from their own page.
@@ -9,10 +9,10 @@ let counter = 0;
 const unique = (): number => (Date.now() % 100000) * 10 + (counter++ % 10);
 
 async function enquiry(guest: string, day: number, venue: string, slot: string): Promise<number> {
-  const e = await a.post('/Events', {
+  const e = await bookFree(a, {
     eventDate: `${iso(day)}T00:00:00`, eventEndDate: `${iso(day)}T00:00:00`, personName: 'E2E Exec', guestName: guest, phonenumber: `98${String(unique()).padStart(8, '0')}`,
     venueIds: venue, eventTypeId: 1, eventTimeIds: slot, eventStatusId: 0, eventFoodtypeId: 1, comment: 'e2e', guestCount: 50, messageOptIn: true,
-  });
+  }, { keepDay: true });
   return e.eventsId;
 }
 

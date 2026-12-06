@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { api, iso, signInQuick, watch } from './helpers';
+import { api, iso, signInQuick, watch, bookFree } from './helpers';
 
 // Phase 09: event operations. The screens only arrange what the Operations and FunctionSheets endpoints send; these tests read
 // that the arrangement says the right thing (the clock's Now mark, unsaved changes, seats against guests, sheet groups).
@@ -14,10 +14,10 @@ async function confirmedEvent(guest: string, day: number, guestCount = 120): Pro
   for (const venue of ['6', '5', '4', '3', '2']) {
     for (const slot of ['3', '1', '2', '4']) {
       try {
-        const e = await a.post('/Events', {
+        const e = await bookFree(a, {
           eventDate: `${iso(day)}T00:00:00`, eventEndDate: `${iso(day)}T00:00:00`, personName: 'E2E Exec', guestName: guest,
           phonenumber: `93${String(unique()).padStart(8, '0')}`, venueIds: venue, eventTypeId: 1, eventTimeIds: slot, eventStatusId: 2, eventFoodtypeId: 1, comment: 'e2e', guestCount,
-        });
+        }, { keepDay: true });
         return e.eventsId;
       } catch (e) { last = e; if (!/already booked/i.test(String(e))) { throw e; } }
     }
@@ -86,6 +86,7 @@ test.describe('function sheets', () => {
     const id = await confirmedEvent(guest, 6);
 
     await signInQuick(page);
+    await page.addInitScript(() => localStorage.setItem('vx.pageSize', '100'));   // earlier runs leave sheets behind: more than a 25-row page
     await page.goto('/#/function-sheets');
     const row = page.locator('.fs-row', { hasText: guest });
     await expect(row).toBeVisible({ timeout: 15_000 });

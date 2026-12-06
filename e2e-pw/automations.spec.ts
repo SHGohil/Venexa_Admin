@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { api, iso, signInQuick, watch } from './helpers';
+import { api, iso, signInQuick, watch, bookFree } from './helpers';
 
 // Backlog T35: the automations page sets what happens by itself, and a new enquiry gets its first follow-up without anyone adding it.
 
@@ -40,12 +40,13 @@ test.describe('automations', () => {
   test('a new enquiry gets its first follow-up, due today, on the Follow-ups page', async ({ page }) => {
     await a.post('/Settings/automations', { autoFirstFollowUp: true });
     const guest = `E2E Auto ${Date.now() % 100000}`;
-    await a.post('/Events', {
+    await bookFree(a, {
       eventDate: `${iso(420)}T00:00:00`, eventEndDate: `${iso(420)}T00:00:00`, personName: 'E2E Exec', guestName: guest,
       phonenumber: `93${String(Date.now() % 100000000).padStart(8, '0')}`, venueIds: '7', eventTypeId: 1, eventTimeIds: '2', eventStatusId: 0, eventFoodtypeId: 1, comment: 'e2e', guestCount: 60,
-    });
+    }, { keepDay: true });
 
     await signInQuick(page);
+    await page.addInitScript(() => localStorage.setItem('vx.pageSize', '100'));   // earlier runs leave follow-ups due today: more than a 25-row page
     await page.goto('/#/follow-ups');
     await expect(page.getByText(guest).first()).toBeVisible({ timeout: 15_000 });
     await expect(page.getByText('First call: thank them', { exact: false }).first()).toBeVisible();

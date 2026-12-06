@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { api, iso, signInQuick, watch } from './helpers';
+import { api, iso, signInQuick, watch, bookFree } from './helpers';
 
 // Phase 08.1: the corrections from the Phase 08 final review (VENEXA_PHASE_08_FINAL_REVIEW.md).
 // I2 quote totals never stale; I3/I4/I5/I22/I23 money captions; I9 danger confirmations; I11 the booking's money on the invoice page.
@@ -12,10 +12,10 @@ const BUSINESS = { legalName: 'E2E Venue', stateCode: '36', gstin: '36ABCDE1234F
 const HALL = { description: 'Hall rent', quantity: 1, unitPrice: 100000, gstRate: 18, discountPercent: 0, unit: 'event', sacCode: '997212' };
 
 async function booking(guest: string, day: number): Promise<number> {
-  const e = await a.post('/Events', {
+  const e = await bookFree(a, {
     eventDate: `${iso(day)}T00:00:00`, eventEndDate: `${iso(day)}T00:00:00`, personName: 'E2E Exec', guestName: guest,
     phonenumber: `91${String(unique()).padStart(8, '0')}`, venueIds: '1', eventTypeId: 1, eventTimeIds: '1', eventStatusId: 0, eventFoodtypeId: 1, comment: 'e2e', guestCount: 60,
-  });
+  }, { keepDay: true });
   return e.eventsId;
 }
 

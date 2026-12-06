@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { api, iso, signInQuick, watch } from './helpers';
+import { api, iso, signInQuick, watch, bookFree } from './helpers';
 
 // Backlog T34: getting a new venue set up. The checklist follows the venue's own data and leads to the screen for each step; a
 // module switched off leaves the menu, and every screen that remains still works without it.
@@ -46,10 +46,10 @@ test.describe('getting set up', () => {
 
       // a booking with money, to open the screens that used to show agreements and function sheets
       await a.post('/Settings/business', { legalName: 'E2E Venue', stateCode: '36', gstin: '36ABCDE1234F1Z5' });
-      const e = await a.post('/Events', {
+      const e = await bookFree(a, {
         eventDate: `${iso(500)}T00:00:00`, eventEndDate: `${iso(500)}T00:00:00`, personName: 'E2E Exec', guestName: `E2E Modules ${Date.now() % 100000}`,
         phonenumber: `97${String(Date.now() % 100000000).padStart(8, '0')}`, venueIds: '5', eventTypeId: 1, eventTimeIds: '1', eventStatusId: 0, eventFoodtypeId: 1, comment: 'e2e', guestCount: 80,
-      });
+      }, { keepDay: true });
       for (const route of ['/dashboard', '/daily-report', '/calendar', '/confirmed-events', '/customers', '/payments', `/payments/event/${e.eventsId}`, '/settings/setup']) {
         await page.goto(`/#${route}`);
         await page.waitForLoadState('networkidle');

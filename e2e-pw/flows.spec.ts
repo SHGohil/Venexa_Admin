@@ -113,10 +113,10 @@ test.describe('a new enquiry', () => {
 /** An Open booking from day `first` to day `last` (days from today); returns its id. */
 async function booking(guest: string, first: number, last: number, venue: string, slot: string): Promise<number> {
   const n = unique();
-  const e = await a.post('/Events', {
+  const e = await bookFree(a, {
     eventDate: `${iso(first)}T00:00:00`, eventEndDate: `${iso(last)}T00:00:00`, personName: 'E2E Exec', guestName: guest, phonenumber: `94${String(n).padStart(8, '0')}`,
     venueIds: venue, eventTypeId: 1, eventTimeIds: slot, eventStatusId: 0, eventFoodtypeId: 1, comment: 'e2e', guestCount: 80,
-  });
+  }, { keepDay: true });
   return e.eventsId;
 }
 

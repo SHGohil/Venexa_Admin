@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { api, iso, signInQuick, watch } from './helpers';
+import { api, iso, signInQuick, watch, bookFree } from './helpers';
 
 // A seasonal price and a package, from the settings page to the quote editor.
 
@@ -24,10 +24,10 @@ test('a package goes onto a quote with the seasonal price and the booking\'s gue
       { description: 'E2E Gold dinner', quantity: 1, perGuest: true, unitPrice: 900, gstRate: 5, unit: 'plate', sacCode: '996331' },
     ],
   });
-  const e = await a.post('/Events', {
+  const e = await bookFree(a, {
     eventDate: `${iso(340)}T00:00:00`, eventEndDate: `${iso(340)}T00:00:00`, personName: 'E2E Exec', guestName: guest, phonenumber: `94${String(n).padStart(8, '0')}`,
     venueIds: '3', eventTypeId: 1, eventTimeIds: '1', eventStatusId: 0, eventFoodtypeId: 1, comment: 'e2e', guestCount: 120,
-  });
+  }, { keepDay: true });
   await a.post('/Quotes', { eventsId: e.eventsId, customerName: guest, lines: [] });
 
   await signInQuick(page);

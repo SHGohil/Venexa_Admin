@@ -10,6 +10,7 @@ import * as FileSaver from 'file-saver';
 import { PermissionService } from 'src/app/shared/services/permission.service';
 import { LeadSource, LeadSourcesService } from 'src/app/shared/services/lead-sources.service';
 import { LostReason, LostReasonsService } from 'src/app/shared/services/lost-reasons.service';
+import { ClientPage } from 'src/app/shared/components/pager/pager.component';
 @Component({
     selector: 'app-dailyreport',
     templateUrl: './dailyreport.component.html',
@@ -67,7 +68,7 @@ export class DailyreportComponent  implements OnInit {
   setActiveTab(tab: string) {
     this.activeTab = tab;
     this.searched = false;
-    this.limit = 50;
+    this.pg.reset();
     if (this.activeTab == "all") {
       this.statusid = 0;
       this.getreport(this.statusid)
@@ -395,7 +396,7 @@ noofdays(val: string): number {
     this.rangeError = null;
     this.search = '';
     this.hallId = null;
-    this.limit = 50;
+    this.pg.reset();
     this.setActiveTab('all');
   }
 getStatus(){
@@ -522,8 +523,8 @@ this.reportdata = [...todayRecords, ...futureThisMonth, ...futureOtherMonths];
   search = '';
   hallId: number | null = null;
   sort: 'date' | 'date-desc' | 'created' = 'date';
-  /** Rows drawn so far; a long tab (History) is drawn 50 at a time. */
-  limit = 50;
+  /** The page of the tab's rows on screen (rows per page is the person's choice under the list). */
+  pg = new ClientPage();
   private cache: { key: string; src: any[]; rows: any[] } | null = null;
 
   /** The tab's rows after the executive, hall and search filters, in the chosen order. */
@@ -547,7 +548,7 @@ this.reportdata = [...todayRecords, ...futureThisMonth, ...futureOtherMonths];
     return rows;
   }
 
-  get shownRows(): any[] { return this.filteredRows.slice(0, this.limit); }
+  get shownRows(): any[] { return this.pg.rows(this.filteredRows); }
   get narrowed(): boolean { return !!this.search.trim() || !!this.hallId || !!this.seleted_value; }
 
   /** The halls in the loaded rows, for the hall filter. */

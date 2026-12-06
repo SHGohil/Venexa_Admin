@@ -11,6 +11,8 @@ import { ToastService } from 'src/app/shared/services/toast.service';
 import Swal from 'sweetalert2';
 
 /** The Customers screen: find a customer, see everything they have booked, correct their details. */
+import { savedPageSize } from 'src/app/shared/components/pager/pager.component';
+import { ClientPage } from 'src/app/shared/components/pager/pager.component';
 @Component({
   selector: 'app-customers',
   templateUrl: './customers.component.html',
@@ -19,7 +21,9 @@ import Swal from 'sweetalert2';
   changeDetection: ChangeDetectionStrategy.Eager,
 })
 export class CustomersComponent implements OnInit {
-  readonly pageSize = 50;
+  /** Page of the bookings of this customer on screen (rows per page is chosen under the list). */
+  epg = new ClientPage();
+  pageSize = savedPageSize();
 
   rows: CustomerRow[] = [];
   total = 0;
@@ -90,7 +94,7 @@ export class CustomersComponent implements OnInit {
 
   openCustomer(row: CustomerRow, dialog): void {
     this.customers.get(row.customerId).subscribe(detail => {
-      this.detail = detail;
+      this.detail = detail; this.epg.reset();
       this.consents = [];
       this.privacy.consents(detail.customerId).subscribe({ next: c => { this.consents = c; this.cdr.markForCheck(); }, error: () => {} });
       this.form.reset({

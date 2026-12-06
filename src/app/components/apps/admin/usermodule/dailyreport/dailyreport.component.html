@@ -57,25 +57,25 @@
     <div class="dr-filters">
       <div class="ui-field dr-search">
         <label for="drSearch">Find</label>
-        <input id="drSearch" type="search" class="ui-input" placeholder="Guest name or phone" [(ngModel)]="search" autocomplete="off">
+        <input id="drSearch" type="search" class="ui-input" placeholder="Guest name or phone" [(ngModel)]="search" (ngModelChange)="pg.reset()" autocomplete="off">
       </div>
       <div class="ui-field">
         <label for="drHall">Hall</label>
-        <select id="drHall" class="ui-select" [(ngModel)]="hallId">
+        <select id="drHall" class="ui-select" [(ngModel)]="hallId" (ngModelChange)="pg.reset()">
           <option [ngValue]="null">All halls</option>
           @for (h of halls; track h.venueId) { <option [ngValue]="h.venueId">{{ h.venueName }}</option> }
         </select>
       </div>
       <div class="ui-field">
         <label for="salesExecutiveFilter">Sales executive</label>
-        <select id="salesExecutiveFilter" class="ui-select" #seletedValue [(ngModel)]="seleted_value" (change)="onNameChange($event.target.value)">
+        <select id="salesExecutiveFilter" class="ui-select" #seletedValue [(ngModel)]="seleted_value" (change)="pg.reset(); onNameChange($event.target.value)">
           <option value="">All sales executives</option>
           @for (item of uniqueNames; track item) { <option [value]="item">{{ item }}</option> }
         </select>
       </div>
       <div class="ui-field">
         <label for="drSort">Order</label>
-        <select id="drSort" class="ui-select" [(ngModel)]="sort">
+        <select id="drSort" class="ui-select" [(ngModel)]="sort" (ngModelChange)="pg.reset()">
           <option value="date">{{ activeTab === 'history' ? 'Most recent first' : 'Soonest first' }}</option>
           <option value="date-desc">Latest event first</option>
           <option value="created">Newest enquiry first</option>
@@ -129,12 +129,7 @@
       }
     } @else {
       <app-booking-table [rows]="shownRows" [daysOpen]="activeTab === 'all' || activeTab === 'tentative'" (open)="onviewdeails($event, content)"></app-booking-table>
-      @if (filteredRows.length > limit) {
-        <nav class="ui-pager" aria-label="More bookings">
-          <span class="ui-pager-info">Showing {{ shownRows.length }} of {{ filteredRows.length }}</span>
-          <span class="ui-pager-btns"><button type="button" class="ui-btn ui-btn-sm" (click)="limit = limit + 50">Show 50 more</button></span>
-        </nav>
-      }
+      <app-pager [page]="pg.page" [total]="filteredRows.length" [pageSize]="pg.size" label="bookings" (pageChange)="pg.page = $event" (pageSizeChange)="pg.setSize($event)"></app-pager>
     }
   </section>
 </div>

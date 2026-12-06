@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit } from '@
 import { AuditRow, AuditService } from 'src/app/shared/services/audit.service';
 
 /** The access log screen (/settings/audit): newest first, filterable by kind of change. */
+import { savedPageSize } from 'src/app/shared/components/pager/pager.component';
 @Component({
   selector: 'app-audit',
   templateUrl: './audit.component.html',
@@ -10,7 +11,7 @@ import { AuditRow, AuditService } from 'src/app/shared/services/audit.service';
   changeDetection: ChangeDetectionStrategy.Eager,
 })
 export class AuditComponent implements OnInit {
-  readonly pageSize = 50;
+  pageSize = savedPageSize();
 
   readonly filters = [
     { label: 'All changes', value: '' },

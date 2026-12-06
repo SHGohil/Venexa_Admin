@@ -378,3 +378,11 @@ td.ui-empty{display:table-cell;text-align:center;padding:2rem}
   .ui-content{padding:0!important}
   html,body{background:#fff!important}
 }
+
+/* Pager under every list (app-pager): count, rows per page, Previous / Next. */
+.ui-pager{display:flex;align-items:center;justify-content:space-between;gap:.75rem 1rem;padding:.75rem 1rem;border-top:1px solid var(--border);flex-wrap:wrap}
+.ui-pager-info,.ui-pager-page{font-size:.8125rem;font-weight:500;color:var(--text-2);font-variant-numeric:tabular-nums}
+.ui-pager-size label{display:inline-flex;align-items:center;gap:.5rem;font-size:.8125rem;color:var(--text-2);white-space:nowrap}
+.ui-pager-btns{display:inline-flex;align-items:center;gap:.5rem}
+.ui-pager .ui-select{height:32px;width:auto;padding:0 .5rem;font-size:.8125rem}
+@media (max-width:575px){.ui-pager-size{order:3}.ui-pager-page{display:none}}

@@ -1,45 +1,21 @@
 <div class="ui-stack-lg">
   <app-page-header title="New Enquiry" subtitle="Log a guest's enquiry: who, when, which hall"></app-page-header>
 
-  <form class="ui-card aq-card" [formGroup]="form">
-    <section class="aq-section">
+  <!-- One form, three blocks and a side panel. The side panel (which halls are free, and this enquiry as it stands) sits beside the
+       form on a wide screen and under "When and where" on a narrow one. `aq-card` is a hook: the component focuses the first
+       invalid field inside it. -->
+  <form class="aq-card aq-layout" [formGroup]="form">
+
+    <!-- 1. Who is calling: the first thing said on the phone -->
+    <section class="ui-card aq-block aq-who" aria-labelledby="aq-h-who">
       <header class="aq-heading">
         <span class="aq-step" aria-hidden="true">1</span>
-        <div><h3>Guest information</h3><p class="ui-help">Who is asking, and who looks after them.</p></div>
+        <div><h3 id="aq-h-who">Who is calling</h3><p class="ui-help">The guest's number first: a returning customer is recognised.</p></div>
       </header>
       <div class="ui-formgrid aq-grid">
         <div class="ui-field">
-          <label for="personName">Attending sales executive <span class="ui-req" aria-hidden="true">*</span></label>
-          <input id="personName" class="ui-input" formControlName="personName" type="text">
-          @if (form.controls.personName.invalid && form.controls.personName.touched && form.controls.personName.errors.required) {
-            <span class="ui-err">Attending sales executive is required.</span>
-          }
-        </div>
-
-        @if (perm.has('events.assign') && owners.length) {
-          <div class="ui-field">
-            <label for="ownerUserId">Owner</label>
-            <select id="ownerUserId" class="ui-select" formControlName="ownerUserId" (change)="onOwnerChange()">
-              <option [ngValue]="null">Me</option>
-              @for (o of owners; track o.userId) {
-                <option [ngValue]="o.userId">{{ o.userName }}</option>
-              }
-            </select>
-            <span class="ui-help">Who follows the enquiry up and sees it as their own.</span>
-          </div>
-        }
-
-        <div class="ui-field">
-          <label for="guestName">Guest name <span class="ui-req" aria-hidden="true">*</span></label>
-          <input id="guestName" class="ui-input" formControlName="guestName" type="text">
-          @if (form.controls.guestName.invalid && form.controls.guestName.touched && form.controls.guestName.errors.required) {
-            <span class="ui-err">Guest name is required.</span>
-          }
-        </div>
-
-        <div class="ui-field">
           <label for="phonenumber">Phone number <span class="ui-req" aria-hidden="true">*</span></label>
-          <input id="phonenumber" class="ui-input" formControlName="phonenumber" type="text" maxlength="15" minlength="6" inputmode="tel" (input)="onPhoneNumberInput($event)">
+          <input id="phonenumber" class="ui-input" formControlName="phonenumber" type="text" maxlength="15" minlength="6" inputmode="tel" autocomplete="off" (input)="onPhoneNumberInput($event)">
           @if (form.controls.phonenumber.invalid && form.controls.phonenumber.touched) {
             @if (form.controls.phonenumber.errors.required) {
               <span class="ui-err">Phone number is required.</span>
@@ -48,7 +24,18 @@
               <span class="ui-err">Invalid phone number.</span>
             }
           }
-          @if (knownCustomer) {
+        </div>
+
+        <div class="ui-field">
+          <label for="guestName">Guest name <span class="ui-req" aria-hidden="true">*</span></label>
+          <input id="guestName" class="ui-input" formControlName="guestName" type="text" autocomplete="off">
+          @if (form.controls.guestName.invalid && form.controls.guestName.touched && form.controls.guestName.errors.required) {
+            <span class="ui-err">Guest name is required.</span>
+          }
+        </div>
+
+        @if (knownCustomer) {
+          <div class="aq-wide">
             <span class="aq-known" role="status">
               Returning customer: <b>{{ knownCustomer.name }}</b>
               &middot; {{ knownCustomer.eventCount }} earlier {{ knownCustomer.eventCount === 1 ? 'event' : 'events' }}
@@ -56,15 +43,42 @@
                 <button type="button" class="ui-btn ui-btn-ghost ui-btn-sm" (click)="useKnownCustomer()">Use this name</button>
               }
             </span>
+          </div>
+        }
+      </div>
+
+      <!-- Who takes it forward: filled in from the person signed in, so it is rarely touched -->
+      <div class="aq-handled">
+        <div class="ui-formgrid aq-grid">
+          <div class="ui-field">
+            <label for="personName">Attending sales executive <span class="ui-req" aria-hidden="true">*</span></label>
+            <input id="personName" class="ui-input" formControlName="personName" type="text">
+            @if (form.controls.personName.invalid && form.controls.personName.touched && form.controls.personName.errors.required) {
+              <span class="ui-err">Attending sales executive is required.</span>
+            }
+          </div>
+
+          @if (perm.has('events.assign') && owners.length) {
+            <div class="ui-field">
+              <label for="ownerUserId">Owner</label>
+              <select id="ownerUserId" class="ui-select" formControlName="ownerUserId" (change)="onOwnerChange()">
+                <option [ngValue]="null">Me</option>
+                @for (o of owners; track o.userId) {
+                  <option [ngValue]="o.userId">{{ o.userName }}</option>
+                }
+              </select>
+              <span class="ui-help">Who follows the enquiry up and sees it as their own.</span>
+            </div>
           }
         </div>
       </div>
     </section>
 
-    <section class="aq-section">
+    <!-- 2. When and where: date, then venue, then the slots free there -->
+    <section class="ui-card aq-block aq-when" aria-labelledby="aq-h-when">
       <header class="aq-heading">
         <span class="aq-step" aria-hidden="true">2</span>
-        <div><h3>Event details</h3><p class="ui-help">Pick the date first, then the venue: only the free slots there can be chosen.</p></div>
+        <div><h3 id="aq-h-when">When and where</h3><p class="ui-help">Pick the date first: the panel shows which halls are free. Click a free slot to choose it.</p></div>
       </header>
       <div class="ui-formgrid aq-grid">
         <div class="ui-field">
@@ -112,65 +126,135 @@
             }
           </select>
         </div>
-
-        <div class="ui-field">
-          <label for="guestCount">Expected guests</label>
-          <input id="guestCount" class="ui-input" formControlName="guestCount" type="number" min="1" max="100000" inputmode="numeric">
-          @if (form.controls.guestCount.invalid && form.controls.guestCount.touched) {
-            <span class="ui-err">Enter a number of guests, 1 or more.</span>
-          }
-        </div>
-
-        <div class="ui-field">
-          <label for="budget">Budget (₹)</label>
-          <input id="budget" class="ui-input" formControlName="budget" type="number" min="0" inputmode="decimal">
-          @if (form.controls.budget.invalid && form.controls.budget.touched) {
-            <span class="ui-err">Enter an amount of 0 or more.</span>
-          }
-        </div>
-
-        <div class="ui-field">
-          <label for="leadSourceId">How did they hear of us?</label>
-          <select class="ui-select" formControlName="leadSourceId" id="leadSourceId">
-            <option value="">Not recorded</option>
-            @for (source of leadSources; track source.leadSourceId) {
-              <option [value]="source.leadSourceId">{{ source.name }}</option>
-            }
-          </select>
-        </div>
-
-        <div class="ui-check aq-wide">
-          <input class="ui-check-input" type="checkbox" id="messageOptIn" formControlName="messageOptIn">
-          <label class="ui-check-label" for="messageOptIn">The guest agrees to WhatsApp messages about this booking</label>
-        </div>
-
-        @if (perm.has('followups.manage')) {
-          <div class="ui-field">
-            <label for="followUpDate">Follow up on</label>
-            <input id="followUpDate" class="ui-input" formControlName="followUpDate" type="date" [min]="todayIso">
-          </div>
-
-          <div class="ui-field">
-            <label for="followUpType">Contact by</label>
-            <select id="followUpType" class="ui-select" formControlName="followUpType">
-              @for (t of followUpTypes; track t.value) {
-                <option [value]="t.value">{{ t.label }}</option>
-              }
-            </select>
-          </div>
-        }
       </div>
     </section>
 
-    <section class="aq-section aq-last">
-      <header class="aq-heading">
+    <!-- Which halls are free on the chosen date, and this enquiry as it stands -->
+    <aside class="aq-side" aria-label="Availability and summary">
+      <section class="ui-card aq-avail" aria-labelledby="aq-h-avail">
+        <p class="aq-kicker" id="aq-h-avail">Availability</p>
+        @if (!form.controls.eventDate.value) {
+          <p class="aq-avail-hint">Pick a date to see which halls are free that day.</p>
+        } @else {
+          <p class="aq-avail-date">{{ form.controls.eventDate.value | date:'EEEE, dd MMM yyyy' }}
+            @if (form.controls.eventEndDate.value && form.controls.eventEndDate.value !== form.controls.eventDate.value) { <span class="ui-help"> · first day shown</span> }
+            @if (availState === 'ready' && availability.length) { <span class="ui-help"> · {{ availability.length }} halls, scroll for more</span> }
+          </p>
+          @if (availState === 'loading') {
+            <div class="aq-avail-rows" aria-busy="true">
+              @for (i of [1,2,3,4]; track i) { <span class="ui-skeleton aq-avail-skel"></span> }
+            </div>
+          } @else if (availState === 'error') {
+            <p class="ui-err aq-avail-hint" role="alert">Could not check which halls are free. Look at the Calendar before promising this date.</p>
+          } @else {
+            <div class="aq-avail-rows">
+              @for (row of availability; track row.venueId) {
+                <div class="aq-avail-row" role="group" [attr.aria-label]="row.venueName + ', slots'">
+                  <span class="aq-avail-venue">{{ row.venueName }}</span>
+                  <span class="aq-avail-slots">
+                    @for (s of row.slots; track s.id) {
+                      @if (s.free === false) {
+                        <button type="button" class="aq-slot aq-slot-taken" disabled [attr.aria-label]="s.name + ' at ' + row.venueName + ', booked'">{{ s.name }}</button>
+                      } @else {
+                        <button type="button" class="aq-slot" [class.aq-slot-on]="isPicked(row.venueId, s.id)" [attr.aria-pressed]="isPicked(row.venueId, s.id)"
+                          [attr.aria-label]="s.name + ' at ' + row.venueName + (s.free ? ', free' : '')" (click)="pickSlot(row.venueId, s.id)">{{ s.name }}</button>
+                      }
+                    }
+                  </span>
+                </div>
+              }
+            </div>
+            <p class="aq-legend ui-help"><span class="aq-key aq-key-free" aria-hidden="true"></span> free <span class="aq-key aq-key-on" aria-hidden="true"></span> chosen <span class="aq-key aq-key-taken" aria-hidden="true"></span> booked</p>
+          }
+        }
+      </section>
+
+      <section class="ui-card aq-summary" aria-labelledby="aq-h-sum">
+        <p class="aq-kicker" id="aq-h-sum">This enquiry</p>
+        <dl class="aq-sum">
+          <div><dt>Guest</dt><dd>{{ form.controls.guestName.value || '—' }}@if (form.controls.phonenumber.value) { <span class="ui-help"> · {{ form.controls.phonenumber.value }}</span> }</dd></div>
+          <div><dt>When</dt><dd>{{ form.controls.eventDate.value ? (form.controls.eventDate.value | date:'dd MMM yyyy') : '—' }}@if (form.controls.eventEndDate.value && form.controls.eventEndDate.value !== form.controls.eventDate.value) { to {{ form.controls.eventEndDate.value | date:'dd MMM yyyy' }} }</dd></div>
+          <div><dt>Where</dt><dd>{{ pickedVenueNames || '—' }}</dd></div>
+          <div><dt>Slot</dt><dd>{{ pickedSlotNames || '—' }}</dd></div>
+          <div><dt>Handled by</dt><dd>{{ ownerLabel || '—' }}</dd></div>
+        </dl>
+        @if (stillNeeded.length) {
+          <p class="aq-need" role="status">Still needed: {{ stillNeeded.join(', ') }}.</p>
+        } @else {
+          <p class="aq-ready" role="status">Ready to save.</p>
+        }
+      </section>
+    </aside>
+
+    <!-- 3. The rest: optional, shut until wanted -->
+    <section class="ui-card aq-block aq-more" aria-labelledby="aq-h-more">
+      <button type="button" class="aq-more-toggle" id="aq-more-toggle" [attr.aria-expanded]="moreOpen" aria-controls="aq-more-body" (click)="moreOpen = !moreOpen">
         <span class="aq-step" aria-hidden="true">3</span>
-        <div><h3>Additional information</h3><p class="ui-help">Anything the team should know before calling back.</p></div>
-      </header>
-      <div class="ui-field">
-        <label for="comment">Comment</label>
-        <textarea id="comment" class="ui-textarea" formControlName="comment" rows="3" placeholder="Anything the team should know"></textarea>
-      </div>
+        <span class="aq-more-text">
+          <span class="aq-more-title" id="aq-h-more">More details <span class="ui-help">(optional)</span></span>
+          <span class="ui-help">Guests, budget, how they heard of us, a follow-up and a comment.</span>
+        </span>
+        @if (moreFilled) { <span class="aq-more-count">{{ moreFilled }} filled</span> }
+        <svg class="aq-chev" [class.aq-chev-open]="moreOpen" width="16" height="16" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M5 8l5 5 5-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+
+      @if (moreOpen) {
+        <div class="aq-more-body" id="aq-more-body">
+          <div class="ui-formgrid aq-grid">
+            <div class="ui-field">
+              <label for="guestCount">Expected guests</label>
+              <input id="guestCount" class="ui-input" formControlName="guestCount" type="number" min="1" max="100000" inputmode="numeric">
+              @if (form.controls.guestCount.invalid && form.controls.guestCount.touched) {
+                <span class="ui-err">Enter a number of guests, 1 or more.</span>
+              }
+            </div>
+
+            <div class="ui-field">
+              <label for="budget">Budget (₹)</label>
+              <input id="budget" class="ui-input" formControlName="budget" type="number" min="0" inputmode="decimal">
+              @if (form.controls.budget.invalid && form.controls.budget.touched) {
+                <span class="ui-err">Enter an amount of 0 or more.</span>
+              }
+            </div>
+
+            <div class="ui-field aq-wide">
+              <label for="leadSourceId">How did they hear of us?</label>
+              <select class="ui-select" formControlName="leadSourceId" id="leadSourceId">
+                <option value="">Not recorded</option>
+                @for (source of leadSources; track source.leadSourceId) {
+                  <option [value]="source.leadSourceId">{{ source.name }}</option>
+                }
+              </select>
+            </div>
+
+            @if (perm.has('followups.manage')) {
+              <div class="ui-field">
+                <label for="followUpDate">Follow up on</label>
+                <input id="followUpDate" class="ui-input" formControlName="followUpDate" type="date" [min]="todayIso">
+              </div>
+
+              <div class="ui-field">
+                <label for="followUpType">Contact by</label>
+                <select id="followUpType" class="ui-select" formControlName="followUpType">
+                  @for (t of followUpTypes; track t.value) {
+                    <option [value]="t.value">{{ t.label }}</option>
+                  }
+                </select>
+              </div>
+            }
+
+            <div class="ui-check aq-wide">
+              <input class="ui-check-input" type="checkbox" id="messageOptIn" formControlName="messageOptIn">
+              <label class="ui-check-label" for="messageOptIn">The guest agrees to WhatsApp messages about this booking</label>
+            </div>
+
+            <div class="ui-field aq-wide">
+              <label for="comment">Comment</label>
+              <textarea id="comment" class="ui-textarea" formControlName="comment" rows="3" placeholder="Anything the team should know before calling back"></textarea>
+            </div>
+          </div>
+        </div>
+      }
     </section>
 
     <footer class="ui-form-actions aq-actions">

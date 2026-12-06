@@ -46,7 +46,7 @@
         }
         <div class="ui-dd-item vx-help-note">
           <span class="vx-help-ico" aria-hidden="true"><app-svg-icon icon="message"></app-svg-icon></span>
-          <span><span class="vx-help-t">Need a hand?</span><span class="vx-help-s">Contact your Venexa support contact. Quote the reference shown on any error.</span></span>
+          <span><span class="vx-help-t">Need a hand?</span><span class="vx-help-s">@if (supportContact) { Contact {{ supportContact }}. } @else { Ask your administrator for help. } Quote the reference shown on any error.</span></span>
         </div>
       </div>
     </div>

@@ -129,8 +129,8 @@ Report codes used below:
 | R-48 | PERF P-8 | API | Bell and dashboard read full lists (54 kB + 48 kB) | Needs count endpoints | R | **Deferred** (API addition) |
 | R-49 | P08 F1–F7; FIN; P09 §12; P11 §7, §10; P12 §9 | Product | API feature gaps: per-invoice settlement, payments, receipts and credit-note lists, refund states, quote history, document centre, WhatsApp PDFs; run-of-show progress, task priority, staff clashes; report breakdowns and period comparison; customer account, add-to-calendar; Users paging; self-service password change | Unchanged | FF | **Deferred** (roadmap) |
 | R-50 | P10 §11.4 | Settings | Rate Card, Packages & Seasons and Special Dates keep their earlier-phase layout | By design (lists, not forms) | AL | **Accepted** |
-| R-51 | CL; HO (API) | API | `Users/GetAllSalesExecutive` returns all users | Guarded by `users.view` (tested); **unused** by the frontend | AL | **Accepted**: dead endpoint, remove later |
-| R-52 | P07 §5; CL | Code | Dead code: `EventCardDetailedComponent`, `HandleChangeRequestForNonRole1Users`, `WeatherForecast` | Unchanged | R | **Open** (clean-up) |
+| ~~R-51~~ **CLOSED** | CL; HO (API) | API | `Users/GetAllSalesExecutive` returns all users | Guarded by `users.view` (tested); **unused** by the frontend | AL | **Accepted**: dead endpoint, remove later **Closed 06 Dec 2026: `Users/GetAllSalesExecutive` removed (D3).** |
+| ~~R-52~~ **CLOSED** | P07 §5; CL | Code | Dead code: `EventCardDetailedComponent`, `HandleChangeRequestForNonRole1Users`, `WeatherForecast` | Unchanged | R | **Open** (clean-up) **Closed 06 Dec 2026: `HandleChangeRequestForNonRole1Users` removed, `EventCardDetailedComponent` removed earlier (D1); `WeatherForecast` was already gone.** |
 | R-53 | PROG Phases 00–03 | Config | Temporary `preview` build configuration and `environment.preview.ts` | Still present; used by the review stack | AL | **Accepted** |
 | R-54 | PROG decision 1; HO (Admin) | Brand | Placeholder logo mark | No logo supplied | FF | **Blocked** (asset) |
 | R-55 | PROG Phase 03 | Tests | `credit.spec.ts` hard-codes port 5096 | Line 58 still does; the runner always uses 5096 | D | **Open** |

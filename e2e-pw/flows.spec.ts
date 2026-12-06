@@ -1,5 +1,5 @@
 import { test, expect, Browser } from '@playwright/test';
-import { PASSWORD, adminToken, api, iso, signIn, signInQuick, watch } from './helpers';
+import { PASSWORD, adminToken, api, bookFree, iso, signIn, signInQuick, watch } from './helpers';
 
 // The main journeys, driven through the screens the way a person would, with the API only used to prepare data and to check the result.
 // Every record these make carries "E2E" in its name so it is easy to find and remove.
@@ -12,10 +12,10 @@ const BUSINESS = { legalName: 'E2E Venue', stateCode: '36', gstin: '36ABCDE1234F
 
 async function newEvent(opts: { guest: string; day: number; status?: number; slot?: string; venue?: string }): Promise<number> {
   const n = unique();
-  const e = await a.post('/Events', {
+  const e = await bookFree(a, {
     eventDate: `${iso(opts.day)}T00:00:00`, eventEndDate: `${iso(opts.day)}T00:00:00`, personName: 'E2E Exec', guestName: opts.guest, phonenumber: `95${String(n).padStart(8, '0')}`,
     venueIds: opts.venue ?? '1', eventTypeId: 1, eventTimeIds: opts.slot ?? '4', eventStatusId: opts.status ?? 0, eventFoodtypeId: 1, comment: 'e2e', guestCount: 120,
-  });
+  }, { keepDay: true });
   return e.eventsId;
 }
 

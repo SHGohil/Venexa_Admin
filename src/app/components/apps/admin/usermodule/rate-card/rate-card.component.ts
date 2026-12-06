@@ -7,6 +7,7 @@ import { ToastService } from 'src/app/shared/services/toast.service';
 import Swal from 'sweetalert2';
 
 /** What the venue sells and at what price and GST rate. Quotes copy a row's values, so editing a price never changes a quote already made. */
+import { ClientPage } from 'src/app/shared/components/pager/pager.component';
 @Component({
   selector: 'app-rate-card',
   templateUrl: './rate-card.component.html',
@@ -44,6 +45,14 @@ export class RateCardComponent implements OnInit {
 
   ngOnInit(): void {
     this.load();
+  }
+
+  /** Each category's table is paged on its own. */
+  private pages = new Map<string, ClientPage>();
+  pageOf(category: string): ClientPage {
+    let p = this.pages.get(category);
+    if (!p) { p = new ClientPage(); this.pages.set(category, p); }
+    return p;
   }
 
   /** The items grouped by category, in the order they are shown. */

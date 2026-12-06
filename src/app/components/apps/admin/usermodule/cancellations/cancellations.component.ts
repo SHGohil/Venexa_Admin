@@ -3,6 +3,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { CancellationReport, CancellationsService } from 'src/app/shared/services/cancellations.service';
 
 /** Cancellations made in a period: what each booking was worth, what was kept, and what is to be (or was) refunded. */
+import { ClientPage } from 'src/app/shared/components/pager/pager.component';
 @Component({
   selector: 'app-cancellations',
   templateUrl: './cancellations.component.html',
@@ -11,6 +12,8 @@ import { CancellationReport, CancellationsService } from 'src/app/shared/service
   changeDetection: ChangeDetectionStrategy.Eager,
 })
 export class CancellationsComponent implements OnInit {
+  /** Page of the cancellations on screen (rows per page is chosen under the list). */
+  pg = new ClientPage();
   private api = inject(CancellationsService);
   private cdr = inject(ChangeDetectorRef);
 

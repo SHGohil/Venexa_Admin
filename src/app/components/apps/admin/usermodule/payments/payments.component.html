@@ -50,7 +50,7 @@
         <table class="ui-table">
           <thead><tr><th>Booking</th><th>Event date</th><th class="ui-num">Owed</th><th class="ui-num">Received</th><th class="ui-num">Still to pay</th><th class="ui-num">Overdue</th><th>Next due</th><th>Status</th></tr></thead>
           <tbody>
-            @for (row of shownRows; track row.eventsId) {
+            @for (row of pg.rows(shownRows); track row.eventsId) {
               <tr class="pay-row ui-clickable" tabindex="0" uiKeyClick (click)="open(row.eventsId)" [class.pay-late]="row.overdue > 0">
                 <td data-label="Booking"><b>{{ row.guestName || 'Guest' }}</b><span class="ui-small ui-faint pay-block ui-tabular">{{ row.phonenumber }}</span></td>
                 <td data-label="Event date" class="ui-tabular">{{ row.eventDate ? (row.eventDate | date:'dd MMM yyyy') : '—' }}</td>
@@ -65,6 +65,7 @@
           </tbody>
         </table>
       </div>
+      <app-pager [page]="pg.page" [total]="shownRows?.length ?? 0" [pageSize]="pg.size" label="bookings with money due" (pageChange)="pg.page = $event" (pageSizeChange)="pg.setSize($event)"></app-pager>
     }
   </section>
 </div>

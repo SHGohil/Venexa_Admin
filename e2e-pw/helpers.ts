@@ -42,6 +42,37 @@ export function api(token = adminToken()): Api {
 
 export const iso = (days = 0): string => { const d = new Date(); d.setDate(d.getDate() + days); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 
+const addDays = (isoDay: string, n: number): string => { const d = new Date(`${isoDay}T12:00:00`); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+
+/**
+ * Books an event, and when the venue and slot are already taken (a database that earlier runs have used) moves to a free one instead of failing.
+ * Order: the venue and slot asked for, then the same slot at other venues, then other slots, and only then the next day.
+ * keepDay: stay on the day asked for (a test that opens that day); fixedPlace: keep the venue and slot, move the day (a test that needs that venue and slot).
+ * Returns the event plus `day` (the day it was booked on, yyyy-mm-dd) so a test can use the day it really got.
+ */
+export async function bookFree(a: Api, body: Record<string, any>, opts: { keepDay?: boolean; fixedPlace?: boolean } = {}): Promise<any> {
+  const first = String(body.eventDate).slice(0, 10);
+  const lastDay = String(body.eventEndDate ?? body.eventDate).slice(0, 10);
+  const span = Math.round((Date.parse(`${lastDay}T12:00:00`) - Date.parse(`${first}T12:00:00`)) / 86_400_000);
+  const venues = opts.fixedPlace ? [String(body.venueIds)] : [String(body.venueIds), ...['1', '2', '3', '4', '5', '6', '7', '8'].filter(v => v !== String(body.venueIds))];
+  const slots = opts.fixedPlace ? [String(body.eventTimeIds)] : [String(body.eventTimeIds), ...['1', '2', '3', '4'].filter(t => t !== String(body.eventTimeIds))];
+  const days = opts.keepDay ? 1 : 120;
+  let last: unknown;
+  for (let shift = 0; shift < days; shift++) {
+    const day = addDays(first, shift);
+    for (const slot of slots) for (const venue of venues) {
+      try {
+        const e = await a.post('/Events', { ...body, eventDate: `${day}T00:00:00`, eventEndDate: `${addDays(day, span)}T00:00:00`, venueIds: venue, eventTimeIds: slot });
+        return { ...e, day };
+      } catch (err) {
+        if (!/already booked/i.test(String((err as Error).message))) throw err;   // only a taken place is worth another try
+        last = err;
+      }
+    }
+  }
+  throw last;
+}
+
 /** Signs a page in the way a person does: the login form. */
 export async function signIn(page: Page, user: string, password = PASSWORD): Promise<void> {
   await page.goto('/#/auth/login');

@@ -91,12 +91,13 @@
           <table class="ui-table im-errors">
             <thead><tr><th scope="col">Row</th><th scope="col">Column</th><th scope="col">Problem</th></tr></thead>
             <tbody>
-              @for (e of report.errors; track $index) {
+              @for (e of pg.rows(report.errors); track $index) {
                 <tr><td data-label="Row">{{ e.row }}</td><td data-label="Column">{{ e.column || '—' }}</td><td data-label="Problem">{{ e.message }}</td></tr>
               }
             </tbody>
           </table>
         </div>
+        <app-pager [page]="pg.page" [total]="report.errors?.length ?? 0" [pageSize]="pg.size" label="problems" (pageChange)="pg.page = $event" (pageSizeChange)="pg.setSize($event)"></app-pager>
       }
       @if (report.warnings.length) {
         <details class="im-warnings" [open]="!report.errors.length">

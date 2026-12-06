@@ -100,5 +100,7 @@ test.describe('the calendar views', () => {
     await page.locator('.ng-option').first().click();
     await page.keyboard.press('Escape');
     expect(await slotCheck, 'the free slots are asked of the server').not.toBeNull();
+    // the slot list's own answer (not the availability panel's): said under "Time of event" once a date and a hall are both chosen
+    await expect(page.getByText(/Slots already booked on that date|Nothing is free on that date/)).toBeVisible({ timeout: 10_000 });
   });
 });

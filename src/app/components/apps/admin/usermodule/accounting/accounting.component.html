@@ -91,7 +91,7 @@
         <table class="ui-table">
           <thead><tr><th>Days</th><th>File</th><th>Invoices</th><th>Receipts</th><th>Out</th><th>By</th><th>When</th></tr></thead>
           <tbody>
-            @for (h of history; track h.accountingExportId) {
+            @for (h of pg.rows(history); track h.accountingExportId) {
               <tr>
                 <td data-label="Days">{{ h.fromDate | date:'dd MMM yyyy' }} to {{ h.toDate | date:'dd MMM yyyy' }}</td>
                 <td data-label="File">{{ formatName(h.format) }}</td>
@@ -105,6 +105,7 @@
           </tbody>
         </table>
       </div>
+      <app-pager [page]="pg.page" [total]="history?.length ?? 0" [pageSize]="pg.size" label="earlier downloads" (pageChange)="pg.page = $event" (pageSizeChange)="pg.setSize($event)"></app-pager>
     }
   </section>
 </div>

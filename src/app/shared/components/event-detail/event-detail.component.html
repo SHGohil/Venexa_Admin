@@ -9,8 +9,9 @@
     <div class="ui-wide"><dt>Time of event</dt><dd>@for (item of details.eventTimeIdslist; track item) {<span class="ui-tag">{{ item.eventTimeName }}</span>}</dd></div>
     @if (showStatus) {
       <div class="ui-wide"><dt>Status</dt><dd>{{ details.eventStatusName }}</dd></div>
-      <div><dt>Bump in</dt><dd>{{ convertToIST(details.bumpIN) | date:'dd MMM yyyy, h:mm a' }}</dd></div>
-      <div><dt>Bump out</dt><dd>{{ convertToIST(details.bumpOUT) | date:'dd MMM yyyy, h:mm a' }}</dd></div>
+      <!-- the API keeps no bump times today (G-41), so these rows appear only if it ever sends them -->
+      @if (details.bumpIN) { <div><dt>Bump in</dt><dd>{{ convertToIST(details.bumpIN) | date:'dd MMM yyyy, h:mm a' }}</dd></div> }
+      @if (details.bumpOUT) { <div><dt>Bump out</dt><dd>{{ convertToIST(details.bumpOUT) | date:'dd MMM yyyy, h:mm a' }}</dd></div> }
       <div class="ui-wide"><dt>Comment</dt><dd>{{ details.comment || '-' }}</dd></div>
     }
   </dl>

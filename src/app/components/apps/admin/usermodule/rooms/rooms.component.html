@@ -35,7 +35,7 @@
         <table class="ui-table">
           <thead><tr><th>Venue</th><th>Made of</th><th>Setup before</th><th>Clearing up after</th><th><span class="ui-sr-only">Actions</span></th></tr></thead>
           <tbody>
-            @for (room of rooms; track room.venueId) {
+            @for (room of pg.rows(rooms); track room.venueId) {
               <tr [class.rm-off]="!room.isActive">
                 <td data-label="Venue"><b>{{ room.name }}</b>@if (!room.isActive) { <span class="ui-badge ui-neutral rm-retired">Retired</span> }</td>
                 <td data-label="Made of">@if (room.partIds.length) { {{ partsText(room) }} } @else { <span class="rm-dim">One space</span> }</td>
@@ -47,6 +47,7 @@
           </tbody>
         </table>
       </div>
+      <app-pager [page]="pg.page" [total]="rooms?.length ?? 0" [pageSize]="pg.size" label="rooms" (pageChange)="pg.page = $event" (pageSizeChange)="pg.setSize($event)"></app-pager>
     }
   </div>
 </div>

@@ -1,5 +1,5 @@
 import { test, expect, Browser } from '@playwright/test';
-import { api, iso, signInQuick, watch } from './helpers';
+import { api, bookFree, iso, signInQuick, watch } from './helpers';
 
 // Documents: emailing a quote, and the booking agreement from writing it to the customer signing it on their phone.
 
@@ -9,10 +9,10 @@ const unique = (): number => (Date.now() % 100000) * 10 + (counter++ % 10);
 
 async function accepted(guest: string, day: number, slot: string): Promise<{ eventId: number; quoteId: number; invoiceId: number }> {
   await a.post('/Settings/business', { legalName: 'E2E Venue', stateCode: '36', gstin: '36ABCDE1234F1Z5' });
-  const e = await a.post('/Events', {
+  const e = await bookFree(a, {
     eventDate: `${iso(day)}T00:00:00`, eventEndDate: `${iso(day)}T00:00:00`, personName: 'E2E Exec', guestName: guest, phonenumber: `95${String(unique()).padStart(8, '0')}`,
     venueIds: '2', eventTypeId: 1, eventTimeIds: slot, eventStatusId: 0, eventFoodtypeId: 1, comment: 'e2e', guestCount: 150,
-  });
+  }, { keepDay: true });
   const q = await a.post('/Quotes', { eventsId: e.eventsId, lines: [{ description: 'Hall rent', quantity: 1, unitPrice: 100000, gstRate: 18, discountPercent: 0, unit: 'event', sacCode: '997212' }] });
   await a.post(`/Quotes/${q.quoteId}/send`);
   await a.post(`/Quotes/${q.quoteId}/accept`);

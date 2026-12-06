@@ -11,7 +11,7 @@
       <div class="ui-card-head us-head">
         <div class="us-find">
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-          <input type="search" class="ui-input" aria-label="Search users" placeholder="Search by name, email, or mobile number" [(ngModel)]="searchTerm">
+          <input type="search" class="ui-input" aria-label="Search users" placeholder="Search by name, email, or mobile number" [(ngModel)]="searchTerm" (ngModelChange)="pg.reset()">
         </div>
         <div class="ui-seg" role="group" aria-label="Show">
           <button type="button" [attr.aria-pressed]="statusFilter === 'all'" (click)="statusFilter = 'all'">All <span class="us-n">{{ userdata.length }}</span></button>
@@ -50,7 +50,7 @@
         }
         @if (!usersLoading && filteredUsers?.length) {
           <tbody>
-            @for (item of filteredUsers; track item.userId) {
+            @for (item of pg.rows(filteredUsers); track item.userId) {
               <tr [class.us-row-off]="item.isActive === false">
                 <td data-label="User">
                   <div class="us-who">
@@ -96,6 +96,7 @@
         }
       </table>
     </div>
+    <app-pager [page]="pg.page" [total]="filteredUsers?.length ?? 0" [pageSize]="pg.size" label="users" (pageChange)="pg.page = $event" (pageSizeChange)="pg.setSize($event)"></app-pager>
   </div>
 </div>
 

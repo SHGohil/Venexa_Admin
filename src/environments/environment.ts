@@ -11,6 +11,8 @@
 export const environment = {
   production: false,
   backendAPIURL: 'http://localhost:5096/api',
+  /** Who staff are told to contact from the Help menu (an e-mail address or phone number). Empty: the menu tells them to ask their administrator. */
+  supportContact: '',
 };
 
 /*

@@ -10,6 +10,7 @@ import { ToastService } from 'src/app/shared/services/toast.service';
  * how long details are kept, and the customers and bookings now past that time, which the owner reviews and clears. Nothing is
  * removed until a person chooses it here.
  */
+import { ClientPage } from 'src/app/shared/components/pager/pager.component';
 @Component({
   selector: 'app-privacy-settings',
   templateUrl: './privacy-settings.component.html',
@@ -18,6 +19,8 @@ import { ToastService } from 'src/app/shared/services/toast.service';
   changeDetection: ChangeDetectionStrategy.Eager,
 })
 export class PrivacySettingsComponent implements OnInit {
+  /** Page of the records past retention on screen (rows per page is chosen under the list). */
+  pg = new ClientPage();
   private api = inject(PrivacyService);
   private toast = inject(ToastService);
   private cdr = inject(ChangeDetectorRef);

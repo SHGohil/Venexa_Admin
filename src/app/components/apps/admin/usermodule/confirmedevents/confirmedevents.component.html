@@ -8,14 +8,7 @@
       <app-empty-state icon="check-circle" title="No confirmed bookings yet" text="A booking appears here once it is confirmed."></app-empty-state>
     } @else {
       <app-booking-table [rows]="reportdata" (open)="onviewdeails($event, content)"></app-booking-table>
-      <nav class="ui-pager" aria-label="More bookings">
-        <span class="ui-pager-info">Showing {{ reportdata.length }} of {{ total }}</span>
-        @if (hasMore) {
-          <span class="ui-pager-btns">
-            <button type="button" class="ui-btn ui-btn-sm" [disabled]="loadingMore" [attr.aria-busy]="loadingMore" (click)="loadPage()">{{ loadingMore ? 'Loading…' : 'Show more' }}</button>
-          </span>
-        }
-      </nav>
+      <app-pager [page]="page" [total]="total" [pageSize]="pageSize" label="confirmed bookings" (pageChange)="load($event)" (pageSizeChange)="pageSize = $event; load(1)"></app-pager>
     }
   </section>
 </div>
@@ -26,6 +19,7 @@
     <button type="button" class="ui-modal-x" aria-label="Close" (click)="modal.dismiss('Cross click')"></button>
   </div>
   <div class="ui-modal-body">
+    @if (!viewdails) { <div class="ui-skeleton" style="height: 220px;"></div> }
     <app-event-detail [details]="viewdails" [showStatus]="true"></app-event-detail>
   </div>
 </ng-template>

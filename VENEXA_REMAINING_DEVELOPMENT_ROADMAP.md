@@ -54,9 +54,9 @@ Phase A  Critical: prove the production paths ──► Phase H  Production read
 
 | Task | Module | Requirement | Frontend | Backend | Database | API | Depends on | Pri | Acceptance criteria | Testing |
 |---|---|---|---|---|---|---|---|---|---|---|
-| D1 | Code | Delete dead frontend code (G-30, G-31, G-33) | Remove `AuthenticateService`, `EventCardDetailedComponent`, `FullComponent`, `HttpResponseService`, five directives; rename `YourServiceName` | None | None | None | None | P3 | Build clean; no reference left | Production build plus full e2e |
-| D2 | Code | Confirmed Events `viewdails` (G-32) | Declare it as a field | None | None | None | None | P3 | The dialog opens with a loading state, not a function | e2e `pages` plus a click |
-| D3 | API | Retire unused endpoints (G-34, R-51, R-52) | None | Remove after confirming no other client uses them | None | Fewer routes; `EndpointSecurityTests` updated | Confirmation that no mobile or other client exists | P3 | Suite green; route count drops | `dotnet test` |
+| D1 | Code | **DONE 06 Dec 2026** Delete dead frontend code (G-30, G-31, G-33) | Remove `AuthenticateService`, `EventCardDetailedComponent`, `FullComponent`, `HttpResponseService`, five directives; rename `YourServiceName` | None | None | None | None | P3 | Build clean; no reference left | Production build plus full e2e |
+| D2 | Code | **DONE 06 Dec 2026** Confirmed Events `viewdails` (G-32) | Declare it as a field | None | None | None | None | P3 | The dialog opens with a loading state, not a function | e2e `pages` plus a click |
+| D3 | API | **DONE 06 Dec 2026** Retire unused endpoints (G-34, R-51, R-52) | None | Remove after confirming no other client uses them | None | Fewer routes; `EndpointSecurityTests` updated | Confirmation that no mobile or other client exists | P3 | Suite green; route count drops | `dotnet test` |
 
 ## Phase 5 (E): incomplete business workflows
 

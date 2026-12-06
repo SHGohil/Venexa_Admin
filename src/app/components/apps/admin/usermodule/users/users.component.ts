@@ -10,6 +10,7 @@ import { PermissionInfo } from 'src/app/shared/services/roles.service';
 import { UserAccessDetail, UserAccessService, UserOverride } from 'src/app/shared/services/user-access.service';
 
 
+import { ClientPage } from 'src/app/shared/components/pager/pager.component';
 @Component({
     selector: 'app-users',
     templateUrl: './users.component.html',
@@ -18,6 +19,8 @@ import { UserAccessDetail, UserAccessService, UserOverride } from 'src/app/share
     standalone: false
 })
 export class UsersComponent implements OnInit {
+  /** Page of the users on screen (rows per page is chosen under the list). */
+  pg = new ClientPage();
 userdata: any[];
   // Without this, "still loading" and "no users" were the same blank
   // table - no rows, no message either way.

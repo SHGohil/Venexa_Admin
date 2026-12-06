@@ -91,7 +91,7 @@
           <table class="ui-table">
             <thead><tr><th scope="col"><span class="ui-sr-only">Chosen</span></th><th scope="col">Who</th><th scope="col">Why it is listed</th><th scope="col">Last activity</th><th scope="col" class="ps-n">Bookings</th></tr></thead>
             <tbody>
-              @for (row of due; track key(row)) {
+              @for (row of pg.rows(due); track key(row)) {
                 <tr [class.ps-chosen]="chosen.has(key(row))">
                   <td><input type="checkbox" class="ui-check-input" [checked]="chosen.has(key(row))" (change)="toggle(row, $any($event.target).checked)" [attr.aria-label]="'Remove the details of ' + row.name"></td>
                   <td data-label="Who"><span class="ui-td-stack"><b>{{ row.name }}</b><span class="ui-help">{{ row.kind === 'customer' ? 'Customer' : 'Booking without a customer record' }}</span></span></td>
@@ -103,6 +103,7 @@
             </tbody>
           </table>
         </div>
+        <app-pager [page]="pg.page" [total]="due?.length ?? 0" [pageSize]="pg.size" label="records past retention" (pageChange)="pg.page = $event" (pageSizeChange)="pg.setSize($event)"></app-pager>
       }
     </section>
   }

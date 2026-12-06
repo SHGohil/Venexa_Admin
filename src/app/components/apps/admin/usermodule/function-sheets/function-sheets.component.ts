@@ -8,6 +8,7 @@ function iso(date: Date): string {
 }
 
 /** Confirmed events in a window of dates, each with the state of its function sheet. */
+import { ClientPage } from 'src/app/shared/components/pager/pager.component';
 @Component({
   selector: 'app-function-sheets',
   templateUrl: './function-sheets.component.html',
@@ -16,6 +17,8 @@ function iso(date: Date): string {
   changeDetection: ChangeDetectionStrategy.Eager,
 })
 export class FunctionSheetsComponent implements OnInit {
+  /** Page of the function sheets on screen (rows per page is chosen under the list). */
+  pg = new ClientPage();
   from = iso(new Date());
   to = iso(new Date(Date.now() + 60 * 864e5));
   rows: SheetListRow[] = [];

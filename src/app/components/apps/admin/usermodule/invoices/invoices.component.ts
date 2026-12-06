@@ -6,6 +6,7 @@ import { BillingService, InvoiceRow } from 'src/app/shared/services/billing.serv
 import { PermissionService } from 'src/app/shared/services/permission.service';
 
 /** Tax invoices issued from accepted quotes. They are made from the Quotes screen and are never edited, only cancelled. */
+import { savedPageSize } from 'src/app/shared/components/pager/pager.component';
 @Component({
   selector: 'app-invoices',
   templateUrl: './invoices.component.html',
@@ -14,7 +15,7 @@ import { PermissionService } from 'src/app/shared/services/permission.service';
   changeDetection: ChangeDetectionStrategy.Eager,
 })
 export class InvoicesComponent implements OnInit {
-  readonly pageSize = 50;
+  pageSize = savedPageSize();
   readonly tabs = [
     { value: '', label: 'All' }, { value: 'Issued', label: 'Issued' }, { value: 'Cancelled', label: 'Cancelled' },
   ];

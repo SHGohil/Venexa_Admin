@@ -27,6 +27,7 @@ type Tab = 'summary' | 'reply' | 'quote' | 'history';
  * The sales assistant. It only suggests: every answer is shown to be edited, used or dismissed, and what is decided is recorded.
  * Nothing changes in a booking until the person makes the follow-up or the draft quote with the normal buttons here.
  */
+import { ClientPage } from 'src/app/shared/components/pager/pager.component';
 @Component({
   selector: 'app-assistant',
   templateUrl: './assistant.component.html',
@@ -35,6 +36,10 @@ type Tab = 'summary' | 'reply' | 'quote' | 'history';
   changeDetection: ChangeDetectionStrategy.Eager,
 })
 export class AssistantComponent implements OnInit {
+  /** Page of the earlier suggestions on screen (rows per page is chosen under the list). */
+  hpg = new ClientPage();
+  /** Page of the bookings needing attention on screen (rows per page is chosen under the list). */
+  pg = new ClientPage();
   status: AssistStatus | null = null;
   attention: AttentionRow[] = [];
   loadingAttention = true;
@@ -92,7 +97,7 @@ export class AssistantComponent implements OnInit {
     this.selected = row;
     this.choices = [];
     this.term = '';
-    this.summary = null; this.steps = []; this.reply = null; this.replyText = ''; this.quote = null; this.quoteMade = null; this.history = []; this.error = null;
+    this.summary = null; this.steps = []; this.reply = null; this.replyText = ''; this.quote = null; this.quoteMade = null; this.history = []; this.hpg.reset(); this.error = null;
     this.tab = 'summary';
     window.scrollTo({ top: 0, behavior: 'smooth' });
     this.cdr.markForCheck();
@@ -102,7 +107,7 @@ export class AssistantComponent implements OnInit {
     this.tab = tab;
     this.error = null;
     if (tab === 'history' && this.selected) {
-      this.api.history(this.selected.eventsId).subscribe({ next: h => { this.history = h; this.cdr.markForCheck(); }, error: () => { this.history = []; this.cdr.markForCheck(); } });
+      this.api.history(this.selected.eventsId).subscribe({ next: h => { this.history = h; this.hpg.reset(); this.cdr.markForCheck(); }, error: () => { this.history = []; this.hpg.reset(); this.cdr.markForCheck(); } });
     }
   }
 

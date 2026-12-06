@@ -37,7 +37,7 @@
         <table class="ui-table">
           <thead><tr><th>Name</th>@if (active.fields.length) { <th>Details</th> }<th>Status</th><th><span class="ui-sr-only">Actions</span></th></tr></thead>
           <tbody>
-            @for (row of shown; track idOf(row)) {
+            @for (row of pg.rows(shown); track idOf(row)) {
               <tr [class.md-off]="row.isActive === false">
                 <td data-label="Name"><b>{{ nameOf(row) }}</b></td>
                 @if (active.fields.length) { <td data-label="Details" class="md-details">{{ extras(row) || '—' }}</td> }
@@ -58,6 +58,7 @@
           </tbody>
         </table>
       </div>
+      <app-pager [page]="pg.page" [total]="shown?.length ?? 0" [pageSize]="pg.size" label="entries" (pageChange)="pg.page = $event" (pageSizeChange)="pg.setSize($event)"></app-pager>
       <p class="ui-help md-foot">Retire hides an entry from pick lists and new bookings; events that used it keep the name. Delete is refused while events use it.</p>
     }
   </div>

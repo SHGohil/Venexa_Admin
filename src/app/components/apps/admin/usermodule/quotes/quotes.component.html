@@ -58,15 +58,7 @@
       </table>
     </div>
 
-    @if (pageCount > 1) {
-      <nav class="ui-pager" aria-label="Pages">
-        <span class="ui-pager-info">Page {{ page }} of {{ pageCount }}</span>
-        <span class="ui-pager-btns">
-          <button type="button" class="ui-btn ui-btn-sm" [disabled]="page <= 1" (click)="load(page - 1)">Previous</button>
-          <button type="button" class="ui-btn ui-btn-sm" [disabled]="page >= pageCount" (click)="load(page + 1)">Next</button>
-        </span>
-      </nav>
-    }
+    <app-pager [page]="page" [total]="total" [pageSize]="pageSize" label="quotes" (pageChange)="load($event)" (pageSizeChange)="pageSize = $event; load(1)"></app-pager>
   </div>
 </div>
 

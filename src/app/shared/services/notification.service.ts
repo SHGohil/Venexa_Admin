@@ -6,7 +6,7 @@ import { environment } from '../../../environments/environment';
 @Injectable({
  providedIn: 'root'
 })
-export class YourServiceName {
+export class NotificationService {
  /** Read per request - see auth-token.ts for why this is not cached. */
  get token(): string { return readAuthToken(); }
 

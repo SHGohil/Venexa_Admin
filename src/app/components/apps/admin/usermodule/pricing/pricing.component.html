@@ -27,7 +27,7 @@
           <table class="ui-table">
             <thead><tr><th>Name</th><th>From</th><th>To</th><th>Days</th><th>Applies to</th><th class="ui-num">Change</th><th>Status</th><th><span class="ui-sr-only">Actions</span></th></tr></thead>
             <tbody>
-              @for (rule of rules; track rule.priceRuleId) {
+              @for (rule of pg.rows(rules); track rule.priceRuleId) {
                 <tr [class.pr-off]="!rule.isActive">
                   <td data-label="Name"><b>{{ rule.name }}</b></td>
                   <td data-label="From" class="ui-tabular">{{ rule.startDate | date:'dd MMM yyyy' }}</td>
@@ -49,6 +49,7 @@
             </tbody>
           </table>
         </div>
+        <app-pager [page]="pg.page" [total]="rules?.length ?? 0" [pageSize]="pg.size" label="seasonal prices" (pageChange)="pg.page = $event" (pageSizeChange)="pg.setSize($event)"></app-pager>
       </div>
     }
   } @else {
@@ -57,7 +58,7 @@
       <app-empty-state icon="tag" title="No packages yet" text="For example: Wedding Gold, with the hall, a per-plate dinner and stage decor."></app-empty-state>
     } @else {
       <div class="pr-packs">
-      @for (pack of packages; track pack.salesPackageId) {
+      @for (pack of ppg.rows(packages); track pack.salesPackageId) {
         <section class="ui-card pr-pack" [class.pr-off]="!pack.isActive" [attr.aria-label]="pack.name">
           <header class="ui-card-head pr-pack-head">
             <div><span class="ui-kicker">Package</span><h2>{{ pack.name }}</h2></div>
@@ -81,6 +82,7 @@
         </section>
       }
       </div>
+      <app-pager [page]="ppg.page" [total]="packages.length" [pageSize]="ppg.size" label="packages" (pageChange)="ppg.page = $event" (pageSizeChange)="ppg.setSize($event)"></app-pager>
     }
   }
 </div>

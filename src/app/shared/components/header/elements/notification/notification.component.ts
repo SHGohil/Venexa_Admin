@@ -2,7 +2,7 @@ import { ChangeDetectorRef, Component, OnInit, ChangeDetectionStrategy } from '@
 import { FormBuilder } from '@angular/forms';
 import { ModalService } from 'src/app/shared/services/modal.service';
 import { PermissionService } from 'src/app/shared/services/permission.service';
-import {YourServiceName} from '../../../../../shared/services/notification.service'
+import {NotificationService} from '../../../../../shared/services/notification.service'
 @Component({
     selector: 'app-notification',
     templateUrl: './notification.component.html',
@@ -18,7 +18,7 @@ export class NotificationComponent {
   firstFourNotifications: any;
 
 
-  constructor( private modalService: ModalService,private cdr: ChangeDetectorRef,private formBuilder : FormBuilder,private notification: YourServiceName, public perm: PermissionService) {}
+  constructor( private modalService: ModalService,private cdr: ChangeDetectorRef,private formBuilder : FormBuilder,private notification: NotificationService, public perm: PermissionService) {}
 
 
   ngOnInit() {

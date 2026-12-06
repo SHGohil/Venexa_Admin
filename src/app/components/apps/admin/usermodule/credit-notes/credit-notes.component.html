@@ -10,7 +10,7 @@
       <table class="ui-table">
         <thead><tr><th>Credit note</th><th>Date</th><th>Reason</th><th class="ui-num">Amount</th><th><span class="ui-sr-only">Documents</span></th></tr></thead>
         <tbody>
-          @for (n of notes; track n.creditNoteId) {
+          @for (n of pg.rows(notes); track n.creditNoteId) {
             <tr>
               <td data-label="Credit note"><b>{{ n.number }}</b></td>
               <td data-label="Date" class="ui-tabular">{{ n.creditDate | date:'dd MMM yyyy' }}</td>
@@ -22,6 +22,7 @@
         </tbody>
       </table>
     </div>
+    <app-pager [page]="pg.page" [total]="notes?.length ?? 0" [pageSize]="pg.size" label="credit notes" (pageChange)="pg.page = $event" (pageSizeChange)="pg.setSize($event)"></app-pager>
     <dl class="ui-stats cn-sum">
       <div><dt>Credited so far</dt><dd>₹{{ credited | number:'1.2-2' }}</dd></div>
       <div><dt>Still owed on this invoice</dt><dd>₹{{ remaining | number:'1.2-2' }}</dd><span class="cn-cap">before payments</span></div>

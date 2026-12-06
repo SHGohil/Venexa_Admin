@@ -8,6 +8,7 @@ import { ToastService } from 'src/app/shared/services/toast.service';
 import Swal from 'sweetalert2';
 
 /** Seasonal price changes and packages. Both only decide what a quote line starts as; quotes keep their own copy. */
+import { ClientPage } from 'src/app/shared/components/pager/pager.component';
 @Component({
   selector: 'app-pricing',
   templateUrl: './pricing.component.html',
@@ -16,6 +17,10 @@ import Swal from 'sweetalert2';
   changeDetection: ChangeDetectionStrategy.Eager,
 })
 export class PricingComponent implements OnInit {
+  /** Page of the packages on screen (rows per page is chosen under the list). */
+  ppg = new ClientPage();
+  /** Page of the seasonal prices on screen (rows per page is chosen under the list). */
+  pg = new ClientPage();
   readonly weekdays = WEEKDAYS;
   readonly gstRates = GST_RATES;
   readonly units = ['event', 'slot', 'plate', 'hour', 'day', 'each'];

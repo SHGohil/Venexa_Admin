@@ -27,6 +27,7 @@ interface Row {
 }
 
 /** On an invoice: the credit notes issued against it, and a dialog to issue another. */
+import { ClientPage } from 'src/app/shared/components/pager/pager.component';
 @Component({
   selector: 'app-credit-notes',
   templateUrl: './credit-notes.component.html',
@@ -35,6 +36,8 @@ interface Row {
   changeDetection: ChangeDetectionStrategy.Eager,
 })
 export class CreditNotesComponent implements OnInit {
+  /** Page of the credit notes on screen (rows per page is chosen under the list). */
+  pg = new ClientPage();
   @Input({ required: true }) invoice!: InvoiceDetail;
   @ViewChild('issueDialog') issueDialog!: TemplateRef<unknown>;
 

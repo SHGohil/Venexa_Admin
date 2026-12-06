@@ -7,6 +7,7 @@ import { ModalRef, ModalService } from "../../services/modal.service";
 
 import { Menu, NavService } from "../../services/nav.service";
 import { LayoutService } from "../../services/layout.service";
+import { environment } from "../../../../environments/environment";
 import { PermissionService } from "../../services/permission.service";
 import { PrototypeSkinService } from "../../services/prototype-skin.service";
 
@@ -43,6 +44,7 @@ export class HeaderComponent implements OnInit {
 
   readonly skin = inject(PrototypeSkinService);
   readonly perm = inject(PermissionService);
+  readonly supportContact = environment.supportContact;
 
   /** The breadcrumb's current page: its name fades in on each navigation (Web Animations, motion tokens). */
   @ViewChild("crumbCurrent") private crumbCurrent?: ElementRef<HTMLElement>;

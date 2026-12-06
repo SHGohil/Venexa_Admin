@@ -6,6 +6,7 @@ import { OutstandingRow, PaymentsService } from 'src/app/shared/services/payment
 import { PermissionService } from 'src/app/shared/services/permission.service';
 
 /** Who still owes money and who is overdue, worst first, plus a way to open any event's ledger. */
+import { ClientPage } from 'src/app/shared/components/pager/pager.component';
 @Component({
   selector: 'app-payments',
   templateUrl: './payments.component.html',
@@ -14,6 +15,8 @@ import { PermissionService } from 'src/app/shared/services/permission.service';
   changeDetection: ChangeDetectionStrategy.Eager,
 })
 export class PaymentsComponent implements OnInit {
+  /** Page of the bookings with money due on screen (rows per page is chosen under the list). */
+  pg = new ClientPage();
   rows: OutstandingRow[] = [];
   loading = true;
   /** The list could not be loaded: said as such, never shown as "nothing is due". */

@@ -21,7 +21,7 @@
           <table class="ui-table">
             <thead><tr><th>Item</th><th>Per</th><th class="ui-num">Price</th><th class="ui-num">GST</th><th>HSN/SAC</th><th>Status</th><th><span class="ui-sr-only">Actions</span></th></tr></thead>
             <tbody>
-              @for (item of group.items; track item.rateItemId) {
+              @for (item of pageOf(group.name).rows(group.items); track item.rateItemId) {
                 <tr [class.rc-off]="!item.isActive">
                   <td data-label="Item"><b>{{ item.name }}</b></td>
                   <td data-label="Per">{{ item.unit }}</td>
@@ -42,6 +42,7 @@
             </tbody>
           </table>
         </div>
+        <app-pager [page]="pageOf(group.name).page" [total]="group.items.length" [pageSize]="pageOf(group.name).size" [label]="group.name" (pageChange)="pageOf(group.name).page = $event" (pageSizeChange)="pageOf(group.name).setSize($event)"></app-pager>
       </section>
     }
   }

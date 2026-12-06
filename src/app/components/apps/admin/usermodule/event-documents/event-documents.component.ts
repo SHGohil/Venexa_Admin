@@ -12,6 +12,7 @@ function errorText(e: any, fallback: string): string {
 }
 
 /** On a booking's payments page: the agreement from draft to signed, and every document emailed to the customer. */
+import { ClientPage } from 'src/app/shared/components/pager/pager.component';
 @Component({
   selector: 'app-event-documents',
   templateUrl: './event-documents.component.html',
@@ -20,6 +21,8 @@ function errorText(e: any, fallback: string): string {
   changeDetection: ChangeDetectionStrategy.Eager,
 })
 export class EventDocumentsComponent implements OnInit {
+  /** Page of the emailed documents on screen (rows per page is chosen under the list). */
+  pg = new ClientPage();
   @Input({ required: true }) eventId!: number;
   @ViewChild('editDialog') editDialog!: TemplateRef<unknown>;
 

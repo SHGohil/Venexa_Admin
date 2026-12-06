@@ -3,6 +3,7 @@ import {TodaysqueryService} from './../../../../../shared/services/todaysquery.s
 import { ReportsService } from 'src/app/shared/services/reports.service';
 import { ModalService } from 'src/app/shared/services/modal.service';
 import { PermissionService } from 'src/app/shared/services/permission.service';
+import { ClientPage } from 'src/app/shared/components/pager/pager.component';
 @Component({
     selector: 'app-todaysevents',
     templateUrl: './todaysevents.component.html',
@@ -11,10 +12,13 @@ import { PermissionService } from 'src/app/shared/services/permission.service';
     standalone: false
 })
 export class TodayseventsComponent implements OnInit {
+  /** Page of the today's bookings on screen (rows per page is chosen under the list). */
+  pg = new ClientPage();
   currentDate:string;
   todaysqueriesdata: any;
   count: number;
-  viewdails: any;
+  /** The booking shown in the detail dialog; null until its details arrive (the dialog shows a loading state meanwhile). */
+  viewdails: any = null;
   showtab:boolean=true;
   todaysLoading = true;
   
@@ -49,6 +53,7 @@ export class TodayseventsComponent implements OnInit {
   }
   onviewdeails(val,content)
 {
+  this.viewdails = null;   // not the previous booking's details while this one loads
   this.modalService.open(content, { size: 'lg'})
 this.geteventdetails(val.eventsId)
 }

@@ -8,6 +8,7 @@ function pad(n: number): string { return String(n).padStart(2, '0'); }
 function iso(d: Date): string { return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; }
 
 /** What goes to the accountant: pick the days, see what is in them, download a Tally file or a spreadsheet. */
+import { ClientPage } from 'src/app/shared/components/pager/pager.component';
 @Component({
   selector: 'app-accounting',
   templateUrl: './accounting.component.html',
@@ -16,6 +17,8 @@ function iso(d: Date): string { return `${d.getFullYear()}-${pad(d.getMonth() + 
   changeDetection: ChangeDetectionStrategy.Eager,
 })
 export class AccountingComponent implements OnInit {
+  /** Page of the earlier downloads on screen (rows per page is chosen under the list). */
+  pg = new ClientPage();
   from = '';
   to = '';
   preview: AccountingPreview | null = null;

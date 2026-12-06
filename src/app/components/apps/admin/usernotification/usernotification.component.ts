@@ -1,7 +1,8 @@
 import { ChangeDetectorRef, Component, ChangeDetectionStrategy } from '@angular/core';
 import { FormBuilder } from '@angular/forms';
 import { ModalService } from 'src/app/shared/services/modal.service';
-import {YourServiceName } from '../../../../shared/services/notification.service'
+import {NotificationService } from '../../../../shared/services/notification.service'
+import { ClientPage } from 'src/app/shared/components/pager/pager.component';
 @Component({
     selector: 'app-usernotification',
     templateUrl: './usernotification.component.html',
@@ -10,12 +11,14 @@ import {YourServiceName } from '../../../../shared/services/notification.service
     standalone: false
 })
 export class UsernotificationComponent {
+  /** Page of the notifications on screen (rows per page is chosen under the list). */
+  pg = new ClientPage();
   usernotificationData: any;
   viewdetails: any;
   notificationLoading = true;
  
  
-  constructor( private modalService: ModalService,private cdr: ChangeDetectorRef,private formBuilder : FormBuilder,private notification :YourServiceName) {}
+  constructor( private modalService: ModalService,private cdr: ChangeDetectorRef,private formBuilder : FormBuilder,private notification :NotificationService) {}
 
 
   ngOnInit() {

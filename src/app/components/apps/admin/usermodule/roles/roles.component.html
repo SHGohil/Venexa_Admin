@@ -32,7 +32,7 @@
           <tbody><tr><td colspan="4"><app-empty-state icon="search" title="The roles could not be loaded" text="Please check your connection and try again."><button type="button" class="ui-btn" (click)="loadRoles()">Try again</button></app-empty-state></td></tr></tbody>
         } @else {
           <tbody>
-            @for (role of roles; track role.rolesId) {
+            @for (role of pg.rows(roles); track role.rolesId) {
               <tr>
                 <td data-label="Role">
                   <span class="rl-name">
@@ -61,6 +61,7 @@
         }
       </table>
     </div>
+    <app-pager [page]="pg.page" [total]="roles?.length ?? 0" [pageSize]="pg.size" label="roles" (pageChange)="pg.page = $event" (pageSizeChange)="pg.setSize($event)"></app-pager>
   </div>
 </div>
 

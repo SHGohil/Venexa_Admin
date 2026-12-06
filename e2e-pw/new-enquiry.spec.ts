@@ -1,0 +1,124 @@
+import { test, expect } from '@playwright/test';
+import { api, bookFree, iso, signInQuick, watch } from './helpers';
+
+// The redesigned New Enquiry page: the executive is already filled in, the side panel shows which halls are free on the chosen date
+// (a free slot can be clicked to choose it), a live summary says what is still needed, and the optional details are shut until wanted.
+
+const a = api();
+let n = Date.now() % 100000;
+const esc = (t: string) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const phone = () => `9777${String(n++ % 1_000_000).padStart(6, '0')}`;
+
+test.describe('new enquiry page', () => {
+  test('the executive is already the person signed in, and "More details" is shut until wanted', async ({ page }) => {
+    await signInQuick(page);
+    await page.goto('/#/daily-query');
+
+    await expect(page.locator('#personName'), 'the signed-in person is the attending executive').toHaveValue('e2e');
+    await expect(page.locator('#guestCount'), 'optional details start shut').toHaveCount(0);
+    const toggle = page.locator('#aq-more-toggle');
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    await expect(page.locator('#guestCount')).toBeVisible();
+    await expect(page.locator('#budget')).toBeVisible();
+    await expect(page.locator('#comment')).toBeVisible();
+  });
+
+  test('a wrong optional field opens "More details" on save, with the field to fix on screen', async ({ page }) => {
+    await signInQuick(page);
+    await page.goto('/#/daily-query');
+    await page.locator('#phonenumber').fill(phone());
+    await page.locator('#guestName').fill('E2E Shut Details');
+    await page.locator('#aq-more-toggle').click();
+    await page.locator('#guestCount').fill('0');
+    await page.locator('#aq-more-toggle').click();               // shut again with the mistake inside
+    await expect(page.locator('#guestCount')).toHaveCount(0);
+
+    await page.getByRole('button', { name: 'Save enquiry' }).click();
+
+    await expect(page.locator('.aq-missing')).toContainText('guest count');
+    await expect(page.locator('#guestCount'), 'opened so it can be fixed').toBeVisible();
+    await expect(page.locator('#guestCount')).toHaveAttribute('aria-invalid', 'true');
+  });
+
+  test('the panel shows a booked slot as taken and a free one as clickable; clicking chooses it and the summary follows', async ({ page }) => {
+    const venues: any[] = await a.get('/Venues');
+    const slots: any[] = await a.get('/EventTimes');
+    const venue = venues.find(v => v.venueId === 1) ?? venues[0];
+    const [taken, free] = slots.filter(s => s.isActive !== false);
+    // a far day with venue 1 slot (first) held, moved on by bookFree when an earlier run used it
+    const held = await bookFree(a, {
+      eventDate: `${iso(1300 + (Date.now() % 200))}T00:00:00`, personName: 'E2E Exec', guestName: `E2E Panel Holder ${n}`, phonenumber: phone(),
+      venueIds: String(venue.venueId), eventTypeId: 1, eventTimeIds: String(taken.eventTimeId), eventStatusId: 2, eventFoodtypeId: 1, comment: 'e2e', guestCount: 40,
+    }, { fixedPlace: true });
+
+    await signInQuick(page);
+    const problems = watch(page);
+    await page.goto('/#/daily-query');
+    await expect(page.getByText('Pick a date to see which halls are free that day.')).toBeVisible();
+
+    await page.locator('#eventDate').fill(held.day);
+    await page.locator('#eventDate').dispatchEvent('change');
+
+    const takenChip = page.getByRole('button', { name: `${taken.eventTimeName} at ${venue.venueName}, booked` });
+    await expect(takenChip, 'the held slot is shown as booked').toBeVisible({ timeout: 15_000 });
+    await expect(takenChip).toBeDisabled();
+
+    const freeChip = page.getByRole('button', { name: `${free.eventTimeName} at ${venue.venueName}, free` });
+    await expect(freeChip).toBeEnabled();
+    await freeChip.click();
+    await expect(freeChip).toHaveAttribute('aria-pressed', 'true');
+
+    // the two lists on the form follow the click, and so does the summary
+    await expect(page.locator('#venueIds')).toContainText(venue.venueName);
+    await expect(page.locator('#eventTimeIds')).toContainText(free.eventTimeName);
+    const summary = page.locator('.aq-sum');
+    await expect(summary).toContainText(venue.venueName);
+    await expect(summary).toContainText(free.eventTimeName);
+
+    // a second click takes the slot off again
+    await freeChip.click();
+    await expect(freeChip).toHaveAttribute('aria-pressed', 'false');
+    await expect(summary).not.toContainText(free.eventTimeName);
+    expect(problems.failed, 'failed API calls').toEqual([]);
+  });
+
+  test('the summary says what is still needed, then "Ready to save", and a slot chosen in the panel saves as an enquiry', async ({ page }) => {
+    const venues: any[] = await a.get('/Venues');
+    const slots: any[] = await a.get('/EventTimes');
+    const venue = venues[venues.length - 1];
+    const slot = slots.filter(s => s.isActive !== false)[0];
+    const day = iso(1600 + (Date.now() % 300));
+    const guest = `E2E Panel Guest ${n}`;
+
+    await signInQuick(page);
+    await page.goto('/#/daily-query');
+    await expect(page.locator('.aq-need')).toContainText('phone number');
+    await expect(page.locator('.aq-need')).toContainText('guest name');
+    await expect(page.locator('.aq-need')).toContainText('at least one venue');
+
+    await page.locator('#phonenumber').fill(phone());
+    await page.locator('#guestName').fill(guest);
+    await page.locator('#eventDate').fill(day);
+    await page.locator('#eventDate').dispatchEvent('change');
+    await expect(page.locator('.aq-need')).toContainText('at least one venue');
+
+    // any free slot at the last hall; when this day is taken at that hall the test would say so below
+    const chip = page.getByRole('button', { name: new RegExp(`^${esc(slot.eventTimeName)} at ${esc(venue.venueName)}, free$`) });
+    await expect(chip).toBeVisible({ timeout: 15_000 });
+    await chip.click();
+    await expect(page.locator('.aq-ready')).toHaveText(/Ready to save/);
+
+    await page.getByRole('button', { name: 'Save enquiry' }).click();
+
+    await expect.poll(async () => (await a.get(`/Assist/find?term=${encodeURIComponent(guest)}`)).length, { timeout: 15_000 }).toBeGreaterThan(0);
+    const [saved] = await a.get(`/Assist/find?term=${encodeURIComponent(guest)}`);
+    const event = await a.get(`/Events/${saved.eventsId}`);
+    expect(String(event.venueIds), 'the hall clicked in the panel was saved').toBe(String(venue.venueId));
+    expect((event.eventTimeIdslist ?? []).map((t: any) => t.eventTimeId), 'and its slot').toEqual([slot.eventTimeId]);
+    expect(event.personName, 'attended by the person signed in').toBe('e2e');
+    await expect(page.locator('#guestName'), 'the form is empty again').toHaveValue('');
+    await expect(page.locator('#personName'), 'and the executive is filled in again').toHaveValue('e2e');
+  });
+});

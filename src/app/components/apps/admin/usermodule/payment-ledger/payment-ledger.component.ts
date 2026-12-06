@@ -17,6 +17,7 @@ const KIND_LABELS: Record<PaymentKind, string> = {
 };
 
 /** Money for one event: what is owed, what came in, the instalment plan, and every entry with its receipt. */
+import { ClientPage } from 'src/app/shared/components/pager/pager.component';
 @Component({
   selector: 'app-payment-ledger',
   templateUrl: './payment-ledger.component.html',
@@ -25,6 +26,8 @@ const KIND_LABELS: Record<PaymentKind, string> = {
   changeDetection: ChangeDetectionStrategy.Eager,
 })
 export class PaymentLedgerComponent implements OnInit {
+  /** Page of the payments on screen (rows per page is chosen under the list). */
+  pg = new ClientPage();
   ledger: EventLedger | null = null;
   modes: PaymentMode[] = [];
   invoices: InvoiceRow[] = [];

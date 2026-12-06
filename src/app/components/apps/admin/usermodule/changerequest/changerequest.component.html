@@ -12,7 +12,7 @@
         <table class="ui-table">
           <thead><tr><th>Guest</th><th>Event date (requested)</th><th>Halls and slots (requested)</th><th>Status (requested)</th><th>Requested by</th><th><span class="ui-sr-only">Open</span></th></tr></thead>
           <tbody>
-            @for (item of changerequestdata; track item.eventChangeRequestId) {
+            @for (item of pg.rows(changerequestdata); track item.eventChangeRequestId) {
               <tr class="ui-clickable cr-row" tabindex="0" uiKeyClick (click)="onviewdeails(item, content)">
                 <td data-label="Guest"><b>{{ item.guestName || '(no guest name)' }}</b></td>
                 <td data-label="Event date" class="ui-tabular">{{ item.eventDate | date:'dd MMM yyyy' }}@if (item.eventEndDate && (item.eventEndDate | date:'yyyyMMdd') !== (item.eventDate | date:'yyyyMMdd')) { – {{ item.eventEndDate | date:'dd MMM' }} }</td>
@@ -28,6 +28,7 @@
           </tbody>
         </table>
       </div>
+      <app-pager [page]="pg.page" [total]="changerequestdata?.length ?? 0" [pageSize]="pg.size" label="change requests" (pageChange)="pg.page = $event" (pageSizeChange)="pg.setSize($event)"></app-pager>
     }
   </section>
 </div>
@@ -141,16 +142,20 @@
             <span class="cr-compare-val">{{viewdails.lostReasonName ?? reasonName(viewdails.lostReasonId)}}</span>
             <span class="cr-compare-val cr-compare-val-new">{{reasonName(changedetails.lostReasonId)}}</span>
           </div>
+          @if (viewdails.bumpIN || changedetails.bumpIN) {
           <div class="cr-compare-row" [class.cr-changed]="fieldChanged(viewdails.bumpIN, changedetails.bumpIN)">
             <span class="cr-compare-field">Bump in</span>
             <span class="cr-compare-val">{{convertToIST(viewdails.bumpIN)|date:'dd MMM yyyy, h:mm a'}}</span>
             <span class="cr-compare-val cr-compare-val-new">{{convertToIST(changedetails.bumpIN)|date:'dd MMM yyyy, h:mm a'}}</span>
           </div>
+          }
+          @if (viewdails.bumpOUT || changedetails.bumpOUT) {
           <div class="cr-compare-row" [class.cr-changed]="fieldChanged(viewdails.bumpOUT, changedetails.bumpOUT)">
             <span class="cr-compare-field">Bump out</span>
             <span class="cr-compare-val">{{convertToIST(viewdails.bumpOUT)|date:'dd MMM yyyy, h:mm a'}}</span>
             <span class="cr-compare-val cr-compare-val-new">{{convertToIST(changedetails.bumpOUT)|date:'dd MMM yyyy, h:mm a'}}</span>
           </div>
+          }
           <div class="cr-compare-row" [class.cr-changed]="fieldChanged(viewdails.comment, changedetails.comment)">
             <span class="cr-compare-field">Comment</span>
             <span class="cr-compare-val">{{viewdails.comment}}</span>

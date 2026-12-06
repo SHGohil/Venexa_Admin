@@ -48,7 +48,7 @@
         }
         @if (!loading && shown.length) {
           <tbody>
-            @for (row of shown; track row.eventsId) {
+            @for (row of pg.rows(shown); track row.eventsId) {
               <tr class="fs-row" [class.fs-flag]="row.state === 'Needs reissue' || row.state === 'Not started'" tabindex="0" uiKeyClick (click)="open(row)">
                 <td data-label="Event date"><b>{{ row.eventDate | date:'EEE, dd MMM yyyy' }}</b></td>
                 <td data-label="Guest">{{ row.guestName || 'Guest' }}</td>
@@ -67,5 +67,6 @@
         }
       </table>
     </div>
+    <app-pager [page]="pg.page" [total]="shown?.length ?? 0" [pageSize]="pg.size" label="function sheets" (pageChange)="pg.page = $event" (pageSizeChange)="pg.setSize($event)"></app-pager>
   </div>
 </div>

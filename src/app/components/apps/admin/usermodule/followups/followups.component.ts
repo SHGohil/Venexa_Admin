@@ -9,6 +9,7 @@ import { ToastService } from 'src/app/shared/services/toast.service';
 import Swal from 'sweetalert2';
 
 /** Who has to be contacted, and when: today's list, what is overdue, what is coming, and what is done. */
+import { savedPageSize } from 'src/app/shared/components/pager/pager.component';
 @Component({
   selector: 'app-followups',
   templateUrl: './followups.component.html',
@@ -17,7 +18,7 @@ import Swal from 'sweetalert2';
   changeDetection: ChangeDetectionStrategy.Eager,
 })
 export class FollowupsComponent implements OnInit {
-  readonly pageSize = 50;
+  pageSize = savedPageSize();
   readonly types = FOLLOW_UP_TYPES;
   readonly typeLabel = followUpTypeLabel;
 

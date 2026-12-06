@@ -9,6 +9,8 @@ import Swal from 'sweetalert2';
 type Tab = 'outbox' | 'templates' | 'settings';
 
 /** Messages to customers, staff and the owner: what was sent (and why not), what each message says, and the switches. */
+import { savedPageSize } from 'src/app/shared/components/pager/pager.component';
+import { ClientPage } from 'src/app/shared/components/pager/pager.component';
 @Component({
   selector: 'app-messages',
   templateUrl: './messages.component.html',
@@ -17,11 +19,13 @@ type Tab = 'outbox' | 'templates' | 'settings';
   changeDetection: ChangeDetectionStrategy.Eager,
 })
 export class MessagesComponent implements OnInit {
+  /** Page of the templates on screen (rows per page is chosen under the list). */
+  tpg = new ClientPage();
   readonly statusTabs = [
     { value: '', label: 'All' }, { value: 'Pending', label: 'Waiting' }, { value: 'Sent', label: 'Sent' },
     { value: 'Failed', label: 'Failed' }, { value: 'Skipped', label: 'Not sent' },
   ];
-  readonly pageSize = 50;
+  pageSize = savedPageSize();
   readonly hours = Array.from({ length: 24 }, (_, i) => i);
 
   tab: Tab = 'outbox';

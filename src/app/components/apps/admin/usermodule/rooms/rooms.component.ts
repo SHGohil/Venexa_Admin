@@ -5,6 +5,7 @@ import { RoomRow, RoomsService } from 'src/app/shared/services/rooms.service';
 import { ToastService } from 'src/app/shared/services/toast.service';
 
 /** Which venues are made of which, and how much setup and clearing-up time each holds. A change is refused if it would double-sell a booking. */
+import { ClientPage } from 'src/app/shared/components/pager/pager.component';
 @Component({
   selector: 'app-rooms',
   templateUrl: './rooms.component.html',
@@ -13,6 +14,8 @@ import { ToastService } from 'src/app/shared/services/toast.service';
   changeDetection: ChangeDetectionStrategy.Eager,
 })
 export class RoomsComponent implements OnInit {
+  /** Page of the rooms on screen (rows per page is chosen under the list). */
+  pg = new ClientPage();
   readonly bufferChoices = [0, 1, 2, 3];
 
   rooms: RoomRow[] = [];

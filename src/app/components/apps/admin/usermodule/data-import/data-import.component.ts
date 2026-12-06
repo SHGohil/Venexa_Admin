@@ -8,6 +8,7 @@ import { ToastService } from 'src/app/shared/services/toast.service';
  * Bringing a venue's existing data in (backlog T33): choose what, download the template if needed, choose the Excel or CSV file,
  * check it (nothing is saved, every problem is listed by row and column), then import it once the check is clean.
  */
+import { ClientPage } from 'src/app/shared/components/pager/pager.component';
 @Component({
   selector: 'app-data-import',
   templateUrl: './data-import.component.html',
@@ -16,6 +17,8 @@ import { ToastService } from 'src/app/shared/services/toast.service';
   changeDetection: ChangeDetectionStrategy.Eager,
 })
 export class DataImportComponent implements OnInit {
+  /** Page of the problems on screen (rows per page is chosen under the list). */
+  pg = new ClientPage();
   private api = inject(ImportService);
   private toast = inject(ToastService);
   private cdr = inject(ChangeDetectorRef);

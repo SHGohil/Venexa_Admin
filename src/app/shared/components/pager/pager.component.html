@@ -1,0 +1,17 @@
+@if (visible) {
+  <nav class="ui-pager" [attr.aria-label]="label ? 'Pages of ' + label : 'Pages'">
+    <span class="ui-pager-info" aria-live="polite">{{ first }}–{{ last }} of {{ total }}</span>
+    <span class="ui-pager-size">
+      <label>Rows per page
+        <select class="ui-select ui-select-sm" [value]="pageSize" (change)="choose($any($event.target).value)">
+          @for (n of sizes; track n) { <option [value]="n" [selected]="n === pageSize">{{ n }}</option> }
+        </select>
+      </label>
+    </span>
+    <span class="ui-pager-btns">
+      <span class="ui-pager-page">Page {{ current }} of {{ pageCount }}</span>
+      <button type="button" class="ui-btn ui-btn-sm" [disabled]="current <= 1" (click)="go(current - 1)">Previous</button>
+      <button type="button" class="ui-btn ui-btn-sm" [disabled]="current >= pageCount" (click)="go(current + 1)">Next</button>
+    </span>
+  </nav>
+}

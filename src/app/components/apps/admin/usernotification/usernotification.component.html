@@ -14,10 +14,11 @@
     </div>
   }
   <div class="ui-grid ui-cols">
-    @for (item of usernotificationData; track item) {
+    @for (item of pg.rows(usernotificationData); track item) {
       <app-event-card-compact [item]="item.eventdetails" (cardClick)="onviewdeails(item, content)"></app-event-card-compact>
     }
   </div>
+  <app-pager [page]="pg.page" [total]="usernotificationData?.length ?? 0" [pageSize]="pg.size" label="notifications" (pageChange)="pg.page = $event" (pageSizeChange)="pg.setSize($event)"></app-pager>
 </div>
 
 <ng-template #content let-modal>

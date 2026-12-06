@@ -343,7 +343,9 @@ html.vx-luxe .ui-card > .ui-table-wrap:last-child { border-radius: 0 0 var(--rad
 /* ================================================================================== Pagination */
 html.vx-luxe .ui-pager { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-3) var(--card-pad); border-top: 1px solid var(--border-subtle); flex-wrap: wrap; }
 html.vx-luxe .ui-pager-info { font: var(--type-caption); font-weight: 500; color: var(--text-2); font-variant-numeric: tabular-nums; }
-html.vx-luxe .ui-pager-btns { display: inline-flex; gap: var(--space-2); }
+html.vx-luxe .ui-pager-btns { display: inline-flex; align-items: center; gap: var(--space-2); }
+html.vx-luxe .ui-pager-page { font: var(--type-caption); font-weight: 500; color: var(--text-2); font-variant-numeric: tabular-nums; }
+html.vx-luxe .ui-pager-size label { display: inline-flex; align-items: center; gap: var(--space-2); font: var(--type-caption); color: var(--text-2); white-space: nowrap; }
 
 /* ================================================================================== Tabs, segmented control, chips */
 html.vx-luxe .ui-tabs { gap: var(--space-1); border-bottom: 1px solid var(--border-subtle); scrollbar-width: none; }
@@ -743,3 +745,4 @@ html.vx-luxe .ui-setnav a.ui-setnav-all:hover { background: var(--hover); border
 html.vx-luxe .ui-setnav-all + .ui-setnav-label { padding-left: var(--space-3); border-left: 1px solid var(--border); }
 /* a phone: the links matter more than the group's name (the nav keeps it as its label) */
 @media (max-width: 600px) { html.vx-luxe .ui-setnav-label { display: none; } }
+html.vx-luxe .ui-pager .ui-select { width: auto; min-width: 4.5rem; }

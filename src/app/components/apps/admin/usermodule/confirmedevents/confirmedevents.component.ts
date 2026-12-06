@@ -1,6 +1,7 @@
 import { ChangeDetectorRef, Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { ModalService } from 'src/app/shared/services/modal.service';
 import { ReportsService } from 'src/app/shared/services/reports.service';
+import { savedPageSize } from 'src/app/shared/components/pager/pager.component';
 @Component({
     selector: 'app-confirmedevents',
     templateUrl: './confirmedevents.component.html',
@@ -10,11 +11,13 @@ import { ReportsService } from 'src/app/shared/services/reports.service';
 })
 export class ConfirmedeventsComponent implements OnInit {
   reportdata: any[] = [];
+  /** The booking shown in the detail dialog; null until its details arrive (the dialog shows a loading state meanwhile). */
+  viewdails: any = null;
   reportLoading = true;
   total = 0;
   page = 1;
   loadingMore = false;
-  readonly pageSize = 50;
+  pageSize = savedPageSize();
   constructor(public service : ReportsService,private cdr: ChangeDetectorRef ,private modalService: ModalService,)
   {
  
@@ -22,12 +25,13 @@ export class ConfirmedeventsComponent implements OnInit {
  
   ngOnInit()
   {
-   this.loadPage();
+   this.load(1);
   }
  
 
   onviewdeails(val,content)
 {
+  this.viewdails = null;   // not the previous booking's details while this one loads
   this.modalService.open(content, { size: 'lg'})
 this.geteventdetails(val.eventsId)
 }
@@ -36,18 +40,14 @@ geteventdetails(id: number) {
     this.viewdails = apidata;
   });
  }
-  viewdails(arg0: string, viewdails: any) {
-    throw new Error('Method not implemented.');
-  }
-
-  /** Loads the next page of confirmed events and appends it to what is already shown. */
-  loadPage(){
+  /** Loads one page of confirmed events (the server pages them; the total comes from X-Total-Count). */
+  load(page = 1){
     this.loadingMore = true;
-    this.service.getEventsPage(2, this.page, this.pageSize).subscribe({
+    this.service.getEventsPage(2, page, this.pageSize).subscribe({
       next: ({ items, total }) => {
-        this.reportdata = [...this.reportdata, ...items];
+        this.reportdata = items;
         this.total = total;
-        this.page++;
+        this.page = page;
         this.reportLoading = false;
         this.loadingMore = false;
       },
@@ -56,9 +56,5 @@ geteventdetails(id: number) {
         this.loadingMore = false;
       }
     });
-  }
-
-  get hasMore(): boolean {
-    return this.reportdata.length < this.total;
   }
 }

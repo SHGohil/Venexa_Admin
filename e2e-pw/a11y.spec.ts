@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { mkdirSync, writeFileSync } from 'fs';
-import { ROUTES, api, iso, signInQuick } from './helpers';
+import { ROUTES, api, bookFree, iso, signInQuick } from './helpers';
 import { Finding, contrast, focusOutline } from './a11y';
 
 // Backlog T38: every page in the menu, in the light and the dark theme, meets WCAG 2.2 AA contrast (text 4.5:1, large text and
@@ -212,11 +212,11 @@ test.describe('keyboard and screen readers', () => {
 
   test('New Enquiry: venue before the slots, booked slots marked, and missing details said beside Save', async ({ page }) => {
     const a = api();
-    const day = iso(700 + (Date.now() % 40));
-    await a.post('/Events', {
-      eventDate: `${day}T00:00:00`, eventEndDate: `${day}T00:00:00`, personName: 'E2E Exec', guestName: 'E2E Slot holder',
+    // this test needs venue 8, slot 4 held on its day, so the day moves on when an earlier run already used it
+    const { day } = await bookFree(a, {
+      eventDate: `${iso(700 + (Date.now() % 40))}T00:00:00`, personName: 'E2E Exec', guestName: 'E2E Slot holder',
       phonenumber: `91${String(Date.now() % 100000000).padStart(8, '0')}`, venueIds: '8', eventTypeId: 1, eventTimeIds: '4', eventStatusId: 2, eventFoodtypeId: 1, comment: 'e2e', guestCount: 40,
-    });
+    }, { fixedPlace: true });
 
     await signInQuick(page);
     await page.goto('/#/daily-query');

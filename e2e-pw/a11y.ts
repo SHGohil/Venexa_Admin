@@ -7,8 +7,20 @@ import { Page } from '@playwright/test';
 
 export interface Finding { kind: 'text' | 'border' | 'focus'; what: string; fg: string; bg: string; ratio: number; need: number; }
 
-/** Text and control-border contrast on the page as it is now. */
-export function contrast(page: Page): Promise<Finding[]> {
+/**
+ * Waits for CSS transitions and animations that will end (a button fading from disabled to enabled, a card fading in) so a colour is
+ * never measured half-way between two states; endless ones (a loading shimmer) are left alone, and the wait is capped.
+ */
+export async function settle(page: Page, capMs = 2000): Promise<void> {
+  await page.evaluate(async cap => {
+    const ending = () => document.getAnimations().filter(a => { try { return a.effect?.getComputedTiming().iterations !== Infinity; } catch { return false; } });
+    await Promise.race([Promise.allSettled(ending().map(a => a.finished)), new Promise(r => setTimeout(r, cap))]);
+  }, capMs);
+}
+
+/** Text and control-border contrast on the page as it is now (once transitions have finished). */
+export async function contrast(page: Page): Promise<Finding[]> {
+  await settle(page);
   return page.evaluate(() => {
     type C = { r: number; g: number; b: number; a: number };
     const parse = (s: string): C | null => {

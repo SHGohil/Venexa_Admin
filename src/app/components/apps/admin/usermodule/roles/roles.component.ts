@@ -23,6 +23,7 @@ interface RoleDraft {
  * Roles and what each may do. An admin builds a role here by ticking permissions; the change applies to
  * the people holding that role on their very next request, with no sign-out and no deploy.
  */
+import { ClientPage } from 'src/app/shared/components/pager/pager.component';
 @Component({
   selector: 'app-roles',
   templateUrl: './roles.component.html',
@@ -31,6 +32,8 @@ interface RoleDraft {
   standalone: false,
 })
 export class RolesComponent implements OnInit {
+  /** Page of the roles on screen (rows per page is chosen under the list). */
+  pg = new ClientPage();
   roles: RoleSummary[] = [];
   groups: PermissionGroup[] = [];
   loading = true;

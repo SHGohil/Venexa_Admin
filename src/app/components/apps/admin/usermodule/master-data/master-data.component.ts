@@ -11,6 +11,7 @@ import Swal from 'sweetalert2';
  * lead sources, lost reasons). Each list is described by a MasterList entry, so adding a list is a data change.
  * Retiring an entry (untick Active) hides it from new bookings while old events keep its name.
  */
+import { ClientPage } from 'src/app/shared/components/pager/pager.component';
 @Component({
   selector: 'app-master-data',
   templateUrl: './master-data.component.html',
@@ -19,6 +20,8 @@ import Swal from 'sweetalert2';
   changeDetection: ChangeDetectionStrategy.Eager,
 })
 export class MasterDataComponent implements OnInit {
+  /** Page of the entries on screen (rows per page is chosen under the list). */
+  pg = new ClientPage();
   readonly lists = MASTER_LISTS;
   active: MasterList = MASTER_LISTS[0];
   rows: any[] = [];
@@ -66,6 +69,7 @@ export class MasterDataComponent implements OnInit {
 
   private filter(): void {
     const t = this.term.trim().toLowerCase();
+    this.pg.reset();
     this.shown = !t ? this.rows : this.rows.filter(r => `${this.nameOf(r)} ${this.extras(r)}`.toLowerCase().includes(t));
   }
 

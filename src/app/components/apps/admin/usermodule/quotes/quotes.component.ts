@@ -13,6 +13,7 @@ import { ToastService } from 'src/app/shared/services/toast.service';
 import Swal from 'sweetalert2';
 
 /** Quotes: build an offer from the rate card with GST, send it, and record the customer's answer. */
+import { savedPageSize } from 'src/app/shared/components/pager/pager.component';
 @Component({
   selector: 'app-quotes',
   templateUrl: './quotes.component.html',
@@ -21,7 +22,7 @@ import Swal from 'sweetalert2';
   changeDetection: ChangeDetectionStrategy.Eager,
 })
 export class QuotesComponent implements OnInit {
-  readonly pageSize = 50;
+  pageSize = savedPageSize();
   readonly gstRates = GST_RATES;
   readonly tabs: { value: string; label: string }[] = [
     { value: '', label: 'All' }, { value: 'Draft', label: 'Draft' }, { value: 'Sent', label: 'Sent' },

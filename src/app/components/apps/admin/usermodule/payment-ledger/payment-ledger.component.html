@@ -101,7 +101,7 @@
               <table class="ui-table">
                 <thead><tr><th>Date</th><th>What</th><th>Receipt</th><th class="ui-num">Amount</th><th><span class="ui-sr-only">Actions</span></th></tr></thead>
                 <tbody>
-                  @for (row of ledger.payments; track row.paymentId) {
+                  @for (row of pg.rows(ledger.payments); track row.paymentId) {
                     <tr [class.pl-off]="row.status === 'Reversed'">
                       <td data-label="Date" class="ui-tabular">{{ row.receivedOn | date:'dd MMM yyyy' }}</td>
                       <td data-label="What" class="ui-td-stack">
@@ -123,6 +123,7 @@
                 </tbody>
               </table>
             </div>
+            <app-pager [page]="pg.page" [total]="ledger.payments?.length ?? 0" [pageSize]="pg.size" label="payments" (pageChange)="pg.page = $event" (pageSizeChange)="pg.setSize($event)"></app-pager>
           }
         </section>
 

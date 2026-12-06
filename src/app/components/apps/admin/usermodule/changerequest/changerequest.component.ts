@@ -8,6 +8,7 @@ import Swal from 'sweetalert2';
 import { PermissionService } from 'src/app/shared/services/permission.service';
 import { LeadSourcesService } from 'src/app/shared/services/lead-sources.service';
 import { LostReasonsService } from 'src/app/shared/services/lost-reasons.service';
+import { ClientPage } from 'src/app/shared/components/pager/pager.component';
 @Component({
     selector: 'app-changerequest',
     templateUrl: './changerequest.component.html',
@@ -16,6 +17,8 @@ import { LostReasonsService } from 'src/app/shared/services/lost-reasons.service
     standalone: false
 })
 export class ChangerequestComponent implements OnInit {
+  /** Page of the change requests on screen (rows per page is chosen under the list). */
+  pg = new ClientPage();
   /** What the signed-in user may do. Drives which buttons and forms are shown. */
   public perm = inject(PermissionService);
 

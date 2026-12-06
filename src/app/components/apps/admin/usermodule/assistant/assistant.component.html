@@ -24,7 +24,7 @@
       <app-empty-state icon="check-circle" title="Nothing is slipping" text="Every open enquiry has a plan and recent activity."></app-empty-state>
     } @else {
       <ul class="as-list">
-        @for (a of attention; track a.eventsId) {
+        @for (a of pg.rows(attention); track a.eventsId) {
           <li>
             <div class="as-main">
               <div class="as-who">
@@ -43,6 +43,7 @@
           </li>
         }
       </ul>
+      <app-pager [page]="pg.page" [total]="attention.length" [pageSize]="pg.size" label="bookings needing attention" (pageChange)="pg.page = $event" (pageSizeChange)="pg.setSize($event)"></app-pager>
     }
   </section>
 
@@ -195,7 +196,7 @@
             <app-empty-state icon="clock" title="Nothing asked yet" text="Every suggestion for this booking is listed here with what was done with it."></app-empty-state>
           } @else {
             <ul class="as-list">
-              @for (h of history; track h.suggestionId) {
+              @for (h of hpg.rows(history); track h.suggestionId) {
                 <li>
                   <div class="as-main">
                     <div class="as-who"><b>{{ kindLabel(h.kind) }}</b> <span class="ui-badge" [class.ui-confirmed]="h.status === 'Accepted'" [class.ui-tentative]="h.status === 'Edited'" [class.ui-neutral]="h.status !== 'Accepted' && h.status !== 'Edited'">{{ h.status }}</span></div>
@@ -205,6 +206,7 @@
                 </li>
               }
             </ul>
+            <app-pager [page]="hpg.page" [total]="history.length" [pageSize]="hpg.size" label="earlier suggestions" (pageChange)="hpg.page = $event" (pageSizeChange)="hpg.setSize($event)"></app-pager>
           }
         </div>
       }

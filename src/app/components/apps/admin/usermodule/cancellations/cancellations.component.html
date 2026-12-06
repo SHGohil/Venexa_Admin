@@ -48,7 +48,7 @@
               </tr>
             </thead>
             <tbody>
-              @for (row of report.rows; track row.eventsId) {
+              @for (row of pg.rows(report.rows); track row.eventsId) {
                 <tr>
                   <td data-label="Cancelled" class="ui-tabular">{{ row.cancelledAt | date:'dd MMM yyyy' }}<div class="ui-small ui-faint">{{ row.cancelledBy }}</div></td>
                   <td data-label="Booking"><b>{{ row.guestName }}</b><div class="ui-small ui-faint">{{ row.eventDate | date:'dd MMM yyyy' }} · worth ₹{{ row.valueBefore | number:'1.0-0' }}</div></td>
@@ -63,6 +63,7 @@
             </tbody>
           </table>
         </div>
+        <app-pager [page]="pg.page" [total]="report.rows?.length ?? 0" [pageSize]="pg.size" label="cancellations" (pageChange)="pg.page = $event" (pageSizeChange)="pg.setSize($event)"></app-pager>
       </div>
     }
   }

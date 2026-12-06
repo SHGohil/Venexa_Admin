@@ -1,6 +1,6 @@
 import { Component, OnInit, ChangeDetectionStrategy, DestroyRef, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Subject, debounceTime, distinctUntilChanged, forkJoin, of, switchMap } from 'rxjs';
+import { Subject, catchError, debounceTime, distinctUntilChanged, forkJoin, map, of, switchMap } from 'rxjs';
 import { CustomerRow, CustomersService } from 'src/app/shared/services/customers.service';
 import { LeadSource, LeadSourcesService } from 'src/app/shared/services/lead-sources.service';
 import { PermissionService } from 'src/app/shared/services/permission.service';
@@ -54,6 +54,20 @@ export class AddqueryComponent implements OnInit {
   owners: OwnerChoice[] = [];
   private readonly phoneTyped$ = new Subject<string>();
 
+  /** The signed-in person's name: the attending executive unless someone else is chosen (it is nearly always them). */
+  private readonly ownName = this.signedInName();
+  /** What the executive field was last filled with by the page itself, so a name the person typed is never overwritten. */
+  private autoExecutive = this.ownName;
+
+  /** "More details" (guests, budget, source, follow-up, comment) is shut until wanted. */
+  moreOpen = false;
+
+  /** The halls free on the chosen date, one row per hall with its slots (free true, booked false, unknown null). */
+  availability: { venueId: number; venueName: string; slots: { id: number; name: string; free: boolean | null }[] }[] = [];
+  /** idle: no date yet; loading; ready; error: the check failed for every hall. */
+  availState: 'idle' | 'loading' | 'ready' | 'error' = 'idle';
+  private readonly availDate$ = new Subject<string>();
+
 
   constructor(public router :Router ,private fb:FormBuilder, private service: EventDataService, private toast: ToastService)
   {
@@ -70,7 +84,7 @@ export class AddqueryComponent implements OnInit {
       "eventsId":[''],
       "eventDate":['',],
       "eventEndDate":[''],
-      "personName":['',Validators.required],
+      "personName":[this.ownName,Validators.required],
       "guestName":['',Validators.required],
       "phonenumber":['',Validators.required],
       "venueIds":['',],
@@ -87,10 +101,12 @@ export class AddqueryComponent implements OnInit {
       "messageOptIn":[false],
       "ownerUserId":[null],
     })
+    this.watchAvailability();
     this.gettype();
     this.getvenues();
     this.prefillFromCalendar();
     this.loadSlots();
+    this.availDate$.next(this.form.controls.eventDate.value || '');
 
     if (this.perm.has('events.assign')) {
       this.ownersService.owners().subscribe(list => this.owners = list);
@@ -241,6 +257,121 @@ loadSlots() {
 onDateChange(value: any) {
   this.eventDate = value;
   this.loadSlots();
+  this.availDate$.next(value || '');
+}
+
+/** The name of the person signed in: from the sign-in answer, else from the permissions the API last sent. */
+private signedInName(): string {
+  try {
+    const user = JSON.parse(localStorage.getItem('user') ?? 'null');
+    const name = user?.userdata?.userName ?? user?.userdata?.name;
+    if (name) { return String(name); }
+    const me = JSON.parse(localStorage.getItem('permissions') ?? 'null');
+    return me?.userName ? String(me.userName) : '';
+  } catch {
+    return '';
+  }
+}
+
+/**
+ * Which halls are free on the chosen date: one call per active hall to the same `EventTimes/available` the slot list uses, so the
+ * panel and the slot list can never disagree. A newer date cancels an older check; a hall whose check fails is shown as unknown,
+ * never as free, and the panel says so when every hall failed.
+ */
+private watchAvailability(): void {
+  this.availDate$.pipe(
+    switchMap(date => {
+      if (!date) { this.availState = 'idle'; this.availability = []; return of(null); }
+      this.availState = 'loading';
+      return forkJoin({ venues: this.service.getvenue(), slots: this.service.geteventtype() }).pipe(
+        switchMap((base: any) => {
+          const venues = (base.venues ?? []).filter((v: any) => v.isActive !== false);
+          const slots = (base.slots ?? []).filter((t: any) => t.isActive !== false);
+          if (!venues.length || !slots.length) { return of({ slots, rows: [] as any[] }); }
+          return forkJoin(venues.map((v: any) => this.service.getonTime(date, String(v.venueId)).pipe(
+            map((free: any) => ({ venue: v, free: new Set<number>((free ?? []).map((t: any) => t.eventTimeId)) as Set<number> | null })),
+            catchError(() => of({ venue: v, free: null as Set<number> | null })),
+          ))).pipe(map((rows: any) => ({ slots, rows })));
+        }),
+        catchError(() => of({ slots: [], rows: null as any })),
+      );
+    }),
+    takeUntilDestroyed(this.destroyRef),
+  ).subscribe((result: any) => {
+    if (!result) { return; }
+    if (!result.rows || (result.rows.length && result.rows.every((r: any) => r.free === null))) {
+      this.availability = [];
+      this.availState = 'error';
+      return;
+    }
+    this.availability = result.rows.map((r: any) => ({
+      venueId: r.venue.venueId,
+      venueName: r.venue.venueName,
+      slots: result.slots.map((t: any) => ({ id: t.eventTimeId, name: t.eventTimeName, free: r.free ? r.free.has(t.eventTimeId) : null })),
+    }));
+    this.availState = 'ready';
+  });
+}
+
+/** True when this hall and slot are both chosen on the form. */
+isPicked(venueId: number, slotId: number): boolean {
+  return this.selectedVenueIds.includes(venueId) && this.selectedTimeIds.includes(slotId);
+}
+
+/**
+ * A free slot clicked in the availability panel: the hall is added to the venue list and the slot toggled, exactly as if they had
+ * been picked in the two lists. The slot list is then asked again, which drops a slot that is not free at every chosen hall.
+ */
+pickSlot(venueId: number, slotId: number): void {
+  if (!this.selectedVenueIds.includes(venueId)) {
+    this.selectedVenueIds = [...this.selectedVenueIds, venueId];
+    this.venueIdsString = this.selectedVenueIds.join(',');
+    this.form.controls.venueIds.setValue(this.selectedVenueIds);
+    this.isAllVenueSelected = false;
+  }
+  this.selectedTimeIds = this.selectedTimeIds.includes(slotId)
+    ? this.selectedTimeIds.filter(id => id !== slotId)
+    : [...this.selectedTimeIds, slotId];
+  this.timeIdesString = this.selectedTimeIds.join(',');
+  this.form.controls.eventTimeIds.setValue(this.selectedTimeIds);
+  this.loadSlots();
+}
+
+/** Names of the chosen halls and slots, for the summary beside the form. */
+get pickedVenueNames(): string {
+  return ((this.venueData$ ?? []) as any[]).filter(v => this.selectedVenueIds.includes(v.venueId)).map(v => v.venueName).join(', ');
+}
+get pickedSlotNames(): string {
+  return ((this.timedata ?? []) as any[]).filter(t => this.selectedTimeIds.includes(t.eventTimeId)).map(t => t.eventTimeName).join(', ');
+}
+/** Who the enquiry is handled by, as the summary shows it. */
+get ownerLabel(): string {
+  return this.form?.controls.personName.value || '';
+}
+/** How many of the optional details are filled, shown on the shut "More details" row. */
+get moreFilled(): number {
+  const c = this.form?.controls;
+  if (!c) { return 0; }
+  return [c.guestCount.value, c.budget.value, c.leadSourceId.value, c.followUpDate.value, c.comment.value, c.messageOptIn.value]
+    .filter(v => v !== '' && v !== null && v !== undefined && v !== false).length;
+}
+
+/** What the API would refuse right now, in the words used beside Save; also shown live in the summary. */
+get stillNeeded(): string[] {
+  return this.form ? this.missing() : [];
+}
+
+private missing(): string[] {
+  const c = this.form.controls;
+  const missing: string[] = [];
+  if (c.phonenumber.invalid) { missing.push('phone number'); }
+  if (c.guestName.invalid) { missing.push('guest name'); }
+  if (c.personName.invalid) { missing.push('attending sales executive'); }
+  if (!this.venueIdsString) { missing.push('at least one venue'); }
+  if (c.guestCount.invalid) { missing.push('a guest count of at least 1'); }
+  if (c.budget.invalid) { missing.push('a budget of 0 or more'); }
+  if (c.eventDate.value && c.eventEndDate.value && c.eventEndDate.value < c.eventDate.value) { missing.push('a last day on or after the event date'); }
+  return missing;
 }
 
 
@@ -279,7 +410,9 @@ onSelectTime(event: any) {
 
   /** Clears the form and everything the venue and time pickers remembered, without reloading the page. */
   private resetForm() {
-    this.form.reset({ followUpType: 'call' });
+    this.autoExecutive = this.ownName;
+    this.form.reset({ followUpType: 'call', personName: this.ownName });
+    this.availDate$.next('');
     this.knownCustomer = null;
     this.selectedVenueIds = [];
     this.venueIdsString = '';
@@ -302,12 +435,16 @@ onSelectTime(event: any) {
     return body?.title || 'The query could not be saved. Please try again.';
   }
 
-  /** Picking an owner fills in the attending executive when it is still empty. */
+  /** Picking an owner fills in the attending executive unless a name was typed by hand; "Me" puts the signed-in person back. */
   onOwnerChange(): void {
     const id = this.form.controls.ownerUserId.value;
     const owner = this.owners.find(o => o.userId === Number(id));
-    if (owner && !this.form.controls.personName.value) {
-      this.form.controls.personName.setValue(owner.userName);
+    const current = this.form.controls.personName.value;
+    if (current && current !== this.autoExecutive) { return; }   // a name typed by hand stays
+    const name = owner ? owner.userName : this.ownName;
+    if (name) {
+      this.form.controls.personName.setValue(name);
+      this.autoExecutive = name;
     }
   }
 
@@ -318,18 +455,13 @@ onSelectTime(event: any) {
     if (this.saving) {
       return;
     }
-    // The same rules the API enforces: who follows it up, the guest, a phone number and a venue.
-    const missing: string[] = [];
-    if (this.form.controls.guestCount.invalid) { missing.push('a guest count of at least 1'); }
-    if (this.form.controls.budget.invalid) { missing.push('a budget of 0 or more'); }
-    if (this.form.controls.personName.invalid) { missing.push('attending sales executive'); }
-    if (this.form.controls.guestName.invalid) { missing.push('guest name'); }
-    if (this.form.controls.phonenumber.invalid) { missing.push('phone number'); }
-    if (!this.venueIdsString) { missing.push('at least one venue'); }
-    if (val.eventDate && val.eventEndDate && val.eventEndDate < val.eventDate) { missing.push('a last day on or after the event date'); }
+    // The same rules the API enforces: the guest, a phone number, who follows it up and a venue (see `missing`).
+    const missing = this.missing();
 
     // Said beside the Save button, not in a pop-up, and the cursor goes to the first field to fix (T38).
     if (missing.length) {
+      // a wrong guest count or budget sits in the shut "More details": open it so the field to fix is on screen
+      if (this.form.controls.guestCount.invalid || this.form.controls.budget.invalid) { this.moreOpen = true; }
       this.form.markAllAsTouched();
       this.missingNote = `Please add ${missing.join(', ')}.`;
       setTimeout(() => (document.querySelector<HTMLElement>('.aq-card [aria-invalid="true"]')

@@ -1,7 +1,7 @@
 import { test, expect, Page } from '@playwright/test';
 import * as XLSX from 'xlsx';
 import { readFileSync } from 'fs';
-import { signInQuick, watch } from './helpers';
+import { api, bookFree, iso as isoDay, signInQuick, watch } from './helpers';
 
 // Phase 11: Business reports. The page only arranges what api/Insights sends, so these tests read the page against the very
 // response it received: the headline figures, every month of money, the table order, the quick periods, the 366-day limit and
@@ -24,6 +24,29 @@ async function openYear(page: Page): Promise<any> {
   await expect(page.locator('.in-updating')).toHaveCount(0, { timeout: 15_000 });
   return report;
 }
+
+/**
+ * "This year" has nothing in it on a database whose latest bookings, invoices and payments are older (the real local one), and the
+ * page then draws an empty state instead of the month table. So the suite makes its own: an enquiry, an invoice and a payment dated
+ * today, which makes these tests pass alone as well as after the specs that happen to create such records.
+ */
+async function seedThisYear(): Promise<void> {
+  const a = api();
+  const stamp = Date.now() % 100000;
+  await a.post('/Settings/business', { legalName: 'E2E Venue', stateCode: '36', gstin: '36ABCDE1234F1Z5' });
+  const e = await bookFree(a, {
+    eventDate: `${isoDay(340)}T00:00:00`, personName: 'E2E Exec', guestName: `E2E Insights Seed ${stamp}`, phonenumber: `95${String(stamp).padStart(8, '0')}`,
+    venueIds: '3', eventTypeId: 1, eventTimeIds: '1', eventStatusId: 0, eventFoodtypeId: 1, comment: 'e2e', guestCount: 90,
+  }, { keepDay: true });
+  const q = await a.post('/Quotes', { eventsId: e.eventsId, lines: [{ description: 'Hall rent', quantity: 1, unitPrice: 50000, gstRate: 18, discountPercent: 0, unit: 'event', sacCode: '997212' }] });
+  await a.post(`/Quotes/${q.quoteId}/send`);
+  await a.post(`/Quotes/${q.quoteId}/accept`);
+  await a.post('/Invoices', { quoteId: q.quoteId });
+  const modes: any[] = await a.get('/PaymentModes');
+  await a.post('/Payments', { eventsId: e.eventsId, paymentModeId: modes.find(m => m.isActive)!.paymentModeId, kind: 'Payment', amount: 10000 });
+}
+
+test.beforeAll(async () => { await seedThisYear(); });
 
 test.describe('business reports', () => {
   test('every headline figure and every month is the one the API sent for the chosen period', async ({ page }) => {

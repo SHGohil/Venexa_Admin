@@ -453,11 +453,13 @@ geteventdetails(id: number) {
       EventType: (event?.eventType?.eventTypeName ?? event?.eventTypeName)?.trim(),
       Status: event?.eventStatusName,
       FoodType: event?.eventFoodTypeName,
-      // Blank when there is no value: new Date(undefined) is an Invalid Date, which
-      // Excel shows as 1/0/00 in every row.
-      BumpIn: event?.bumpIN ? new Date(event.bumpIN) : '',
-      BumpOut: event?.bumpOUT ? new Date(event.bumpOUT) : ''
     }));
+    // The API keeps no bump-in/bump-out times (G-41), so these columns are added only when a row actually has one: otherwise
+    // every export carried two empty columns. Blank when a row has none (new Date(undefined) is an Invalid Date, which Excel
+    // shows as 1/0/00).
+    const rows = this.filteredRows;
+    if (rows.some(e => e?.bumpIN)) { exportData.forEach((r: any, i) => r.BumpIn = rows[i]?.bumpIN ? new Date(rows[i].bumpIN) : ''); }
+    if (rows.some(e => e?.bumpOUT)) { exportData.forEach((r: any, i) => r.BumpOut = rows[i]?.bumpOUT ? new Date(rows[i].bumpOUT) : ''); }
 
     // SheetJS is about 300 kB compressed: loaded on the first export instead of with every staff page
     const XLSX = await import('xlsx');

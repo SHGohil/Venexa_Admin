@@ -92,6 +92,25 @@ export interface PortalLinkRow {
   active: boolean;
 }
 
+/** One thing done through a customer link (newest first; the API serves the latest 100). */
+export interface PortalLogRow { at: string; action: string; details: string | null; ipAddress: string | null; }
+
+/** What each recorded action means to the person reading it. An action this list does not know is shown as it was recorded. */
+const PORTAL_ACTION_WORDS: Record<string, string> = {
+  'viewed': 'Opened the page',
+  'quote.accepted': 'Accepted the quote',
+  'agreement.signed': 'Signed the agreement',
+  'pdf': 'Downloaded a document',
+  'payment.started': 'Started a payment',
+  'payment.received': 'Payment received',
+  'messages.on': 'Turned WhatsApp updates on',
+  'messages.off': 'Turned WhatsApp updates off',
+};
+
+export function portalActionText(action: string): string {
+  return PORTAL_ACTION_WORDS[action] ?? action;
+}
+
 /** Where a link can be sent for a booking; a `...Problem` says why that channel cannot be used, `problem` stops both. */
 export interface PortalSendOptions { phone: string | null; whatsAppProblem: string | null; email: string | null; emailProblem: string | null; problem: string | null; }
 
@@ -161,6 +180,11 @@ export class PortalService {
   }
 
   /** Makes a new link and sends it by WhatsApp or email (the API's refusal text is shown by the caller). */
+  /** What was done through one link (the booking must be one the caller may see). */
+  linkLog(id: number): Observable<PortalLogRow[]> {
+    return this.http.get<PortalLogRow[]>(`${this.api}/PortalLinks/${id}/log`, { context: skipGlobalErrorDialog() });
+  }
+
   sendLink(body: { eventsId: number; channel: 'whatsapp' | 'email'; to?: string | null }): Observable<PortalLinkSent> {
     return this.http.post<PortalLinkSent>(`${this.api}/PortalLinks/send`, body, { context: skipGlobalErrorDialog() });
   }

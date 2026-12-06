@@ -159,6 +159,7 @@
                       </div>
                       <span class="ui-small ui-faint">Made {{ l.createdDate | date:'dd MMM yyyy' }} by {{ l.createdByName }} · until {{ l.expiresAt | date:'dd MMM yyyy' }}</span>
                       <span class="ui-small ui-faint">Opened {{ l.viewCount }} {{ l.viewCount === 1 ? 'time' : 'times' }}@if (l.lastViewedAt) { · last {{ l.lastViewedAt | date:'dd MMM, h:mm a' }} }</span>
+                      @if (l.viewCount > 0) { <button type="button" class="ui-btn ui-btn-sm ui-btn-ghost pl-act-open" (click)="openActivity(l, activityDialog)">What they did</button> }
                     </li>
                   }
                 </ul>
@@ -268,5 +269,44 @@
   <div class="ui-modal-foot">
     <button type="button" class="ui-btn" (click)="modal.dismiss('cancel')">Cancel</button>
     <button type="button" class="ui-btn ui-btn-primary" (click)="savePlan()" [disabled]="saving">{{ saving ? 'Saving…' : 'Save plan' }}</button>
+  </div>
+</ng-template>
+
+<!-- what the customer did through one link -->
+<ng-template #activityDialog let-modal>
+  <div class="ui-modal-head">
+    <h6 class="ui-modal-title">What the customer did</h6>
+    <button type="button" class="ui-modal-x" aria-label="Close" (click)="modal.dismiss('Cross click')"></button>
+  </div>
+  <div class="ui-modal-body">
+    @if (activityLink) {
+      <p class="ui-help">The link made {{ activityLink.createdDate | date:'dd MMM yyyy' }}@if (activityLink.createdByName) { by {{ activityLink.createdByName }}}. Newest first@if (activity.length >= 100) {; the latest 100 are shown}.</p>
+    }
+    @if (activityState === 'loading') {
+      <div class="ui-skeleton pl-act-skel"></div>
+    } @else if (activityState === 'failed') {
+      <p class="ui-err" role="alert">The activity could not be loaded. Close this and try again.</p>
+    } @else if (!activity.length) {
+      <app-empty-state icon="search" title="Nothing yet" text="Nothing has been done through this link."></app-empty-state>
+    } @else {
+      <div class="ui-table-wrap">
+        <table class="ui-table pl-act">
+          <thead><tr><th>When</th><th>What</th><th>Details</th></tr></thead>
+          <tbody>
+            @for (row of apg.rows(activity); track $index) {
+              <tr>
+                <td data-label="When" class="ui-tabular">{{ row.at | date:'dd MMM yyyy, h:mm a' }}</td>
+                <td data-label="What"><b>{{ actionText(row.action) }}</b></td>
+                <td data-label="Details">@if (row.details) { {{ row.details }} }@if (row.ipAddress) { <span class="ui-small ui-faint pl-act-ip">@if (row.details) { · }from {{ row.ipAddress }}</span> }@if (!row.details && !row.ipAddress) { — }</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <app-pager [page]="apg.page" [total]="activity.length" [pageSize]="apg.size" label="link activity" (pageChange)="apg.page = $event" (pageSizeChange)="apg.setSize($event)"></app-pager>
+    }
+  </div>
+  <div class="ui-modal-foot">
+    <button type="button" class="ui-btn" (click)="modal.dismiss('close')">Close</button>
   </div>
 </ng-template>

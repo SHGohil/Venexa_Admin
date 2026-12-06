@@ -4,7 +4,7 @@ import { ActivatedRoute } from '@angular/router';
 import { BillingService, InvoiceRow } from 'src/app/shared/services/billing.service';
 import { ModalService } from 'src/app/shared/services/modal.service';
 import { EventLedger, PaymentKind, PaymentMode, PaymentRow, PaymentsService } from 'src/app/shared/services/payments.service';
-import { PortalLinkRow, PortalLinkSent, PortalService } from 'src/app/shared/services/portal.service';
+import { PortalLinkRow, PortalLinkSent, PortalLogRow, PortalService, portalActionText } from 'src/app/shared/services/portal.service';
 import { PermissionService } from 'src/app/shared/services/permission.service';
 import { ToastService } from 'src/app/shared/services/toast.service';
 import Swal from 'sweetalert2';
@@ -36,6 +36,13 @@ export class PaymentLedgerComponent implements OnInit {
   saving = false;
   links: PortalLinkRow[] = [];
   linksFailed = false;
+
+  /** The link whose activity is open in the dialog, what was done through it, and how loading it went. */
+  activityLink: PortalLinkRow | null = null;
+  activity: PortalLogRow[] = [];
+  activityState: 'loading' | 'ready' | 'failed' = 'loading';
+  apg = new ClientPage();
+  readonly actionText = portalActionText;
   newLink: { url: string; expiresAt: string; sentBy?: string } | null = null;
   linkBusy = false;
 
@@ -114,6 +121,19 @@ export class PaymentLedgerComponent implements OnInit {
     this.newLink = { url: sent.url, expiresAt: sent.expiresAt, sentBy: sent.status === 'Failed' ? undefined : by };
     this.loadLinks();
     this.cdr.markForCheck();
+  }
+
+  /** Opens what the customer did through one link: when they opened the page, accepted, downloaded, started a payment. */
+  openActivity(link: PortalLinkRow, dialog: any): void {
+    this.activityLink = link;
+    this.activity = [];
+    this.activityState = 'loading';
+    this.apg.reset();
+    this.modal.open(dialog, { size: 'lg' });
+    this.portal.linkLog(link.portalLinkId).subscribe({
+      next: rows => { this.activity = rows; this.activityState = 'ready'; this.cdr.markForCheck(); },
+      error: () => { this.activityState = 'failed'; this.cdr.markForCheck(); },
+    });
   }
 
   revokeLink(id: number): void {

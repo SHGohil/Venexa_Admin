@@ -39,7 +39,7 @@ Phase A  Critical: prove the production paths ──► Phase H  Production read
 
 | Task | Module | Requirement | Frontend | Backend | Database | API | Depends on | Pri | Acceptance criteria | Testing |
 |---|---|---|---|---|---|---|---|---|---|---|
-| B1 | Portal links | Show when a customer opened their link (G-06) | "Opened N times, last on …" on the Customer link card | None (exists) | None | Use `GET PortalLinks/{id}/log` | None | P2 | Opening a link as the customer updates the card on reload | e2e in `sharing.spec` |
+| B1 | Portal links | **DONE 06 Dec 2026** Show when a customer opened their link (G-06) | "Opened N times, last on …" on the Customer link card | None (exists) | None | Use `GET PortalLinks/{id}/log` | None | P2 | Opening a link as the customer updates the card on reload | e2e in `sharing.spec` |
 | B2 | Finance | Payments and credit-notes lists for a period (G-08) | Two list pages with date filters and paging | List queries honouring Own scope | Indexes exist (`ReportDateIndexes`) | `GET Payments?from&to&page`, `GET CreditNotes?from&to&page` | Product sign-off | P2 | Totals match Accounts Export for the same days | API tests plus e2e |
 | B3 | Finance | Paid and balance per invoice (G-07) | Columns on the invoice list and page | Allocation rules | New allocation table (**schema change: approval**) | Allocation endpoints | Accountant's rules; approval | P2 | Every payment is allocated; the sum of allocations equals the ledger | API tests on the ledger maths; finance reconciliation re-run |
 

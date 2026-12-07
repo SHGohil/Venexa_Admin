@@ -32,8 +32,7 @@ whose environment points at the local API.
 ## Still to do
 
 1. Set the live API address in `environment.prod.ts`, then deploy after the API (see `Venexa_API/HANDOFF.md` for the order and the database checks).
-2. `xlsx` 0.18.5 has two advisories (`npm audit`); the fixed build is only on SheetJS's own CDN
-   (`https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz`). Replacing it is a non-registry dependency, so confirm first.
+2. (Done 07 Dec 2026, review F9) `xlsx` removed; the two exports use `src/app/shared/utils/xlsx-writer.ts`.
 3. (Done 2026-10-31) The app builds with the new `@angular/build:application` builder; output is still `dist/cuba` (`outputPath.browser` is "").
 4. Check that the **live** API really enforces sign-in. During testing it appeared to answer a request carrying a made-up
    token (not confirmed). The API in this repo's sibling does enforce it.

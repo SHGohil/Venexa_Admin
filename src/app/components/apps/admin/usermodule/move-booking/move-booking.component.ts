@@ -6,6 +6,7 @@ import { ModalRef, ModalService } from 'src/app/shared/services/modal.service';
 import { PermissionService } from 'src/app/shared/services/permission.service';
 import { PostponeDone, PostponePlan, PostponeRequest, PostponeService } from 'src/app/shared/services/postpone.service';
 import { ToastService } from 'src/app/shared/services/toast.service';
+import { localDay } from 'src/app/shared/utils/local-day';
 
 /**
  * "Move to another date…" on a booking (backlog T36): for someone who changes bookings directly (events.edit.direct). The dialog
@@ -43,7 +44,7 @@ export class MoveBookingComponent {
   private asks = new Subject<void>();
   private asking?: Subscription;
 
-  readonly today = new Date(Date.now() + 5.5 * 3600_000).toISOString().slice(0, 10);   // a calendar day in India
+  readonly today = localDay();   // today by the local calendar (F6; staff browsers are on India time)
 
   newDate = '';
   newEndDate = '';

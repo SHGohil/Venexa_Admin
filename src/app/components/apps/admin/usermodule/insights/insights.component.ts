@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, DOCUMENT, DestroyRef, OnInit, inject } from '@angular/core';
 import * as FileSaver from 'file-saver';
+import { XlsxSheet, xlsxBlob } from 'src/app/shared/utils/xlsx-writer';
 import { InsightFilters, InsightReport, InsightStat, InsightsService } from 'src/app/shared/services/insights.service';
 import { formatValue } from 'src/app/shared/utils/format';
 import { Observable, Subject, catchError, forkJoin, map, of, switchMap } from 'rxjs';
@@ -324,14 +325,13 @@ export class InsightsComponent implements OnInit {
   async exportExcel(): Promise<void> {
     const r = this.report;
     if (!r) { return; }
-    // SheetJS is about 300 kB compressed: loaded on the first export instead of with every staff page
-    const XLSX = await import('xlsx');
     const stat = (s: any) => ({
       Name: s.name, Enquiries: s.enquiries, Open: s.open, Tentative: s.tentative, Confirmed: s.confirmed, Lost: s.lost,
       'Conversion %': s.conversionPercent, 'Value of confirmed (₹)': s.revenue, 'Average per booking (₹)': s.averageValue,
     });
-    const book = XLSX.utils.book_new();
-    const add = (name: string, rows: any[]) => XLSX.utils.book_append_sheet(book, XLSX.utils.json_to_sheet(rows.length ? rows : [{ Note: 'Nothing in this period' }]), name);
+    // Written by the app's own small .xlsx writer (F9: the `xlsx` package carried advisories); the same sheets as before.
+    const book: XlsxSheet[] = [];
+    const add = (name: string, rows: any[]) => book.push({ name, rows: rows.length ? rows : [{ Note: 'Nothing in this period' }] });
 
     add('Summary', [
       { Item: 'Period', Value: `${r.from.slice(0, 10)} to ${r.to.slice(0, 10)}` },
@@ -354,7 +354,6 @@ export class InsightsComponent implements OnInit {
     add('Next quarter', r.nextQuarter.map(q => ({ Month: q.label, 'Confirmed bookings': q.events, Guests: q.guests, 'Value (₹)': q.value })));
     add('Expected collections', r.expectedCollections.map(e => ({ Month: e.label, 'Expected (₹)': e.amount })));
 
-    const buffer: any = XLSX.write(book, { bookType: 'xlsx', type: 'array' });
-    FileSaver.saveAs(new Blob([buffer], { type: 'application/octet-stream' }), `Business_Report_${this.from}_to_${this.to}.xlsx`);
+    FileSaver.saveAs(xlsxBlob(book), `Business_Report_${this.from}_to_${this.to}.xlsx`);
   }
 }

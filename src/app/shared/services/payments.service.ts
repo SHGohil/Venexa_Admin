@@ -116,6 +116,11 @@ export interface PaymentWrite {
   receivedOn?: string | null;
   reference?: string | null;
   notes?: string | null;
+  /**
+   * Idempotency key (a GUID) of the form that sent it, the same on every retry of that form (F8). When a payment with this
+   * key is already recorded, the API answers 200 with that payment, in the same shape as the 201, instead of recording another.
+   */
+  requestId?: string | null;
 }
 
 export interface InstalmentWrite {
@@ -159,6 +164,8 @@ export class PaymentsService {
   }
 
   // The screens show the API's own message in a dialog, so the global pop-up is skipped for these.
+  /** Records a payment, deposit, refund or deposit return. 201 (recorded now) and 200 (already recorded under this
+   *  `requestId`) both arrive here as the recorded row. */
   record(body: PaymentWrite): Observable<PaymentRow> {
     return this.http.post<PaymentRow>(`${this.api}/Payments`, body, { context: skipGlobalErrorDialog() });
   }

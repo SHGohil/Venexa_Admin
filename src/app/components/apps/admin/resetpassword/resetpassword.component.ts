@@ -1,9 +1,10 @@
-import { Component, OnInit, OnDestroy, ChangeDetectionStrategy } from '@angular/core';
+import { Component, OnInit, OnDestroy, ChangeDetectionStrategy, inject } from '@angular/core';
 import { AbstractControl, FormBuilder, FormControl, FormGroup, Validators } from '@angular/forms';
 import { ReportsService } from 'src/app/shared/services/reports.service';
 import { Subscription } from 'rxjs';
 import { Router } from '@angular/router';
 import Swal from 'sweetalert2';
+import { SessionService } from 'src/app/shared/services/session.service';
 
 @Component({
     selector: 'app-resetpassword',
@@ -17,8 +18,9 @@ export class ResetpasswordComponent implements OnInit, OnDestroy {
   resetForm: any;
   private isFormValidating: boolean = false;
   userid: any;
+  private readonly session = inject(SessionService);
 
-  constructor(private formBuilder : FormBuilder,public router: Router , public rservice: ReportsService, private fb: FormBuilder) 
+  constructor(private formBuilder : FormBuilder,public router: Router , public rservice: ReportsService, private fb: FormBuilder)
   {
 
     let user;
@@ -107,10 +109,9 @@ export class ResetpasswordComponent implements OnInit, OnDestroy {
         next: () => {
           // The password changed, so the current token no longer reflects reality.
           // Sign out and make the user log in again with the new one.
-          localStorage.clear();
-          localStorage.removeItem('user');
-          this.router.navigateByUrl('auth/login');
-          window.location.reload();
+          // Only this session's keys go; localStorage.clear() also wiped the theme and other preferences (F7).
+          // Reloaded once on the sign-in page, so the reload cannot land back here (and sign-in would return to this page).
+          this.session.signOut().then(() => window.location.reload());
         },
         error: (err) => {
           // Previously the failure branch was silent: a wrong current password

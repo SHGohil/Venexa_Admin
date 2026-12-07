@@ -11,6 +11,7 @@ import { ToastService } from 'src/app/shared/services/toast.service';
 import { PermissionService } from 'src/app/shared/services/permission.service';
 import { LeadSource, LeadSourcesService } from 'src/app/shared/services/lead-sources.service';
 import { LostReason, LostReasonsService } from 'src/app/shared/services/lost-reasons.service';
+import { localDayStart } from 'src/app/shared/utils/local-day';
 
 @Component({
     selector: 'app-calenderdates',
@@ -175,12 +176,8 @@ this.selectedIndex = this.months.indexOf(this.months[currentMonth]);
     this.restoreView();
     this.toggleSelection(this.selectedIndex);
       this.currentYear = new Date().getFullYear()
-      var date = new Date();
-// Convert the date to a string in ISO format
-var isoString = date.toISOString();
-
-var formattedDate  = isoString.slice(0, 10)+'T00:00:00';
-      this.getoncedatedata(formattedDate)
+      // Today by the local calendar (F6): toISOString() gave the UTC day, which is yesterday from midnight to 05:30 in India.
+      this.getoncedatedata(localDayStart())
       this.getSpecialDates(this.currentYear);
       // The whole-year calendar and the four pick lists used to load here too, for a form this screen no longer has (the
       // booking dialog loads its own lists), and the month was asked for twice. Only what the page draws is loaded now.

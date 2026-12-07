@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { Injectable, Injector, inject } from '@angular/core';
 import { type HttpEvent, HttpBackend, HttpClient, HttpHandler, type HttpInterceptor, HttpRequest, HttpErrorResponse } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { Observable, defer, firstValueFrom, throwError } from 'rxjs';
@@ -6,6 +6,7 @@ import { catchError, finalize, shareReplay, switchMap } from 'rxjs/operators';
 import Swal from 'sweetalert2';
 import { environment } from '../../../environments/environment';
 import { readAuthToken, saveRenewedToken, withRefreshLock } from '../services/auth-token';
+import { SessionService } from '../services/session.service';
 import { SKIP_GLOBAL_ERROR } from './http-error.context';
 
 /**
@@ -30,6 +31,8 @@ export class AuthInterceptor implements HttpInterceptor {
 
   // Built on the raw backend so the renewal call does not pass back through this interceptor.
   private http: HttpClient;
+
+  private readonly injector = inject(Injector);
 
   constructor(private router: Router, backend: HttpBackend) {
     this.http = new HttpClient(backend);
@@ -119,10 +122,14 @@ export class AuthInterceptor implements HttpInterceptor {
     return r.token;
   }
 
-  /** Returns the user to the login screen rather than leaving them on a page that silently shows nothing. */
+  /**
+   * Returns the user to the login screen rather than leaving them on a page that silently shows nothing, and back to this page
+   * after they sign in again. The same sign-out as the menu's (F7): it used to remove only the saved login and leave the cached
+   * permissions for whoever used the PC next. The service is looked up here, not injected, because it uses HttpClient, which
+   * is built on the interceptors.
+   */
   private endSession(): void {
-    localStorage.removeItem('user');
-    this.router.navigate(['/auth/login']);
+    this.injector.get(SessionService).signOut({ returnUrl: this.router.url });
   }
 
   private report(error: HttpErrorResponse, callerHandlesIt: boolean): void {

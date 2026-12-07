@@ -27,6 +27,18 @@ export function readAuthToken(): string {
   }
 }
 
+/** The saved login response (`{ token, userdata }`), or null when nothing readable is stored. Never throws. */
+export function readStoredUser(): any | null {
+  if (typeof window === 'undefined' || !window.localStorage) {
+    return null;
+  }
+  try {
+    return JSON.parse(localStorage.getItem('user') ?? 'null');
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Stores a renewed access token in the saved login without disturbing the rest of it.
  *

@@ -1,9 +1,10 @@
 import { Component, OnInit, ChangeDetectionStrategy, inject } from "@angular/core";
 import { FormBuilder, Validators, FormGroup } from "@angular/forms";
 import { HttpErrorResponse } from "@angular/common/http";
-import { Router } from "@angular/router";
+import { ActivatedRoute, Router } from "@angular/router";
 import {LoginService} from '../../shared/services/login.service'
 import { PermissionService } from '../../shared/services/permission.service';
+import { safeReturnUrl } from '../../shared/services/session.service';
 import { PrototypeSkinService } from '../../shared/services/prototype-skin.service';
 
 /** Which card the page shows: signing in, asking for a reset code, or using it. */
@@ -35,6 +36,8 @@ export class LoginComponent implements OnInit {
   notice: string | null = null;
   noticeIsError = false;
 
+  private readonly route = inject(ActivatedRoute);
+
   constructor(private fb: FormBuilder, public router: Router,public loginservice:LoginService, private permissions: PermissionService) {
     this.loginForm = this.fb.group({
       email: ['', [Validators.required]],
@@ -65,7 +68,10 @@ export class LoginComponent implements OnInit {
         localStorage.setItem("user", JSON.stringify(saved));
         // Load what this person may do before leaving the login page: the route guards read it, and
         // without it every screen looks forbidden and the user lands on the fallback page.
-        this.permissions.load().then(() => this.router.navigateByUrl(this.permissions.homePath())).finally(() => { this.busy = false; });
+        // Back to the page that sent them here (a guarded address, or an expired session) when it is an address inside the app
+        // (F7: it was set but ignored); otherwise their home screen. The route guards still decide whether they may open it.
+        const returnUrl = safeReturnUrl(this.route.snapshot.queryParamMap.get('returnUrl'));
+        this.permissions.load().then(() => this.router.navigateByUrl(returnUrl ?? this.permissions.homePath())).finally(() => { this.busy = false; });
       },
       (error: HttpErrorResponse) => {
          this.busy = false;

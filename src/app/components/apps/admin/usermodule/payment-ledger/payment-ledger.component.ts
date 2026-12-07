@@ -8,6 +8,7 @@ import { PortalLinkRow, PortalLinkSent, PortalLogRow, PortalService, portalActio
 import { PermissionService } from 'src/app/shared/services/permission.service';
 import { ToastService } from 'src/app/shared/services/toast.service';
 import Swal from 'sweetalert2';
+import { RequestId } from 'src/app/shared/utils/request-id';
 
 const KIND_LABELS: Record<PaymentKind, string> = {
   Payment: 'Payment received',
@@ -60,6 +61,9 @@ export class PaymentLedgerComponent implements OnInit {
   });
 
   readonly steps = new FormArray<FormGroup>([]);
+
+  /** Idempotency key of the record dialog (F8): made when it opens, sent with every Save, renewed after a success. */
+  readonly recordRequest = new RequestId();
 
   constructor(
     private route: ActivatedRoute,
@@ -180,6 +184,7 @@ export class PaymentLedgerComponent implements OnInit {
   // ---- record -----------------------------------------------------------------------------------
 
   openRecord(dialog, kind: PaymentKind = 'Payment'): void {
+    this.recordRequest.renew();   // a new entry: a new key
     this.form.reset({
       kind, amount: kind === 'Payment' && this.ledger && this.ledger.balance > 0 ? this.ledger.balance : null,
       receivedOn: '', paymentModeId: null, invoiceId: null, reference: '', notes: '',
@@ -198,8 +203,10 @@ export class PaymentLedgerComponent implements OnInit {
       eventsId: this.eventId, kind: v.kind!, amount: Number(v.amount), paymentModeId: Number(v.paymentModeId),
       invoiceId: v.kind === 'Payment' && v.invoiceId ? Number(v.invoiceId) : null,
       receivedOn: v.receivedOn || null, reference: v.reference || null, notes: v.notes || null,
+      requestId: this.recordRequest.value,   // the same on a retry of this form, so a lost answer never makes a second receipt
     }).subscribe({
       next: row => {
+        this.recordRequest.renew();
         this.saving = false;
         this.modal.dismissAll();
         this.toast.success('Recorded', row.receiptNumber ? `Receipt ${row.receiptNumber}` : 'Entry saved.');

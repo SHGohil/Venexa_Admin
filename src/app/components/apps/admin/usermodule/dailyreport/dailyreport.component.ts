@@ -7,6 +7,7 @@ import { ReportsService } from 'src/app/shared/services/reports.service';
 import { TodaysqueryService } from 'src/app/shared/services/todaysquery.service';
 import { ToastService } from 'src/app/shared/services/toast.service';
 import * as FileSaver from 'file-saver';
+import { xlsxBlob } from 'src/app/shared/utils/xlsx-writer';
 import { PermissionService } from 'src/app/shared/services/permission.service';
 import { LeadSource, LeadSourcesService } from 'src/app/shared/services/lead-sources.service';
 import { LostReason, LostReasonsService } from 'src/app/shared/services/lost-reasons.service';
@@ -461,17 +462,8 @@ geteventdetails(id: number) {
     if (rows.some(e => e?.bumpIN)) { exportData.forEach((r: any, i) => r.BumpIn = rows[i]?.bumpIN ? new Date(rows[i].bumpIN) : ''); }
     if (rows.some(e => e?.bumpOUT)) { exportData.forEach((r: any, i) => r.BumpOut = rows[i]?.bumpOUT ? new Date(rows[i].bumpOUT) : ''); }
 
-    // SheetJS is about 300 kB compressed: loaded on the first export instead of with every staff page
-    const XLSX = await import('xlsx');
-    const worksheet = XLSX.utils.json_to_sheet(exportData);
-    const workbook = {
-      Sheets: { 'Events': worksheet },
-      SheetNames: ['Events']
-    };
-
-    const excelBuffer: any = XLSX.write(workbook, { bookType: 'xlsx', type: 'array' });
-    const data: Blob = new Blob([excelBuffer], { type: 'application/octet-stream' });
-    FileSaver.saveAs(data, 'Event_Report.xlsx');
+    // Written by the app's own small .xlsx writer (F9: the `xlsx` package carried advisories); the same sheet as before.
+    FileSaver.saveAs(xlsxBlob([{ name: 'Events', rows: exportData }]), 'Event_Report.xlsx');
   }
   dateFilter(){
      const today = new Date();

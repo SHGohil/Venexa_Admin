@@ -1,4 +1,4 @@
-import { Component, OnInit, ChangeDetectionStrategy, ChangeDetectorRef, TemplateRef } from "@angular/core";
+import { Component, OnInit, ChangeDetectionStrategy, ChangeDetectorRef, TemplateRef, inject } from "@angular/core";
 import { HttpErrorResponse } from "@angular/common/http";
 import { ModalRef, ModalService } from "src/app/shared/services/modal.service";
 import { ToastService } from "src/app/shared/services/toast.service";
@@ -7,6 +7,8 @@ import { HttpClient } from "@angular/common/http";
 import { environment } from "src/environments/environment";
 import { PermissionService } from "src/app/shared/services/permission.service";
 import { skipGlobalErrorDialog } from "src/app/shared/interceptors/http-error.context";
+import { SessionService } from "src/app/shared/services/session.service";
+import { readStoredUser } from "src/app/shared/services/auth-token";
 
 @Component({
     selector: "app-my-account",
@@ -19,6 +21,7 @@ export class MyAccountComponent implements OnInit {
   public userName: string;
   roleid: any;
   username: any;
+  private readonly session = inject(SessionService);
 
   /** The signed-in person's role name (from GET /api/me), shown in the account menu. */
   get roleName(): string {
@@ -32,15 +35,8 @@ export class MyAccountComponent implements OnInit {
   constructor(public router: Router, private permissions: PermissionService, private http: HttpClient,
               private modal: ModalService, private toast: ToastService, private cdr: ChangeDetectorRef) {
 
-    let user;
-    if (typeof window !== 'undefined' && window.localStorage) {
-      user = localStorage.getItem('user');
-    }
-    var userdata = JSON.parse(user);
-    this.username = userdata.userdata.userName;
-    if (JSON.parse(localStorage.getItem("user"))) {
-    } else {
-    }
+    // Nothing stored (signed out in another tab, or the session just ended) or an unreadable value: no name, not a crash (F7).
+    this.username = readStoredUser()?.userdata?.userName ?? '';
   }
 
   ngOnInit() {}
@@ -50,12 +46,9 @@ export class MyAccountComponent implements OnInit {
     
   }
   logoutFunc() {
-    // Retire the refresh token on the server (the browser sends its HttpOnly cookie) and clear the cookie.
-    this.http.post(`${environment.backendAPIURL}/Login/logout`, {}, { withCredentials: true }).subscribe({ error: () => {} });
-    this.permissions.clear();
-    localStorage.clear();
-    localStorage.removeItem('user')
-    this.router.navigateByUrl('auth/login');
+    // Retires the refresh token on the server and removes only this session's keys: localStorage.clear() also wiped the
+    // theme and the other preferences (F7).
+    this.session.signOut({ retireOnServer: true });
   }
 
   // ---- G-22: My details ------------------------------------------------------------------------

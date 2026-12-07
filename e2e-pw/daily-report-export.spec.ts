@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import * as XLSX from 'xlsx';
+import { readXlsx, rows as sheetRows } from './xlsx-read';
 import { readFileSync } from 'fs';
 import { api, bookFree, iso, signInQuick, watch } from './helpers';
 
@@ -27,8 +27,8 @@ test('the Daily Report exports its rows without empty Bump in / Bump out columns
   const file = await download;
   expect(file.suggestedFilename()).toBe('Event_Report.xlsx');
 
-  const book = XLSX.read(readFileSync(await file.path()), { type: 'buffer' });
-  const rows: any[] = XLSX.utils.sheet_to_json(book.Sheets['Events']);
+  const book = readXlsx(readFileSync(await file.path()));
+  const rows: any[] = sheetRows(book, 'Events');
   expect(rows.length, 'only what the search leaves on screen').toBe(1);
   expect(rows[0].Guest).toBe(guest);
   expect(rows[0].Status).toBeTruthy();

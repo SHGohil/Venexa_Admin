@@ -1,5 +1,5 @@
 import { test, expect, Page } from '@playwright/test';
-import * as XLSX from 'xlsx';
+import { readXlsx, rows as sheetRows } from './xlsx-read';
 import { readFileSync } from 'fs';
 import { api, bookFree, iso as isoDay, signInQuick, watch } from './helpers';
 
@@ -120,14 +120,14 @@ test.describe('business reports', () => {
     await page.getByRole('button', { name: 'Export to Excel' }).click();
     const file = await download;
     expect(file.suggestedFilename()).toMatch(/^Business_Report_\d{4}-01-01_to_\d{4}-\d{2}-\d{2}\.xlsx$/);
-    const book = XLSX.read(readFileSync(await file.path()), { type: 'buffer' });
-    const summary: any[] = XLSX.utils.sheet_to_json(book.Sheets['Summary']);
+    const book = readXlsx(readFileSync(await file.path()));
+    const summary: any[] = sheetRows(book, 'Summary');
     const value = (item: string) => summary.find(row => row.Item === item)?.Value;
     expect(value('Enquiries that arrived in the period')).toBe(r.funnel.enquiries);
     expect(value('Invoiced in the period, less credit notes (₹)')).toBe(r.totalBilled);
     expect(value('Received in the period, less refunds (₹)')).toBe(r.totalReceived);
-    const months: any[] = XLSX.utils.sheet_to_json(book.Sheets['Money by month']);
+    const months: any[] = sheetRows(book, 'Money by month');
     expect(months.length).toBe(r.months.length);
-    expect(XLSX.utils.sheet_to_json(book.Sheets['Team']).length).toBe(Math.max(1, r.byExecutive.length));
+    expect(sheetRows(book, 'Team').length).toBe(Math.max(1, r.byExecutive.length));
   });
 });

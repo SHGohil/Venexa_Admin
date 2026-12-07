@@ -169,7 +169,13 @@ export interface InvoiceRow {
   customerName: string | null;
   total: number;
   eventDate: string | null;
+  /** G-07: for an issued invoice, what it owes after its credit notes, what is paid (oldest invoice first) and what is left. */
+  owed?: number | null;
+  paid?: number | null;
+  balance?: number | null;
 }
+
+export interface InvoiceSettled { owed: number; paid: number; balance: number; }
 
 /** An issued invoice. It carries its own copy of the seller and customer details, so it never changes. */
 export interface InvoiceDetail {
@@ -209,6 +215,8 @@ export interface InvoiceDetail {
   eventGuest: string | null;
   eventPhone: string | null;
   eventDate: string | null;
+  /** G-07: this invoice's own settlement (null for a cancelled one). */
+  settlement?: InvoiceSettled | null;
 }
 
 /** Business profile, rate card, quotes and invoices. */

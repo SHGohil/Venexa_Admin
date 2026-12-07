@@ -59,17 +59,24 @@
 
             <div class="od-event-body">
               <div class="od-block od-run-block">
-                <h4 class="ui-kicker">Run of show</h4>
+                <h4 class="ui-kicker">Run of show@if (e.runOfShow.length) { <span class="od-progress">{{ doneCount(e.runOfShow) }} of {{ e.runOfShow.length }} done</span> }</h4>
                 @if (e.runOfShow.length) {
                   <ol class="od-run">
                     @for (r of e.runOfShow; track $index) {
-                      <li [class]="'od-step od-' + phase(e.runOfShow, $index)">
+                      <li [class]="'od-step od-' + phase(e.runOfShow, $index)" [class.od-step-done]="r.done">
+                        @if (r.runOfShowItemId) {
+                          <!-- G-20: the floor ticks each line off as it happens -->
+                          <button type="button" class="od-box od-run-box" [class.od-box-on]="r.done" (click)="tickRun(r)"
+                            [disabled]="!perm.has('operations.tasks') || runBusy.has(r.runOfShowItemId)"
+                            [attr.aria-label]="(r.done ? 'Mark not done: ' : 'Mark done: ') + r.title" [attr.aria-pressed]="!!r.done"></button>
+                        }
                         <span class="od-time">{{ r.startTime }}@if (r.endTime) { <small>to {{ r.endTime }}</small> }</span>
                         <span class="od-what">
                           <b>{{ r.title }}</b>
                           @if (phase(e.runOfShow, $index) === 'now') { <span class="ui-badge ui-confirmed od-mark">Now</span> }
                           @if (phase(e.runOfShow, $index) === 'next') { <span class="ui-badge ui-open od-mark">Next</span> }
                           @if (r.ownerName) { <span class="od-owner">{{ r.ownerName }}</span> }
+                          @if (r.done) { <span class="od-owner od-done-by">Done{{ r.doneByName ? ' by ' + r.doneByName : '' }}</span> }
                           @if (r.notes) { <span class="od-note">{{ r.notes }}</span> }
                         </span>
                       </li>
@@ -119,7 +126,7 @@
                 <button type="button" class="od-box" (click)="tick(t)" [disabled]="!perm.has('operations.tasks') || busy.has(t.eventTaskId)" [attr.aria-label]="'Mark done: ' + t.title"></button>
                 <div class="od-task">
                   <b>{{ t.title }}</b>
-                  <span class="od-task-meta">{{ t.guestName }} · {{ t.assigneeName || 'Unassigned' }}</span>
+                  <span class="od-task-meta">@if (t.priority === 'High') { <span class="ui-badge ui-lost od-prio">High priority</span> }{{ t.guestName }} · {{ t.assigneeName || 'Unassigned' }}</span>
                   <span class="od-due">
                     @if (t.overdue) { <span class="ui-badge ui-lost">Overdue</span> }
                     <span [class.od-late-text]="t.overdue">due {{ dueText(t) }}</span>

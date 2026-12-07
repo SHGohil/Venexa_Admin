@@ -102,3 +102,12 @@
   .od-step::after { left: calc(3.95rem - 4px); }
   .od-tasks li { padding: var(--space-3, .75rem); }
 }
+
+// G-20: run-of-show progress. The tick sits on the right so the time line keeps its two columns.
+.od-step:has(.od-run-box) { padding-right: 3rem; }
+.od-run-box { position: absolute; right: .25rem; top: .35rem; width: 1.75rem; height: 1.75rem; }
+.od-run-box.od-box-on::after { left: .5rem; top: .15rem; }
+.od-step-done .od-what b { text-decoration: line-through; text-decoration-color: var(--text-3); color: var(--text-2); }
+.od-progress { margin-left: var(--space-2, .5rem); font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--text-2); }
+.od-done-by { color: var(--confirmed-ink); }
+.od-prio { margin-right: var(--space-1, .35rem); }

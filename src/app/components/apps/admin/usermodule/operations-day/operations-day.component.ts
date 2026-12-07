@@ -93,6 +93,21 @@ export class OperationsDayComponent implements OnInit, OnDestroy {
     return end && end <= now ? 'past' : 'now';
   }
 
+  /** G-20: run-of-show lines being ticked (no double clicks). */
+  runBusy = new Set<number>();
+
+  doneCount(list: OpsRunItem[]): number { return list.filter(r => r.done).length; }
+
+  tickRun(r: OpsRunItem): void {
+    const id = r.runOfShowItemId;
+    if (!id || !this.perm.has('operations.tasks') || this.runBusy.has(id)) { return; }
+    this.runBusy.add(id);
+    this.api.runDone(id, !r.done).subscribe({
+      next: u => { this.runBusy.delete(id); Object.assign(r, { done: u.done, doneAt: u.doneAt, doneByName: u.doneByName }); this.cdr.markForCheck(); },
+      error: () => { this.runBusy.delete(id); Swal.fire({ icon: 'error', title: 'Could not update', text: 'Please try again.' }); this.cdr.markForCheck(); },
+    });
+  }
+
   tick(task: OpsTask): void {
     if (!this.perm.has('operations.tasks') || this.busy.has(task.eventTaskId)) { return; }
     this.busy.add(task.eventTaskId);

@@ -109,11 +109,24 @@ test.describe('the invoice page', () => {
 
     await signInQuick(page);
     await page.goto(`/#/invoices/${inv.invoiceId}`);
-    const panel = page.locator('.iv-booking');
+    const panel = page.locator('.iv-booking:not(.iv-settled)');
     await expect(panel).toContainText('Whole booking, not this invoice alone', { timeout: 15_000 });
     await expect(panel).toContainText('₹18,000.00');
     await expect(panel).toContainText('₹1,00,000.00');   // still to pay for the booking: 1,18,000 − 18,000
-    await expect(panel).toContainText('not a settlement of');
+    await expect(panel).toContainText('what falls to');
+
+    // G-07: this invoice's own settlement, the booking's money paying its oldest invoice first
+    const own = page.locator('.iv-settled');
+    await expect(own).toContainText(`Paid and left on ${inv.number}`);
+    await expect(own).toContainText('₹18,000.00');
+    await expect(own).toContainText('₹1,00,000.00');
+
+    await page.goto(`/#/invoices`);
+    await page.getByLabel(/Search invoices/i).fill(inv.number);
+    const row = page.locator('tr', { hasText: inv.number });
+    await expect(row.locator('.inv-paid')).toHaveText('₹18,000.00');
+    await expect(row.locator('.inv-balance')).toHaveText('₹1,00,000.00');
+    await page.goto(`/#/invoices/${inv.invoiceId}`);
 
     await page.getByRole('button', { name: 'Cancel invoice' }).click();
     await expect(page.locator('.swal2-confirm.ui-swal-danger')).toBeVisible();

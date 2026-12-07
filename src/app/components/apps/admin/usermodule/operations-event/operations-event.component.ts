@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, HostListener, OnInit } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
-import { LAYOUT_STYLES, OperationsService, OpsLayout, OpsPack, OpsPerson, OpsTask, OpsStaffClash } from 'src/app/shared/services/operations.service';
+import { LAYOUT_STYLES, OperationsService, OpsLayout, OpsPack, OpsPerson, OpsTask, OpsStaffClash, TaskPriority } from 'src/app/shared/services/operations.service';
 import { PermissionService } from 'src/app/shared/services/permission.service';
 import { ToastService } from 'src/app/shared/services/toast.service';
 import Swal from 'sweetalert2';
@@ -49,7 +49,7 @@ export class OperationsEventComponent implements OnInit, HasUnsavedChanges {
 
   // the task being added or edited
   editing: OpsTask | null = null;
-  taskForm = { title: '', dueDate: '', dueTime: '', assigneeUserId: null as number | null, notes: '' };
+  taskForm = { title: '', dueDate: '', dueTime: '', assigneeUserId: null as number | null, notes: '', priority: 'Normal' as TaskPriority };
   showTaskForm = false;
 
   // What was last loaded, so the page can say when a list has changes that are not saved yet.
@@ -159,14 +159,14 @@ export class OperationsEventComponent implements OnInit, HasUnsavedChanges {
   startTask(task: OpsTask | null): void {
     this.editing = task;
     this.taskForm = task
-      ? { title: task.title, dueDate: task.dueDate.slice(0, 10), dueTime: task.dueTime ?? '', assigneeUserId: task.assigneeUserId, notes: task.notes ?? '' }
-      : { title: '', dueDate: this.pack?.event.eventDate?.slice(0, 10) ?? iso(new Date()), dueTime: '', assigneeUserId: null, notes: '' };
+      ? { title: task.title, dueDate: task.dueDate.slice(0, 10), dueTime: task.dueTime ?? '', assigneeUserId: task.assigneeUserId, notes: task.notes ?? '', priority: task.priority ?? 'Normal' }
+      : { title: '', dueDate: this.pack?.event.eventDate?.slice(0, 10) ?? iso(new Date()), dueTime: '', assigneeUserId: null, notes: '', priority: 'Normal' as TaskPriority };
     this.showTaskForm = true;
   }
 
   saveTask(): void {
     const f = this.taskForm;
-    const body = { title: f.title, dueDate: f.dueDate, dueTime: f.dueTime || null, assigneeUserId: f.assigneeUserId, notes: f.notes || null };
+    const body = { title: f.title, dueDate: f.dueDate, dueTime: f.dueTime || null, assigneeUserId: f.assigneeUserId, notes: f.notes || null, priority: f.priority };
     this.saving = true;
     const call = this.editing ? this.api.editTask(this.editing.eventTaskId, body) : this.api.addTask(this.eventId, body);
     call.subscribe({

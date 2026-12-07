@@ -100,6 +100,21 @@
     </footer>
   </article>
 
+  <!-- G-07: this invoice's own settlement (the booking's money pays its oldest invoice first) -->
+  @if (invoice.settlement; as st) {
+    <section class="ui-card iv-booking iv-settled no-print" aria-label="This invoice">
+      <header class="ui-card-head iv-booking-head">
+        <div><span class="ui-kicker">This invoice</span><h2>Paid and left on {{ invoice.number }}</h2></div>
+      </header>
+      <dl class="ui-stats iv-booking-stats">
+        <div><dt>Owed on this invoice</dt><dd>₹{{ st.owed | number:'1.2-2' }}</dd>@if (st.owed !== invoice.total) { <span class="iv-cap">after its credit notes</span> }</div>
+        <div><dt>Paid</dt><dd>₹{{ st.paid | number:'1.2-2' }}</dd></div>
+        <div><dt>Left to pay</dt><dd>{{ st.balance > 0 ? '₹' + (st.balance | number:'1.2-2') : 'Nothing' }}</dd></div>
+      </dl>
+      <p class="ui-help iv-booking-help">Money received for the booking pays its invoices oldest first (refunds taken off, deposits held apart).</p>
+    </section>
+  }
+
   <!-- I11: the booking's money, clearly not this invoice's settlement -->
   @if (perm.has('payments.view')) {
     <section class="ui-card iv-booking no-print" aria-label="This booking's payments">
@@ -114,7 +129,7 @@
           <div><dt>Still to pay</dt><dd>{{ l.balance < 0 ? 'Nothing' : '₹' + (l.balance | number:'1.2-2') }}</dd>@if (l.balance < 0) { <span class="iv-cap">₹{{ -l.balance | number:'1.2-2' }} received over what is owed</span> }</div>
           <div><dt>Payment</dt><dd><app-fin-status [status]="l.status"></app-fin-status></dd></div>
         </dl>
-        <p class="ui-help iv-booking-help">Payments are recorded against the booking, which can have more than one invoice, so these figures are not a settlement of {{ invoice.number }} on its own.</p>
+        <p class="ui-help iv-booking-help">Payments are recorded against the booking, which can have more than one invoice; what falls to {{ invoice.number }} itself is shown above.</p>
       } @else if (bookingLedgerFailed) {
         <p class="ui-note ui-danger iv-booking-help" role="alert">The booking's payments could not be loaded, so nothing is said about them here. The ledger has them.</p>
       } @else {

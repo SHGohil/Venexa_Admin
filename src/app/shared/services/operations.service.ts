@@ -20,7 +20,13 @@ export interface OpsHeader {
   confirmed: boolean;
 }
 
-export interface OpsRunItem { day: string; startTime: string; endTime: string | null; title: string; notes: string | null; ownerUserId: number | null; ownerName: string | null; }
+export interface OpsRunItem {
+  day: string; startTime: string; endTime: string | null; title: string; notes: string | null; ownerUserId: number | null; ownerName: string | null;
+  /** G-20: ticked off on the day (kept when the list is saved again unchanged for this line). */
+  runOfShowItemId?: number; done?: boolean; doneAt?: string | null; doneByName?: string | null;
+}
+
+export type TaskPriority = 'High' | 'Normal' | 'Low';
 export interface OpsStaff { userId: number | null; name: string | null; roleLabel: string; shiftStart: string | null; shiftEnd: string | null; notes: string | null; }
 export interface OpsLayout { style: string; tables: number; seatsPerTable: number; buffetStations: number; hasStage: boolean; hasDanceFloor: boolean; notes: string | null; }
 
@@ -39,6 +45,8 @@ export interface OpsTask {
   overdue: boolean;
   guestName: string | null;
   eventDate: string | null;
+  /** G-20: High first within a due day. */
+  priority?: TaskPriority;
 }
 
 export interface OpsPack { event: OpsHeader; runOfShow: OpsRunItem[]; tasks: OpsTask[]; staff: OpsStaff[]; layout: OpsLayout | null; }
@@ -46,7 +54,7 @@ export interface OpsDayEvent { event: OpsHeader; runOfShow: OpsRunItem[]; staff:
 export interface OpsDay { date: string; events: OpsDayEvent[]; tasks: OpsTask[]; }
 export interface OpsTemplateItem { title: string; dueOffsetDays: number; }
 
-export interface OpsTaskWrite { title: string; notes: string | null; assigneeUserId: number | null; dueDate: string; dueTime: string | null; }
+export interface OpsTaskWrite { title: string; notes: string | null; assigneeUserId: number | null; dueDate: string; dueTime: string | null; priority?: TaskPriority; }
 
 export const LAYOUT_STYLES = ['Banquet rounds', 'Theatre', 'Classroom', 'U-shape', 'Boardroom', 'Cocktail', 'Custom'];
 
@@ -93,6 +101,8 @@ export class OperationsService {
 
   addTask(eventId: number, task: OpsTaskWrite): Observable<OpsTask> { return this.http.post<OpsTask>(`${this.api}/event/${eventId}/tasks`, task, this.own); }
   editTask(taskId: number, task: OpsTaskWrite): Observable<OpsTask> { return this.http.post<OpsTask>(`${this.api}/tasks/${taskId}`, task, this.own); }
+  /** G-20: tick a run-of-show line off (operations.tasks). */
+  runDone(itemId: number, done: boolean): Observable<OpsRunItem> { return this.http.post<OpsRunItem>(`${this.api}/run-of-show/${itemId}/done`, { done }, this.own); }
   setDone(taskId: number, done: boolean): Observable<OpsTask> { return this.http.post<OpsTask>(`${this.api}/tasks/${taskId}/done`, { done }, this.own); }
   deleteTask(taskId: number): Observable<void> { return this.http.post<void>(`${this.api}/tasks/${taskId}/delete`, {}, this.own); }
 

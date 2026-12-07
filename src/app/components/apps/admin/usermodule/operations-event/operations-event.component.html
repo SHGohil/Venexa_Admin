@@ -121,6 +121,11 @@
                   @for (p of people; track p.userId) { <option [ngValue]="p.userId">{{ p.name }}</option> }
                 </select>
               </div>
+              <div class="ui-field"><label for="tkPriority">Priority</label>
+                <select id="tkPriority" class="ui-select" name="priority" [(ngModel)]="taskForm.priority">
+                  <option value="High">High</option><option value="Normal">Normal</option><option value="Low">Low</option>
+                </select>
+              </div>
               <div class="ui-field oe-f-wide"><label for="tkNote">Note</label><input id="tkNote" class="ui-input" name="notes" [(ngModel)]="taskForm.notes" maxlength="500" placeholder="Note (optional)" aria-label="Note"></div>
             </div>
             <div class="oe-foot oe-foot-tight">
@@ -140,6 +145,8 @@
               <div class="oe-task">
                 <b>{{ t.title }}</b>
                 <span class="oe-task-meta">
+                  @if (t.priority === 'High') { <span class="ui-badge ui-lost oe-prio">High priority</span> }
+                  @if (t.priority === 'Low') { <span class="ui-badge ui-neutral oe-prio">Low priority</span> }
                   <span>{{ t.assigneeName || 'Unassigned' }}</span>
                   @if (t.overdue) { <span class="ui-badge ui-lost">Overdue</span> }
                   <span [class.oe-late-text]="t.overdue">due {{ dueText(t) }}</span>

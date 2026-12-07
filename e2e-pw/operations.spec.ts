@@ -44,6 +44,42 @@ test.describe('the day view', () => {
   });
 });
 
+test.describe('progress and priority (G-20)', () => {
+  test('the floor ticks run of show lines off on the day view, and high-priority tasks are marked and come first', async ({ page }) => {
+    const guest = `E2E Ops Progress ${unique()}`;
+    const id = await confirmedEvent(guest, 0);
+    await a.put(`/Operations/event/${id}/run-of-show`, [
+      { day: iso(0), startTime: '00:01', endTime: '00:02', title: 'Hall opens' },
+      { day: iso(0), startTime: '23:58', title: 'Lights out' },
+    ]);
+    await a.post(`/Operations/event/${id}/tasks`, { title: 'E2E ordinary task', dueDate: iso(0) });
+    await a.post(`/Operations/event/${id}/tasks`, { title: 'E2E urgent task', dueDate: iso(0), priority: 'High' });
+
+    await signInQuick(page);
+    const problems = watch(page);
+    await page.goto('/#/operations');
+    const card = page.locator('.od-event', { hasText: guest });
+    await expect(card).toBeVisible({ timeout: 15_000 });
+    await expect(card.locator('.od-progress')).toHaveText('0 of 2 done');
+    await card.getByRole('button', { name: 'Mark done: Hall opens' }).click();
+    await expect(card.locator('.od-progress')).toHaveText('1 of 2 done');
+    await expect(card.locator('.od-step-done')).toContainText('Done by');
+    expect((await a.get(`/Operations/event/${id}`)).runOfShow[0].done).toBe(true);
+
+    // a high-priority task is marked and listed before an ordinary one due the same day
+    const urgent = page.locator('.od-tasks li', { hasText: 'E2E urgent task' }).first();
+    await expect(urgent.locator('.od-prio')).toHaveText('High priority');
+    const titles = await page.locator('.od-tasks li b').allInnerTexts();
+    expect(titles.indexOf('E2E urgent task')).toBeLessThan(titles.indexOf('E2E ordinary task'));
+
+    // the event page lists the same task with its priority
+    await page.goto(`/#/operations/event/${id}`);
+    await page.getByRole('tab', { name: /Tasks/ }).click();
+    await expect(page.locator('.oe-tasks li', { hasText: 'E2E urgent task' }).locator('.oe-prio')).toHaveText('High priority');
+    expect(problems.failed).toEqual([]);
+  });
+});
+
 test.describe('the event page', () => {
   test('says when a list has unsaved changes, warns of too few seats and asks before deleting a task', async ({ page }) => {
     const id = await confirmedEvent(`E2E Ops Event ${unique()}`, 5, 120);

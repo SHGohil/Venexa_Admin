@@ -131,7 +131,7 @@ export class RolesComponent implements OnInit {
   newRole(content: TemplateRef<unknown>): void {
     this.draft = this.blankDraft();
     this.startedFrom = null;
-    this.modalRef = this.modalService.open(content, { size: 'lg' });
+    this.modalRef = this.modalService.open(content, { size: 'lg', watchInputs: true });
   }
 
   edit(role: RoleSummary, content: TemplateRef<unknown>): void {
@@ -148,7 +148,7 @@ export class RolesComponent implements OnInit {
         isSystem: detail.isSystem,
         grants,
       };
-      this.modalRef = this.modalService.open(content, { size: 'lg' });
+      this.modalRef = this.modalService.open(content, { size: 'lg', watchInputs: true });
     });
   }
 

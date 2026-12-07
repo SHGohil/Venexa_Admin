@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, Input, TemplateRef, ViewChild } from '@angular/core';
 import * as FileSaver from 'file-saver';
 import { DocumentDraft, DocumentKind, DocumentsService } from 'src/app/shared/services/documents.service';
-import { ModalService } from 'src/app/shared/services/modal.service';
+import { ModalRef, ModalService } from 'src/app/shared/services/modal.service';
 import { PermissionService } from 'src/app/shared/services/permission.service';
 import { ToastService } from 'src/app/shared/services/toast.service';
 import Swal from 'sweetalert2';
@@ -53,12 +53,15 @@ export class DocumentActionsComponent {
     });
   }
 
+  /** The open email dialog (G-24: it asks before throwing away an edited email, never after one was sent). */
+  private ref: ModalRef | null = null;
+
   openEmail(): void {
     this.draft = null;
     this.error = null;
     this.result = null;
     this.loadingDraft = true;
-    this.modal.open(this.mailDialog, { size: 'md' });
+    this.ref = this.modal.open(this.mailDialog, { size: 'md', watchInputs: true });
     this.docs.draft(this.kind, this.id).subscribe({
       next: d => {
         this.draft = d;
@@ -80,7 +83,7 @@ export class DocumentActionsComponent {
     this.sending = true;
     this.error = null;
     this.docs.send({ kind: this.kind, id: this.id, to: this.form.to.trim(), toName: this.draft?.toName, subject: this.form.subject.trim(), message: this.form.message.trim() }).subscribe({
-      next: r => { this.sending = false; this.result = r; if (r.status === 'Sent') { this.toast.success('Email sent', `The ${this.label} was emailed to ${this.form.to.trim()}.`); } this.cdr.markForCheck(); },
+      next: r => { this.sending = false; this.result = r; this.ref?.markSaved(); if (r.status === 'Sent') { this.toast.success('Email sent', `The ${this.label} was emailed to ${this.form.to.trim()}.`); } this.cdr.markForCheck(); },
       error: e => { this.sending = false; this.error = errorText(e, 'The email could not be sent.'); this.cdr.markForCheck(); },
     });
   }

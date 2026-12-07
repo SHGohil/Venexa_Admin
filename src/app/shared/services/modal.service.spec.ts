@@ -54,6 +54,30 @@ describe('ModalRef (R-40 / G-24)', () => {
     expect(close).toHaveBeenCalled();
   });
 
+  it('watchInputs: nothing changed closes at once; a change asks; markSaved makes it close at once again', () => {
+    const fire = spyOn(Swal, 'fire').and.returnValue(new Promise(() => {}) as any);
+    const { ref, close, dialogRef } = attached();
+    ref.watchChanges();
+    expect(dialogRef.disableClose).toBeTrue();
+    ref.dismiss();
+    expect(close).toHaveBeenCalledTimes(1);
+    expect(fire).not.toHaveBeenCalled();
+
+    const second = attached();
+    second.ref.watchChanges();
+    second.ref.noteChange();
+    second.ref.dismiss();
+    expect(fire).toHaveBeenCalledTimes(1);
+    expect(second.close).not.toHaveBeenCalled();
+
+    const third = attached();
+    third.ref.watchChanges();
+    third.ref.noteChange();
+    third.ref.markSaved();
+    third.ref.dismiss();
+    expect(third.close).toHaveBeenCalled();
+  });
+
   it('a close after saving never asks', () => {
     const fire = spyOn(Swal, 'fire');
     const { ref, close } = attached(() => true);

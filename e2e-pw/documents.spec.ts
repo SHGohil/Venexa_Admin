@@ -53,6 +53,7 @@ test.describe('emailing a document', () => {
     await page.locator('#daTo').fill('someone@example.com');
     await expect(page.getByRole('button', { name: 'Send email' })).toBeEnabled();
     await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: 'Leave without saving' }).click();   // the address was typed (G-24)
 
     await a.post('/Settings/documents', { emailEnabled: false });
     await page.getByRole('button', { name: 'Email to customer' }).click();

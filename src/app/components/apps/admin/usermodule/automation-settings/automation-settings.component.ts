@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, HostListener, OnInit, inject } from '@angular/core';
+import { HasUnsavedChanges, warnOnUnload } from 'src/app/shared/guard/unsaved-changes.guard';
 import { FormBuilder, Validators } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
 import { AutomationSettings, AutomationsService } from 'src/app/shared/services/automations.service';
@@ -16,7 +17,13 @@ import { ToastService } from 'src/app/shared/services/toast.service';
   standalone: false,
   changeDetection: ChangeDetectionStrategy.Eager,
 })
-export class AutomationSettingsComponent implements OnInit {
+export class AutomationSettingsComponent implements OnInit, HasUnsavedChanges {
+  /** R-40 / G-24: leaving the page or closing the tab with unsaved changes asks first. */
+  hasUnsavedChanges(): boolean { return this.form.dirty && !this.saving; }
+
+  @HostListener('window:beforeunload', ['$event'])
+  onBeforeUnload(event: BeforeUnloadEvent): void { warnOnUnload(event, this.hasUnsavedChanges()); }
+
   private api = inject(AutomationsService);
   private toast = inject(ToastService);
   private cdr = inject(ChangeDetectorRef);
@@ -63,7 +70,7 @@ export class AutomationSettingsComponent implements OnInit {
       quoteExpiryReminderDays: Number(v.quoteExpiryReminderDays),
       holdExpiryReminder: !!v.holdExpiryReminder,
     }).subscribe({
-      next: () => { this.saving = false; this.toast.success('Saved', 'The automations are updated.'); this.cdr.markForCheck(); },
+      next: () => { this.saving = false; this.form.markAsPristine(); this.toast.success('Saved', 'The automations are updated.'); this.cdr.markForCheck(); },
       error: (e: HttpErrorResponse) => {
         this.saving = false;
         this.error = typeof e.error === 'string' && e.error ? e.error : 'The automations were not saved. Please try again.';

@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, HostListener, OnInit, inject } from '@angular/core';
+import { HasUnsavedChanges, warnOnUnload } from 'src/app/shared/guard/unsaved-changes.guard';
 import { FormBuilder, Validators } from '@angular/forms';
 import { AssistService, AssistSettings } from 'src/app/shared/services/assist.service';
 import { ToastService } from 'src/app/shared/services/toast.service';
@@ -12,7 +13,13 @@ import Swal from 'sweetalert2';
   standalone: false,
   changeDetection: ChangeDetectionStrategy.Eager,
 })
-export class AssistantSettingsComponent implements OnInit {
+export class AssistantSettingsComponent implements OnInit, HasUnsavedChanges {
+  /** R-40 / G-24: leaving the page or closing the tab with unsaved changes asks first. */
+  hasUnsavedChanges(): boolean { return this.form.dirty && !this.saving; }
+
+  @HostListener('window:beforeunload', ['$event'])
+  onBeforeUnload(event: BeforeUnloadEvent): void { warnOnUnload(event, this.hasUnsavedChanges()); }
+
   info: AssistSettings | null = null;
   loading = true;
   /** The settings could not be loaded: the form is not shown, so defaults cannot be saved over the real values. */
@@ -48,7 +55,7 @@ export class AssistantSettingsComponent implements OnInit {
     const v = this.form.getRawValue();
     this.saving = true;
     this.api.saveSettings({ enabled: !!v.enabled, note: v.note ?? '' }).subscribe({
-      next: () => { this.saving = false; this.toast.success('Saved', v.enabled ? 'The assistant is on.' : 'The assistant is off.'); this.cdr.markForCheck(); },
+      next: () => { this.saving = false; this.form.markAsPristine(); this.toast.success('Saved', v.enabled ? 'The assistant is on.' : 'The assistant is off.'); this.cdr.markForCheck(); },
       error: e => {
         this.saving = false;
         Swal.fire({ icon: 'error', title: 'Could not save', text: typeof e?.error === 'string' ? e.error : 'Please check the details.' });

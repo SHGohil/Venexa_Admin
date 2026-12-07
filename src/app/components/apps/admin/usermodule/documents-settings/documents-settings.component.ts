@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, HostListener, OnInit, inject } from '@angular/core';
+import { HasUnsavedChanges, warnOnUnload } from 'src/app/shared/guard/unsaved-changes.guard';
 import { FormBuilder, Validators } from '@angular/forms';
 import { DocumentSettings, DocumentsService } from 'src/app/shared/services/documents.service';
 import { ToastService } from 'src/app/shared/services/toast.service';
@@ -12,7 +13,13 @@ import Swal from 'sweetalert2';
   standalone: false,
   changeDetection: ChangeDetectionStrategy.Eager,
 })
-export class DocumentsSettingsComponent implements OnInit {
+export class DocumentsSettingsComponent implements OnInit, HasUnsavedChanges {
+  /** R-40 / G-24: leaving the page or closing the tab with unsaved changes asks first. */
+  hasUnsavedChanges(): boolean { return this.form.dirty && !this.saving; }
+
+  @HostListener('window:beforeunload', ['$event'])
+  onBeforeUnload(event: BeforeUnloadEvent): void { warnOnUnload(event, this.hasUnsavedChanges()); }
+
   info: DocumentSettings | null = null;
   loading = true;
   /** The settings could not be loaded: the form is not shown, so defaults cannot be saved over the real values. */
@@ -66,7 +73,7 @@ export class DocumentsSettingsComponent implements OnInit {
       // the built-in sample is stored as "no template" so improvements to it reach everyone who never changed it
       agreementTemplate: this.usingSample ? '' : (v.agreementTemplate ?? ''),
     }).subscribe({
-      next: () => { this.saving = false; this.toast.success('Saved', 'New agreements use this wording.'); this.cdr.markForCheck(); },
+      next: () => { this.saving = false; this.form.markAsPristine(); this.toast.success('Saved', 'New agreements use this wording.'); this.cdr.markForCheck(); },
       error: e => {
         this.saving = false;
         Swal.fire({ icon: 'error', title: 'Could not save', text: typeof e?.error === 'string' ? e.error : 'Please check the details.' });

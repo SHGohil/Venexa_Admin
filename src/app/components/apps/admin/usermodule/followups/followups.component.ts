@@ -99,13 +99,13 @@ export class FollowupsComponent implements OnInit {
   openDone(row: FollowUpRow, dialog): void {
     this.current = row;
     this.doneForm.reset({ note: '', planNext: false, nextDueDate: '', nextType: row.type, nextNote: '' });
-    this.modal.open(dialog, { size: 'md' });
+    this.modal.open(dialog, { size: 'md', watchInputs: true });
   }
 
   openReschedule(row: FollowUpRow, dialog): void {
     this.current = row;
     this.rescheduleForm.reset({ dueDate: row.dueDate.slice(0, 10), type: row.type, note: row.note ?? '' });
-    this.modal.open(dialog, { size: 'md' });
+    this.modal.open(dialog, { size: 'md', watchInputs: true });
   }
 
   saveDone(): void {

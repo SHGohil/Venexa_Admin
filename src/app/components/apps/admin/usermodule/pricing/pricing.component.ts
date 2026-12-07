@@ -120,7 +120,7 @@ export class PricingComponent implements OnInit {
       percent: rule?.percent ?? 10,
       isActive: rule?.isActive ?? true,
     });
-    this.modal.open(dialog, { size: 'md' });
+    this.modal.open(dialog, { size: 'md', watchInputs: true });
   }
 
   toggleDay(day: string): void {
@@ -184,7 +184,7 @@ export class PricingComponent implements OnInit {
     for (const line of pack?.lines ?? [this.blankLine()]) {
       this.lineArray.push(this.lineGroup(line));
     }
-    this.modal.open(dialog, { size: 'xl' });
+    this.modal.open(dialog, { size: 'xl', watchInputs: true });
   }
 
   private blankLine() {

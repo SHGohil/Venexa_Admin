@@ -79,7 +79,7 @@ export class CreditNotesComponent implements OnInit {
       description: l.description, sacCode: l.sacCode ?? null, unit: l.unit ?? null, quantity: 0, unitPrice: l.unitPrice,
       discountPercent: l.discountPercent, gstRate: l.gstRate, fromInvoice: true, maxQuantity: l.quantity,
     }));
-    this.modal.open(this.issueDialog, { size: 'lg' });
+    this.modal.open(this.issueDialog, { size: 'lg', watchInputs: true });
   }
 
   addLine(): void {

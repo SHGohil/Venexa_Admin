@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, HostListener, OnInit, inject } from '@angular/core';
+import { HasUnsavedChanges, warnOnUnload } from 'src/app/shared/guard/unsaved-changes.guard';
 import { FormBuilder, Validators } from '@angular/forms';
 import { PublicEnquiryService } from 'src/app/shared/services/public-enquiry.service';
 import { ToastService } from 'src/app/shared/services/toast.service';
@@ -12,7 +13,13 @@ import Swal from 'sweetalert2';
   standalone: false,
   changeDetection: ChangeDetectionStrategy.Eager,
 })
-export class PublicEnquirySettingsComponent implements OnInit {
+export class PublicEnquirySettingsComponent implements OnInit, HasUnsavedChanges {
+  /** R-40 / G-24: leaving the page or closing the tab with unsaved changes asks first. */
+  hasUnsavedChanges(): boolean { return this.form.dirty && !this.saving; }
+
+  @HostListener('window:beforeunload', ['$event'])
+  onBeforeUnload(event: BeforeUnloadEvent): void { warnOnUnload(event, this.hasUnsavedChanges()); }
+
   venues: { venueId: number; venueName: string }[] = [];
   chosen = new Set<number>();
   loading = true;
@@ -68,7 +75,7 @@ export class PublicEnquirySettingsComponent implements OnInit {
     const v = this.form.getRawValue();
     this.saving = true;
     this.api.saveSettings({ enabled: !!v.enabled, venueIds: [...this.chosen], intro: v.intro || null, alertPhones: v.alertPhones || null }).subscribe({
-      next: () => { this.saving = false; this.toast.success('Saved', v.enabled ? 'The enquiry page is on.' : 'The enquiry page is off.'); this.cdr.markForCheck(); },
+      next: () => { this.saving = false; this.form.markAsPristine(); this.toast.success('Saved', v.enabled ? 'The enquiry page is on.' : 'The enquiry page is off.'); this.cdr.markForCheck(); },
       error: error => {
         this.saving = false;
         Swal.fire({ icon: 'error', title: 'Could not save', text: typeof error?.error === 'string' ? error.error : 'Please check the details.' });

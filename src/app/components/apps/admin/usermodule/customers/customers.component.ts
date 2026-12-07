@@ -107,7 +107,7 @@ export class CustomersComponent implements OnInit {
       });
       // An anonymised customer is a record of what happened, not a person: nothing to edit.
       if (detail.anonymisedAt) this.form.disable(); else this.form.enable();
-      this.modal.open(dialog, { size: 'drawer' });
+      this.modal.open(dialog, { size: 'drawer', watchInputs: true });
     });
   }
 
@@ -174,7 +174,7 @@ export class CustomersComponent implements OnInit {
     this.consents = [];
     this.form.enable();
     this.form.reset({ name: '', phone: '', email: '', company: '', notes: '', messageOptIn: false });
-    this.modal.open(dialog, { size: 'drawer' });
+    this.modal.open(dialog, { size: 'drawer', watchInputs: true });
   }
 
   save(): void {

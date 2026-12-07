@@ -97,7 +97,7 @@ export class MasterDataComponent implements OnInit {
   openNew(dialog): void {
     this.editing = null;
     this.form = this.buildForm(this.active);
-    this.modal.open(dialog, { size: 'md' });
+    this.modal.open(dialog, { size: 'md', watchInputs: true });
   }
 
   openEdit(row: any, dialog): void {
@@ -106,7 +106,7 @@ export class MasterDataComponent implements OnInit {
     const value: Record<string, any> = { name: this.nameOf(row), isActive: row.isActive !== false };
     for (const f of this.active.fields) value[f.key] = row[f.key] ?? '';
     this.form.reset(value);
-    this.modal.open(dialog, { size: 'md' });
+    this.modal.open(dialog, { size: 'md', watchInputs: true });
   }
 
   save(): void {

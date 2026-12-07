@@ -96,7 +96,7 @@ export class MoveBookingComponent {
       }
       this.cdr.markForCheck();
     });
-    this.ref = this.modal.open(dialog, { size: 'lg' });
+    this.ref = this.modal.open(dialog, { size: 'lg', watchInputs: true });
     this.ref.closed.subscribe(() => this.asking?.unsubscribe());
   }
 

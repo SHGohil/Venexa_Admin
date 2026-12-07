@@ -127,7 +127,7 @@ export class MessagesComponent implements OnInit {
   openTemplate(template: MessageTemplate, dialog): void {
     this.editing = template;
     this.templateForm.reset({ body: template.body, providerTemplateName: template.providerTemplateName ?? '', isEnabled: template.isEnabled });
-    this.modal.open(dialog, { size: 'lg' });
+    this.modal.open(dialog, { size: 'lg', watchInputs: true });
   }
 
   insert(placeholder: string): void {

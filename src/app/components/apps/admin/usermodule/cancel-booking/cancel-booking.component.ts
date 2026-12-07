@@ -72,7 +72,7 @@ export class CancelBookingComponent implements OnInit {
       },
       error: (e: HttpErrorResponse) => { this.previewing = false; this.error = this.text(e); this.cdr.markForCheck(); },
     });
-    this.modal.open(dialog, { size: 'lg' });
+    this.modal.open(dialog, { size: 'lg', watchInputs: true });
   }
 
   /** The figures again for another share kept (the API works them out). */

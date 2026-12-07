@@ -84,7 +84,7 @@ export class RoomsComponent implements OnInit {
     this.problems = [];
     this.problemCount = 0;
     this.checked = false;
-    this.modal.open(dialog, { size: 'lg' });
+    this.modal.open(dialog, { size: 'lg', watchInputs: true });
   }
 
   togglePart(id: number): void {

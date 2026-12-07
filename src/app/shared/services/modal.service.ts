@@ -14,6 +14,11 @@ export interface ModalOptions {
    * `close(result)` (after a save) never asks.
    */
   isDirty?: () => boolean;
+  /**
+   * G-24 for dialogs that keep no dirty state of their own: once the person types, ticks or picks anything inside the dialog, it
+   * counts as changed and closing asks first. Call `markSaved()` on the handle after a save that leaves the dialog open.
+   */
+  watchInputs?: boolean;
 }
 
 /**
@@ -25,11 +30,22 @@ export class ModalRef {
   private ref?: DialogRef<unknown, unknown>;
   private isDirty?: () => boolean;
   private asking = false;
+  /** Set by `watchInputs` when the person changed something in the dialog; cleared by `markSaved()`. */
+  private changed = false;
 
   attach(ref: DialogRef<unknown, unknown>, isDirty?: () => boolean): void {
     this.ref = ref;
     if (isDirty) this.guard(isDirty);
   }
+
+  /** `watchInputs`: what was changed has been saved (the dialog stays open, for example to show a result). */
+  markSaved(): void { this.changed = false; }
+
+  /** `watchInputs`: the person changed something (called by ModalService from the dialog's own input events). */
+  noteChange(): void { this.changed = true; }
+
+  /** `watchInputs`: guard on what the person changed since opening or the last `markSaved()`. */
+  watchChanges(): void { this.guard(() => this.changed); }
 
   /**
    * From now on Escape, a click outside, the cross and `dismiss()` ask "Leave without saving?" while `isDirty()` is true.
@@ -97,9 +113,17 @@ export class ModalService {
       ...(drawer ? { height: '100%', positionStrategy: this.overlay.position().global().right('0').top('0') } : {}),
     });
     handle.attach(ref, options.isDirty);
+    if (options.watchInputs) handle.watchChanges();
     // Name the dialog by its title for screen readers (T38): the CDK container carries the dialog's id and role.
     setTimeout(() => {
       const box = document.getElementById(ref.id);
+      if (box && options.watchInputs) {
+        // typing and ticking fire input/change; a pick from an ng-select list is a click on one of its options
+        const changed = () => handle.noteChange();
+        box.addEventListener('input', changed);
+        box.addEventListener('change', changed);
+        box.addEventListener('click', e => { if ((e.target as HTMLElement | null)?.closest?.('.ng-option')) changed(); });
+      }
       const title = box?.querySelector<HTMLElement>('.ui-modal-title, h1, h2, h3, h4');
       if (box && title && !box.hasAttribute('aria-labelledby')) {
         if (!title.id) title.id = `${ref.id}-title`;

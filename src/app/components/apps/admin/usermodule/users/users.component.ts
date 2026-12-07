@@ -145,7 +145,7 @@ openAccess(item, content) {
       this.accessChoice[o.key] = o.scope;
     }
     this.accessUser = detail;
-    this.modalService.open(content, { size: 'lg' });
+    this.modalService.open(content, { size: 'lg', watchInputs: true });
   });
 }
 
@@ -191,7 +191,7 @@ add(content){
   // A new user must have a password.
   this.userForm.controls.password.setValidators([Validators.required, Validators.minLength(8)]);
   this.userForm.controls.password.updateValueAndValidity();
-  this.modalService.open(content, { size: 'lg'})
+  this.modalService.open(content, { size: 'lg', watchInputs: true })
 }
 edit(item,content){
 this.flag=2;
@@ -200,7 +200,7 @@ this.flag=2;
   // A password typed while editing must still be long enough.
   this.userForm.controls.password.setValidators(Validators.minLength(8));
   this.userForm.controls.password.updateValueAndValidity();
-  this.modalService.open(content, { size: 'lg'})
+  this.modalService.open(content, { size: 'lg', watchInputs: true })
   this.userForm.controls.userId.setValue(item.userId)
   this.userForm.controls.userName.setValue(item.userName)
   this.userForm.controls.mobileNumber.setValue(item.mobileNumber)
@@ -343,7 +343,7 @@ openHandover(item: any, dialog: any) {
   this.handoverUser = item;
   this.handoverTo = null;
   this.handoverSaving = false;
-  this.modalService.open(dialog, { size: 'md' });
+  this.modalService.open(dialog, { size: 'md', watchInputs: true });
 }
 
 saveHandover() {

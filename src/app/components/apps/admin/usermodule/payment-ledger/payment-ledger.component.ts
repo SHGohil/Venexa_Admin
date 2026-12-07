@@ -184,7 +184,7 @@ export class PaymentLedgerComponent implements OnInit {
       kind, amount: kind === 'Payment' && this.ledger && this.ledger.balance > 0 ? this.ledger.balance : null,
       receivedOn: '', paymentModeId: null, invoiceId: null, reference: '', notes: '',
     });
-    this.modal.open(dialog, { size: 'md' });
+    this.modal.open(dialog, { size: 'md', watchInputs: true });
   }
 
   saveRecord(): void {
@@ -255,7 +255,7 @@ export class PaymentLedgerComponent implements OnInit {
       this.steps.push(this.newStep('Advance'));
       this.steps.push(this.newStep('Final payment'));
     }
-    this.modal.open(dialog, { size: 'lg' });
+    this.modal.open(dialog, { size: 'lg', watchInputs: true });
   }
 
   addStep(): void {

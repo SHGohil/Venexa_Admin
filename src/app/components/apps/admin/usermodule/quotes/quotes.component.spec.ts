@@ -1,0 +1,82 @@
+import { TestBed } from '@angular/core/testing';
+import { Router } from '@angular/router';
+import { Subject, throwError } from 'rxjs';
+import { BillingService, QuotePreview } from 'src/app/shared/services/billing.service';
+import { ModalService } from 'src/app/shared/services/modal.service';
+import { PermissionService } from 'src/app/shared/services/permission.service';
+import { PricingService } from 'src/app/shared/services/pricing.service';
+import { ToastService } from 'src/app/shared/services/toast.service';
+import { QuotesComponent } from './quotes.component';
+
+// G-12: the quote editor's rules that matter for money. The totals always come from the server (Phase 08.1 I2): an answer for
+// lines that have changed since is thrown away, a failed answer shows no totals at all, and a sent quote shows its saved figures.
+describe('QuotesComponent (quote editor)', () => {
+  let component: QuotesComponent;
+  let answers: Subject<QuotePreview>[];
+  let billing: jasmine.SpyObj<BillingService>;
+
+  const preview = (total: number): QuotePreview => ({
+    intraState: true, placeOfSupplyState: '36',
+    lines: [{ taxable: total / 1.18, cgst: total * 0.09 / 1.18, sgst: total * 0.09 / 1.18, igst: 0 } as any],
+    totals: { subtotal: total / 1.18, cgst: 0, sgst: 0, igst: 0, roundOff: 0, total } as any,
+  } as QuotePreview);
+
+  beforeEach(() => {
+    answers = [];
+    billing = jasmine.createSpyObj<BillingService>('BillingService', ['previewQuote']);
+    billing.previewQuote.and.callFake(() => { const s = new Subject<QuotePreview>(); answers.push(s); return s.asObservable(); });
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: BillingService, useValue: billing },
+        { provide: PricingService, useValue: {} },
+        { provide: ModalService, useValue: { open: () => ({}) } },
+        { provide: ToastService, useValue: jasmine.createSpyObj('ToastService', ['success']) },
+        { provide: Router, useValue: {} },
+        { provide: PermissionService, useValue: { has: () => true } },
+      ],
+    });
+    TestBed.overrideComponent(QuotesComponent, { set: { template: '', styleUrls: [] } });
+    component = TestBed.createComponent(QuotesComponent).componentInstance;   // ngOnInit is not run: nothing is loaded
+    component.quote = { quoteId: 1, eventsId: 2, status: 'Draft', validUntil: '2026-12-31', lines: [] } as any;
+    component.lines = [{ description: 'Hall rent', sacCode: '', unit: 'event', quantity: 1, unitPrice: 100000, discountPercent: 0, gstRate: 18 }];
+  });
+
+  it('shows the totals of the latest lines only, never an older answer that arrives late', () => {
+    component.refreshPreview();                 // for 1 x 1,00,000
+    component.lines[0].quantity = 2;
+    component.refreshPreview();                 // for 2 x 1,00,000
+    answers[1].next(preview(236000));
+    answers[0].next(preview(118000));           // the older answer arrives last
+    expect(component.previewState).toBe('ok');
+    expect(component.totals!.total).toBe(236000);
+  });
+
+  it('shows no totals when the server could not work them out', () => {
+    billing.previewQuote.and.returnValue(throwError(() => ({ error: 'GST number is not valid' })));
+    component.refreshPreview();
+    expect(component.previewState).toBe('failed');
+    expect(component.totals).toBeNull();
+    expect(component.lineTotal(0)).toBeNull();
+    expect(component.previewError).toBe('GST number is not valid');
+  });
+
+  it('does not ask the server while a line is incomplete', () => {
+    component.lines[0].description = '  ';
+    component.refreshPreview();
+    expect(component.previewState).toBe('incomplete');
+    expect(billing.previewQuote).not.toHaveBeenCalled();
+  });
+
+  it('a sent quote shows its saved figures, not a working-out', () => {
+    component.quote = { ...component.quote!, status: 'Sent', subtotal: 100000, cgst: 9000, sgst: 9000, igst: 0, roundOff: 0, total: 118000, intraState: true } as any;
+    expect(component.editable).toBeFalse();
+    expect(component.totals!.total).toBe(118000);
+  });
+
+  it('counts a changed line as unsaved (G-24), and nothing else', () => {
+    (component as any).editSnap = (component as any).editKey();
+    expect(component.editorDirty).toBeFalse();
+    component.lines[0].unitPrice = 90000;
+    expect(component.editorDirty).toBeTrue();
+  });
+});

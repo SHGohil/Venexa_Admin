@@ -76,7 +76,7 @@ export class RateCardComponent implements OnInit {
   openNew(dialog): void {
     this.editing = null;
     this.form.reset({ name: '', category: '', unit: 'event', unitPrice: 0, gstRate: 18, sacCode: '', isActive: true });
-    this.modal.open(dialog, { size: 'md' });
+    this.modal.open(dialog, { size: 'md', watchInputs: true });
   }
 
   openEdit(item: RateItem, dialog): void {
@@ -85,7 +85,7 @@ export class RateCardComponent implements OnInit {
       name: item.name, category: item.category ?? '', unit: item.unit, unitPrice: item.unitPrice,
       gstRate: item.gstRate, sacCode: item.sacCode ?? '', isActive: item.isActive,
     });
-    this.modal.open(dialog, { size: 'md' });
+    this.modal.open(dialog, { size: 'md', watchInputs: true });
   }
 
   save(): void {

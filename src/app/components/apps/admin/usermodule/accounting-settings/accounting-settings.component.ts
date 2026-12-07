@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, HostListener, OnInit, inject } from '@angular/core';
+import { HasUnsavedChanges, warnOnUnload } from 'src/app/shared/guard/unsaved-changes.guard';
 import { FormBuilder, Validators } from '@angular/forms';
 import { AccountingMode, AccountingService, AccountingSettings } from 'src/app/shared/services/accounting.service';
 import { ToastService } from 'src/app/shared/services/toast.service';
@@ -12,7 +13,13 @@ import Swal from 'sweetalert2';
   standalone: false,
   changeDetection: ChangeDetectionStrategy.Eager,
 })
-export class AccountingSettingsComponent implements OnInit {
+export class AccountingSettingsComponent implements OnInit, HasUnsavedChanges {
+  /** R-40 / G-24: leaving the page or closing the tab with unsaved changes asks first. */
+  hasUnsavedChanges(): boolean { return this.form.dirty && !this.saving; }
+
+  @HostListener('window:beforeunload', ['$event'])
+  onBeforeUnload(event: BeforeUnloadEvent): void { warnOnUnload(event, this.hasUnsavedChanges()); }
+
   info: AccountingSettings | null = null;
   modes: (AccountingMode & { ledger: string })[] = [];
   loading = true;
@@ -68,7 +75,7 @@ export class AccountingSettingsComponent implements OnInit {
       tallyDepositLedger: v.tallyDepositLedger!, tallyDebtorsGroup: v.tallyDebtorsGroup!,
       modes: this.modes.map(m => ({ paymentModeId: m.paymentModeId, tallyLedger: m.ledger.trim() || null })),
     }).subscribe({
-      next: () => { this.saving = false; this.toast.success('Saved', 'The next export uses these names.'); this.cdr.markForCheck(); },
+      next: () => { this.saving = false; this.form.markAsPristine(); this.toast.success('Saved', 'The next export uses these names.'); this.cdr.markForCheck(); },
       error: e => {
         this.saving = false;
         Swal.fire({ icon: 'error', title: 'Could not save', text: typeof e?.error === 'string' ? e.error : 'Please check the names.' });

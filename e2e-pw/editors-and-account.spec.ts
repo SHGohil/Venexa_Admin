@@ -136,6 +136,34 @@ test('the booking edit dialog asks before throwing away what was typed', async (
   await expect(page.getByRole('button', { name: 'Account menu' })).toBeVisible();
 });
 
+test('a settings page and a plain dialog ask before throwing away what was typed', async ({ page }) => {
+  await signInQuick(page);
+
+  // settings page (route guard): typed, then the menu
+  await page.goto('/#/settings/assistant');
+  await page.locator('#astNote').fill(`E2E unsaved note ${unique()}`);
+  await page.locator('.ui-nav a', { hasText: 'Dashboard' }).click();
+  await expect(page.locator('.swal2-popup')).toContainText('Leave without saving?');
+  await page.getByRole('button', { name: 'Stay' }).click();
+  await expect(page).toHaveURL(/settings\/assistant/);
+  await page.locator('.ui-nav a', { hasText: 'Dashboard' }).click();
+  await page.getByRole('button', { name: 'Leave without saving' }).click();
+  await expect(page).toHaveURL(/#\/dashboard/);
+
+  // a dialog with no dirty state of its own (watchInputs): opened and closed untouched, then typed into
+  await page.goto('/#/settings/rate-card');
+  await page.getByRole('button', { name: '+ Add item' }).click();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#rcName'), 'untouched: closes at once').toHaveCount(0);
+  await page.getByRole('button', { name: '+ Add item' }).click();
+  await page.locator('#rcName').fill('E2E half typed item');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.swal2-popup')).toContainText('Leave without saving?');
+  await page.getByRole('button', { name: 'Leave without saving' }).click();
+  await expect(page.locator('#rcName')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Account menu' }), 'the page is usable again').toBeVisible();
+});
+
 test('the event operations page asks before leaving with an unsaved run of show', async ({ page }) => {
   const id = await confirmed(`E2E Leave Ops ${unique()}`, 250 + (unique() % 30));
   await signInQuick(page);

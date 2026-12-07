@@ -84,8 +84,9 @@ export class LoginComponent implements OnInit {
   signInError: string | null = null;
 
   /**
-   * Why sign-in was refused, in words a person can act on. The API says so itself when the account is locked after
-   * too many wrong passwords or switched off; a plain wrong password keeps its old (misspelt) text, so it is replaced.
+   * Why sign-in was refused, in words a person can act on. The API words it itself: one message for an unknown name, a wrong
+   * password and a locked account (so sign-in cannot reveal which accounts exist), naming the lockout rule. An older API's
+   * misspelt "did not register" text is still replaced.
    */
   static signInRefusal(error: HttpErrorResponse): string {
     const body = typeof error?.error === 'string' ? error.error.trim() : '';

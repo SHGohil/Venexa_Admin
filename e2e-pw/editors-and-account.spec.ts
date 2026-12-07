@@ -101,7 +101,8 @@ test('a wrong password is said on the sign-in card, not in a pop-up (R-41)', asy
   await page.locator('#email').fill(`e2e-nobody-${unique()}`);
   await page.locator('#password').fill('not-a-password');
   await page.getByRole('button', { name: 'Sign in' }).click();
-  await expect(page.locator('.lg-signin-err')).toHaveText('Wrong username or password.');
+  // an unknown user name gets the same words as a wrong password (review S6)
+  await expect(page.locator('.lg-signin-err')).toContainText('Sign-in failed: check your user name and password.');
   await expect(page.locator('.swal2-popup')).toHaveCount(0);
   expect(problems.failed.filter(f => !/\/Login/.test(f))).toEqual([]);
 });

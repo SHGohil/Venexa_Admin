@@ -37,8 +37,9 @@ test.describe('signing in', () => {
     await page.locator('#email').fill('e2e_admin');
     await page.locator('#password').fill('not-the-password');
     await page.locator('button[type=submit]').click();
-    // R-41: said on the card, not in a pop-up
-    await expect(page.locator('.lg-signin-err')).toHaveText('Wrong username or password.');
+    // R-41: said on the card, not in a pop-up. The API words it (review S6): the same text for an unknown name, a wrong password
+    // and a locked account, naming the lockout rule.
+    await expect(page.locator('.lg-signin-err')).toContainText('Sign-in failed: check your user name and password.');
     await expect(page.locator('.swal2-popup')).toHaveCount(0);
     await expect(page).toHaveURL(/auth\/login/);
 

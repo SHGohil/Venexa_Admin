@@ -27,7 +27,7 @@
       <div>
         <h1>{{ business.tradeName || business.legalName || 'Your business' }}</h1>
         <div>{{ business.addressLine1 }}{{ business.addressLine2 ? ', ' + business.addressLine2 : '' }}</div>
-        <div>{{ placeLine }}{{ business.stateName ? ', ' + business.stateName : '' }}</div>
+        <div>{{ placeLine }}</div>
         @if (business.phone || business.email) { <div>{{ business.phone }} @if (business.phone && business.email) { · } {{ business.email }}</div> }
         @if (business.gstin) { <div><b>GSTIN:</b> {{ business.gstin }}</div> }
       </div>

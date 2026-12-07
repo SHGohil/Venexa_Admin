@@ -28,9 +28,10 @@ export class PaymentReceiptComponent implements OnInit {
     });
   }
 
-  /** City and pincode on one line, skipping whichever is blank (template expressions cannot call Boolean). */
+  /** "City pincode, State" on one line, skipping whatever is blank, so a missing city leaves no stray comma. */
   get placeLine(): string {
-    return [this.business?.city, this.business?.pincode].filter(part => !!part).join(' ');
+    const place = [this.business?.city, this.business?.pincode].filter(part => !!part).join(' ');
+    return [place, this.business?.stateName].filter(part => !!part).join(', ');
   }
 
   print(): void {

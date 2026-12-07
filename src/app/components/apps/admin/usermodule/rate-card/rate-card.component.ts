@@ -117,7 +117,7 @@ export class RateCardComponent implements OnInit {
   remove(item: RateItem): void {
     Swal.fire({
       icon: 'warning',
-      title: `Delete "${item.name}"?`,
+      titleText: `Delete "${item.name}"?`,
       text: 'Quotes already made keep their own copy. To stop offering it without deleting, untick Active instead.',
       showCancelButton: true,
       confirmButtonText: 'Delete',

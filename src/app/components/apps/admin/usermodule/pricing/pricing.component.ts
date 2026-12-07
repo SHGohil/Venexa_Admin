@@ -154,7 +154,7 @@ export class PricingComponent implements OnInit {
   }
 
   removeRule(rule: PriceRule): void {
-    Swal.fire({ icon: 'warning', title: `Delete "${rule.name}"?`, text: 'Quotes already made keep their prices.', showCancelButton: true, confirmButtonText: 'Delete', customClass: { confirmButton: 'ui-swal-danger' } }).then(a => {
+    Swal.fire({ icon: 'warning', titleText: `Delete "${rule.name}"?`, text: 'Quotes already made keep their prices.', showCancelButton: true, confirmButtonText: 'Delete', customClass: { confirmButton: 'ui-swal-danger' } }).then(a => {
       if (a.isConfirmed) {
         this.pricing.deleteRule(rule.priceRuleId).subscribe({ next: () => { this.toast.success('Deleted', 'Seasonal price removed.'); this.load(); } });
       }
@@ -236,7 +236,7 @@ export class PricingComponent implements OnInit {
   }
 
   removePackage(pack: SalesPackage): void {
-    Swal.fire({ icon: 'warning', title: `Delete "${pack.name}"?`, text: 'Quotes already made keep their lines. To stop offering it, untick Offered instead.', showCancelButton: true, confirmButtonText: 'Delete', customClass: { confirmButton: 'ui-swal-danger' } }).then(a => {
+    Swal.fire({ icon: 'warning', titleText: `Delete "${pack.name}"?`, text: 'Quotes already made keep their lines. To stop offering it, untick Offered instead.', showCancelButton: true, confirmButtonText: 'Delete', customClass: { confirmButton: 'ui-swal-danger' } }).then(a => {
       if (a.isConfirmed) {
         this.pricing.deletePackage(pack.salesPackageId).subscribe({ next: () => { this.toast.success('Deleted', 'Package removed.'); this.load(); } });
       }

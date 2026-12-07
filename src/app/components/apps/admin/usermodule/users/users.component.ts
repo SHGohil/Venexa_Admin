@@ -306,7 +306,7 @@ isLocked(item: any): boolean {
 
 switchOff(item: any) {
   Swal.fire({
-    title: `Switch off ${item.userName}?`,
+    titleText: `Switch off ${item.userName}?`,
     text: 'They will not be able to sign in, and any session they have ends. Everything they did stays on record, and you can switch them on again.',
     icon: 'warning',
     showCancelButton: true,
@@ -362,7 +362,7 @@ saveHandover() {
 
 delete(val){
   Swal.fire({
-    title: `Delete ${val.userName}?`,
+    titleText: `Delete ${val.userName}?`,
     text: "Deleting removes the account for good. To keep their history, switch them off instead.",
     icon: 'warning',
     showCancelButton: true,

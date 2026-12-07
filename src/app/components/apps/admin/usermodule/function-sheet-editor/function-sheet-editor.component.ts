@@ -143,7 +143,7 @@ export class FunctionSheetEditorComponent implements OnInit, HasUnsavedChanges {
     const first = this.detail.issuedVersion === 0;
     const run = () => Swal.fire({
       icon: 'question',
-      title: first ? 'Issue this sheet to the team?' : `Issue version ${this.detail!.issuedVersion + 1}?`,
+      titleText: first ? 'Issue this sheet to the team?' : `Issue version ${this.detail!.issuedVersion + 1}?`,
       text: first ? 'The team is told, and this version is kept exactly as it is now.' : 'Say what changed since the last version, so the team knows what to look for.',
       input: first ? undefined : 'text',
       inputPlaceholder: 'For example: main course changed, 40 more guests',

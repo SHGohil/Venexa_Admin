@@ -139,8 +139,8 @@ export class CustomersComponent implements OnInit {
     if (!this.detail || this.privacyBusy) return;
     const detail = this.detail;
     Swal.fire({
-      title: `Remove ${detail.name}'s details?`,
-      html: 'Their name, phone, email and notes, the guest details on their bookings, follow-up notes, and the copies of messages sent to them are removed for good. ' +
+      titleText: `Remove ${detail.name}'s details?`,
+      text: 'Their name, phone, email and notes, the guest details on their bookings, follow-up notes, and the copies of messages sent to them are removed for good. ' +
         'Invoices, credit notes and receipts keep what is printed on them for as long as tax law requires. This cannot be undone.',
       input: 'text',
       inputLabel: 'Why (for example: the customer asked, by email on 2 Dec)',

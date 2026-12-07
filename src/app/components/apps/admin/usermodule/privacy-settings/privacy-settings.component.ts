@@ -100,7 +100,7 @@ export class PrivacySettingsComponent implements OnInit {
     const rows = (this.due ?? []).filter(r => this.chosen.has(this.key(r)));
     if (!rows.length || this.clearing) return;
     Swal.fire({
-      title: `Remove the details of ${rows.length} ${rows.length === 1 ? 'record' : 'records'}?`,
+      titleText: `Remove the details of ${rows.length} ${rows.length === 1 ? 'record' : 'records'}?`,
       text: 'Names, phone numbers, email addresses, notes and copies of messages go for good. Invoices and receipts keep what is printed on them while tax law requires.',
       icon: 'warning',
       showCancelButton: true,

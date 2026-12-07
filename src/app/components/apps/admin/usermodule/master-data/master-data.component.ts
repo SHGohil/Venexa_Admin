@@ -147,7 +147,7 @@ export class MasterDataComponent implements OnInit {
   remove(row: any): void {
     Swal.fire({
       icon: 'warning',
-      title: `Delete "${this.nameOf(row)}"?`,
+      titleText: `Delete "${this.nameOf(row)}"?`,
       text: 'This cannot be undone. If events already use it you will be told, and can retire it instead.',
       showCancelButton: true,
       confirmButtonText: 'Delete',

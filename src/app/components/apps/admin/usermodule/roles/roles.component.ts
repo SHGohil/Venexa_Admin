@@ -225,7 +225,7 @@ export class RolesComponent implements OnInit {
 
   delete(role: RoleSummary): void {
     Swal.fire({
-      title: `Delete the ${role.roleName} role?`,
+      titleText: `Delete the ${role.roleName} role?`,
       text: `"${role.roleName}" and its permissions will be removed. A role that people still hold cannot be deleted.`,
       icon: 'warning',
       showCancelButton: true,

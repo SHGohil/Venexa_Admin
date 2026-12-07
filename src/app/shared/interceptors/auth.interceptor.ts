@@ -113,7 +113,7 @@ export class AuthInterceptor implements HttpInterceptor {
     const trace = error.status >= 500 ? (error.headers?.get('X-Trace-Id') ?? (error.error as any)?.traceId ?? null) : null;
     Swal.fire({
       icon: 'error',
-      title: this.titleFor(error),
+      titleText: this.titleFor(error),
       text: this.messageFor(error),
       footer: trace && /^[0-9a-f]{32}$/i.test(trace) ? `Reference ${trace}: quote it if you report this.` : undefined,
     });

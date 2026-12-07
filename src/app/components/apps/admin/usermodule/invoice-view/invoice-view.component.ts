@@ -70,7 +70,7 @@ export class InvoiceViewComponent implements OnInit {
   cancel(): void {
     Swal.fire({
       icon: 'warning',
-      title: `Cancel ${this.invoice!.number}?`,
+      titleText: `Cancel ${this.invoice!.number}?`,
       text: 'The number stays on record as cancelled. Tell us why, then issue a corrected invoice from the quote.',
       input: 'text',
       inputPlaceholder: 'Reason for cancelling',

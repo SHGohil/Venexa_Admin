@@ -359,7 +359,7 @@ export class QuotesComponent implements OnInit {
     if (!this.quote) { return; }
     Swal.fire({
       icon: 'question',
-      title: `Issue an invoice for ${this.quote.number}?`,
+      titleText: `Issue an invoice for ${this.quote.number}?`,
       text: 'The invoice is numbered and cannot be edited afterwards. It can only be cancelled.',
       showCancelButton: true,
       confirmButtonText: 'Issue invoice',

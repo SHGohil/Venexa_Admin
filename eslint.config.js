@@ -38,7 +38,20 @@ module.exports = tseslint.config(
       // This codebase predates strict typing conventions; these would otherwise
       // report thousands of pre-existing violations and drown out new ones.
       "@typescript-eslint/no-explicit-any": "off",
-      "@typescript-eslint/no-unused-vars": "warn"
+      "@typescript-eslint/no-unused-vars": "warn",
+      // SweetAlert2 renders `title` and `html` as HTML. A customer name from the public enquiry form put into a title ran as
+      // script in a staff member's browser. Put data in `titleText` or `text`, which are plain text.
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector: "CallExpression[callee.object.name='Swal'] > ObjectExpression > Property[key.name=/^(title|html)$/][value.type=/^(Identifier|MemberExpression|CallExpression|ConditionalExpression|BinaryExpression|LogicalExpression)$/]",
+          message: "SweetAlert2 renders title and html as HTML: put data in titleText or text instead."
+        },
+        {
+          selector: "CallExpression[callee.object.name='Swal'] > ObjectExpression > Property[key.name=/^(title|html)$/][value.type='TemplateLiteral'][value.expressions.length>0]",
+          message: "SweetAlert2 renders title and html as HTML: put data in titleText or text instead."
+        }
+      ]
     }
   },
   {

@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, DestroyRef, OnInit, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, Validators } from '@angular/forms';
-import { Subject, debounceTime, distinctUntilChanged } from 'rxjs';
+import { Subject, catchError, debounceTime, distinctUntilChanged, map, of, switchMap } from 'rxjs';
 import { CustomerDetail, CustomerRow, CustomersService } from 'src/app/shared/services/customers.service';
 import { ConsentRow, PrivacyService } from 'src/app/shared/services/privacy.service';
 import * as FileSaver from 'file-saver';
@@ -50,6 +50,7 @@ export class CustomersComponent implements OnInit {
   });
 
   private readonly searchTyped$ = new Subject<string>();
+  private readonly pageRequests$ = new Subject<number>();
   private readonly destroyRef = inject(DestroyRef);
 
   constructor(
@@ -61,6 +62,23 @@ export class CustomersComponent implements OnInit {
   ) {}
 
   ngOnInit(): void {
+    // Only the newest request's answer is shown: switchMap drops an older search still on its way, which used to land last and
+    // fill the list with the results for what was typed before.
+    this.pageRequests$.pipe(
+      switchMap(page => this.customers.list(this.search, page, this.pageSize).pipe(
+        map(result => ({ page, result })),
+        catchError(() => of(null)),
+      )),
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe(answer => {
+      if (answer) {
+        this.rows = answer.result.items;
+        this.total = answer.result.total;
+        this.page = answer.page;
+      }
+      this.loading = false;
+      this.cdr.markForCheck();
+    });
     this.searchTyped$.pipe(debounceTime(300), distinctUntilChanged(), takeUntilDestroyed(this.destroyRef))
       .subscribe(() => this.load(1));
     this.load(1);
@@ -77,19 +95,7 @@ export class CustomersComponent implements OnInit {
 
   load(page: number): void {
     this.loading = true;
-    this.customers.list(this.search, page, this.pageSize).subscribe({
-      next: result => {
-        this.rows = result.items;
-        this.total = result.total;
-        this.page = page;
-        this.loading = false;
-        this.cdr.markForCheck();
-      },
-      error: () => {
-        this.loading = false;
-        this.cdr.markForCheck();
-      },
-    });
+    this.pageRequests$.next(page);
   }
 
   openCustomer(row: CustomerRow, dialog): void {

@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, DestroyRef, OnInit, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
-import { Subject, debounceTime, distinctUntilChanged } from 'rxjs';
+import { Subject, catchError, debounceTime, distinctUntilChanged, of, switchMap } from 'rxjs';
 import { BillingService, InvoiceRow } from 'src/app/shared/services/billing.service';
 import { PermissionService } from 'src/app/shared/services/permission.service';
 
@@ -28,11 +28,22 @@ export class InvoicesComponent implements OnInit {
   loading = true;
 
   private readonly searchTyped$ = new Subject<string>();
+  private readonly pageRequests$ = new Subject<number>();
   private readonly destroyRef = inject(DestroyRef);
 
   constructor(private billing: BillingService, private router: Router, private cdr: ChangeDetectorRef, public perm: PermissionService) {}
 
   ngOnInit(): void {
+    // Only the newest request's answer is shown: switchMap drops an older search or tab still on its way.
+    this.pageRequests$.pipe(
+      switchMap(page => this.billing.invoices(this.status, this.search, page, this.pageSize).pipe(catchError(() => of(null)))),
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe(answer => {
+      this.rows = answer?.items ?? [];
+      this.total = answer?.total ?? 0;
+      this.loading = false;
+      this.cdr.markForCheck();
+    });
     this.searchTyped$.pipe(debounceTime(300), distinctUntilChanged(), takeUntilDestroyed(this.destroyRef)).subscribe(() => this.load(1));
     this.load(1);
   }
@@ -54,10 +65,7 @@ export class InvoicesComponent implements OnInit {
   load(page: number): void {
     this.loading = true;
     this.page = page;
-    this.billing.invoices(this.status, this.search, page, this.pageSize).subscribe({
-      next: ({ items, total }) => { this.rows = items; this.total = total; this.loading = false; this.cdr.markForCheck(); },
-      error: () => { this.rows = []; this.total = 0; this.loading = false; this.cdr.markForCheck(); },
-    });
+    this.pageRequests$.next(page);
   }
 
   open(row: InvoiceRow): void {

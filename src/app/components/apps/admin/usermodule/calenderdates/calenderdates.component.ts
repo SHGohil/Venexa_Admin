@@ -1,6 +1,7 @@
-import { ChangeDetectorRef, Component, ElementRef, Input, OnInit, ViewChild, ChangeDetectionStrategy, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, DestroyRef, ElementRef, Input, OnInit, ViewChild, ChangeDetectionStrategy, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, Validators } from '@angular/forms';
-import { Observable, forkJoin, map, of } from 'rxjs';
+import { EMPTY, Observable, Subject, catchError, forkJoin, map, of, switchMap } from 'rxjs';
 import {CalenderService} from '../../../../../shared/services/calender.service'
 import {EventDataService} from '../../../../../shared/services/event-data.service'
 import { ModalService } from 'src/app/shared/services/modal.service';
@@ -21,6 +22,7 @@ import { LostReason, LostReasonsService } from 'src/app/shared/services/lost-rea
 export class CalenderdatesComponent implements OnInit {
   /** What the signed-in user may do. Drives which buttons and forms are shown. */
   public perm = inject(PermissionService);
+  private readonly destroyRef = inject(DestroyRef);
   private leadSourcesService = inject(LeadSourcesService);
   /** Lead sources for the edit dialog's "How did they hear of us?" list. */
   leadSources: LeadSource[] = [];
@@ -138,7 +140,8 @@ export class CalenderdatesComponent implements OnInit {
     const currentDate = new Date();
 const currentMonth = currentDate.getMonth(); // Note: getMonth() returns a zero-based index (0 for January, 1 for February, etc.)
 this.selectedIndex = this.months.indexOf(this.months[currentMonth]);
-
+    this.applyLatestMonth();
+    this.applyLatestWeek();
   }
   @Input() month: string;
   selected: boolean = false;
@@ -205,13 +208,26 @@ var formattedDate  = isoString.slice(0, 10)+'T00:00:00';
  * showed in the details card but the coloured dot stayed stale until a page reload.
  */
 refreshDisplayedMonth(){
-  this.calendarService.onecalenderdates(this.currentYear, this.currentMonthIndex + 1).subscribe(data => {
-    this.onecalendarData = data;
-  });
+  this.monthRequests$.next({ year: this.currentYear, month: this.currentMonthIndex + 1, reveal: false });
 }
 getonecaledetdata(month){
-  this.calendarService.onecalenderdates(this.currentYear,month).subscribe(data => {
+  this.monthRequests$.next({ year: this.currentYear, month, reveal: true });
+}
+/**
+ * Every load of the month grid goes through here. switchMap drops the answer for a month the person has already moved
+ * past: clicking the arrows quickly used to let a slow January answer land after February's, under a February label.
+ */
+private readonly monthRequests$ = new Subject<{ year: number; month: number; reveal: boolean }>();
+private applyLatestMonth(): void {
+  this.monthRequests$.pipe(
+    switchMap(r => this.calendarService.onecalenderdates(r.year, r.month).pipe(
+      map(data => ({ data, reveal: r.reveal })),
+      catchError(() => EMPTY),
+    )),
+    takeUntilDestroyed(this.destroyRef),
+  ).subscribe(({ data, reveal }) => {
     this.onecalendarData = data;
+    if (!reveal) return;
     this.showedit=true;
     // On a narrow screen the grid scrolls sideways: bring today into view when this is the current
     // month, and start from the first day for any other month.
@@ -658,7 +674,7 @@ getonecaledetdata(month){
     this.currentYear = y;
     this.currentMonthIndex = m;
     this.selectedIndex = m;
-    this.calendarService.onecalenderdates(y, m + 1).subscribe(data => this.onecalendarData = data);
+    this.monthRequests$.next({ year: y, month: m + 1, reveal: false });
   }
 
   /** The seven days from weekStart. A week that crosses a month end asks for both months (the same endpoint as the grid). */
@@ -670,15 +686,25 @@ getonecaledetdata(month){
     if (end.getMonth() !== start.getMonth()) months.push([end.getFullYear(), end.getMonth() + 1]);
     this.weekLoading = true;
     this.weekFailed = false;
-    forkJoin(months.map(([y, m]) => this.calendarService.onecalenderdates(y, m))).subscribe({
-      next: (answers: any[]) => {
-        const from = this.dayKey(start);
-        const to = this.dayKey(end);
-        this.weekDays = answers.flatMap(a => a?.days ?? []).filter((d: any) => this.dayKey(d.date) >= from && this.dayKey(d.date) <= to);
-        this.weekVenues = answers[0]?.venuedata ?? [];
-        this.weekLoading = false;
-      },
-      error: () => { this.weekLoading = false; this.weekFailed = true; this.weekDays = []; },
+    this.weekRequests$.next({ start, end, months });
+  }
+
+  /** As for the month: the week arrows load through switchMap, so only the newest week's answer is drawn. */
+  private readonly weekRequests$ = new Subject<{ start: Date; end: Date; months: number[][] }>();
+  private applyLatestWeek(): void {
+    this.weekRequests$.pipe(
+      switchMap(({ start, end, months }) => forkJoin(months.map(([y, m]) => this.calendarService.onecalenderdates(y, m))).pipe(
+        map((answers: any[]) => ({ start, end, answers })),
+        catchError(() => of(null)),
+      )),
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe(week => {
+      this.weekLoading = false;
+      if (!week) { this.weekFailed = true; this.weekDays = []; return; }
+      const from = this.dayKey(week.start);
+      const to = this.dayKey(week.end);
+      this.weekDays = week.answers.flatMap(a => a?.days ?? []).filter((d: any) => this.dayKey(d.date) >= from && this.dayKey(d.date) <= to);
+      this.weekVenues = week.answers[0]?.venuedata ?? [];
     });
   }
 

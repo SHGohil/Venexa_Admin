@@ -43,3 +43,13 @@ export function saveRenewedToken(token: string): void {
     // Unreadable saved login: the next request will 401 and sign the user out.
   }
 }
+
+/**
+ * Runs a session renewal while holding a lock shared by every tab of this site, so two tabs never present the same refresh
+ * token (the API takes a reused one as stolen and ends every session). Where the browser has no Web Locks (an older browser, or
+ * a page not served over HTTPS or from localhost) the renewal simply runs, as it did before.
+ */
+export function withRefreshLock<T>(renew: () => Promise<T>): Promise<T> {
+  const locks = typeof navigator !== 'undefined' ? navigator.locks : undefined;
+  return locks?.request ? locks.request('venexa-refresh', () => renew()) : renew();
+}

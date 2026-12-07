@@ -1,16 +1,16 @@
 import { Injectable } from '@angular/core';
 import { type HttpEvent, HttpBackend, HttpClient, HttpHandler, type HttpInterceptor, HttpRequest, HttpErrorResponse } from '@angular/common/http';
 import { Router } from '@angular/router';
-import { Observable, throwError } from 'rxjs';
+import { Observable, defer, firstValueFrom, throwError } from 'rxjs';
 import { catchError, finalize, shareReplay, switchMap } from 'rxjs/operators';
 import Swal from 'sweetalert2';
 import { environment } from '../../../environments/environment';
-import { readAuthToken, saveRenewedToken } from '../services/auth-token';
+import { readAuthToken, saveRenewedToken, withRefreshLock } from '../services/auth-token';
 import { SKIP_GLOBAL_ERROR } from './http-error.context';
 
 /**
- * Attaches the bearer token to every call to our own API, signs the user out on
- * a 401, and surfaces any other failure to the user.
+ * Attaches the bearer token to every call to our own API, renews the session on
+ * a 401 (signing the user out if it cannot), and surfaces any other failure to the user.
  *
  * Every service used to build the Authorization header by hand, which is how
  * notification.service came to send "Bearer undefined" and 401 on every poll
@@ -50,14 +50,19 @@ export class AuthInterceptor implements HttpInterceptor {
     return next.handle(req).pipe(
       catchError((error: HttpErrorResponse) => {
         if (isOwnApi && error.status === 401 && this.canRenew(req)) {
-          return this.renewToken().pipe(
+          const sentToken = (req.headers.get('Authorization') ?? '').replace(/^Bearer /, '');
+          return this.renewToken(sentToken).pipe(
+            // Renewal failed: the session has already been ended (once, in renewToken), so the caller just gets its own 401 and no
+            // dialog is shown for it, however many calls were waiting.
+            catchError(() => throwError(() => error)),
             switchMap(newToken =>
-              next.handle(req.clone({ setHeaders: { Authorization: `Bearer ${newToken}` } }))
-            ),
-            catchError((retryError: HttpErrorResponse) => {
-              this.report(retryError, req.context.get(SKIP_GLOBAL_ERROR));
-              return throwError(() => retryError);
-            })
+              next.handle(req.clone({ setHeaders: { Authorization: `Bearer ${newToken}` } })).pipe(
+                catchError((retryError: HttpErrorResponse) => {
+                  this.report(retryError, req.context.get(SKIP_GLOBAL_ERROR));
+                  return throwError(() => retryError);
+                })
+              )
+            )
           );
         }
 
@@ -72,36 +77,58 @@ export class AuthInterceptor implements HttpInterceptor {
 
   /**
    * Sign-in and renewal calls themselves are never retried. Whether a refresh token exists cannot be
-   * known here (it is an HttpOnly cookie), so renewal is simply tried: without one it answers 401 and
-   * the user is sent to the sign-in page as before.
+   * known here (it is an HttpOnly cookie), so renewal is simply tried: without one it fails (400) and
+   * the user is sent to the sign-in page.
    */
   private canRenew(req: HttpRequest<unknown>): boolean {
     return !req.url.includes('/Login');
   }
 
-  private renewToken(): Observable<string> {
+  /**
+   * Any failure of the renewal ends the session, not only a 401: without the cookie (expired after 14 days, or signed out in
+   * another tab) the API answers 400, and a rate-limited or failed renewal leaves no way to carry on either.
+   *
+   * Tabs share the cookie, so the renewal holds a lock across tabs: the API forgives a second use of a just-rotated refresh token
+   * only for a few seconds, and after that takes it as theft and ends every session. Inside the lock the stored token is read again; if another tab has already replaced the one that
+   * was refused, that one is used and nothing is renewed.
+   */
+  private renewToken(rejectedToken: string): Observable<string> {
     if (!this.refreshing$) {
-      // withCredentials sends the refresh-token cookie (and accepts the renewed one); the body is empty.
-      this.refreshing$ = this.http
-        .post<{ token: string }>(`${environment.backendAPIURL}/Login/refresh`, {}, { withCredentials: true })
-        .pipe(
-          switchMap(r => {
-            saveRenewedToken(r.token);
-            return [r.token];
-          }),
-          finalize(() => (this.refreshing$ = null)),
-          shareReplay(1)
-        );
+      this.refreshing$ = defer(() => withRefreshLock(() => this.refreshUnlessRenewed(rejectedToken))).pipe(
+        catchError(error => {
+          this.endSession();
+          return throwError(() => error);
+        }),
+        finalize(() => (this.refreshing$ = null)),
+        shareReplay(1)
+      );
     }
     return this.refreshing$;
   }
 
+  private async refreshUnlessRenewed(rejectedToken: string): Promise<string> {
+    const stored = readAuthToken();
+    if (stored && stored !== rejectedToken) {
+      return stored;
+    }
+    // withCredentials sends the refresh-token cookie (and accepts the renewed one); the body is empty.
+    const r = await firstValueFrom(
+      this.http.post<{ token: string }>(`${environment.backendAPIURL}/Login/refresh`, {}, { withCredentials: true })
+    );
+    saveRenewedToken(r.token);
+    return r.token;
+  }
+
+  /** Returns the user to the login screen rather than leaving them on a page that silently shows nothing. */
+  private endSession(): void {
+    localStorage.removeItem('user');
+    this.router.navigate(['/auth/login']);
+  }
+
   private report(error: HttpErrorResponse, callerHandlesIt: boolean): void {
-    // An expired or invalid token returns the user to the login screen rather
-    // than leaving them on a page that silently shows nothing.
+    // An expired or invalid token returns the user to the login screen.
     if (error.status === 401) {
-      localStorage.removeItem('user');
-      this.router.navigate(['/auth/login']);
+      this.endSession();
       return;
     }
 

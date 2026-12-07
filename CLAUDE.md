@@ -156,7 +156,7 @@ guard.** Ask `PermissionService` (`shared/services/permission.service.ts`) inste
 
 ### Session renewal and paging
 
-The API issues a 30-minute access token (kept in the `user` object in localStorage) and a rotating refresh token that the browser holds as an **HttpOnly cookie** for `/api/Login` only: no script can read it, so it is never stored here (the guard removes one left by an older build). Login, `Login/refresh` and `Login/logout` are called with `withCredentials: true`. `AuthInterceptor` answers a 401 by calling `Login/refresh` once (concurrent calls share it), saves the new access token and retries; if renewal fails it signs out. The route guard lets an expired access token through, because only the API can tell whether the cookie still works. `e2e-pw/flows.spec.ts` checks that the session renews from the cookie with nothing readable in storage. Long event lists should use `ReportsService.getEventsPage(status, page)`, which returns `{items, total}` from the API's `page`/`pageSize` and `X-Total-Count`.
+The API issues a 30-minute access token (kept in the `user` object in localStorage) and a rotating refresh token that the browser holds as an **HttpOnly cookie** for `/api/Login` only: no script can read it, so it is never stored here (the guard removes one left by an older build). Login, `Login/refresh` and `Login/logout` are called with `withCredentials: true`. `AuthInterceptor` answers a 401 by calling `Login/refresh` once (concurrent calls share it), saves the new access token and retries; if renewal fails for any reason (a missing cookie is a 400) it signs out once, with no error pop-up. Tabs renew under a shared Web Lock (`withRefreshLock`, `venexa-refresh`) and first re-read the stored token, so a tab never presents a refresh token another tab has just rotated (the API treats that as theft). The route guard lets an expired access token through, because only the API can tell whether the cookie still works. `e2e-pw/flows.spec.ts` checks that the session renews from the cookie with nothing readable in storage. Long event lists should use `ReportsService.getEventsPage(status, page)`, which returns `{items, total}` from the API's `page`/`pageSize` and `X-Total-Count`.
 
 ### Editing the same event twice
 
@@ -167,6 +167,8 @@ The API issues a 30-minute access token (kept in the `user` object in localStora
 `src/environments/environment.ts` (dev) and `environment.prod.ts` both hold only
 `backendAPIURL`. Point the dev one at a local or staging API — pointing it at production
 means `ng serve` creates and approves real bookings.
+
+- **Content-Security-Policy:** the production build sets `security.autoCsp` (angular.json), which writes a `<meta>` CSP into `index.html` with `script-src 'strict-dynamic'` plus a hash of every inline script (the theme script in `index.html` and Angular's own loaders), `object-src 'none'` and `base-uri 'self'`; scripts the app adds itself (lazy chunks, Razorpay checkout) are trusted through `strict-dynamic`. `ng serve` has none. The hashes change with each build, so the web host should not send its own `script-src`; recommended header: `Content-Security-Policy: object-src 'none'; base-uri 'self'; frame-ancestors <the owner's website>` (`/#/enquire` is embedded there in an iframe, so not `'none'`).
 
 ### Styling
 

@@ -2,7 +2,8 @@ import { ChangeDetectionStrategy, ChangeDetectorRef, Component, DOCUMENT, Destro
 import * as FileSaver from 'file-saver';
 import { InsightFilters, InsightReport, InsightStat, InsightsService } from 'src/app/shared/services/insights.service';
 import { formatValue } from 'src/app/shared/utils/format';
-import { forkJoin, of } from 'rxjs';
+import { Observable, Subject, catchError, forkJoin, map, of, switchMap } from 'rxjs';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Change, change } from '../../dashboard/dashboard.models';
 
 type Tab = 'sources' | 'team' | 'types' | 'lost' | 'venues';
@@ -33,6 +34,7 @@ function iso(date: Date): string {
 })
 export class InsightsComponent implements OnInit {
   private readonly document = inject(DOCUMENT);
+  private readonly destroyRef = inject(DestroyRef);
 
   readonly tabs: { id: Tab; label: string }[] = [
     { id: 'sources', label: 'Sources' }, { id: 'team', label: 'Team' }, { id: 'types', label: 'Event types' }, { id: 'lost', label: 'Lost reasons' }, { id: 'venues', label: 'Venues and time slots' },
@@ -69,7 +71,8 @@ export class InsightsComponent implements OnInit {
     // The chart takes its colours from the theme tokens when it is built: switching light / dark rebuilds it.
     const observer = new MutationObserver(() => { this.buildChart(); this.cdr.markForCheck(); });
     observer.observe(this.document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-    inject(DestroyRef).onDestroy(() => observer.disconnect());
+    this.destroyRef.onDestroy(() => observer.disconnect());
+    this.applyLatestReport();
   }
 
   ngOnInit(): void {
@@ -107,16 +110,30 @@ export class InsightsComponent implements OnInit {
     this.error = null;
     const venue = this.venueId ? Number(this.venueId) : null;
     const earlier = this.comparePeriod;
-    forkJoin({
+    this.reportRequests$.next(forkJoin({
       report: this.api.report(this.from, this.to, venue, this.executive),
       before: earlier ? this.api.report(earlier.from, earlier.to, venue, this.executive) : of(null),
-    }).subscribe({
-      next: ({ report, before }) => { this.report = report; this.before = before; this.loading = false; this.resort(); this.buildChart(); this.cdr.markForCheck(); },
-      error: error => {
-        this.loading = false;
+    }));
+  }
+
+  /** Each filter reloads on change; only the newest request's answer is drawn, so a slow earlier one cannot land last. */
+  private readonly reportRequests$ = new Subject<Observable<{ report: InsightReport; before: InsightReport | null }>>();
+
+  private applyLatestReport(): void {
+    this.reportRequests$.pipe(
+      switchMap(request => request.pipe(
+        map(answer => ({ answer, error: null })),
+        catchError(error => of({ answer: null, error })),
+      )),
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe(({ answer, error }) => {
+      this.loading = false;
+      if (answer) {
+        this.report = answer.report; this.before = answer.before; this.resort(); this.buildChart();
+      } else {
         this.error = typeof error?.error === 'string' ? error.error : 'The report could not be loaded.';
-        this.cdr.markForCheck();
-      },
+      }
+      this.cdr.markForCheck();
     });
   }
 

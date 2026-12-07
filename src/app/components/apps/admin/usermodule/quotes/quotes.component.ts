@@ -4,7 +4,7 @@ import { FormBuilder, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { Subject, debounceTime, distinctUntilChanged } from 'rxjs';
 import {
-  BillingService, BusinessProfile, EventChoice, GST_RATES, QuoteDetail, QuoteLineWrite, QuotePreview, QuoteRow, QuoteStatus, RateItem, StateRow,
+  BillingService, BusinessProfile, EventChoice, StaleDraft, GST_RATES, QuoteDetail, QuoteLineWrite, QuotePreview, QuoteRow, QuoteStatus, RateItem, StateRow,
 } from 'src/app/shared/services/billing.service';
 import { ModalService } from 'src/app/shared/services/modal.service';
 import { PermissionService } from 'src/app/shared/services/permission.service';
@@ -99,6 +99,7 @@ export class QuotesComponent implements OnInit {
     this.billing.rateItems(true).subscribe({ next: r => { this.rateItems = r; this.cdr.markForCheck(); }, error: () => {} });
     this.pricing.packages(true).subscribe({ next: p => { this.packages = p; this.cdr.markForCheck(); }, error: () => {} });
     this.load(1);
+    this.loadStale();
   }
 
   get pageCount(): number {
@@ -151,6 +152,42 @@ export class QuotesComponent implements OnInit {
   onSearch(value: string): void {
     this.search = value;
     this.searchTyped$.next(value.trim());
+  }
+
+  // ---- G-19: drafts priced before a season or rate card change -------------------------------
+
+  stale: StaleDraft[] = [];
+  repricing = new Set<number>();
+
+  loadStale(): void {
+    if (!this.canManage) { return; }
+    this.billing.staleDrafts().subscribe({ next: s => { this.stale = s; this.cdr.markForCheck(); }, error: () => { this.stale = []; } });
+  }
+
+  staleFor(quoteId: number | undefined): StaleDraft | undefined { return this.stale.find(s => s.quoteId === quoteId); }
+
+  openStale(dialog): void { this.modal.open(dialog, { size: 'lg' }); }
+
+  /** Re-prices one draft; in the editor the open draft is refreshed in place. */
+  reprice(quoteId: number): void {
+    if (this.repricing.has(quoteId)) { return; }
+    this.repricing.add(quoteId);
+    this.billing.repriceQuote(quoteId).subscribe({
+      next: detail => {
+        this.repricing.delete(quoteId);
+        this.stale = this.stale.filter(s => s.quoteId !== quoteId);
+        if (this.quote?.quoteId === quoteId) {
+          this.quote = detail;
+          this.lines = detail.lines.map(l => ({ description: l.description, sacCode: l.sacCode, unit: l.unit, quantity: l.quantity, unitPrice: l.unitPrice, discountPercent: l.discountPercent, gstRate: l.gstRate }));
+          this.editSnap = this.editKey();
+          this.refreshPreview();
+        }
+        this.toast.success('Re-priced', `${detail.number} now uses today's rate card.`);
+        this.load(this.page);
+        this.cdr.markForCheck();
+      },
+      error: e => { this.repricing.delete(quoteId); this.toast.error('Could not re-price', typeof e?.error === 'string' ? e.error : 'Please try again.'); this.cdr.markForCheck(); },
+    });
   }
 
   load(page: number): void {

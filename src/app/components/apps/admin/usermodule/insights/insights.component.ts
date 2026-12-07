@@ -2,8 +2,12 @@ import { ChangeDetectionStrategy, ChangeDetectorRef, Component, DOCUMENT, Destro
 import * as FileSaver from 'file-saver';
 import { InsightFilters, InsightReport, InsightStat, InsightsService } from 'src/app/shared/services/insights.service';
 import { formatValue } from 'src/app/shared/utils/format';
+import { forkJoin, of } from 'rxjs';
+import { Change, change } from '../../dashboard/dashboard.models';
 
-type Tab = 'sources' | 'team' | 'lost' | 'venues';
+type Tab = 'sources' | 'team' | 'types' | 'lost' | 'venues';
+/** G-39: what the period is compared with. */
+type Compare = 'previous' | 'lastYear' | 'none';
 type Preset = 'week' | 'month' | 'lastMonth' | 'last30' | 'quarter' | 'year' | 'fy';
 type SortKey = 'name' | 'enquiries' | 'confirmed' | 'lost' | 'conversionPercent' | 'revenue' | 'averageValue';
 
@@ -31,7 +35,7 @@ export class InsightsComponent implements OnInit {
   private readonly document = inject(DOCUMENT);
 
   readonly tabs: { id: Tab; label: string }[] = [
-    { id: 'sources', label: 'Sources' }, { id: 'team', label: 'Team' }, { id: 'lost', label: 'Lost reasons' }, { id: 'venues', label: 'Venues and time slots' },
+    { id: 'sources', label: 'Sources' }, { id: 'team', label: 'Team' }, { id: 'types', label: 'Event types' }, { id: 'lost', label: 'Lost reasons' }, { id: 'venues', label: 'Venues and time slots' },
   ];
   readonly presets: { id: Preset; label: string }[] = [
     { id: 'week', label: 'This week' }, { id: 'month', label: 'This month' }, { id: 'lastMonth', label: 'Last month' }, { id: 'last30', label: 'Last 30 days' },
@@ -73,11 +77,41 @@ export class InsightsComponent implements OnInit {
     this.load();
   }
 
+  // ---- G-39: the same report for an earlier stretch, to compare with ---------------------------------------------------------
+  compare: Compare = 'previous';
+  before: InsightReport | null = null;
+  readonly compareChoices: { id: Compare; label: string }[] = [
+    { id: 'previous', label: 'The period before' }, { id: 'lastYear', label: 'Same period last year' }, { id: 'none', label: 'Nothing' },
+  ];
+
+  /** The earlier stretch: equally long and just before, or the same days a year earlier. */
+  get comparePeriod(): { from: string; to: string } | null {
+    const from = new Date(`${this.from}T00:00:00`), to = new Date(`${this.to}T00:00:00`);
+    if (this.compare === 'none' || isNaN(from.getTime()) || isNaN(to.getTime())) { return null; }
+    if (this.compare === 'lastYear') {
+      return { from: iso(new Date(from.getFullYear() - 1, from.getMonth(), from.getDate())), to: iso(new Date(to.getFullYear() - 1, to.getMonth(), to.getDate())) };
+    }
+    const days = Math.round((to.getTime() - from.getTime()) / 86_400_000) + 1;
+    return { from: iso(new Date(from.getFullYear(), from.getMonth(), from.getDate() - days)), to: iso(new Date(from.getFullYear(), from.getMonth(), from.getDate() - 1)) };
+  }
+
+  get compareLabel(): string { return this.compare === 'lastYear' ? 'vs same period last year' : 'vs the period before'; }
+
+  /** The change of one figure against the earlier stretch, or null when not comparing. */
+  delta(now: number, pick: (r: InsightReport) => number): Change | null {
+    return this.before ? change(now, pick(this.before)) : null;
+  }
+
   load(): void {
     this.loading = true;
     this.error = null;
-    this.api.report(this.from, this.to, this.venueId ? Number(this.venueId) : null, this.executive).subscribe({
-      next: report => { this.report = report; this.loading = false; this.resort(); this.buildChart(); this.cdr.markForCheck(); },
+    const venue = this.venueId ? Number(this.venueId) : null;
+    const earlier = this.comparePeriod;
+    forkJoin({
+      report: this.api.report(this.from, this.to, venue, this.executive),
+      before: earlier ? this.api.report(earlier.from, earlier.to, venue, this.executive) : of(null),
+    }).subscribe({
+      next: ({ report, before }) => { this.report = report; this.before = before; this.loading = false; this.resort(); this.buildChart(); this.cdr.markForCheck(); },
       error: error => {
         this.loading = false;
         this.error = typeof error?.error === 'string' ? error.error : 'The report could not be loaded.';
@@ -165,8 +199,8 @@ export class InsightsComponent implements OnInit {
 
   private resort(): void {
     const r = this.report;
-    if (!r || (this.tab !== 'sources' && this.tab !== 'team')) { this.sorted = []; return; }
-    const rows = [...(this.tab === 'sources' ? r.bySource : r.byExecutive)];
+    if (!r || (this.tab !== 'sources' && this.tab !== 'team' && this.tab !== 'types')) { this.sorted = []; return; }
+    const rows = [...(this.tab === 'sources' ? r.bySource : this.tab === 'team' ? r.byExecutive : (r.byEventType ?? []))];
     const k = this.sortKey, dir = this.sortDir === 'asc' ? 1 : -1;
     rows.sort((a, b) => (k === 'name' ? a.name.localeCompare(b.name) : (a[k] as number) - (b[k] as number)) * dir);
     this.sorted = rows;
@@ -294,6 +328,7 @@ export class InsightsComponent implements OnInit {
       { Item: 'Overdue now (₹, as of the export date)', Value: r.overdueNow },
     ]);
     add('Sources', r.bySource.map(stat));
+    add('Event types', (r.byEventType ?? []).map(stat));
     add('Team', r.byExecutive.map(stat));
     add('Lost reasons', r.lostReasons.map(l => ({ Reason: l.reason, Enquiries: l.count })));
     add('Venue use', r.venueUse.map(v => ({ Venue: v.name, 'Slots booked': v.used, 'Slots available': v.capacity, 'Use %': v.percent })));

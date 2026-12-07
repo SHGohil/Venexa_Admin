@@ -127,6 +127,12 @@ export interface QuoteDetail {
   customerAnswer?: CustomerQuoteAnswer | null;
 }
 
+export interface RepriceLine { quoteLineId: number; description: string; was: number; now: number; rule: string | null; }
+export interface StaleDraft {
+  quoteId: number; number: string; version: number; eventsId: number; guestName: string | null; eventDate: string | null;
+  pricedAt: string | null; lines: RepriceLine[];
+}
+
 export interface QuoteHistoryItem { at: string; what: string; who: string | null; details: string | null; }
 export interface CustomerQuoteAnswer { kind: 'changes' | 'decline'; name: string | null; message: string | null; at: string; }
 
@@ -292,6 +298,16 @@ export class BillingService {
 
   createQuote(body: QuoteWrite): Observable<QuoteDetail> {
     return this.http.post<QuoteDetail>(`${this.api}/Quotes`, body);
+  }
+
+  /** G-19: drafts with lines priced differently from today's rate card for their booking's day. */
+  staleDrafts(): Observable<StaleDraft[]> {
+    return this.http.get<StaleDraft[]>(`${this.api}/Quotes/stale-drafts`, { context: skipGlobalErrorDialog() });
+  }
+
+  /** G-19: a draft takes today's rate card prices (lines with no rate card item are left alone). */
+  repriceQuote(id: number): Observable<QuoteDetail> {
+    return this.http.post<QuoteDetail>(`${this.api}/Quotes/${id}/reprice`, {}, { context: skipGlobalErrorDialog() });
   }
 
   updateQuote(id: number, body: QuoteWrite): Observable<QuoteDetail> {

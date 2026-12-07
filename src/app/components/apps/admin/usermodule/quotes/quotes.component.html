@@ -13,6 +13,14 @@
     </div>
   }
 
+  @if (stale.length) {
+    <!-- G-19 -->
+    <div class="ui-note ui-warn qt-stale" role="status">
+      {{ stale.length === 1 ? '1 draft has' : stale.length + ' drafts have' }} prices that differ from today's rate card (a season or a price changed since).
+      <button type="button" class="ui-btn ui-btn-sm" (click)="openStale(staleDialog)">Review</button>
+    </div>
+  }
+
   <div class="ui-card qt-card">
     <div class="ui-tabs qt-tabs" role="tablist">
       @for (tab of tabs; track tab.value) {
@@ -95,6 +103,14 @@
     </div>
 
     <div class="ui-modal-body qt-body">
+      @if (editable && staleFor(quote.quoteId); as st) {
+        <div class="ui-note ui-warn qt-answer qt-stale-one" role="status">
+          <b>Today's rate card prices this differently</b>:
+          @for (l of st.lines; track l.quoteLineId) { {{ l.description }} ₹{{ l.was | number:'1.2-2' }} → ₹{{ l.now | number:'1.2-2' }}@if (l.rule) { ({{ l.rule }})}@if (!$last) {; } }.
+          <button type="button" class="ui-btn ui-btn-sm qt-reprice" (click)="reprice(quote.quoteId)" [disabled]="repricing.has(quote.quoteId) || editorDirty">Use today's prices</button>
+          @if (editorDirty) { <span class="qt-answer-msg">Save your changes first.</span> }
+        </div>
+      }
       @if (quote.customerAnswer; as ans) {
         <div class="ui-note qt-answer" [class.ui-danger]="ans.kind === 'decline'" role="status">
           <b>{{ ans.kind === 'decline' ? 'The customer declined this quote' : 'The customer asked for changes' }}</b>
@@ -272,4 +288,30 @@
       }
     </div>
   }
+</ng-template>
+
+<!-- G-19: drafts priced before a season or a rate card change -->
+<ng-template #staleDialog let-modal>
+  <div class="ui-modal-head">
+    <h6 class="ui-modal-title">Drafts with older prices</h6>
+    <button type="button" class="ui-modal-x" aria-label="Close" (click)="modal.dismiss()"></button>
+  </div>
+  <div class="ui-modal-body">
+    <p class="ui-help">Each line is compared with the rate card item of the same name, priced for the booking's day. Lines typed in by hand are left as they are. Sent quotes keep the prices the customer saw.</p>
+    @if (!stale.length) { <app-empty-state icon="file" title="Every draft uses today's prices" text="Nothing to re-price."></app-empty-state> }
+    @for (d of stale; track d.quoteId) {
+      <section class="qt-stale-row">
+        <header>
+          <b>{{ d.number }}</b> <span class="ui-faint">v{{ d.version }}</span> · {{ d.guestName || 'Booking' }}@if (d.eventDate) { · {{ d.eventDate | date:'dd MMM yyyy' }} }
+          <button type="button" class="ui-btn ui-btn-sm ui-btn-primary" (click)="reprice(d.quoteId)" [disabled]="repricing.has(d.quoteId)">{{ repricing.has(d.quoteId) ? 'Re-pricing…' : 'Re-price' }}</button>
+        </header>
+        <ul>
+          @for (l of d.lines; track l.quoteLineId) {
+            <li>{{ l.description }}: ₹{{ l.was | number:'1.2-2' }} → <b>₹{{ l.now | number:'1.2-2' }}</b>@if (l.rule) { <span class="ui-faint">({{ l.rule }})</span> }</li>
+          }
+        </ul>
+      </section>
+    }
+  </div>
+  <div class="ui-modal-foot"><button type="button" class="ui-btn" (click)="modal.dismiss()">Close</button></div>
 </ng-template>

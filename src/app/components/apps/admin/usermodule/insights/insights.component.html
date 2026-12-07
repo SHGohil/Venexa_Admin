@@ -32,6 +32,12 @@
           @for (e of filters.executives; track e) { <option [value]="e">{{ e }}</option> }
         </select>
       </div>
+      <div class="ui-field">
+        <label for="inCompare">Compare with</label>
+        <select id="inCompare" class="ui-select" [(ngModel)]="compare" (change)="load()">
+          @for (c of compareChoices; track c.id) { <option [ngValue]="c.id">{{ c.label }}</option> }
+        </select>
+      </div>
       <div class="in-reset">@if (filtered) { <button type="button" class="ui-btn ui-btn-ghost" (click)="reset()">Reset</button> }</div>
     </div>
     <p class="ui-help in-limit">A period can be up to 366 days. Venue and executive narrow every section except venue and slot use, which counts all confirmed bookings in the chosen venues.</p>
@@ -60,11 +66,11 @@
         <p class="ui-help">Counted by the day the enquiry was made; each shows its status today.</p>
       </header>
       <dl class="ui-stats in-stats">
-        <div><dt>Enquiries</dt><dd>{{ report.funnel.enquiries | number }}</dd></div>
-        <div><dt>Confirmed</dt><dd>{{ report.funnel.confirmed | number }}</dd></div>
-        <div><dt>Conversion</dt><dd>{{ report.funnel.conversionPercent }}%</dd></div>
-        <div><dt>Value of those confirmed</dt><dd [title]="inr(report.funnel.revenue)">{{ compact(report.funnel.revenue) }}</dd></div>
-        <div><dt>Average per booking</dt><dd [title]="inr(report.funnel.averageValue)">{{ report.funnel.confirmed ? compact(report.funnel.averageValue) : '—' }}</dd></div>
+        <div><dt>Enquiries</dt><dd>{{ report.funnel.enquiries | number }}</dd><ng-container *ngTemplateOutlet="deltaTpl; context: { c: delta(report.funnel.enquiries, r => r.funnel.enquiries) }"></ng-container></div>
+        <div><dt>Confirmed</dt><dd>{{ report.funnel.confirmed | number }}</dd><ng-container *ngTemplateOutlet="deltaTpl; context: { c: delta(report.funnel.confirmed, r => r.funnel.confirmed) }"></ng-container></div>
+        <div><dt>Conversion</dt><dd>{{ report.funnel.conversionPercent }}%</dd><ng-container *ngTemplateOutlet="deltaTpl; context: { c: delta(report.funnel.conversionPercent, r => r.funnel.conversionPercent), points: true }"></ng-container></div>
+        <div><dt>Value of those confirmed</dt><dd [title]="inr(report.funnel.revenue)">{{ compact(report.funnel.revenue) }}</dd><ng-container *ngTemplateOutlet="deltaTpl; context: { c: delta(report.funnel.revenue, r => r.funnel.revenue) }"></ng-container></div>
+        <div><dt>Average per booking</dt><dd [title]="inr(report.funnel.averageValue)">{{ report.funnel.confirmed ? compact(report.funnel.averageValue) : '—' }}</dd><ng-container *ngTemplateOutlet="deltaTpl; context: { c: delta(report.funnel.averageValue, r => r.funnel.averageValue) }"></ng-container></div>
       </dl>
       @if (!report.funnel.enquiries) {
         <app-empty-state icon="inbox" title="No enquiries arrived in this period" text="Try a longer period or another filter."></app-empty-state>
@@ -98,8 +104,8 @@
         </div>
       </header>
       <dl class="ui-stats in-stats">
-        <div><dt><i class="in-key in-s1" aria-hidden="true"></i>Invoiced, less credit notes</dt><dd [title]="inr(report.totalBilled)">{{ compact(report.totalBilled) }}</dd></div>
-        <div><dt><i class="in-key in-s2" aria-hidden="true"></i>Received, less refunds</dt><dd [title]="inr(report.totalReceived)">{{ compact(report.totalReceived) }}</dd></div>
+        <div><dt><i class="in-key in-s1" aria-hidden="true"></i>Invoiced, less credit notes</dt><dd [title]="inr(report.totalBilled)">{{ compact(report.totalBilled) }}</dd><ng-container *ngTemplateOutlet="deltaTpl; context: { c: delta(report.totalBilled, r => r.totalBilled) }"></ng-container></div>
+        <div><dt><i class="in-key in-s2" aria-hidden="true"></i>Received, less refunds</dt><dd [title]="inr(report.totalReceived)">{{ compact(report.totalReceived) }}</dd><ng-container *ngTemplateOutlet="deltaTpl; context: { c: delta(report.totalReceived, r => r.totalReceived) }"></ng-container></div>
       </dl>
       @if (moneyEmpty) {
         <app-empty-state icon="trending" title="Nothing invoiced or received in this period" text="Money appears here once invoices are issued and payments recorded."></app-empty-state>
@@ -196,15 +202,15 @@
         @for (t of tabs; track t.id) { <button type="button" role="tab" class="ui-tab" [class.ui-active]="tab === t.id" (click)="selectTab(t.id)">{{ t.label }}</button> }
       </div>
 
-      @if (tab === 'sources' || tab === 'team') {
+      @if (tab === 'sources' || tab === 'team' || tab === 'types') {
         <section class="ui-card in-block in-table-card">
-          <h3 class="in-h3">{{ tab === 'sources' ? 'Which source brings the best customers' : 'How each person is doing' }}</h3>
+          <h3 class="in-h3">{{ tab === 'sources' ? 'Which source brings the best customers' : tab === 'team' ? 'How each person is doing' : 'Which kinds of event turn into bookings' }}</h3>
           <div class="ui-table-wrap">
             <table class="ui-table in-sortable">
-              <caption class="ui-sr-only">{{ tab === 'sources' ? 'Enquiries by source' : 'Enquiries by executive' }}, sortable by any column</caption>
+              <caption class="ui-sr-only">{{ tab === 'sources' ? 'Enquiries by source' : tab === 'team' ? 'Enquiries by executive' : 'Enquiries by event type' }}, sortable by any column</caption>
               <thead>
                 <tr>
-                  <th scope="col" [attr.aria-sort]="ariaSort('name')"><button type="button" class="in-sort" (click)="sortBy('name')">{{ tab === 'sources' ? 'Source' : 'Executive' }}<i class="in-arrow" aria-hidden="true"></i></button></th>
+                  <th scope="col" [attr.aria-sort]="ariaSort('name')"><button type="button" class="in-sort" (click)="sortBy('name')">{{ tab === 'sources' ? 'Source' : tab === 'team' ? 'Executive' : 'Event type' }}<i class="in-arrow" aria-hidden="true"></i></button></th>
                   <th scope="col" class="in-num" [attr.aria-sort]="ariaSort('enquiries')"><button type="button" class="in-sort" (click)="sortBy('enquiries')">Enquiries<i class="in-arrow" aria-hidden="true"></i></button></th>
                   <th scope="col" class="in-num" [attr.aria-sort]="ariaSort('confirmed')"><button type="button" class="in-sort" (click)="sortBy('confirmed')">Confirmed<i class="in-arrow" aria-hidden="true"></i></button></th>
                   <th scope="col" class="in-num" [attr.aria-sort]="ariaSort('lost')"><button type="button" class="in-sort" (click)="sortBy('lost')">Lost<i class="in-arrow" aria-hidden="true"></i></button></th>
@@ -230,7 +236,7 @@
               </tbody>
             </table>
           </div>
-          <p class="ui-help in-foot">The enquiries that arrived in the period, grouped by {{ tab === 'sources' ? 'where they came from' : 'the person who owns them' }}. Value is what the confirmed ones are worth (invoices less credit notes, or the accepted quote). Select a column heading to sort.</p>
+          <p class="ui-help in-foot">The enquiries that arrived in the period, grouped by {{ tab === 'sources' ? 'where they came from' : tab === 'team' ? 'the person who owns them' : 'the kind of event' }}. Value is what the confirmed ones are worth (invoices less credit notes, or the accepted quote). Select a column heading to sort.</p>
         </section>
       }
 
@@ -289,3 +295,16 @@
     </section>
   }
 </div>
+
+<!-- G-39: one figure's change against the earlier stretch (from the API's own two reports; nothing estimated) -->
+<ng-template #deltaTpl let-c="c" let-points="points">
+  @if (c) {
+    <span class="in-delta" [class.in-up]="c.dir === 'up'" [class.in-down]="c.dir === 'down'">
+      <span aria-hidden="true">{{ c.dir === 'up' ? '▲' : c.dir === 'down' ? '▼' : '=' }}</span>
+      @if (points) { {{ c.diff > 0 ? '+' : '' }}{{ c.diff | number:'1.0-1' }} pts }
+      @else if (c.pct !== null) { {{ c.pct > 0 ? '+' : '' }}{{ c.pct | number:'1.0-0' }}% }
+      @else { {{ c.diff > 0 ? 'new' : 'no change' }} }
+      <span class="in-delta-vs">{{ compareLabel }}</span>
+    </span>
+  }
+</ng-template>

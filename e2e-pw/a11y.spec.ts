@@ -16,6 +16,10 @@ for (const theme of ['light', 'dark']) {
     for (const route of ROUTES) {
       await page.goto(`/#${route}`);
       await page.waitForLoadState('networkidle');
+      // a hash change does not reset the network-idle state, so the page's own first call may still be running: wait for its
+      // loading placeholders to go too, so colours are measured on the page as people see it, not half-way through loading
+      await page.locator('.ui-skeleton:not(.cal-hall-skel)').first().waitFor({ state: 'detached', timeout: 5_000 }).catch(() => {});
+      await page.waitForLoadState('networkidle');
       await page.waitForTimeout(200);
       for (const f of await contrast(page)) all.push({ ...f, route });
       for (const f of await focusOutline(page)) all.push({ ...f, route });

@@ -18,8 +18,9 @@
         </select>
       </div>
     }
-    <!-- not [disabled] while loading: the faded disabled colours fail contrast (a11y.spec); a click while loading is ignored instead -->
-    <button type="button" class="ui-btn ui-btn-primary" (click)="showClicked()" [attr.aria-busy]="loading">Show</button>
+    <!-- neither [disabled] nor aria-busy while loading (the faded and the spinner styles both fail a11y.spec's contrast check);
+         a click while loading is ignored instead -->
+    <button type="button" class="ui-btn ui-btn-primary" (click)="showClicked()">Show</button>
     <div class="pl2-quick" role="group" aria-label="Quick periods">
       <button type="button" class="ui-chip" (click)="quick('today')">Today</button>
       <button type="button" class="ui-chip" (click)="quick('week')">Last 7 days</button>

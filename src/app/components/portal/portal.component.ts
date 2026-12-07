@@ -221,6 +221,9 @@ export class PortalComponent implements OnInit, OnDestroy {
     return this.signName.trim().length >= 2 && this.signAgree && !this.signing;
   }
 
+  /** G-40: Add to calendar. */
+  get calendarUrl(): string { return this.api.calendarUrl(this.token); }
+
   pdf(kind: 'quote' | 'invoice' | 'receipt' | 'agreement' | 'creditnote', id: number): string {
     return this.api.pdfUrl(this.token, kind, id);
   }

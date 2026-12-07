@@ -57,6 +57,8 @@ export interface PortalView {
   creditNotes: { creditNoteId: number; number: string; creditDate: string; invoiceNumber: string; total: number }[];
   /** Set when the venue has a logo; goes on the logo's address. */
   logoVersion: string | null;
+  /** G-40: the same customer's other bookings still to come, as a summary (each opens through its own link). */
+  otherBookings?: { guestName: string | null; eventDate: string | null; eventEndDate: string | null; venues: string[]; status: string; stillToPay: number }[];
   /** Whether the customer gets WhatsApp updates; null when there is no customer record to hold the choice. */
   messagesOn: boolean | null;
 }
@@ -109,6 +111,7 @@ const PORTAL_ACTION_WORDS: Record<string, string> = {
   'quote.declined': 'Declined the quote',
   'agreement.signed': 'Signed the agreement',
   'pdf': 'Downloaded a document',
+  'calendar': 'Added the booking to a calendar',
   'payment.started': 'Started a payment',
   'payment.received': 'Payment received',
   'messages.on': 'Turned WhatsApp updates on',
@@ -153,6 +156,11 @@ export class PortalService {
   }
 
   /** A plain link: the secret in the address is the only credential, so the browser can open or save the file itself. */
+  /** G-40: this booking as a calendar file (the secret is the credential, as for the PDFs). */
+  calendarUrl(token: string): string {
+    return `${this.api}/portal/${token}/calendar.ics`;
+  }
+
   pdfUrl(token: string, kind: 'quote' | 'invoice' | 'receipt' | 'agreement' | 'creditnote', id: number): string {
     return `${this.api}/portal/${token}/pdf/${kind}/${id}`;
   }

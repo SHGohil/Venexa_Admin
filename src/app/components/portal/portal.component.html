@@ -78,7 +78,27 @@
         @if (view.event.eventType) { <div><dt>Menu</dt><dd>{{ view.event.eventType }}</dd></div> }
         @if (view.event.status) { <div><dt>Booking</dt><dd>{{ view.event.status }}</dd></div> }
       </dl>
+      @if (view.event.eventDate) {
+        <a class="ui-btn ui-btn-sm pt-cal" [href]="calendarUrl" download="booking.ics">Add to calendar</a>
+      }
     </section>
+
+    <!-- G-40: the same customer's other bookings (a summary; each opens through its own link) -->
+    @if (view.otherBookings?.length) {
+      <section class="ui-card pt-card" id="pt-others" aria-labelledby="ptOthersTitle">
+        <h2 id="ptOthersTitle">Your other bookings with us</h2>
+        <ul class="pt-others">
+          @for (o of view.otherBookings!; track $index) {
+            <li>
+              <b>{{ o.guestName || 'Booking' }}</b>
+              <span>{{ o.eventDate | date:'dd MMM yyyy' }}@if (o.eventEndDate && o.eventEndDate.slice(0, 10) !== o.eventDate?.slice(0, 10)) { to {{ o.eventEndDate | date:'dd MMM yyyy' }} }@if (o.venues.length) { · {{ o.venues.join(', ') }} }</span>
+              <span class="pt-others-meta">{{ o.status }}@if (o.stillToPay > 0) { · ₹{{ o.stillToPay | number:'1.2-2' }} still to pay }</span>
+            </li>
+          }
+        </ul>
+        <p class="pt-fine">For the details of one of these, ask us for its own link{{ view.phone ? ' (' + view.phone + ')' : '' }}.</p>
+      </section>
+    }
 
     <!-- the quote, as a document -->
     @if (view.quote; as q) {

@@ -28,6 +28,8 @@ export interface InsightReport {
   funnel: InsightStat;
   bySource: InsightStat[];
   byExecutive: InsightStat[];
+  /** G-39: the same enquiries by event type. */
+  byEventType?: InsightStat[];
   lostReasons: { reason: string; count: number }[];
   venueUse: InsightUse[];
   slotUse: InsightUse[];

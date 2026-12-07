@@ -1,0 +1,32 @@
+import { NgModule } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { FormsModule, ReactiveFormsModule } from '@angular/forms';
+import { RouterModule, Routes } from '@angular/router';
+import { CdkMenuModule } from '@angular/cdk/menu';
+import { NgSelectModule } from '@ng-select/ng-select';
+import { SharedModule } from 'src/app/shared/shared.module';
+import { PermissionGuard } from 'src/app/shared/guard/permission.guard';
+import { BookingCommonModule } from './booking-common.module';
+import { CalenderdatesComponent } from './calenderdates/calenderdates.component';
+import { DailyreportComponent } from './dailyreport/dailyreport.component';
+import { TodayseventsComponent } from './todaysevents/todaysevents.component';
+import { ConfirmedeventsComponent } from './confirmedevents/confirmedevents.component';
+import { BookingDetailComponent } from './booking-detail/booking-detail.component';
+import { AddqueryComponent } from './addquery/addquery.component';
+import { BookingTableComponent } from './booking-table/booking-table.component';
+
+/** R-33: Bookings: calendar, daily report, today's and confirmed events, the booking page and New Enquiry. Loaded only when one of its addresses is first opened (shared/routes/routes.ts). */
+const routes: Routes = [
+    {path:'daily-query', title:'Daily query · Venexa', component:AddqueryComponent, canActivate:[PermissionGuard], data:{permission:'events.create'}},
+    {path:'todays-events', title:"Today's events · Venexa", component:TodayseventsComponent, canActivate:[PermissionGuard], data:{permission:'reports.view'}},
+    {path:'daily-report', title:'Daily report · Venexa', component:DailyreportComponent, canActivate:[PermissionGuard], data:{permission:'reports.view'}},
+    {path:'confirmed-events', title:'Confirmed events · Venexa', component:ConfirmedeventsComponent, canActivate:[PermissionGuard], data:{permission:'events.view'}},
+    {path:'calendar', title:'Calendar · Venexa', component:CalenderdatesComponent, canActivate:[PermissionGuard], data:{permission:'calendar.view'}},
+    {path:'bookings/:id', title:'Booking · Venexa', component:BookingDetailComponent, canActivate:[PermissionGuard], data:{permission:'events.view'}},
+];
+
+@NgModule({
+  declarations: [CalenderdatesComponent, DailyreportComponent, TodayseventsComponent, ConfirmedeventsComponent, BookingDetailComponent, AddqueryComponent, BookingTableComponent],
+  imports: [CommonModule, RouterModule.forChild(routes), FormsModule, ReactiveFormsModule, CdkMenuModule, NgSelectModule, SharedModule, BookingCommonModule],
+})
+export class BookingsAreaModule {}

@@ -33,6 +33,12 @@ export interface CreditNotePreview {
 }
 
 /** Credit notes: a document that takes an amount off an issued invoice. All the GST arithmetic is the API's. */
+export interface CreditNotePeriodRow {
+  creditNoteId: number; eventsId: number; guestName: string | null; invoiceId: number; invoiceNumber: string; number: string;
+  creditDate: string; reason: string; total: number;
+}
+export interface CreditNotesPage { items: CreditNotePeriodRow[]; total: number; credited: number; }
+
 @Injectable({ providedIn: 'root' })
 export class CreditNotesService {
   private readonly api = `${environment.backendAPIURL}/CreditNotes`;
@@ -41,6 +47,11 @@ export class CreditNotesService {
 
   // The dialog shows the API's own messages, so the global pop-up is skipped.
   private readonly own = { context: skipGlobalErrorDialog() };
+
+  /** G-08: the credit notes dated in a period across bookings, one page, with the period's total. */
+  period(from: string, to: string, page: number, pageSize: number): Observable<CreditNotesPage> {
+    return this.http.get<CreditNotesPage>(`${this.api}/period`, { params: { from, to, page, pageSize }, ...this.own });
+  }
 
   forInvoice(invoiceId: number): Observable<CreditNoteRow[]> { return this.http.get<CreditNoteRow[]>(this.api, { params: { invoiceId }, ...this.own }); }
 

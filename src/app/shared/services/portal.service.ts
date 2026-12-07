@@ -27,7 +27,13 @@ export interface PortalQuote {
   canAccept: boolean;
   acceptedAt: string | null;
   acceptedName: string | null;
+  /** True while the quote is open (even past its date): the customer may ask for changes, or decline it while it is valid. */
+  canRespond?: boolean;
+  /** The customer's own last answer (G-14). */
+  answer?: PortalAnswer | null;
 }
+
+export interface PortalAnswer { kind: 'changes' | 'decline'; message: string | null; at: string; }
 
 export interface PortalView {
   business: string;
@@ -99,6 +105,8 @@ export interface PortalLogRow { at: string; action: string; details: string | nu
 const PORTAL_ACTION_WORDS: Record<string, string> = {
   'viewed': 'Opened the page',
   'quote.accepted': 'Accepted the quote',
+  'quote.changes_requested': 'Asked for changes to the quote',
+  'quote.declined': 'Declined the quote',
   'agreement.signed': 'Signed the agreement',
   'pdf': 'Downloaded a document',
   'payment.started': 'Started a payment',
@@ -133,6 +141,11 @@ export class PortalService {
 
   accept(token: string, quoteId: number, name: string): Observable<void> {
     return this.http.post<void>(`${this.api}/portal/${token}/quote/accept`, { quoteId, name, agree: true }, { context: skipGlobalErrorDialog() });
+  }
+
+  /** G-14: ask for changes to the quote (it stays open) or decline it. */
+  respond(token: string, quoteId: number, kind: 'changes' | 'decline', name: string, message: string): Observable<void> {
+    return this.http.post<void>(`${this.api}/portal/${token}/quote/respond`, { quoteId, kind, name, message }, { context: skipGlobalErrorDialog() });
   }
 
   sign(token: string, agreementId: number, name: string): Observable<void> {

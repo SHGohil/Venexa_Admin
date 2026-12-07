@@ -1,5 +1,7 @@
 <div class="ui-stack-lg">
-  <app-page-header title="Notifications" subtitle="Recent activity on your events"></app-page-header>
+  <app-page-header title="Notifications" subtitle="{{ unreadCount ? unreadCount + ' unread · ' : '' }}Recent activity on your events">
+    @if (unreadCount > 0) { <button type="button" class="ui-btn" (click)="markAllRead()">Mark all as read</button> }
+  </app-page-header>
 
   @if (notificationLoading) {
     <div class="ui-grid ui-cols">
@@ -14,8 +16,11 @@
     </div>
   }
   <div class="ui-grid ui-cols">
-    @for (item of pg.rows(usernotificationData); track item) {
-      <app-event-card-compact [item]="item.eventdetails" (cardClick)="onviewdeails(item, content)"></app-event-card-compact>
+    @for (item of pg.rows(usernotificationData); track item.eventNotificationsId) {
+      <div class="un-item" [class.un-new]="!item.isRead">
+        <p class="un-action">{{ item.action }}@if (!item.isRead) { <span class="un-new-tag">New</span> }</p>
+        <app-event-card-compact [item]="item.eventdetails" (cardClick)="onviewdeails(item, content)"></app-event-card-compact>
+      </div>
     }
   </div>
   <app-pager [page]="pg.page" [total]="usernotificationData?.length ?? 0" [pageSize]="pg.size" label="notifications" (pageChange)="pg.page = $event" (pageSizeChange)="pg.setSize($event)"></app-pager>

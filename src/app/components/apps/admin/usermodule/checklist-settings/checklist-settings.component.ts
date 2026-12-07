@@ -1,10 +1,11 @@
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, HostListener, OnInit } from '@angular/core';
 import { OperationsService, OpsTemplateItem } from 'src/app/shared/services/operations.service';
 import { PermissionService } from 'src/app/shared/services/permission.service';
 import { ToastService } from 'src/app/shared/services/toast.service';
 import Swal from 'sweetalert2';
 
 /** The standard checklist that "Add the standard checklist" puts on an event; due days count from the event's first day. */
+import { HasUnsavedChanges, warnOnUnload } from 'src/app/shared/guard/unsaved-changes.guard';
 @Component({
   selector: 'app-checklist-settings',
   templateUrl: './checklist-settings.component.html',
@@ -12,7 +13,13 @@ import Swal from 'sweetalert2';
   standalone: false,
   changeDetection: ChangeDetectionStrategy.Eager,
 })
-export class ChecklistSettingsComponent implements OnInit {
+export class ChecklistSettingsComponent implements OnInit, HasUnsavedChanges {
+  /** R-40 / G-24: asked by the route guard and on closing or reloading the tab. */
+  hasUnsavedChanges(): boolean { return this.canManage && this.dirty; }
+
+  @HostListener('window:beforeunload', ['$event'])
+  onBeforeUnload(event: BeforeUnloadEvent): void { warnOnUnload(event, this.hasUnsavedChanges()); }
+
   items: OpsTemplateItem[] = [];
   loading = true;
   failed = false;

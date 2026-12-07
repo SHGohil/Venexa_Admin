@@ -2,12 +2,18 @@ import { Injectable, TemplateRef, inject } from '@angular/core';
 import { Dialog, DialogRef } from '@angular/cdk/dialog';
 import { Overlay } from '@angular/cdk/overlay';
 import { Observable } from 'rxjs';
+import { confirmDiscard } from '../guard/unsaved-changes.guard';
 
 /** sm/md/lg/xl are centred dialogs; 'drawer' docks on the right at full height (details and long forms). */
 export type ModalSize = 'sm' | 'md' | 'lg' | 'xl' | 'drawer';
 
 export interface ModalOptions {
   size?: ModalSize;
+  /**
+   * R-40 / G-24: when it answers true, Escape, a click outside, the cross and Cancel ask "Leave without saving?" before closing.
+   * `close(result)` (after a save) never asks.
+   */
+  isDirty?: () => boolean;
 }
 
 /**
@@ -17,9 +23,12 @@ export interface ModalOptions {
  */
 export class ModalRef {
   private ref?: DialogRef<unknown, unknown>;
+  private isDirty?: () => boolean;
+  private asking = false;
 
-  attach(ref: DialogRef<unknown, unknown>): void {
+  attach(ref: DialogRef<unknown, unknown>, isDirty?: () => boolean): void {
     this.ref = ref;
+    this.isDirty = isDirty;
   }
 
   /** Closes the pop-up, optionally handing a result to whoever is listening to `closed`. */
@@ -27,9 +36,18 @@ export class ModalRef {
     this.ref?.close(result);
   }
 
-  /** Closes the pop-up without a result (the cross, Cancel, or Escape). */
+  /** Closes the pop-up without a result (the cross, Cancel, or Escape); asks first when it holds unsaved changes. */
   dismiss(_reason?: unknown): void {
-    this.ref?.close();
+    if (!this.isDirty?.()) {
+      this.ref?.close();
+      return;
+    }
+    if (this.asking) return;
+    this.asking = true;
+    confirmDiscard('What you changed in this window has not been saved.').then(leave => {
+      this.asking = false;
+      if (leave) this.ref?.close();
+    });
   }
 
   get closed(): Observable<unknown> {
@@ -59,12 +77,18 @@ export class ModalService {
       autoFocus: 'first-tabbable',
       restoreFocus: true,
       closeOnNavigation: true,
+      // with an isDirty check the dialog never closes itself: Escape and the backdrop go through dismiss(), which can ask first
+      disableClose: !!options.isDirty,
       maxWidth: drawer ? '100vw' : '95vw',
       maxHeight: drawer ? '100vh' : '92vh',
       // a drawer is the same dialog (focus trap, Esc, backdrop click, aria) placed on the right edge
       ...(drawer ? { height: '100%', positionStrategy: this.overlay.position().global().right('0').top('0') } : {}),
     });
-    handle.attach(ref);
+    handle.attach(ref, options.isDirty);
+    if (options.isDirty) {
+      ref.backdropClick.subscribe(() => handle.dismiss());
+      ref.keydownEvents.subscribe(e => { if (e.key === 'Escape') { e.preventDefault(); handle.dismiss(); } });
+    }
     // Name the dialog by its title for screen readers (T38): the CDK container carries the dialog's id and role.
     setTimeout(() => {
       const box = document.getElementById(ref.id);

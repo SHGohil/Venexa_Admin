@@ -1,6 +1,7 @@
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, DestroyRef, OnInit, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
-import { forkJoin, of } from 'rxjs';
+import { forkJoin, map, of, switchMap } from 'rxjs';
 import { BillingService, BusinessProfile } from 'src/app/shared/services/billing.service';
 import { FunctionSheetsService, IssuedSheet, SheetBooking, SheetContent, SheetDetail } from 'src/app/shared/services/function-sheets.service';
 
@@ -29,12 +30,22 @@ export class FunctionSheetPrintComponent implements OnInit {
   loading = true;
   failed = false;
   eventId = 0;
+  private readonly destroyRef = inject(DestroyRef);
 
   constructor(private route: ActivatedRoute, private sheets: FunctionSheetsService, private billing: BillingService, private cdr: ChangeDetectorRef) {}
 
   ngOnInit(): void {
-    this.eventId = Number(this.route.snapshot.paramMap.get('id'));
-    const wanted = Number(this.route.snapshot.queryParamMap.get('version')) || 0;
+    // The same page shows another version when only ?version= changes (the router keeps this component), so follow the address.
+    this.route.paramMap.pipe(
+      switchMap(params => this.route.queryParamMap.pipe(map(query => ({ id: Number(params.get('id')), wanted: Number(query.get('version')) || 0 })))),
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe(({ id, wanted }) => this.load(id, wanted));
+  }
+
+  private load(id: number, wanted: number): void {
+    this.eventId = id;
+    this.loading = true;
+    this.failed = false;
     forkJoin({
       detail: this.sheets.get(this.eventId),
       business: this.billing.business(),

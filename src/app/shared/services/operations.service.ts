@@ -51,6 +51,12 @@ export interface OpsTaskWrite { title: string; notes: string | null; assigneeUse
 export const LAYOUT_STYLES = ['Banquet rounds', 'Theatre', 'Classroom', 'U-shape', 'Boardroom', 'Cocktail', 'Custom'];
 
 /** The floor team's side of a booking: run of show, tasks, roster and layout, and the day view that gathers them. */
+export interface OpsStaffClash {
+  userId: number | null; name: string | null; roleLabel: string; shiftStart: string | null; shiftEnd: string | null;
+  otherEventsId: number; otherGuest: string | null; otherEventDate: string; otherEventEndDate: string | null;
+  otherRole: string; otherShiftStart: string | null; otherShiftEnd: string | null;
+}
+
 @Injectable({ providedIn: 'root' })
 export class OperationsService {
   private readonly api = `${environment.backendAPIURL}/Operations`;
@@ -70,6 +76,11 @@ export class OperationsService {
 
   saveRunOfShow(eventId: number, items: Partial<OpsRunItem>[]): Observable<OpsRunItem[]> {
     return this.http.put<OpsRunItem[]>(`${this.api}/event/${eventId}/run-of-show`, items, this.own);
+  }
+
+  /** G-20: people on this roster who are also rostered on another booking at the same time (a warning only). */
+  staffClashes(eventId: number): Observable<OpsStaffClash[]> {
+    return this.http.get<OpsStaffClash[]>(`${this.api}/event/${eventId}/staff/clashes`, this.own);
   }
 
   saveStaff(eventId: number, people: Partial<OpsStaff>[]): Observable<OpsStaff[]> {

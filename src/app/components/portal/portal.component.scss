@@ -170,3 +170,9 @@
   .pt-bar-in { justify-content: center; text-align: center; }
   .pt-contact { justify-content: center; }
 }
+
+// G-14: ask for changes or decline
+.pt-respond { margin-top: var(--space-4, 1rem); display: grid; gap: var(--space-2, .5rem); }
+.pt-respond-ask { margin: 0; font-weight: 600; }
+.pt-respond-btns { display: flex; flex-wrap: wrap; gap: var(--space-2, .5rem); }
+.pt-answer { margin: var(--space-3, .75rem) 0 0; white-space: pre-line; }

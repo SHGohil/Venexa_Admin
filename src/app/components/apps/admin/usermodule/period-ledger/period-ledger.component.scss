@@ -1,0 +1,8 @@
+.pl2-filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 1rem; padding: 1.25rem; }
+.pl2-quick { display: flex; flex-wrap: wrap; gap: var(--space-1, .35rem); }
+.pl2-summary { padding: var(--space-2, .5rem) var(--card-pad, 1.25rem); }
+.pl2-summary .ui-stats { border: 0; }
+.pl2-note { margin: 0 0 var(--space-2, .5rem); }
+.pl2-tag { margin-left: var(--space-1, .35rem); }
+.pl2-reversed td:not(.ui-actions-cell) { color: var(--text-2); }
+.pl2-reversed .ui-num { text-decoration: line-through; }

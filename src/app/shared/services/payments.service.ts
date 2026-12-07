@@ -7,6 +7,15 @@ import { skipGlobalErrorDialog } from '../interceptors/http-error.context';
 export type PaymentKind = 'Payment' | 'Deposit' | 'Refund' | 'DepositRefund';
 export type PaymentStatus = 'Unpaid' | 'Part paid' | 'Paid' | 'Overdue';
 
+export interface PaymentListRow {
+  paymentId: number; eventsId: number; guestName: string | null; eventDate: string | null; invoiceNumber: string | null;
+  kind: PaymentKind; amount: number; receivedOn: string; modeName: string; reference: string | null; receiptNumber: string | null;
+  status: 'Recorded' | 'Reversed'; recordedByName: string | null;
+}
+
+/** One page of the period's rows; the totals are the whole period's rows that still count, whatever the kind filter. */
+export interface PaymentsPage { items: PaymentListRow[]; total: number; received: number; refunded: number; depositsHeld: number; }
+
 export interface PaymentMode {
   paymentModeId: number;
   name: string;
@@ -128,6 +137,13 @@ export class PaymentsService {
 
   eventSearch(term: string): Observable<{ eventsId: number; guestName: string | null; phonenumber: string | null; eventDate: string | null }[]> {
     return this.http.get<any[]>(`${this.api}/Payments/event-search`, { params: { q: term } });
+  }
+
+  /** G-08: every payment, deposit and refund of a period across bookings, one page, with the period's totals. */
+  period(from: string, to: string, kind: PaymentKind | '' , page: number, pageSize: number): Observable<PaymentsPage> {
+    const params: Record<string, string | number> = { from, to, page, pageSize };
+    if (kind) { params['kind'] = kind; }
+    return this.http.get<PaymentsPage>(`${this.api}/Payments`, { params, context: skipGlobalErrorDialog() });
   }
 
   outstanding(): Observable<OutstandingRow[]> {

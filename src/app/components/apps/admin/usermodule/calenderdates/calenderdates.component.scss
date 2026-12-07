@@ -73,6 +73,7 @@
   &:hover { border-color: var(--primary-hover, var(--primary)); }
   &:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 }
+.cal-hall-skel { display: inline-block; width: 84px; height: 30px; border-radius: var(--radius-pill, 999px); }
 .cal-hall-off {
   border-color: var(--border-strong);
   background: var(--surface);

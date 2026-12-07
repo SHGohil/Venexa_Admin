@@ -1,3 +1,4 @@
+import { unsavedChangesGuard } from 'src/app/shared/guard/unsaved-changes.guard';
 import { NgModule } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule, Routes } from '@angular/router';
@@ -35,6 +36,7 @@ import { OperationsDayComponent } from './usermodule/operations-day/operations-d
 import { OperationsEventComponent } from './usermodule/operations-event/operations-event.component';
 import { PaymentLedgerComponent } from './usermodule/payment-ledger/payment-ledger.component';
 import { CancellationsComponent } from './usermodule/cancellations/cancellations.component';
+import { PeriodLedgerComponent } from './usermodule/period-ledger/period-ledger.component';
 import { PaymentReceiptComponent } from './usermodule/payment-receipt/payment-receipt.component';
 import { MessagesComponent } from './usermodule/messages/messages.component';
 import { InsightsComponent } from './usermodule/insights/insights.component';
@@ -62,16 +64,18 @@ const routes: Routes = [
     {path:'bookings/:id', title:'Booking · Venexa', component:BookingDetailComponent, canActivate:[PermissionGuard], data:{permission:'events.view'}},
     {path:'quotes', title:'Quotes · Venexa', component:QuotesComponent, canActivate:[PermissionGuard], data:{permission:'quotes.view'}},
     {path:'function-sheets', title:'Function sheets · Venexa', component:FunctionSheetsComponent, canActivate:[PermissionGuard], data:{permission:'functionsheets.view'}},
-    {path:'function-sheets/event/:id', title:'Function sheet · Venexa', component:FunctionSheetEditorComponent, canActivate:[PermissionGuard], data:{permission:'functionsheets.view'}},
+    {path:'function-sheets/event/:id', title:'Function sheet · Venexa', component:FunctionSheetEditorComponent, canActivate:[PermissionGuard], canDeactivate:[unsavedChangesGuard], data:{permission:'functionsheets.view'}},
     {path:'function-sheets/event/:id/print', title:'Function sheet · Venexa', component:FunctionSheetPrintComponent, canActivate:[PermissionGuard], data:{permission:'functionsheets.view'}},
     {path:'insights', title:'Business reports · Venexa', component:InsightsComponent, canActivate:[PermissionGuard], data:{permission:'reports.view'}},
     {path:'messages', title:'Messages · Venexa', component:MessagesComponent, canActivate:[PermissionGuard], data:{permission:'messages.view'}},
     {path:'assistant', title:'Assistant · Venexa', component:AssistantComponent, canActivate:[PermissionGuard], data:{permission:'assist.use'}},
     {path:'assistant/:id', title:'Assistant · Venexa', component:AssistantComponent, canActivate:[PermissionGuard], data:{permission:'assist.use'}},
     {path:'operations', title:'Day operations · Venexa', component:OperationsDayComponent, canActivate:[PermissionGuard], data:{permission:'operations.view'}},
-    {path:'operations/event/:id', title:'Event operations · Venexa', component:OperationsEventComponent, canActivate:[PermissionGuard], data:{permission:'operations.view'}},
+    {path:'operations/event/:id', title:'Event operations · Venexa', component:OperationsEventComponent, canActivate:[PermissionGuard], canDeactivate:[unsavedChangesGuard], data:{permission:'operations.view'}},
     {path:'accounting', title:'Accounts export · Venexa', component:AccountingComponent, canActivate:[PermissionGuard], data:{permission:'accounting.export'}},
     {path:'payments', title:'Payments · Venexa', component:PaymentsComponent, canActivate:[PermissionGuard], data:{permission:'payments.view'}},
+    {path:'payments/received', title:'Money received · Venexa', component:PeriodLedgerComponent, canActivate:[PermissionGuard], data:{permission:'payments.view', mode:'payments'}},
+    {path:'credit-notes', title:'Credit notes · Venexa', component:PeriodLedgerComponent, canActivate:[PermissionGuard], data:{permission:'invoices.view', mode:'credits'}},
     {path:'payments/event/:id', title:'Event payments · Venexa', component:PaymentLedgerComponent, canActivate:[PermissionGuard], data:{permission:'payments.view'}},
     {path:'cancellations', title:'Cancellations · Venexa', component:CancellationsComponent, canActivate:[PermissionGuard], data:{permission:'reports.view'}},
     {path:'payments/:id/receipt', title:'Receipt · Venexa', component:PaymentReceiptComponent, canActivate:[PermissionGuard], data:{permission:'payments.view'}},

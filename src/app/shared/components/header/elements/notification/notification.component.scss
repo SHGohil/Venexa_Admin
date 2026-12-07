@@ -1,1 +1,16 @@
 :host { display: contents; }
+
+// An unread notice is stronger than one already read; a link to a booking looks and behaves like one.
+.nt-item { text-decoration: none; color: inherit; }
+.nt-item:not(.nt-new) .nt-action { font-weight: 400; color: var(--text-2); }
+.nt-new .nt-action { font-weight: 600; }
+.nt-new-tag {
+  margin-left: 0.4rem;
+  padding: 0.05rem 0.4rem;
+  border-radius: var(--radius-pill, 999px);
+  background: var(--accent-soft, var(--primary-soft));
+  color: var(--accent-ink, var(--primary-ink));
+  font: var(--type-caption, 500 0.7rem/1.4 inherit);
+}
+.nt-unread-count { margin-left: 0.4rem; }
+.nt-mark-all { flex: none; }

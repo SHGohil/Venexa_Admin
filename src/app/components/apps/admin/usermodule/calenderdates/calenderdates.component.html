@@ -52,6 +52,12 @@
           <button type="button" class="ui-btn ui-btn-sm ui-btn-ghost" (click)="showAllVenues()">Show all halls</button>
         }
       </div>
+    } @else if (view !== 'week' && !onecalendarData) {
+      <!-- R-47: the hall chips arrive with the month; hold their row so the grid does not jump down on a phone -->
+      <div class="cal-halls" aria-hidden="true">
+        <span class="cal-halls-label">Halls</span>
+        <span class="ui-skeleton cal-hall-skel"></span><span class="ui-skeleton cal-hall-skel"></span><span class="ui-skeleton cal-hall-skel"></span>
+      </div>
     }
   </section>
 
@@ -63,6 +69,16 @@
         <div><dt><i class="cal-key cal-st-tentative" aria-hidden="true"></i>On hold</dt><dd>{{ sum.held }}@if (sum.lapsed) { <small class="cal-sum-note">+{{ sum.lapsed }} lapsed</small> }</dd></div>
         <div><dt><i class="cal-key cal-st-open" aria-hidden="true"></i>Enquiries</dt><dd>{{ sum.open }}</dd></div>
         <div><dt><i class="cal-key cal-st-lost" aria-hidden="true"></i>Lost</dt><dd>{{ sum.lost }}</dd></div>
+      </dl>
+    </section>
+  } @else if (view !== 'week') {
+    <!-- R-47: same shape as the numbers above, so nothing moves when they arrive -->
+    <section class="ui-card cal-summary" aria-hidden="true">
+      <dl class="ui-stats">
+        <div><dt>Confirmed</dt><dd>&ndash;</dd></div>
+        <div><dt>On hold</dt><dd>&ndash;</dd></div>
+        <div><dt>Enquiries</dt><dd>&ndash;</dd></div>
+        <div><dt>Lost</dt><dd>&ndash;</dd></div>
       </dl>
     </section>
   }

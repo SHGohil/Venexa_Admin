@@ -1,3 +1,4 @@
+import { unsavedChangesGuard } from 'src/app/shared/guard/unsaved-changes.guard';
 import { NgModule } from '@angular/core';
 import { PermissionGuard } from '../../../../shared/guard/permission.guard';
 import { RouterModule, Routes } from '@angular/router';
@@ -56,7 +57,7 @@ const routes: Routes = [
   { path: 'accounting', title: 'Accounting and calendar · Venexa', component: AccountingSettingsComponent, canActivate: [PermissionGuard], data: { permission: 'settings.manage' } },
   { path: 'documents', title: 'Documents and email · Venexa', component: DocumentsSettingsComponent, canActivate: [PermissionGuard], data: { permission: 'settings.manage' } },
   { path: 'assistant', title: 'Assistant settings · Venexa', component: AssistantSettingsComponent, canActivate: [PermissionGuard], data: { permission: 'settings.manage' } },
-  { path: 'checklist', title: 'Standard checklist · Venexa', component: ChecklistSettingsComponent, canActivate: [PermissionGuard], data: { permission: 'operations.view' } },
+  { path: 'checklist', title: 'Standard checklist · Venexa', component: ChecklistSettingsComponent, canActivate: [PermissionGuard], canDeactivate: [unsavedChangesGuard], data: { permission: 'operations.view' } },
   { path: 'portal', title: 'Customer portal · Venexa', component: PortalSettingsComponent, canActivate: [PermissionGuard], data: { permission: 'settings.manage' } },
   { path: 'automations', title: 'Automations · Venexa', component: AutomationSettingsComponent, canActivate: [PermissionGuard], data: { permission: 'settings.manage' } },
   { path: 'cancellation', title: 'Cancellation policy · Venexa', component: CancellationSettingsComponent, canActivate: [PermissionGuard], data: { permission: 'settings.manage' } },

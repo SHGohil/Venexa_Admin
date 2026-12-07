@@ -1,1 +1,4 @@
 :host { display: contents; }
+
+// G-22: My details dialog
+.ma-form { display: grid; gap: var(--space-3, .75rem); }

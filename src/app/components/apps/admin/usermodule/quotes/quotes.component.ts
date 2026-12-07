@@ -114,6 +114,13 @@ export class QuotesComponent implements OnInit {
     return this.perm.has('quotes.manage');
   }
 
+  /** R-40 / G-24: what the open draft looked like when it was opened or last saved. */
+  private editSnap = '';
+  private editKey(): string { return JSON.stringify({ form: this.form.getRawValue(), lines: this.lines }); }
+
+  /** A draft whose lines or details were changed and not saved: closing the editor asks first. */
+  get editorDirty(): boolean { return this.editable && !this.working && this.editKey() !== this.editSnap; }
+
   /** Totals to show: the live working-out for a draft, the saved figures otherwise. */
   get totals() {
     if (this.editable) {
@@ -200,7 +207,8 @@ export class QuotesComponent implements OnInit {
     this.previewState = 'pending';
     this.previewError = null;
     this.refreshPreview();
-    this.modal.open(editor, { size: 'xl' });
+    this.editSnap = this.editKey();
+    this.modal.open(editor, { size: 'xl', isDirty: () => this.editorDirty });
     this.cdr.markForCheck();
   }
 
@@ -295,6 +303,7 @@ export class QuotesComponent implements OnInit {
       next: detail => {
         this.working = false;
         this.quote = detail;
+        this.editSnap = this.editKey();
         this.toast.success('Saved', `${detail.number} v${detail.version} saved.`);
         this.load(this.page);
         andThen?.();

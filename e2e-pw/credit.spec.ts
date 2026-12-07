@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { api, iso, signInQuick, watch, bookFree } from './helpers';
+import { API, adminToken, api, iso, signInQuick, watch, bookFree } from './helpers';
 
 // A credit note issued through the dialog, and what it does to the invoice page, the ledger and the GST register.
 
@@ -55,7 +55,7 @@ test('a goodwill credit is issued from the invoice page and lowers what is owed'
   expect((await a.get(`/Payments/event/${e.eventsId}`)).billed).toBe(106200);
 
   // and the accountant's register lists it, negative
-  const res = await fetch(`http://localhost:5096/api/Accounting/gst?from=${iso(0)}&to=${iso(0)}&report=register`, { headers: { Authorization: `Bearer ${(await import('./helpers')).adminToken()}` } });
+  const res = await fetch(`${API}/Accounting/gst?from=${iso(0)}&to=${iso(0)}&report=register`, { headers: { Authorization: `Bearer ${adminToken()}` } });
   expect(res.status).toBe(200);
   const csv = await res.text();
   expect(csv).toContain('"Credit note"');

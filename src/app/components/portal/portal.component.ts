@@ -38,6 +38,13 @@ export class PortalComponent implements OnInit, OnDestroy {
   accepting = false;
   acceptError: string | null = null;
 
+  /** G-14: "Not quite right?" — ask for changes or decline. */
+  respondKind: 'changes' | 'decline' | null = null;
+  respondName = '';
+  respondMessage = '';
+  responding = false;
+  respondError: string | null = null;
+
   signName = '';
   signAgree = false;
   signing = false;
@@ -185,6 +192,28 @@ export class PortalComponent implements OnInit, OnDestroy {
     this.api.accept(this.token, this.view.quote.quoteId, this.acceptName.trim()).subscribe({
       next: () => { this.accepting = false; this.load(); },
       error: e => { this.accepting = false; this.acceptError = errorText(e, 'We could not record your acceptance. Please try again.'); this.cdr.markForCheck(); },
+    });
+  }
+
+  openRespond(kind: 'changes' | 'decline'): void {
+    this.respondKind = kind;
+    this.respondError = null;
+    if (!this.respondName && this.acceptName) { this.respondName = this.acceptName; }
+  }
+
+  get canRespondNow(): boolean {
+    if (!this.respondKind || this.responding || this.respondName.trim().length < 2) { return false; }
+    return this.respondKind === 'decline' || this.respondMessage.trim().length > 0;
+  }
+
+  respond(): void {
+    const q = this.view?.quote;
+    if (!q || !this.respondKind || !this.canRespondNow) { return; }
+    this.responding = true;
+    this.respondError = null;
+    this.api.respond(this.token, q.quoteId, this.respondKind, this.respondName.trim(), this.respondMessage.trim()).subscribe({
+      next: () => { this.responding = false; this.respondKind = null; this.respondMessage = ''; this.load(); },
+      error: e => { this.responding = false; this.respondError = errorText(e, 'We could not send your answer. Please try again.'); this.cdr.markForCheck(); },
     });
   }
 

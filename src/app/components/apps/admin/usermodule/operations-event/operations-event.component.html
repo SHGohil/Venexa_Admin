@@ -177,6 +177,21 @@
             <p class="ui-help">Who works this event, in what role and on which shift. People without a login can be typed in by name.</p>
           </div>
         </header>
+        @if (clashes.length) {
+          <div class="ui-note ui-warn oe-clashes" role="status">
+            <b>Also working elsewhere at the same time</b> (saved roster; this is only a warning):
+            <ul>
+              @for (c of clashes; track c.otherEventsId + '-' + (c.userId ?? c.name)) {
+                <li>
+                  <b>{{ c.name }}</b> ({{ c.roleLabel }}{{ c.shiftStart ? ', ' + c.shiftStart + '–' + c.shiftEnd : ', all day' }})
+                  is also {{ c.otherRole }} for
+                  <a [routerLink]="['/operations/event', c.otherEventsId]">{{ c.otherGuest || 'another booking' }}</a>
+                  on {{ c.otherEventDate | date:'dd MMM yyyy' }}{{ c.otherShiftStart ? ', ' + c.otherShiftStart + '–' + c.otherShiftEnd : ', all day' }}.
+                </li>
+              }
+            </ul>
+          </div>
+        }
         @if (!staff.length) { <app-empty-state icon="users" title="Nobody on the roster yet" text="Add the captain, the service staff and anyone hired for the day."></app-empty-state> }
         @else {
           <div class="oe-grid oe-staff-grid">

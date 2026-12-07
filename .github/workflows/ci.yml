@@ -1,0 +1,31 @@
+name: CI
+
+# R-29: every push and pull request builds the production bundle and runs the unit tests. The end-to-end suite
+# (e2e-pw/run-e2e.ps1) needs the API repository and a copy of a real database, so it still runs on a developer machine
+# before merging; see e2e-pw/README.md. Lint is not a gate yet: about 400 findings are old style debt (R-44).
+
+on:
+  push:
+    branches: [ main, 'ui/**', 'feature/**', 'fix/**' ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Production build
+        run: npm run build -- --configuration production
+
+      - name: Unit tests
+        run: npx ng test --watch=false --browsers=ChromeHeadlessCI

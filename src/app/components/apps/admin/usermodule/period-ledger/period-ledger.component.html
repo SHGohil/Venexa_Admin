@@ -1,0 +1,120 @@
+<div class="ui-stack-lg">
+  <app-page-header kicker="Finance" [title]="title" [subtitle]="subtitle"></app-page-header>
+
+  <div class="ui-card pl2-filters">
+    <div class="ui-field">
+      <label for="plFrom">From</label>
+      <input id="plFrom" class="ui-input" type="date" [(ngModel)]="from">
+    </div>
+    <div class="ui-field">
+      <label for="plTo">To</label>
+      <input id="plTo" class="ui-input" type="date" [(ngModel)]="to">
+    </div>
+    @if (mode === 'payments') {
+      <div class="ui-field">
+        <label for="plKind">Show</label>
+        <select id="plKind" class="ui-select" [(ngModel)]="kind" (ngModelChange)="show()">
+          @for (k of kinds; track k.value) { <option [ngValue]="k.value">{{ k.label }}</option> }
+        </select>
+      </div>
+    }
+    <button type="button" class="ui-btn ui-btn-primary" (click)="show()" [disabled]="loading">Show</button>
+    <div class="pl2-quick" role="group" aria-label="Quick periods">
+      <button type="button" class="ui-chip" (click)="quick('today')">Today</button>
+      <button type="button" class="ui-chip" (click)="quick('week')">Last 7 days</button>
+      <button type="button" class="ui-chip" (click)="quick('month')">This month</button>
+    </div>
+  </div>
+
+  @if (error) {
+    <div class="ui-note ui-danger" role="alert">{{ error }}</div>
+  }
+
+  @if (loading && !loaded) {
+    <div class="ui-skeleton" style="height: 220px; border-radius: var(--r-lg);"></div>
+  }
+
+  @if (mode === 'payments' && paid; as p) {
+    <section class="ui-card pl2-summary" aria-label="In these days">
+      <dl class="ui-stats">
+        <div><dt>Received</dt><dd>₹{{ p.received | number:'1.2-2' }}</dd></div>
+        <div><dt>Refunded</dt><dd>₹{{ p.refunded | number:'1.2-2' }}</dd></div>
+        <div><dt>Received less refunds</dt><dd>₹{{ p.received - p.refunded | number:'1.2-2' }}</dd></div>
+        <div><dt>Deposits held (net)</dt><dd>₹{{ p.depositsHeld | number:'1.2-2' }}</dd></div>
+      </dl>
+      <p class="ui-help pl2-note">Reversed entries are listed but not added up.</p>
+    </section>
+    @if (!p.items.length) {
+      <app-empty-state icon="search" title="Nothing recorded in this period" text="Choose other dates to look further back."></app-empty-state>
+    } @else {
+      <div class="ui-card">
+        <div class="ui-table-wrap">
+          <table class="ui-table pl2-table">
+            <thead>
+              <tr>
+                <th scope="col">Day</th><th scope="col">Booking</th><th scope="col">What</th><th scope="col">Mode</th>
+                <th scope="col">Receipt</th><th scope="col" class="ui-num">Amount (₹)</th><th scope="col"><span class="ui-sr-only">Open</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (r of p.items; track r.paymentId) {
+                <tr [class.pl2-reversed]="r.status === 'Reversed'">
+                  <td data-label="Day" class="ui-tabular">{{ r.receivedOn | date:'dd MMM yyyy' }}@if (r.recordedByName) { <div class="ui-small ui-faint">{{ r.recordedByName }}</div> }</td>
+                  <td data-label="Booking"><b>{{ r.guestName || '—' }}</b>@if (r.eventDate) { <div class="ui-small ui-faint">{{ r.eventDate | date:'dd MMM yyyy' }}</div> }</td>
+                  <td data-label="What">{{ kindWord(r.kind) }}@if (r.status === 'Reversed') { <span class="ui-badge ui-lost pl2-tag">Reversed</span> }@if (r.invoiceNumber) { <div class="ui-small ui-faint">against {{ r.invoiceNumber }}</div> }</td>
+                  <td data-label="Mode">{{ r.modeName }}@if (r.reference) { <div class="ui-small ui-faint">{{ r.reference }}</div> }</td>
+                  <td data-label="Receipt">{{ r.receiptNumber || '—' }}</td>
+                  <td data-label="Amount" class="ui-num ui-tabular">{{ (r.kind === 'Refund' || r.kind === 'DepositRefund') ? '−' : '' }}{{ r.amount | number:'1.2-2' }}</td>
+                  <td class="ui-actions-cell"><div class="ui-actions">
+                    @if (r.receiptNumber && r.status === 'Recorded') { <a class="ui-btn ui-btn-sm" [routerLink]="['/payments', r.paymentId, 'receipt']">Receipt</a> }
+                    <a class="ui-btn ui-btn-sm" [routerLink]="['/payments/event', r.eventsId]">Money</a>
+                  </div></td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <app-pager [page]="page" [total]="p.total" [pageSize]="pageSize" label="entries" (pageChange)="setPage($event)" (pageSizeChange)="setSize($event)"></app-pager>
+      </div>
+    }
+  }
+
+  @if (mode === 'credits' && credited; as c) {
+    <section class="ui-card pl2-summary" aria-label="In these days">
+      <dl class="ui-stats">
+        <div><dt>Credit notes</dt><dd>{{ c.total }}</dd></div>
+        <div><dt>Credited, with GST</dt><dd>₹{{ c.credited | number:'1.2-2' }}</dd></div>
+      </dl>
+    </section>
+    @if (!c.items.length) {
+      <app-empty-state icon="search" title="No credit notes in this period" text="Choose other dates to look further back."></app-empty-state>
+    } @else {
+      <div class="ui-card">
+        <div class="ui-table-wrap">
+          <table class="ui-table pl2-table">
+            <thead>
+              <tr>
+                <th scope="col">Day</th><th scope="col">Number</th><th scope="col">Booking</th><th scope="col">Invoice</th>
+                <th scope="col">Reason</th><th scope="col" class="ui-num">Total (₹)</th><th scope="col"><span class="ui-sr-only">Open</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (r of c.items; track r.creditNoteId) {
+                <tr>
+                  <td data-label="Day" class="ui-tabular">{{ r.creditDate | date:'dd MMM yyyy' }}</td>
+                  <td data-label="Number">{{ r.number }}</td>
+                  <td data-label="Booking"><b>{{ r.guestName || '—' }}</b></td>
+                  <td data-label="Invoice">{{ r.invoiceNumber }}</td>
+                  <td data-label="Reason">{{ r.reason }}</td>
+                  <td data-label="Total" class="ui-num ui-tabular">{{ r.total | number:'1.2-2' }}</td>
+                  <td class="ui-actions-cell"><div class="ui-actions"><a class="ui-btn ui-btn-sm" [routerLink]="['/invoices', r.invoiceId]">Invoice</a></div></td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <app-pager [page]="page" [total]="c.total" [pageSize]="pageSize" label="credit notes" (pageChange)="setPage($event)" (pageSizeChange)="setSize($event)"></app-pager>
+      </div>
+    }
+  }
+</div>

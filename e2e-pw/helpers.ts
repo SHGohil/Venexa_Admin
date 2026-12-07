@@ -5,7 +5,7 @@ import { Page, expect } from '@playwright/test';
 export const ROUTES = [
   '/dashboard', '/daily-query', '/todays-events', '/daily-report', '/insights', '/confirmed-events', '/calendar',
   '/operations', '/function-sheets', '/follow-ups', '/customers', '/assistant', '/messages', '/quotes',
-  '/invoices', '/payments', '/accounting', '/cancellations', '/notification',
+  '/invoices', '/payments', '/payments/received', '/credit-notes', '/accounting', '/cancellations', '/notification',
   '/settings', '/settings/rate-card', '/settings/pricing', '/settings/master-data', '/settings/assistant', '/settings/checklist', '/settings/accounting', '/settings/portal', '/settings/cancellation', '/settings/privacy', '/settings/import', '/settings/setup',
   '/settings/documents', '/settings/public-enquiry', '/settings/automations', '/settings/rooms', '/settings/business', '/settings/specials', '/settings/users', '/settings/roles', '/settings/approvals', '/settings/audit',
 ];

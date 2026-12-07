@@ -9,8 +9,52 @@
       <span class="ui-avatar ui-avatar-lg">{{ initials }}</span>
       <span class="ui-account-who"><b>{{ username }}</b>@if (roleName) {<small>{{ roleName }}</small>}</span>
     </div>
+    <button type="button" class="ui-dd-item ui-dd-link" (click)="openDetails(detailsDialog)"><app-svg-icon icon="user" aria-hidden="true"></app-svg-icon>My details</button>
     <button type="button" class="ui-dd-item ui-dd-link" (click)="changepassword()"><app-svg-icon icon="key" aria-hidden="true"></app-svg-icon>Change password</button>
     <div class="ui-menu-sep" role="separator"></div>
     <button type="button" class="ui-dd-item ui-dd-link ui-account-out" (click)="logoutFunc()"><app-svg-icon icon="log-out" aria-hidden="true"></app-svg-icon>Log out</button>
   </div>
 </div>
+
+<!-- G-22: the person's own e-mail and mobile number (the mobile is where staff WhatsApp messages go) -->
+<ng-template #detailsDialog let-modal>
+  <div class="ui-modal-head">
+    <h6 class="ui-modal-title">My details</h6>
+    <button type="button" class="ui-modal-x" aria-label="Close" (click)="modal.dismiss()"></button>
+  </div>
+  <form (ngSubmit)="saveDetails(modal)">
+   <div class="ui-modal-body ma-form">
+    @if (!details) {
+      <div class="ui-skeleton" style="height: 140px;"></div>
+    } @else {
+      <div class="ui-field">
+        <label for="maName">Sign-in name</label>
+        <input id="maName" class="ui-input" [value]="details.userName" readonly>
+        <span class="ui-help">Only an administrator can change it.</span>
+      </div>
+      <div class="ui-field">
+        <label for="maEmail">E-mail</label>
+        <input id="maEmail" class="ui-input" type="email" name="email" [(ngModel)]="email" maxlength="200" autocomplete="email">
+        <span class="ui-help">Password-reset codes are sent here.</span>
+      </div>
+      <div class="ui-field">
+        <label for="maMobile">Mobile number</label>
+        <input id="maMobile" class="ui-input" type="tel" name="mobile" [(ngModel)]="mobile" maxlength="20" autocomplete="tel">
+        <span class="ui-help">Staff WhatsApp messages go to this number.</span>
+      </div>
+      @if (emailChanged) {
+        <div class="ui-field">
+          <label for="maPassword">Current password</label>
+          <input id="maPassword" class="ui-input" type="password" name="currentPassword" [(ngModel)]="currentPassword" autocomplete="current-password">
+          <span class="ui-help">Needed to change your e-mail.</span>
+        </div>
+      }
+      @if (detailsError) { <div class="ui-note ui-danger" role="alert">{{ detailsError }}</div> }
+    }
+   </div>
+    <div class="ui-modal-foot">
+      <button type="button" class="ui-btn" (click)="modal.dismiss()">Cancel</button>
+      <button type="submit" class="ui-btn ui-btn-primary" [disabled]="!details || savingDetails">{{ savingDetails ? 'Saving…' : 'Save' }}</button>
+    </div>
+  </form>
+</ng-template>

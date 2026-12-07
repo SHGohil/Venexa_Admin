@@ -89,6 +89,7 @@
             <h2 id="ptQuoteTitle">{{ q.number }} <span class="pt-ver">version {{ q.version }}</span></h2>
             <p class="pt-doc-meta">
               @if (q.acceptedAt) { <span class="ui-badge ui-confirmed">Accepted</span> }
+              @else if (q.status === 'Rejected') { <span class="ui-badge ui-neutral">Declined</span> }
               @else if (q.canAccept) { <span class="ui-badge ui-open">Waiting for you</span><span>Valid until {{ q.validUntil | date:'dd MMM yyyy' }}</span> }
               @else { <span class="ui-badge ui-neutral">{{ q.status }}</span> }
             </p>
@@ -142,8 +143,51 @@
             <button type="submit" class="ui-btn ui-btn-primary pt-go" [disabled]="!canAcceptNow">{{ accepting ? 'Saving…' : 'Accept quote' }}</button>
             <p class="pt-fine">Your typed name, the time, your connection's address and this quote's version are recorded. To change anything, contact us before accepting.</p>
           </form>
+        } @else if (q.status === 'Rejected') {
+          <p class="ui-note pt-info" role="status">This quote was declined{{ q.answer?.kind === 'decline' ? ' on ' + (q.answer!.at | date:'dd MMM yyyy') : '' }}. If you would like a new one, please contact us.</p>
         } @else {
           <p class="ui-note pt-info">This quote can no longer be accepted online. Please contact us.</p>
+        }
+
+        @if (q.answer?.kind === 'changes' && q.status !== 'Rejected' && !q.acceptedAt) {
+          <p class="ui-note pt-info pt-answer" role="status">
+            You asked for changes on {{ q.answer!.at | date:'dd MMM yyyy, h:mm a' }}: “{{ q.answer!.message }}” We will send you a revised quote.
+          </p>
+        }
+
+        <!-- G-14: the customer's other answers -->
+        @if (q.canRespond && !q.acceptedAt) {
+          <div class="pt-respond">
+            @if (!respondKind) {
+              <p class="pt-respond-ask">Not quite right?</p>
+              <div class="pt-respond-btns">
+                <button type="button" class="ui-btn" (click)="openRespond('changes')">Ask for changes</button>
+                @if (q.canAccept) {
+                  <button type="button" class="ui-btn ui-btn-ghost" (click)="openRespond('decline')">Decline this quote</button>
+                }
+              </div>
+            } @else {
+              <form class="pt-form" (ngSubmit)="respond()" aria-labelledby="ptRespondTitle">
+                <h3 id="ptRespondTitle">{{ respondKind === 'changes' ? 'Ask for changes' : 'Decline this quote' }}</h3>
+                <div class="ui-field">
+                  <label for="ptRespondMessage">{{ respondKind === 'changes' ? 'What would you like changed?' : 'Tell us why (optional)' }}</label>
+                  <textarea id="ptRespondMessage" class="ui-input" name="respondMessage" rows="4" maxlength="1000" [(ngModel)]="respondMessage"></textarea>
+                </div>
+                <div class="ui-field">
+                  <label for="ptRespondName">Your full name</label>
+                  <input id="ptRespondName" class="ui-input" name="respondName" [(ngModel)]="respondName" maxlength="100" autocomplete="name">
+                </div>
+                @if (respondError) { <div class="ui-note ui-danger pt-error" role="alert">{{ respondError }}</div> }
+                <div class="pt-respond-btns">
+                  <button type="submit" class="ui-btn ui-btn-primary" [disabled]="!canRespondNow">{{ responding ? 'Sending…' : (respondKind === 'changes' ? 'Send to the venue' : 'Decline the quote') }}</button>
+                  <button type="button" class="ui-btn ui-btn-ghost" (click)="respondKind = null" [disabled]="responding">Back</button>
+                </div>
+                @if (respondKind === 'decline') {
+                  <p class="pt-fine">Once declined, this quote can no longer be accepted; the venue can send you a new one.</p>
+                }
+              </form>
+            }
+          </div>
         }
       </section>
     }

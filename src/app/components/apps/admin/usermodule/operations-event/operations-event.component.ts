@@ -1,6 +1,6 @@
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, HostListener, OnInit } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
-import { LAYOUT_STYLES, OperationsService, OpsLayout, OpsPack, OpsPerson, OpsTask } from 'src/app/shared/services/operations.service';
+import { LAYOUT_STYLES, OperationsService, OpsLayout, OpsPack, OpsPerson, OpsTask, OpsStaffClash } from 'src/app/shared/services/operations.service';
 import { PermissionService } from 'src/app/shared/services/permission.service';
 import { ToastService } from 'src/app/shared/services/toast.service';
 import Swal from 'sweetalert2';
@@ -18,6 +18,7 @@ interface StaffRow { userId: number | null; name: string; roleLabel: string; shi
 interface Shape { kind: 'circle' | 'rect' | 'dot'; x: number; y: number; w: number; h: number; }
 
 /** Everything the floor team needs for one booking: run of show, tasks, roster and layout. */
+import { HasUnsavedChanges, warnOnUnload } from 'src/app/shared/guard/unsaved-changes.guard';
 @Component({
   selector: 'app-operations-event',
   templateUrl: './operations-event.component.html',
@@ -25,7 +26,13 @@ interface Shape { kind: 'circle' | 'rect' | 'dot'; x: number; y: number; w: numb
   standalone: false,
   changeDetection: ChangeDetectionStrategy.Eager,
 })
-export class OperationsEventComponent implements OnInit {
+export class OperationsEventComponent implements OnInit, HasUnsavedChanges {
+  /** R-40 / G-24: asked by the route guard and on closing or reloading the tab. */
+  hasUnsavedChanges(): boolean { return this.canManage && (this.runDirty || this.staffDirty || this.layoutDirty); }
+
+  @HostListener('window:beforeunload', ['$event'])
+  onBeforeUnload(event: BeforeUnloadEvent): void { warnOnUnload(event, this.hasUnsavedChanges()); }
+
   readonly styles = LAYOUT_STYLES;
 
   eventId = 0;
@@ -61,7 +68,18 @@ export class OperationsEventComponent implements OnInit {
   get canManage(): boolean { return this.perm.has('operations.manage'); }
   get canTick(): boolean { return this.perm.has('operations.tasks'); }
 
+  /** G-20: roster people also on another booking at the same time (warned about, never refused). */
+  clashes: OpsStaffClash[] = [];
+
+  private loadClashes(): void {
+    this.api.staffClashes(this.eventId).subscribe({
+      next: c => { this.clashes = c; this.cdr.markForCheck(); },
+      error: () => { this.clashes = []; },   // only a warning: a failure must not get in the way of the page
+    });
+  }
+
   private load(): void {
+    this.loadClashes();
     this.api.pack(this.eventId).subscribe({
       next: p => { this.apply(p); this.loading = false; this.cdr.markForCheck(); },
       error: () => { this.failed = true; this.loading = false; this.cdr.markForCheck(); },

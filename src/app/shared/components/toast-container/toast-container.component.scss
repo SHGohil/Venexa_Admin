@@ -76,3 +76,9 @@
     color: var(--text);
   }
 }
+
+// Tones (G-38). The icon uses the status ink so it keeps 3:1 against the surface in both themes.
+.toast-info { border-left-color: var(--open); .toast-icon { color: var(--open-ink); } }
+.toast-warning { border-left-color: var(--tentative); .toast-icon { color: var(--tentative-ink); } }
+.toast-error { border-left-color: var(--lost); .toast-icon { color: var(--lost-ink); } }
+.toast-success .toast-icon { color: var(--confirmed-ink); }

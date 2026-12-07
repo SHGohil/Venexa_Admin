@@ -121,7 +121,14 @@ export interface QuoteDetail {
   eventGuest: string | null;
   eventPhone: string | null;
   eventDate: string | null;
+  /** G-27: what happened to this version, oldest first (from the API's audit trail). */
+  history?: QuoteHistoryItem[];
+  /** G-14: the customer's own last answer on their page. */
+  customerAnswer?: CustomerQuoteAnswer | null;
 }
+
+export interface QuoteHistoryItem { at: string; what: string; who: string | null; details: string | null; }
+export interface CustomerQuoteAnswer { kind: 'changes' | 'decline'; name: string | null; message: string | null; at: string; }
 
 export interface QuoteWrite {
   eventsId: number;

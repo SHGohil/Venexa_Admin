@@ -95,6 +95,14 @@
     </div>
 
     <div class="ui-modal-body qt-body">
+      @if (quote.customerAnswer; as ans) {
+        <div class="ui-note qt-answer" [class.ui-danger]="ans.kind === 'decline'" role="status">
+          <b>{{ ans.kind === 'decline' ? 'The customer declined this quote' : 'The customer asked for changes' }}</b>
+          on {{ ans.at | date:'dd MMM yyyy, h:mm a' }}{{ ans.name ? ' (' + ans.name + ')' : '' }}.
+          @if (ans.message) { <span class="qt-answer-msg">“{{ ans.message }}”</span> }
+          @if (ans.kind === 'changes' && quote.status === 'Sent' && canManage) { <span class="qt-answer-msg">Revise the quote to send them a new version.</span> }
+        </div>
+      }
       <h3 class="qt-sec">Customer and tax</h3>
       <form [formGroup]="form" class="ui-formgrid">
         <div class="ui-field">
@@ -221,6 +229,21 @@
           <textarea id="qtTerms" class="ui-textarea" formControlName="terms" rows="3" maxlength="4000" [readonly]="!editable"></textarea>
         </div>
       </form>
+
+      @if (quote.history?.length) {
+        <details class="qt-history">
+          <summary class="qt-sec">History of this version ({{ quote.history!.length }})</summary>
+          <ol class="qt-history-list">
+            @for (h of quote.history!; track $index) {
+              <li>
+                <span class="qt-history-when">{{ h.at | date:'dd MMM yyyy, h:mm a' }}</span>
+                <span><b>{{ h.what }}</b>@if (h.who) { <span class="ui-faint"> · {{ h.who }}</span> }</span>
+                @if (h.details) { <span class="qt-history-details">{{ h.details }}</span> }
+              </li>
+            }
+          </ol>
+        </details>
+      }
     </div>
 
     <div class="ui-modal-foot">

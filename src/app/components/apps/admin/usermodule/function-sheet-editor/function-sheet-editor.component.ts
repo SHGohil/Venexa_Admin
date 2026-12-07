@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, HostListener, OnInit, inject } from '@angular/core';
 import { FormArray, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { FunctionSheetsService, MenuItem, SheetContent, SheetDetail } from 'src/app/shared/services/function-sheets.service';
@@ -7,6 +7,7 @@ import { ToastService } from 'src/app/shared/services/toast.service';
 import Swal from 'sweetalert2';
 
 /** Writes an event's function sheet, issues it to the team, and shows what has been issued before. */
+import { HasUnsavedChanges, warnOnUnload } from 'src/app/shared/guard/unsaved-changes.guard';
 @Component({
   selector: 'app-function-sheet-editor',
   templateUrl: './function-sheet-editor.component.html',
@@ -14,7 +15,13 @@ import Swal from 'sweetalert2';
   standalone: false,
   changeDetection: ChangeDetectionStrategy.Eager,
 })
-export class FunctionSheetEditorComponent implements OnInit {
+export class FunctionSheetEditorComponent implements OnInit, HasUnsavedChanges {
+  /** R-40 / G-24: asked by the route guard and on closing or reloading the tab. */
+  hasUnsavedChanges(): boolean { return this.canEdit && this.dirty; }
+
+  @HostListener('window:beforeunload', ['$event'])
+  onBeforeUnload(event: BeforeUnloadEvent): void { warnOnUnload(event, this.hasUnsavedChanges()); }
+
   readonly setupStyles = ['Banquet', 'Round tables', 'Theatre', 'Classroom', 'U-shape', 'Cocktail', 'Boardroom'];
 
   detail: SheetDetail | null = null;

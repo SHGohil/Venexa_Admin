@@ -1,25 +1,27 @@
 @if (perm.has('notifications.view')) {
 <div class="ui-dd">
-  <!-- the count is the recent booking changes (the API keeps no read/unread state) -->
-  <button type="button" class="ui-btn ui-btn-ghost ui-btn-icon ui-bell" [attr.aria-label]="notificationCount > 0 ? 'Notifications, ' + notificationCount + ' recent changes' : 'Notifications'">
+  <!-- the number is what the person has not read yet; it goes down as they read -->
+  <button type="button" class="ui-btn ui-btn-ghost ui-btn-icon ui-bell" (click)="opened()" [attr.aria-label]="unreadCount > 0 ? 'Notifications, ' + unreadCount + ' unread' : 'Notifications'">
     <app-svg-icon icon="bell"></app-svg-icon>
-    @if (notificationCount > 0) {
-      <span class="ui-count">{{ notificationCount > 99 ? '99+' : notificationCount }}</span>
+    @if (unreadCount > 0) {
+      <span class="ui-count">{{ unreadCount > 99 ? '99+' : unreadCount }}</span>
     }
   </button>
   <div class="ui-dd-panel ui-dd-wide ui-notify-panel">
-    <div class="ui-dd-title ui-notify-head"><span>Recent changes</span>@if (notificationCount > 0) {<span class="ui-count-pill">{{ notificationCount }}</span>}</div>
-    @for (item of firstFourNotifications; track item.eventNotificationsId) {
-      <div class="ui-dd-item ui-notify-item">
-        <span class="ui-dot"
-          [class.ui-tentative]="item.eventdetails?.eventStatusId === 1"
-          [class.ui-confirmed]="item.eventdetails?.eventStatusId === 2"
-          [class.ui-lost]="item.eventdetails?.eventStatusId === 3"></span>
-        <div>
-          <div>{{ item.action }}</div>
-          <div class="ui-small ui-faint">Event date {{ item.eventdetails?.eventDate | date:'dd MMM yyyy' }}@if (item.eventdetails?.guestName) { · {{ item.eventdetails.guestName }} }</div>
+    <div class="ui-dd-title ui-notify-head">
+      <span>Notifications@if (unreadCount > 0) { <span class="ui-count-pill nt-unread-count">{{ unreadCount }} new</span> }</span>
+      @if (unreadCount > 0) { <button type="button" class="ui-btn ui-btn-sm ui-btn-ghost nt-mark-all" (click)="markAllRead()">Mark all read</button> }
+    </div>
+    @for (item of recent; track item.eventNotificationsId) {
+      @if (canOpenBookings && item.eventId) {
+        <a class="ui-dd-item ui-notify-item nt-item" [class.nt-new]="!item.isRead" [routerLink]="['/bookings', item.eventId]" (click)="read(item)">
+          <ng-container *ngTemplateOutlet="row; context: { $implicit: item }"></ng-container>
+        </a>
+      } @else {
+        <div class="ui-dd-item ui-notify-item nt-item" [class.nt-new]="!item.isRead">
+          <ng-container *ngTemplateOutlet="row; context: { $implicit: item }"></ng-container>
         </div>
-      </div>
+      }
     } @empty {
       <div class="ui-dd-item ui-faint">Nothing new.</div>
     }
@@ -27,3 +29,16 @@
   </div>
 </div>
 }
+
+<ng-template #row let-item>
+  <span class="ui-dot"
+    [class.ui-tentative]="item.eventdetails?.eventStatusId === 1"
+    [class.ui-confirmed]="item.eventdetails?.eventStatusId === 2"
+    [class.ui-lost]="item.eventdetails?.eventStatusId === 3"></span>
+  <div>
+    <div class="nt-action">{{ item.action }}@if (!item.isRead) { <span class="nt-new-tag">New</span> }</div>
+    @if (item.eventdetails?.eventDate || item.eventdetails?.guestName) {
+      <div class="ui-small ui-faint">@if (item.eventdetails?.eventDate) { Event date {{ item.eventdetails.eventDate | date:'dd MMM yyyy' }} }@if (item.eventdetails?.guestName) { · {{ item.eventdetails.guestName }} }</div>
+    }
+  </div>
+</ng-template>

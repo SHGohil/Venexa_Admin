@@ -110,3 +110,6 @@
   .oe-task-act { width: 100%; padding-left: calc(1.9rem + var(--space-3, .75rem)); }
   .oe-foot > .ui-btn-primary { flex: 1 1 100%; }
 }
+
+// G-20: roster clashes with other bookings
+.oe-clashes { margin-bottom: var(--space-3, .75rem); ul { margin: .35rem 0 0; padding-left: 1.1rem; } li + li { margin-top: .2rem; } }

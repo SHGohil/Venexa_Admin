@@ -102,13 +102,13 @@ Report codes used below:
 | R-26 | PERF P-9; P15 D5 | Database | Read Committed Snapshot off | No lock waits measured | R | — | Switch on in production | S | **Blocked** (R-01) |
 | R-27 | P15 M2 | Monitoring | No central logging; no alert on 5xx or slow requests | JSON logs exist | R | — | Log shipping on deploy | M | **Blocked** (R-01) |
 | R-28 | P15 M3 | Monitoring | No frontend error reporting | — | R | — | Error-reporting service, with residency review | M | **Deferred** |
-| R-29 | P15 DEP2; P16 G11 | CI | No Admin CI; e2e only runs on a developer machine | `.github` absent in the Admin repo | R | — | CI job: build, lint, e2e against a service container | M | **Open** |
+| ~~R-29~~ **DONE** | P15 DEP2; P16 G11 | CI | No Admin CI; e2e only runs on a developer machine | `.github` absent in the Admin repo | R | — | CI job: build, lint, e2e against a service container | M | **Open** **Done 07 Dec 2026: `.github/workflows/ci.yml` in the Admin repo builds the production bundle and runs the unit tests on every push and pull request (not yet seen running on GitHub). The e2e suite still runs on a developer machine: it needs the API repository and a copy of the database.** |
 | R-30 | P15 DEP3; P16 G9, G11 | CD | No deployment automation | Manual runbook | R | — | Scripts per the Phase 16 roadmap | M–L | **Blocked** (R-01) |
 | R-31 | P15 §4 | Users | 1 account still has a plain-text password (converts on next sign-in) | `VenexaPreview`: 1 row not hashed (local copy). Live database unknown | D | Legacy rows | Force a reset for that account on the live system | S | **Blocked** (live access) |
 | R-32 | P13 SEC-1; P15 S3 | Session | Access token in `localStorage` | Existing design; refresh token HttpOnly | AL | Design | Mitigate with R-11's CSP | — | **Accepted** |
 | R-33 | PERF P-5; P13 PERF-2 | Frontend | `UsermoduleModule` holds nearly every screen (1.01 MB chunk); throttled phone LCP ~5 s | Build: initial 244 kB compressed (unchanged) | R | Module layout | Split by area | L | **Deferred**: broad refactor, needs approval |
 | R-34 | P10 §11.5; P10.1; P12; P13 | Accessibility | No screen-reader session (NVDA or VoiceOver) in any phase | Automated contrast, names and keyboard checks pass | U | — | One NVDA session on the main flows | S | **Open** |
-| R-35 | P13 §11 | Tests | No meaningful frontend unit tests (`ng test` is theme scaffolding) | Unchanged | R | — | Unit tests for services with logic; e2e remains the safety net | M | **Deferred** |
+| ~~R-35~~ **IN PROGRESS** | P13 §11 | Tests | No meaningful frontend unit tests (`ng test` is theme scaffolding) | Unchanged | R | — | Unit tests for services with logic; e2e remains the safety net | M | **Deferred** **Started 07 Dec 2026 with G-12.** |
 | R-36 | P16 G1, G12, G13, G15, G17, G19, G20 | Deployment | Linux log directory, multi-instance jobs, self-hosted fonts, per-customer secrets, off-boarding, managed-SQL compatibility | See the gap analysis | R | — | Roadmap R2–R5 | M | **Blocked** (R-01) / **Deferred** |
 | R-37 | P16 G5 | Product | Business logic is India-only (IST, GST, ₹, +91, April FY, Tally, Razorpay) | Confirmed in code (Phase 16) | AL | Design | Localisation project before any non-India customer | L | **Accepted** for an India pilot |
 
@@ -117,25 +117,25 @@ Report codes used below:
 | ID | Sources | Module | Description | Validation (P17) | Kind | Status |
 |---|---|---|---|---|---|---|
 | R-38 | P13 SEC-2; P15 S4; HO (Admin) | Dependencies | `xlsx` 0.18.5 advisory (parsing only; the app only writes) | `package.json` still `^0.18.5` | D | **Blocked**: the fixed build is only on SheetJS's CDN (non-registry dependency): owner decision |
-| R-39 | P15 S5 | Import | Zip upload checks declared size only | Endpoint needs `settings.manage` | U | **Open** |
-| R-40 | P08 I18; P09; P10; P13 UX-1 | Editors | No leave-page or close guard for unsaved changes | Unchanged | FF | **Deferred** (needs a `ModalService` close guard) |
+| ~~R-39~~ **CLOSED** | P15 S5 | Import | Zip upload checks declared size only | Endpoint needs `settings.manage` | U | **Open** **Closed 07 Dec 2026: checked first, and .NET's own zip reader already stops at the size the directory declares, so a forged size was not a way in. The reader now also counts the bytes it actually inflates across every part (64 MB), so the limit no longer rests on that framework behaviour. `ImportTests.A_workbook_that_lies_about_its_unpacked_size_is_refused`.** |
+| ~~R-40~~ **CLOSED** | P08 I18; P09; P10; P13 UX-1 | Editors | No leave-page or close guard for unsaved changes | Unchanged | FF | **Deferred** (needs a `ModalService` close guard) **Closed 07 Dec 2026 with G-24.** |
 | R-41 | P10 §11.3; P13 UX-2 | Sign-in | Wrong password shown as a pop-up | Unchanged | R | **Deferred** (product decision) |
-| R-42 | P13 API-1; P12 | Portal | No quote reject or "ask for changes" | No API action | FF | **Deferred** |
+| ~~R-42~~ **CLOSED** | P13 API-1; P12 | Portal | No quote reject or "ask for changes" | No API action | FF | **Deferred** **Closed 07 Dec 2026 with G-14.** |
 | R-43 | P13 API-2; P12 | Enquiry page | No address, photos or capacities | `public/info` lacks them | FF | **Deferred** |
 | R-44 | P13 LINT-1; HO (Admin) | Code | ~619 lint findings, mostly convention rules | Changed files: 83 before and 83 after this phase | AL | **Accepted** |
 | R-45 | P13 OPS-1; P09 | Day view | Now and Next use the device clock | No venue time zone in the API (ties to R-37) | FF | **Deferred** |
 | R-46 | P15 C8 | Headers | `Server: Kestrel` header | IIS and Caddy replace it | AL | **Accepted** |
-| R-47 | PERF P-7; PROG | Calendar | Phone layout shift 0.11 | Unchanged | R | **Open** |
-| R-48 | PERF P-8 | API | Bell and dashboard read full lists (54 kB + 48 kB) | Needs count endpoints | R | **Deferred** (API addition) |
+| ~~R-47~~ **CLOSED** | PERF P-7; PROG | Calendar | Phone layout shift 0.11 | Unchanged | R | **Open** **Closed 07 Dec 2026: while the month loads, the calendar keeps the row of hall chips and the month-in-numbers card at their final size (placeholders), so the grid no longer moves down when the data arrives. Not re-measured with `cls.cjs` (a scratchpad script of the performance phase).** |
+| ~~R-48~~ **CLOSED** | PERF P-8 | API | Bell and dashboard read full lists (54 kB + 48 kB) | Needs count endpoints | R | **Deferred** (API addition) **Closed 07 Dec 2026 for the bell: `GET EventNotifications/summary?take=5` returns the unread count and the newest five, so the bell (which now polls, G-13) no longer downloads the whole week each time. The dashboard's upcoming list is unchanged. `NotificationReadTests`.** |
 | R-49 | P08 F1–F7; FIN; P09 §12; P11 §7, §10; P12 §9 | Product | API feature gaps: per-invoice settlement, payments, receipts and credit-note lists, refund states, quote history, document centre, WhatsApp PDFs; run-of-show progress, task priority, staff clashes; report breakdowns and period comparison; customer account, add-to-calendar; Users paging; self-service password change | Unchanged | FF | **Deferred** (roadmap) |
 | R-50 | P10 §11.4 | Settings | Rate Card, Packages & Seasons and Special Dates keep their earlier-phase layout | By design (lists, not forms) | AL | **Accepted** |
 | ~~R-51~~ **CLOSED** | CL; HO (API) | API | `Users/GetAllSalesExecutive` returns all users | Guarded by `users.view` (tested); **unused** by the frontend | AL | **Accepted**: dead endpoint, remove later **Closed 06 Dec 2026: `Users/GetAllSalesExecutive` removed (D3).** |
 | ~~R-52~~ **CLOSED** | P07 §5; CL | Code | Dead code: `EventCardDetailedComponent`, `HandleChangeRequestForNonRole1Users`, `WeatherForecast` | Unchanged | R | **Open** (clean-up) **Closed 06 Dec 2026: `HandleChangeRequestForNonRole1Users` removed, `EventCardDetailedComponent` removed earlier (D1); `WeatherForecast` was already gone.** |
 | R-53 | PROG Phases 00–03 | Config | Temporary `preview` build configuration and `environment.preview.ts` | Still present; used by the review stack | AL | **Accepted** |
 | R-54 | PROG decision 1; HO (Admin) | Brand | Placeholder logo mark | No logo supplied | FF | **Blocked** (asset) |
-| R-55 | PROG Phase 03 | Tests | `credit.spec.ts` hard-codes port 5096 | Line 58 still does; the runner always uses 5096 | D | **Open** |
-| R-56 | PROG Phase 02 | UI | `ToastService` has only a success tone | `success()` is the only method | FF | **Deferred** |
-| R-57 | P09 §11 | Operations | Multi-day Day select, sheet issue and version print not clicked in a browser | Backend `FunctionSheetTests` cover issue and versions | U | **Open** (browser check) |
+| ~~R-55~~ **CLOSED** | PROG Phase 03 | Tests | `credit.spec.ts` hard-codes port 5096 | Line 58 still does; the runner always uses 5096 | D | **Open** **Closed 07 Dec 2026: `credit.spec.ts` uses the shared `API` address and `adminToken()` from `helpers.ts`.** |
+| ~~R-56~~ **CLOSED** | PROG Phase 02 | UI | `ToastService` has only a success tone | `success()` is the only method | FF | **Deferred** **Closed 07 Dec 2026 with G-38.** |
+| ~~R-57~~ **CLOSED** | P09 §11 | Operations | Multi-day Day select, sheet issue and version print not clicked in a browser | Backend `FunctionSheetTests` cover issue and versions | U | **Open** (browser check) **Closed 07 Dec 2026: `e2e-pw/function-sheet-versions.spec.ts` picks day 2 of a two-day booking for a run of show line, issues a sheet, re-issues it (a reason is required) and prints version 1 then the latest. Found on the way: the print page read `?version=` only once, so moving between versions in the same tab kept the old one; it now follows the address.** |
 | R-58 | P15 §12 | Housekeeping | Throwaway leftovers: database `VenexaRestore15`, `VenexaPreview_phase15_copyonly.bak` | Still present | — | **Open**: delete on the owner's word |
 
 ## E. Already fixed (re-checked in Phase 17, kept for traceability)

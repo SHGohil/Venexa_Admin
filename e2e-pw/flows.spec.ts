@@ -37,9 +37,10 @@ test.describe('signing in', () => {
     await page.locator('#email').fill('e2e_admin');
     await page.locator('#password').fill('not-the-password');
     await page.locator('button[type=submit]').click();
-    await expect(page.locator('.swal2-popup')).toBeVisible();
+    // R-41: said on the card, not in a pop-up
+    await expect(page.locator('.lg-signin-err')).toHaveText('Wrong username or password.');
+    await expect(page.locator('.swal2-popup')).toHaveCount(0);
     await expect(page).toHaveURL(/auth\/login/);
-    await page.locator('.swal2-confirm').click();
 
     await signIn(page, 'e2e_admin');
     await expect(page.locator('body')).toContainText(/Dashboard/i);

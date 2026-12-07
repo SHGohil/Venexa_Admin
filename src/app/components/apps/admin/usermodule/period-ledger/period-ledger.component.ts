@@ -74,6 +74,9 @@ export class PeriodLedgerComponent implements OnInit {
   /** A new period or filter starts at the first page. */
   show(): void { this.page = 1; this.load(); }
 
+  /** The Show button: a second click while the list is loading does nothing (the button is not disabled, see the template). */
+  showClicked(): void { if (!this.loading) { this.show(); } }
+
   setPage(p: number): void { this.page = p; this.load(); }
   setSize(n: number): void { this.pageSize = n; this.page = 1; this.load(); }
 

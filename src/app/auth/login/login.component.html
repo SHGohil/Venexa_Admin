@@ -67,6 +67,9 @@
             }
           </div>
 
+          @if (signInError) {
+            <p class="login-notice login-notice-err lg-signin-err" role="alert">{{ signInError }}</p>
+          }
           <button class="ui-btn ui-btn-primary lg-submit" [disabled]="!loginForm.valid || busy" type="submit">
             @if (busy) { <span class="lg-spin" aria-hidden="true"></span> Signing in… } @else { Sign in }
           </button>

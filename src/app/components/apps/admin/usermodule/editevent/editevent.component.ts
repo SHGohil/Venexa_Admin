@@ -11,6 +11,8 @@ import { LeadSource, LeadSourcesService } from 'src/app/shared/services/lead-sou
 import { LostReason, LostReasonsService } from 'src/app/shared/services/lost-reasons.service';
 import { PermissionService } from 'src/app/shared/services/permission.service';
 import { BookingOwnerService, OwnerChoice } from 'src/app/shared/services/booking-owner.service';
+import { DIALOG_DATA } from '@angular/cdk/dialog';
+import { ModalRef } from 'src/app/shared/services/modal.service';
 
 /** How a save ended: applied to the booking, or sent for someone to approve. */
 export type EventSaveResult = 'updated' | 'requested' | 'moved';
@@ -101,7 +103,15 @@ export class EditeventComponent implements OnInit {
   newOwner: number | null = null;
   changingOwner = false;
 
+  /** The dialog this form sits in (ModalService hands its handle over as DIALOG_DATA); null when used outside a dialog. */
+  private modalRef = inject(DIALOG_DATA, { optional: true });
+
+  /** Typed into and not saved (patching the booking in does not count; only what the person changes does). */
+  get hasUnsavedChanges(): boolean { return this.form.dirty && !this.saving && !this.readOnly; }
+
   ngOnInit(): void {
+    // R-40 / G-24: on every screen that opens this dialog, Escape, a click outside, the cross and Cancel ask before throwing edits away
+    if (this.modalRef instanceof ModalRef) this.modalRef.guard(() => this.hasUnsavedChanges);
     const e = this.event ?? {};
     const day = (value: string | null | undefined) => (value ? String(value).split('T')[0] : '');
     const ids = (csv: string | null | undefined) => (csv ?? '').split(',').map(v => parseInt(v, 10)).filter(v => !isNaN(v));

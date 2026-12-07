@@ -95,6 +95,47 @@ test('a quote draft with unsaved changes asks before the editor closes', async (
   expect((await a.get(`/Quotes/${q.quoteId}`)).lines[0].quantity).toBe(1);
 });
 
+test('a wrong password is said on the sign-in card, not in a pop-up (R-41)', async ({ page }) => {
+  const problems = watch(page, [/^400 .*\/Login/]);
+  await page.goto('/#/auth/login');
+  await page.locator('#email').fill(`e2e-nobody-${unique()}`);
+  await page.locator('#password').fill('not-a-password');
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await expect(page.locator('.lg-signin-err')).toHaveText('Wrong username or password.');
+  await expect(page.locator('.swal2-popup')).toHaveCount(0);
+  expect(problems.failed.filter(f => !/\/Login/.test(f))).toEqual([]);
+});
+
+test('the booking edit dialog asks before throwing away what was typed', async ({ page }) => {
+  const e = await bookFree(a, {
+    eventDate: `${iso(340)}T00:00:00`, personName: 'E2E Exec', guestName: `E2E Edit Guard ${unique()}`, phonenumber: `89${String(unique()).padStart(8, '0')}`,
+    venueIds: '4', eventTypeId: 1, eventTimeIds: '3', eventStatusId: 0, eventFoodtypeId: 1, comment: 'before', guestCount: 80,
+  }, { keepDay: true });
+  await signInQuick(page);
+  await page.goto(`/#/bookings/${e.eventsId}`);
+  await page.getByRole('button', { name: /^Edit booking/ }).first().click();
+  await expect(page.locator('#ee-comment')).toHaveValue('before');
+
+  // opened and left alone: Escape closes at once
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#ee-comment')).toHaveCount(0);
+
+  await page.getByRole('button', { name: /^Edit booking/ }).first().click();
+  await page.locator('#ee-comment').fill('typed, not saved');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.swal2-popup')).toContainText('Leave without saving?');
+  await page.getByRole('button', { name: 'Stay' }).click();
+  await expect(page.locator('#ee-comment')).toHaveValue('typed, not saved');
+  await page.getByRole('dialog').getByRole('button', { name: 'Close' }).first().click();
+  await page.getByRole('button', { name: 'Leave without saving' }).click();
+  await expect(page.locator('#ee-comment')).toHaveCount(0);
+  expect((await a.get(`/Events/${e.eventsId}`)).comment).toBe('before');
+  // the page behind is usable and named again once both the prompt and the dialog have gone (nothing left aria-hidden)
+  await expect(page.getByRole('button', { name: 'Account menu' })).toBeVisible();
+  await page.goto('/#/dashboard');
+  await expect(page.getByRole('button', { name: 'Account menu' })).toBeVisible();
+});
+
 test('the event operations page asks before leaving with an unsaved run of show', async ({ page }) => {
   const id = await confirmed(`E2E Leave Ops ${unique()}`, 250 + (unique() % 30));
   await signInQuick(page);

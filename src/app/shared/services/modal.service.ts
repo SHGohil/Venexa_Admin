@@ -28,7 +28,21 @@ export class ModalRef {
 
   attach(ref: DialogRef<unknown, unknown>, isDirty?: () => boolean): void {
     this.ref = ref;
+    if (isDirty) this.guard(isDirty);
+  }
+
+  /**
+   * From now on Escape, a click outside, the cross and `dismiss()` ask "Leave without saving?" while `isDirty()` is true.
+   * Content inside a dialog can call it itself: it receives this handle as `DIALOG_DATA` (the booking edit dialog does).
+   */
+  guard(isDirty: () => boolean): void {
+    const first = !this.isDirty;
     this.isDirty = isDirty;
+    if (!this.ref || !first) return;
+    // the dialog no longer closes itself: Escape and the backdrop go through dismiss(), which can ask first
+    this.ref.disableClose = true;
+    this.ref.backdropClick.subscribe(() => this.dismiss());
+    this.ref.keydownEvents.subscribe(e => { if (e.key === 'Escape') { e.preventDefault(); this.dismiss(); } });
   }
 
   /** Closes the pop-up, optionally handing a result to whoever is listening to `closed`. */
@@ -77,18 +91,12 @@ export class ModalService {
       autoFocus: 'first-tabbable',
       restoreFocus: true,
       closeOnNavigation: true,
-      // with an isDirty check the dialog never closes itself: Escape and the backdrop go through dismiss(), which can ask first
-      disableClose: !!options.isDirty,
       maxWidth: drawer ? '100vw' : '95vw',
       maxHeight: drawer ? '100vh' : '92vh',
       // a drawer is the same dialog (focus trap, Esc, backdrop click, aria) placed on the right edge
       ...(drawer ? { height: '100%', positionStrategy: this.overlay.position().global().right('0').top('0') } : {}),
     });
     handle.attach(ref, options.isDirty);
-    if (options.isDirty) {
-      ref.backdropClick.subscribe(() => handle.dismiss());
-      ref.keydownEvents.subscribe(e => { if (e.key === 'Escape') { e.preventDefault(); handle.dismiss(); } });
-    }
     // Name the dialog by its title for screen readers (T38): the CDK container carries the dialog's id and role.
     setTimeout(() => {
       const box = document.getElementById(ref.id);

@@ -5,7 +5,6 @@ import { Router } from "@angular/router";
 import {LoginService} from '../../shared/services/login.service'
 import { PermissionService } from '../../shared/services/permission.service';
 import { PrototypeSkinService } from '../../shared/services/prototype-skin.service';
-import Swal from 'sweetalert2';
 
 /** Which card the page shows: signing in, asking for a reset code, or using it. */
 type LoginMode = 'signin' | 'forgot' | 'reset';
@@ -57,6 +56,7 @@ export class LoginComponent implements OnInit {
       };
 
       this.busy = true;
+      this.signInError = null;
       this.loginservice.adminLogin(user).subscribe(apidata=>{
 
         // The refresh token is an HttpOnly cookie now; drop it here too in case an older API still sends it in the body.
@@ -69,14 +69,13 @@ export class LoginComponent implements OnInit {
       },
       (error: HttpErrorResponse) => {
          this.busy = false;
-         console.error('Error during login:', error);
-         Swal.fire({
-          icon: 'error',
-          title: 'Could not sign in',
-          text: LoginComponent.signInRefusal(error),
-        });
+         // R-41: said on the card, beside the fields, like the forgot-password refusals (a pop-up had to be dismissed first)
+         this.signInError = LoginComponent.signInRefusal(error);
       })
   }
+
+  /** Why the last sign-in was refused, shown on the card; cleared on the next attempt. */
+  signInError: string | null = null;
 
   /**
    * Why sign-in was refused, in words a person can act on. The API says so itself when the account is locked after

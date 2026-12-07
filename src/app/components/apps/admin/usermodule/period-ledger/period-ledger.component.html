@@ -18,7 +18,8 @@
         </select>
       </div>
     }
-    <button type="button" class="ui-btn ui-btn-primary" (click)="show()" [disabled]="loading">Show</button>
+    <!-- not [disabled] while loading: the faded disabled colours fail contrast (a11y.spec); a click while loading is ignored instead -->
+    <button type="button" class="ui-btn ui-btn-primary" (click)="showClicked()" [attr.aria-busy]="loading">Show</button>
     <div class="pl2-quick" role="group" aria-label="Quick periods">
       <button type="button" class="ui-chip" (click)="quick('today')">Today</button>
       <button type="button" class="ui-chip" (click)="quick('week')">Last 7 days</button>

@@ -15,7 +15,7 @@ export class SpecialdatesService {
   calenderdates(id){
     const headers = new HttpHeaders().set('Authorization', `Bearer ${this.token}`);
     const date = new Date().toISOString().split('.')[0];
-    var url = environment.backendAPIURL+`/SpecialDateCalender?year=${id}`
+    var url = environment.backendAPIURL+`/SpecialDateCalender?year=${encodeURIComponent(String(id))}`
 
     return this.http.get(url, { headers, responseType: 'json' });
   }

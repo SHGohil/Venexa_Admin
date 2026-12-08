@@ -36,7 +36,7 @@ export class ReportsService {
    * alongside the rows.
    */
   getEventsPage(statusId: number, page: number, pageSize = 50) {
-    const url = environment.backendAPIURL + `/Events/${statusId}/status?page=${page}&pageSize=${pageSize}`;
+    const url = environment.backendAPIURL + `/Events/${encodeURIComponent(String(statusId))}/status?page=${encodeURIComponent(String(page))}&pageSize=${encodeURIComponent(String(pageSize))}`;
 
     return this.http.get<any[]>(url, { observe: 'response' }).pipe(
       map(res => ({ items: res.body ?? [], total: Number(res.headers.get('X-Total-Count') ?? res.body?.length ?? 0) }))
@@ -79,14 +79,14 @@ export class ReportsService {
  eventstartandendtime(id:any){
   const headers = new HttpHeaders().set('Authorization', `Bearer ${this.token}`);
 
-  var url = environment.backendAPIURL+`/Available?eventid=${id}`
+  var url = environment.backendAPIURL+`/Available?eventid=${encodeURIComponent(String(id))}`
 
   return this.http.post(url, null,{ headers, responseType: 'json' });
  }
  eventstartandendtimebydate(id:any,date:any){
   const headers = new HttpHeaders().set('Authorization', `Bearer ${this.token}`);
 
-  var url = environment.backendAPIURL+`/Available/available/${id}?date=${date}`
+  var url = environment.backendAPIURL+`/Available/available/${encodeURIComponent(String(id))}?date=${encodeURIComponent(String(date))}`
 
   return this.http.post(url, null,{ headers, responseType: 'json' });
  }

@@ -67,7 +67,7 @@ export class CalenderService {
 
  currentdateevents(date){
   const headers = new HttpHeaders().set('Authorization', `Bearer ${this.token}`);
-    var url = environment.backendAPIURL+`/Eventdetailsforcalender/0?date=${date}`
+    var url = environment.backendAPIURL+`/Eventdetailsforcalender/0?date=${encodeURIComponent(String(date))}`
 
     return this.http.get(url, { headers, responseType: 'json' });
  } 

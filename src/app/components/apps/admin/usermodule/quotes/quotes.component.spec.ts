@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { Subject, throwError } from 'rxjs';
+import Swal from 'sweetalert2';
 import { BillingService, QuotePreview } from 'src/app/shared/services/billing.service';
 import { ModalService } from 'src/app/shared/services/modal.service';
 import { PermissionService } from 'src/app/shared/services/permission.service';
@@ -23,13 +24,13 @@ describe('QuotesComponent (quote editor)', () => {
 
   beforeEach(() => {
     answers = [];
-    billing = jasmine.createSpyObj<BillingService>('BillingService', ['previewQuote']);
+    billing = jasmine.createSpyObj<BillingService>('BillingService', ['previewQuote', 'quote', 'updateQuote']);
     billing.previewQuote.and.callFake(() => { const s = new Subject<QuotePreview>(); answers.push(s); return s.asObservable(); });
     TestBed.configureTestingModule({
       providers: [
         { provide: BillingService, useValue: billing },
         { provide: PricingService, useValue: {} },
-        { provide: ModalService, useValue: { open: () => ({}) } },
+        { provide: ModalService, useValue: jasmine.createSpyObj('ModalService', { open: {} }) },
         { provide: ToastService, useValue: jasmine.createSpyObj('ToastService', ['success']) },
         { provide: Router, useValue: {} },
         { provide: PermissionService, useValue: { has: () => true } },
@@ -78,5 +79,37 @@ describe('QuotesComponent (quote editor)', () => {
     expect(component.editorDirty).toBeFalse();
     component.lines[0].unitPrice = 90000;
     expect(component.editorDirty).toBeTrue();
+  });
+  // Review 08 Dec 2026: a double click opened two editors on one quote, and a failed save replaced the app-wide error dialog
+  // (with the reference for support) by a vaguer one of its own.
+  it('opens one editor for a double click on a quote, and another click once it has opened', () => {
+    const modal = TestBed.inject(ModalService) as jasmine.SpyObj<ModalService>;
+    const loaded = new Subject<any>();
+    billing.quote.and.returnValue(loaded.asObservable());
+    const row = { quoteId: 7 } as any;
+
+    component.open(row, {});
+    component.open(row, {});
+    expect(billing.quote).toHaveBeenCalledTimes(1);
+
+    loaded.next({ quoteId: 7, eventsId: 2, status: 'Draft', validUntil: '2026-12-31T00:00:00', placeOfSupplyState: '36', lines: [] });
+    loaded.complete();
+    expect(modal.open).toHaveBeenCalledTimes(1);
+
+    billing.quote.and.returnValue(new Subject<any>().asObservable());
+    component.open(row, {});
+    expect(billing.quote).toHaveBeenCalledTimes(2);
+  });
+
+  it('leaves a failed save to the app-wide error dialog and is ready to try again', () => {
+    const fire = spyOn(Swal, 'fire');
+    billing.updateQuote.and.returnValue(throwError(() => ({ status: 500, error: { title: 'An unexpected error occurred.' } })));
+    component.form.patchValue({ validUntil: '2026-12-31' });
+
+    component.save();
+
+    expect(billing.updateQuote).toHaveBeenCalled();
+    expect(fire).not.toHaveBeenCalled();
+    expect(component.working).toBeFalse();
   });
 });

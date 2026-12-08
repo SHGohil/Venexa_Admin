@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, ChangeDetectorRef, Component, DestroyRef, OnIn
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
-import { Subject, debounceTime, distinctUntilChanged } from 'rxjs';
+import { Subject, debounceTime, distinctUntilChanged, finalize } from 'rxjs';
 import {
   BillingService, BusinessProfile, EventChoice, StaleDraft, GST_RATES, QuoteDetail, QuoteLineWrite, QuotePreview, QuoteRow, QuoteStatus, RateItem, StateRow,
 } from 'src/app/shared/services/billing.service';
@@ -58,6 +58,8 @@ export class QuotesComponent implements OnInit {
   previewError: string | null = null;
   private previewSeq = 0;
   working = false;
+  /** A quote is being fetched to open: a second click or Enter repeat meanwhile would open a second editor on the same quote. */
+  private opening = false;
 
   /** Event choice dialog. */
   eventTerm = '';
@@ -224,14 +226,19 @@ export class QuotesComponent implements OnInit {
     this.working = true;
     this.billing.createQuote({ eventsId: choice.eventsId, lines: [] }).subscribe({
       next: detail => { this.working = false; this.modal.dismissAll(); this.toast.success('Draft created', detail.number); this.load(1); this.openDetail(detail, editor); },
-      error: error => this.failed(error),
+      error: () => this.failed(),
     });
   }
 
   // ---- the editor ---------------------------------------------------------------------------
 
   open(row: QuoteRow, editor): void {
-    this.billing.quote(row.quoteId).subscribe(detail => this.openDetail(detail, editor));
+    if (this.opening) {
+      return;
+    }
+    this.opening = true;
+    this.billing.quote(row.quoteId).pipe(finalize(() => { this.opening = false; }))
+      .subscribe(detail => this.openDetail(detail, editor));
   }
 
   private openDetail(detail: QuoteDetail, editor): void {
@@ -270,7 +277,7 @@ export class QuotesComponent implements OnInit {
         this.previewNeeded$.next();
         this.cdr.markForCheck();
       },
-      error: error => this.failed(error),
+      error: () => this.failed(),
     });
   }
 
@@ -350,7 +357,7 @@ export class QuotesComponent implements OnInit {
         andThen?.();
         this.cdr.markForCheck();
       },
-      error: error => this.failed(error),
+      error: () => this.failed(),
     });
   }
 
@@ -402,7 +409,7 @@ export class QuotesComponent implements OnInit {
         this.modal.dismissAll();
         this.load(this.page);
       },
-      error: error => this.failed(error),
+      error: () => this.failed(),
     });
   }
 
@@ -419,7 +426,7 @@ export class QuotesComponent implements OnInit {
         this.load(this.page);
         this.openDetail(detail, editor);
       },
-      error: error => this.failed(error),
+      error: () => this.failed(),
     });
   }
 
@@ -432,15 +439,18 @@ export class QuotesComponent implements OnInit {
         if (answer.isConfirmed && this.quote) {
           this.billing.deleteQuote(this.quote.quoteId).subscribe({
             next: () => { this.modal.dismissAll(); this.toast.success('Deleted', 'Draft removed.'); this.load(1); },
-            error: error => this.failed(error),
+            error: () => this.failed(),
           });
         }
       });
   }
 
-  private failed(error: any): void {
+  /**
+   * Every call that ends here reports its error through the app-wide dialog (the API's own words, and for a server fault the
+   * reference to quote to support). A second dialog here used to replace that one at once with a vaguer message.
+   */
+  private failed(): void {
     this.working = false;
-    Swal.fire({ icon: 'error', title: 'Could not do that', text: apiErrorText(error, 'Please check the details and try again.') });
     this.cdr.markForCheck();
   }
 }

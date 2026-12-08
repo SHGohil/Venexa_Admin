@@ -12,6 +12,7 @@ import { EventDataService } from 'src/app/shared/services/event-data.service';
 import { ToastService } from 'src/app/shared/services/toast.service';
 import Swal from 'sweetalert2';
 import { BookingOwnerService, OwnerChoice } from 'src/app/shared/services/booking-owner.service';
+import { readStoredUser } from 'src/app/shared/services/auth-token';
 
 @Component({
     selector: 'app-addquery',
@@ -71,12 +72,9 @@ export class AddqueryComponent implements OnInit {
 
   constructor(public router :Router ,private fb:FormBuilder, private service: EventDataService, private toast: ToastService)
   {
-    let user;
-    if (typeof window !== 'undefined' && window.localStorage) {
-     user = localStorage.getItem('user');
-    }
-    var userdata = JSON.parse(user);
-    this.loginid = userdata.userdata.userId;
+    // A login saved by an older build may have no `userdata`: read it without throwing (the screen used to fail to open).
+    const signedIn = readStoredUser()?.userdata;
+    this.loginid = signedIn?.userId ?? null;
   }
 
   ngOnInit(): void {

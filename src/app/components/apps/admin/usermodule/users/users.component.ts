@@ -11,6 +11,7 @@ import { UserAccessDetail, UserAccessService, UserOverride } from 'src/app/share
 
 
 import { ClientPage } from 'src/app/shared/components/pager/pager.component';
+import { readStoredUser } from 'src/app/shared/services/auth-token';
 @Component({
     selector: 'app-users',
     templateUrl: './users.component.html',
@@ -63,12 +64,9 @@ userdata: any[];
   total$: any;
 
 constructor(private userservice : UsersService, private modalService:ModalService, private fb : FormBuilder, private toast: ToastService, public perm: PermissionService, private userAccess: UserAccessService){
-  let user;
-  if (typeof window !== 'undefined' && window.localStorage) {
-   user = localStorage.getItem('user');
-  }
-  var userdata = JSON.parse(user);
-  this.loginid = userdata.userdata.userId;
+  // A login saved by an older build may have no `userdata`: read it without throwing (the screen used to fail to open).
+  const signedIn = readStoredUser()?.userdata;
+  this.loginid = signedIn?.userId ?? null;
 }
 
 ngOnInit(): void {

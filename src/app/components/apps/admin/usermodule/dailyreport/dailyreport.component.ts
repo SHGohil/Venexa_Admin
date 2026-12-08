@@ -12,6 +12,7 @@ import { PermissionService } from 'src/app/shared/services/permission.service';
 import { LeadSource, LeadSourcesService } from 'src/app/shared/services/lead-sources.service';
 import { LostReason, LostReasonsService } from 'src/app/shared/services/lost-reasons.service';
 import { ClientPage } from 'src/app/shared/components/pager/pager.component';
+import { readStoredUser } from 'src/app/shared/services/auth-token';
 @Component({
     selector: 'app-dailyreport',
     templateUrl: './dailyreport.component.html',
@@ -191,13 +192,10 @@ const currentYear = new Date().getFullYear()
    
   })  
 
-  let user;
-if (typeof window !== 'undefined' && window.localStorage) {
- user = localStorage.getItem('user');
-}
-var userdata = JSON.parse(user);
-this.loginid = userdata.userdata.userId;
-this.roleid = userdata.userdata.roleId;
+  // A login saved by an older build may have no `userdata`: read it without throwing (the screen used to fail to open).
+  const signedIn = readStoredUser()?.userdata;
+  this.loginid = signedIn?.userId ?? null;
+  this.roleid = signedIn?.roleId ?? null;
 
  }
 // getVenues() {

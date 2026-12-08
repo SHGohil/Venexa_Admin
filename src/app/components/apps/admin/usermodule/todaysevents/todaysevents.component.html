@@ -9,6 +9,8 @@
     <section class="ui-card td-card" aria-label="Today's bookings">
       @if (todaysLoading) {
         <div class="td-pad"><div class="ui-skeleton" style="height: 160px;"></div></div>
+      } @else if (todaysFailed) {
+        <app-empty-state tone="error" title="Today's events could not be loaded" text="Please check your connection and try again."><button type="button" class="ui-btn" (click)="gettodaysdata()">Try again</button></app-empty-state>
       } @else if (!todaysqueriesdata?.length) {
         <app-empty-state icon="calender" title="Nothing on today" text="Enquiries, holds and bookings dated today appear here."></app-empty-state>
       } @else {

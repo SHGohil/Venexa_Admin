@@ -4,6 +4,8 @@
   <section class="ui-card cr-card" aria-label="Pending change requests">
     @if (changerequestLoading) {
       <div class="cr-pad"><div class="ui-skeleton" style="height: 140px;"></div></div>
+    } @else if (changerequestFailed) {
+      <app-empty-state tone="error" title="The change requests could not be loaded" text="Please check your connection and try again."><button type="button" class="ui-btn" (click)="getspecialdates()">Try again</button></app-empty-state>
     } @else if (!changerequestdata?.length) {
       <app-empty-state icon="check-circle" title="Nothing waiting for approval" text="When someone whose changes need approval edits a booking, the request waits here."></app-empty-state>
     } @else {
@@ -40,7 +42,9 @@
   </div>
   <div class="ui-modal-body cr-compare-modal">
 
-    @if (!viewdails) { <div class="ui-skeleton" style="height: 220px;"></div> }
+    @if (detailFailed) {
+      <app-empty-state tone="error" title="The booking could not be loaded" text="It may have been deleted, or the connection dropped."><button type="button" class="ui-btn" (click)="geteventdetails(changedetails.eventsId)">Try again</button></app-empty-state>
+    } @else if (!viewdails) { <div class="ui-skeleton" style="height: 220px;" aria-busy="true" aria-label="Loading the booking"></div> }
 
     @if (viewdails && changedetails) {
       <div class="cr-compare">
@@ -126,7 +130,7 @@
             }
           </span>
         </div>
-        @if (activeTab!='all') {
+        @if (activeTab !== 'all') {
           <div class="cr-compare-row" [class.cr-changed]="fieldChanged(viewdails.eventStatusName, changedetails.eventStatusName)">
             <span class="cr-compare-field">Status</span>
             <span class="cr-compare-val">{{viewdails.eventStatusName}}</span>
@@ -168,8 +172,8 @@
   <div class="ui-modal-foot">
     <button type="button" class="ui-btn" (click)="modal.dismiss('cancel')">Close</button>
     @if (perm.has('changerequests.decide')) {
-      <button type="button" class="ui-btn ui-btn-danger" (click)="post(2,changedetails)">Decline request</button>
-      <button type="button" class="ui-btn ui-btn-primary" (click)="post(1,changedetails)">Approve request</button>
+      <button type="button" class="ui-btn ui-btn-danger" [disabled]="!canDecide" (click)="post(2,changedetails)">Decline request</button>
+      <button type="button" class="ui-btn ui-btn-primary" [disabled]="!canDecide" (click)="post(1,changedetails)">{{ deciding && isapproved ? 'Approving…' : 'Approve request' }}</button>
     }
   </div>
 </ng-template>

@@ -104,7 +104,7 @@ export class BusinessSettingsComponent implements OnInit, HasUnsavedChanges {
   }
 
   removeLogo(): void {
-    Swal.fire({ title: 'Remove the logo?', text: 'Documents and customer pages will show the business name only.', icon: 'warning', showCancelButton: true, confirmButtonText: 'Remove' }).then(r => {
+    Swal.fire({ title: 'Remove the logo?', text: 'Documents and customer pages will show the business name only.', icon: 'warning', showCancelButton: true, confirmButtonText: 'Remove', cancelButtonText: 'Keep it', customClass: { confirmButton: 'ui-swal-danger' } }).then(r => {
       if (!r.isConfirmed) return;
       this.logoBusy = true;
       this.billing.removeLogo().subscribe({

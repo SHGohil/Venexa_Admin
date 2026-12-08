@@ -1,3 +1,4 @@
+<!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events -- uiKeyClick answers Enter and Space -->
 <article class="ui-card ui-ecard" (click)="cardClick.emit()" tabindex="0" uiKeyClick>
   <div class="ui-ecard-top">
     <div class="ui-date-tile" [attr.title]="item.eventDate | date:'EEEE, dd MMMM yyyy'">

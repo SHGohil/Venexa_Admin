@@ -14,6 +14,8 @@ export class ConfirmedeventsComponent implements OnInit {
   /** The booking shown in the detail dialog; null until its details arrive (the dialog shows a loading state meanwhile). */
   viewdails: any = null;
   reportLoading = true;
+  /** The list could not be loaded: say so, rather than "no confirmed bookings". Cleared when an answer arrives, so a retry keeps it on screen meanwhile. */
+  reportFailed = false;
   total = 0;
   page = 1;
   loadingMore = false;
@@ -49,10 +51,12 @@ geteventdetails(id: number) {
         this.total = total;
         this.page = page;
         this.reportLoading = false;
+        this.reportFailed = false;
         this.loadingMore = false;
       },
       error: () => {
         this.reportLoading = false;
+        this.reportFailed = true;
         this.loadingMore = false;
       }
     });

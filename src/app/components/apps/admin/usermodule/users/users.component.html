@@ -102,7 +102,7 @@
 
 <ng-template #content let-modal>
   <div class="ui-modal-head">
-    <h6 class="ui-modal-title">{{ flag == 1 ? 'Add user' : 'Update user' }}</h6>
+    <h6 class="ui-modal-title">{{ flag === 1 ? 'Add user' : 'Update user' }}</h6>
     <button type="button" class="ui-modal-x" aria-label="Close" (click)="modal.dismiss('Cross click')"></button>
   </div>
   <form [formGroup]="userForm" class="ui-modal-body ui-formgrid">
@@ -147,15 +147,15 @@
     </div>
 
     <div class="ui-field ui-wide">
-      <label for="password">Password@if (flag == 1) {<span class="ui-req" aria-hidden="true">*</span>}</label>
+      <label for="password">Password@if (flag === 1) {<span class="ui-req" aria-hidden="true">*</span>}</label>
       <div class="ui-pw">
-        <input id="password" class="ui-input" formControlName="password" [type]="show ? 'text' : 'password'" [required]="flag == 1" autocomplete="new-password" [placeholder]="flag == 1 ? '*********' : 'Leave blank to keep the current password'">
+        <input id="password" class="ui-input" formControlName="password" [type]="show ? 'text' : 'password'" [required]="flag === 1" autocomplete="new-password" [placeholder]="flag === 1 ? '*********' : 'Leave blank to keep the current password'">
         <button type="button" class="ui-btn ui-btn-ghost ui-btn-sm" (click)="showPassword()">{{ show ? 'Hide' : 'Show' }}</button>
       </div>
       @if (userForm.get('password').touched && userForm.get('password').hasError('required')) {
         <span class="ui-err">Password is required</span>
       }
-      <span class="ui-help">{{ flag == 1 ? 'At least 8 characters. Share it with them in person; they can change it with Forgot password.' : 'Leave blank to keep their current password. At least 8 characters.' }}</span>
+      <span class="ui-help">{{ flag === 1 ? 'At least 8 characters. Share it with them in person; they can change it with Forgot password.' : 'Leave blank to keep their current password. At least 8 characters.' }}</span>
       @if (userForm.get('password').touched && userForm.get('password').hasError('minlength')) {
         <span class="ui-err">At least 8 characters.</span>
       }

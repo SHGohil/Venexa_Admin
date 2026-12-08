@@ -14,7 +14,7 @@
     <header class="ui-card-head dr-year-head">
       <div><span class="ui-kicker">By event date</span><h2>Bookings dated {{ year }}</h2></div>
       <select class="ui-select ui-select-sm dr-year" aria-label="Year" (change)="onchangeyear($event)">
-        @for (y of years; track y) { <option [selected]="year == y" [value]="y">{{ y }}</option> }
+        @for (y of years; track y) { <option [selected]="year === y" [value]="y">{{ y }}</option> }
       </select>
     </header>
     @if (analytics; as a) {
@@ -145,7 +145,11 @@
     <app-editevent [event]="editing" (saved)="onEventSaved()" (cancelled)="modal.dismiss('cancel')"></app-editevent>
   } @else {
     <div class="ui-modal-body">
-      <app-event-detail [details]="viewdails" [showStatus]="activeTab!='all' && viewdails && viewdails.eventStatusId==2"></app-event-detail>
+      @if (viewdails) {
+        <app-event-detail [details]="viewdails" [showStatus]="activeTab !== 'all' && viewdails && viewdails.eventStatusId === 2"></app-event-detail>
+      } @else {
+        <div class="ui-skeleton" style="height: 200px;" aria-busy="true" aria-label="Loading the booking"></div>
+      }
     </div>
   }
 </ng-template>

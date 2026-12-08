@@ -105,12 +105,14 @@ export class HeaderComponent implements OnInit {
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
       event.preventDefault();
       if (this.palette) {
-        this.openPalette(this.palette);
+        void this.openPalette(this.palette);
       }
     }
   }
 
-  openPalette(template: TemplateRef<unknown>) {
+  async openPalette(template: TemplateRef<unknown>) {
+    // a form open in a dialog is not thrown away by a shortcut: ask first when it holds unsaved changes
+    if (!(await this.modal.dismissAllAsking())) return;
     this.palette = template;
     let group = "";
     this.pages = [];
@@ -123,7 +125,6 @@ export class HeaderComponent implements OnInit {
     }
     this.query = "";
     this.onQuery("");
-    this.modal.dismissAll();
     this.modal.open(template, { size: "md" });
     setTimeout(() => this.document.getElementById("paletteInput")?.focus(), 50);
   }
@@ -139,13 +140,20 @@ export class HeaderComponent implements OnInit {
     if (event.key === "ArrowDown") {
       event.preventDefault();
       this.selected = Math.min(this.selected + 1, this.results.length - 1);
+      this.revealSelected();
     } else if (event.key === "ArrowUp") {
       event.preventDefault();
       this.selected = Math.max(this.selected - 1, 0);
+      this.revealSelected();
     } else if (event.key === "Enter" && this.results[this.selected]) {
       event.preventDefault();
       this.go(this.results[this.selected], modal);
     }
+  }
+
+  /** Keeps the highlighted page in view when the arrows move past the visible part of the list. */
+  private revealSelected() {
+    setTimeout(() => this.document.getElementById(`palette-opt-${this.selected}`)?.scrollIntoView({ block: "nearest" }));
   }
 
   go(item: PaletteItem, modal: ModalRef) {

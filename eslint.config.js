@@ -60,6 +60,9 @@ module.exports = tseslint.config(
       ...angular.configs.templateRecommended,
       ...angular.configs.templateAccessibility
     ],
-    rules: {}
+    rules: {
+      // `x != null` is the deliberate "neither null nor undefined" check for optional API fields; any other loose comparison is refused.
+      "@angular-eslint/template/eqeqeq": ["error", { allowNullOrUndefined: true }]
+    }
   }
 );

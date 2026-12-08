@@ -22,15 +22,16 @@
 .qt-status { margin-left: 0.5rem; vertical-align: middle; }
 .qt-spacer { flex: 1; }
 
-.qt-body {
-  max-height: 72vh;
-  overflow-y: auto;
-}
+// .qt-body: the dialog body already scrolls inside the dialog (theme.css .ui-modal-body); a second 72vh box gave two scrollbars.
 
 .qt-heading { margin: 1.25rem 0 0.5rem; }
 
 .qt-lines {
   .ui-input, .ui-select { min-width: 0; }
+  // phones: each line is a small card (data-label); the fields take the width beside their label
+  @media (max-width: 700px) {
+    td[data-label] > .ui-input, td[data-label] > .ui-select { flex: 1; width: auto; }
+  }
   .qt-small { width: 5.5rem; text-align: right; }
   .qt-med { width: 8rem; text-align: right; }
 }
@@ -73,6 +74,7 @@
   margin: 0.75rem 0 0;
   padding: 0;
   max-height: 50vh;
+  max-height: 50dvh;
   overflow-y: auto;
 }
 

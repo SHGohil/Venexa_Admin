@@ -30,6 +30,8 @@ export class CustomersComponent implements OnInit {
   page = 1;
   search = '';
   loading = true;
+  /** The list could not be loaded: say so, rather than "no customers". */
+  loadFailed = false;
 
   /** The customer open in the dialog, or null when adding a new one. */
   detail: CustomerDetail | null = null;
@@ -71,6 +73,7 @@ export class CustomersComponent implements OnInit {
       )),
       takeUntilDestroyed(this.destroyRef),
     ).subscribe(answer => {
+      this.loadFailed = !answer;
       if (answer) {
         this.rows = answer.result.items;
         this.total = answer.result.total;
@@ -95,6 +98,7 @@ export class CustomersComponent implements OnInit {
 
   load(page: number): void {
     this.loading = true;
+    this.loadFailed = false;
     this.pageRequests$.next(page);
   }
 
@@ -154,6 +158,8 @@ export class CustomersComponent implements OnInit {
       icon: 'warning',
       showCancelButton: true,
       confirmButtonText: 'Remove their details',
+      cancelButtonText: 'Keep them',
+      customClass: { confirmButton: 'ui-swal-danger' },
     }).then(choice => {
       if (!choice.isConfirmed) return;
       this.privacyBusy = true;

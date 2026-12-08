@@ -56,22 +56,27 @@
 </header>
 
 <ng-template #palette let-modal>
-  <div class="ui-palette" role="dialog" aria-label="Find a page">
+  <!-- The CDK container is the dialog; its name comes from this heading. The field is a combobox that owns the list below. -->
+  <div class="ui-palette">
+    <h2 class="ui-modal-title ui-sr-only">Find a page</h2>
     <div class="ui-palette-box">
       <app-svg-icon icon="search"></app-svg-icon>
       <input id="paletteInput" type="text" autocomplete="off" placeholder="Go to a page, for example payments or rate card"
+             role="combobox" aria-label="Find a page" aria-autocomplete="list" aria-controls="paletteList" [attr.aria-expanded]="results.length > 0"
+             [attr.aria-activedescendant]="results.length ? 'palette-opt-' + selected : null"
              [value]="query" (input)="onQuery($any($event.target).value)" (keydown)="onKey($event, modal)">
     </div>
-    <ul class="ui-palette-list" role="listbox">
+    <ul class="ui-palette-list" id="paletteList" role="listbox" aria-label="Pages">
       @for (item of results; track item.path; let i = $index) {
-        <li role="option" [class.ui-active]="i === selected" [attr.aria-selected]="i === selected" (click)="go(item, modal)" (mouseenter)="selected = i">
+        <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -- options of a combobox: focus stays in the field, the arrows and Enter pick -->
+        <li role="option" [id]="'palette-opt-' + i" [class.ui-active]="i === selected" [attr.aria-selected]="i === selected" (click)="go(item, modal)" (mouseenter)="selected = i">
           <app-svg-icon [icon]="item.icon"></app-svg-icon>
           <span class="ui-palette-title">{{ item.title }}</span>
           <span class="ui-palette-group">{{ item.group }}</span>
         </li>
       }
-      @if (!results.length) { <li class="ui-palette-empty">No page matches “{{ query }}”.</li> }
     </ul>
+    @if (!results.length) { <p class="ui-palette-empty" role="status">No page matches “{{ query }}”.</p> }
     <div class="ui-palette-foot"><span><kbd>↑</kbd> <kbd>↓</kbd> to move</span><span><kbd>Enter</kbd> to open</span><span><kbd>Esc</kbd> to close</span></div>
   </div>
 </ng-template>

@@ -24,6 +24,7 @@
 | 15 | Production hardening and deployment readiness audit | COMPLETED (audit, local staging rehearsal, runbooks); **go-live NOT recommended yet** (4 P0, 10 P1, mostly infrastructure) | APPROVED (owner started Phase 16) | 05 Dec 2026 |
 | 16 | Cloud-independent deployment architecture and infrastructure gap assessment | COMPLETED (assessment only); recommended: one Linux VM per venue + Azure SQL (or SQL Express), ~US$66 (India) / ~US$72 (UAE) a month; overall deployment readiness 5/10 | APPROVED (owner started Phase 17) | 05 Dec 2026 |
 | 17 | Consolidated audit findings, remediation and verification | COMPLETED (batch fixes; e2e NOT run, declined); 7 defects fixed, 4 P0 and 11 P1 blocked on environment or decisions; production readiness 4.5 → 5 | PENDING | 05 Dec 2026 |
+| 18 | Complete UI/UX, backend bug fixing and quality pass (branch `quality/dec-2026`) | COMPLETED; 25 UI findings (24 fixed), 25 backend defects fixed, 3 owner decisions held; API 714/714, Karma 69/69, e2e 221 passed 0 failed | PENDING | 08 Dec 2026 |
 
 ---
 
@@ -551,3 +552,30 @@
 - **Not verified:** live providers, Safari and Firefox, screen reader, `perf.spec`, the fresh-database `run-e2e.ps1`.
 - **Assessment:** functionally complete for the documented scope (~95 %, an estimate). Not production-ready until the Phase 17 P0 environment items are closed.
 - **Status:** waiting for the owner's approval before any implementation.
+
+---
+
+## Phase 18: Complete UI/UX, backend bug fixing and quality pass
+
+**Branch:** `quality/dec-2026` in `Venexa_API` and `Venexa_Admin`. **Reports:** `../docs/quality-2026-12/` (nine documents).
+
+**UI/UX (25 findings, 24 fixed; U-18 hard-coded sizes left as P3):**
+- Failure states everywhere: `app-empty-state` has `tone="error"`; ten list screens, the calendar, special dates, change
+  requests and notifications say "could not be loaded" with Try again instead of "nothing here".
+- No stale data under a new label: calendar month, change request dialog, notification dialog, read-only booking dialogs.
+- No lost work: Ctrl+K asks before closing a dialog with unsaved changes; the agreement editor is guarded; special dates
+  cannot be saved before the saved dates have loaded (an early Save used to wipe the year).
+- Phones: move-booking and quote line tables labelled instead of hiding columns; `dvh` heights; one scroll area per dialog.
+- Accessibility: quick finder is a combobox; dialogs `aria-modal`; the closed drawer is hidden from Tab; Back to top is a
+  real button (it had no styles at all); toast icons per tone at 4.7:1 or more; named remove buttons; template lint 38 → 0.
+- Destructive confirms (logo, agreement void, portal link, anonymise, follow-up delete) use the danger button.
+
+**Backend:** 25 defects fixed with 24 new tests (access scope on floor pages and follow-ups, grant guard, race conditions in
+quotes/invoices/sign-in/assistant, half-saved bookings, Tally and GST periods, privacy scrub, consent at send time, and
+smaller items). Owner decisions FN-3, FN-7, OP-7 not changed.
+
+**Tests:** API 714/714; Karma 69/69; Playwright e2e 221 passed, 2 opt-in skips, 0 failed (13.1 min); build clean.
+
+**Scores:** code quality about 6.5 → 8; production readiness 5 → 5.5 (capped by the environment items R-01 to R-18).
+
+**Status:** committed on `quality/dec-2026` (not pushed, not merged); waiting for the owner's review and the three decisions.

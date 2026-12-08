@@ -35,6 +35,8 @@ export class QuotesComponent implements OnInit {
   total = 0;
   page = 1;
   loading = true;
+  /** The list could not be loaded: say so, rather than "no quotes". */
+  loadFailed = false;
 
   business: BusinessProfile | null = null;
   states: StateRow[] = [];
@@ -192,9 +194,10 @@ export class QuotesComponent implements OnInit {
 
   load(page: number): void {
     this.loading = true;
+    this.loadFailed = false;
     this.billing.quotes(this.status, this.search, page, this.pageSize).subscribe({
       next: result => { this.rows = result.items; this.total = result.total; this.page = page; this.loading = false; this.cdr.markForCheck(); },
-      error: () => { this.loading = false; this.cdr.markForCheck(); },
+      error: () => { this.loading = false; this.loadFailed = true; this.cdr.markForCheck(); },
     });
   }
 

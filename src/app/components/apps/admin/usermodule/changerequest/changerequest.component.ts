@@ -32,6 +32,14 @@ export class ChangerequestComponent implements OnInit {
   // ever responded - the empty-state image showed on every load, not just
   // genuinely-empty results.
   changerequestLoading = true;
+  /** The queue could not be loaded: say so, rather than "nothing waiting". */
+  changerequestFailed = false;
+  /** The booking as it stands could not be loaded for the comparison. */
+  detailFailed = false;
+  /** A decision is on its way: the buttons wait for it. */
+  deciding = false;
+  /** The request whose booking is loading, so a slow answer for an earlier one is ignored. */
+  private openRequestId: number | null = null;
 
   /** Names for the ids a request carries, so the comparison shows "Instagram", not 3. */
   private leadSourceNames = new Map<number, string>();
@@ -66,6 +74,8 @@ export class ChangerequestComponent implements OnInit {
   }
 
   getspecialdates(){
+    this.changerequestFailed = false;
+    this.changerequestLoading = true;
     this.service.getchangerequest().subscribe({
       next: (apidata: any) => {
       // The API returns { pending, approved, rejected }, not a flat list. This
@@ -81,6 +91,7 @@ export class ChangerequestComponent implements OnInit {
       },
       error: () => {
         this.changerequestLoading = false;
+        this.changerequestFailed = true;
       },
     })
   }
@@ -98,15 +109,36 @@ export class ChangerequestComponent implements OnInit {
 
   onviewdeails(val,content)
 {
-  this.modalService.open(content, { size: 'xl'})
+  // The booking of the previous request stayed on screen (and the buttons stayed live) until this one's arrived.
+  this.viewdails = null;
+  this.detailFailed = false;
+  this.deciding = false;
   this.changedetails = val;
-this.geteventdetails(val.eventsId)
+  this.openRequestId = val.eventChangeRequestId;
+  this.modalService.open(content, { size: 'xl'})
+  this.geteventdetails(val.eventsId)
 }
 
 geteventdetails(id: number) {
-  this.rservice.getEventdetails(id).subscribe((apidata: any) => {
-    this.viewdails = apidata;
+  const requestId = this.openRequestId;
+  this.detailFailed = false;
+  this.rservice.getEventdetails(id).subscribe({
+    next: (apidata: any) => {
+      if (requestId !== this.openRequestId) return;
+      this.viewdails = apidata;
+      this.cdr.markForCheck();
+    },
+    error: () => {
+      if (requestId !== this.openRequestId) return;
+      this.detailFailed = true;
+      this.cdr.markForCheck();
+    },
   });
+ }
+
+ /** Approve and decline wait for the booking to be on screen: the reviewer decides on what they can see. */
+ get canDecide(): boolean {
+   return !!this.viewdails && !this.deciding;
  }
  convertToIST(val: string): string {
   // bumpIN/bumpOUT are null until the event is actually bumped in/out, even
@@ -172,7 +204,9 @@ else{
     isApproved:this.isapproved,
   }
 
+  this.deciding = true;
   this.service.postChagereq(val.eventChangeRequestId,obj).subscribe(apidata=>{
+    this.deciding = false;
     // Both outcomes used to report "Event Updated Successfully". A decline does
     // not update the event at all - the API leaves it untouched - so saying it
     // was updated told the reviewer the opposite of what happened.
@@ -187,11 +221,12 @@ else{
     },
     
     error => {
-       
+      this.deciding = false;
+      const body = error?.error;
       Swal.fire({
         icon: 'error',
-        title: 'Oops...',
-        text: error.error,
+        titleText: this.isapproved ? 'Not approved' : 'Not declined',
+        text: typeof body === 'string' && body ? body : body?.detail || body?.title || 'The decision could not be saved. Please try again.',
       });
     
     })

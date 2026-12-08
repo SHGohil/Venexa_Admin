@@ -22,6 +22,24 @@ export class SpecialdatesComponent implements OnInit {
   currentYear: number;
   selectedDates: any[] = []; // Combined array for selected and special dates
   loginroleid: any;
+  /** The year's days and the saved special dates are loading. Save waits for both: saving before the saved dates arrived posted an
+   * empty list and wiped every special date of the year. */
+  calendarLoading = true;
+  datesLoading = true;
+  /** Either list could not be loaded: say so, and keep Save off. */
+  loadFailed = false;
+  saving = false;
+
+  get canSave(): boolean {
+    return !this.calendarLoading && !this.datesLoading && !this.loadFailed && !this.saving;
+  }
+
+  /** Loads the year and the saved dates again after a failure. */
+  reload(): void {
+    this.loadFailed = false;
+    this.getcalederdates(this.currentYear);
+    this.getselecteddate();
+  }
 
   constructor(private service: SpecialdatesService, private modalService: ModalService, private fb: FormBuilder, private toast: ToastService) {
     let user;
@@ -84,18 +102,28 @@ export class SpecialdatesComponent implements OnInit {
   
 
   getcalederdates(id) {
-    this.service.calenderdates(id).subscribe((apidata: []) => {
-      this.calenderdata = apidata;
+    this.calendarLoading = true;
+    this.service.calenderdates(id).subscribe({
+      next: (apidata: []) => {
+        this.calenderdata = apidata;
+        this.calendarLoading = false;
+      },
+      error: () => {
+        this.calendarLoading = false;
+        this.loadFailed = true;
+      },
     });
   }
 
   getselecteddate() {
-    this.service.specialdates().subscribe((apidata: []) => {
+    this.datesLoading = true;
+    this.service.specialdates().subscribe({ error: () => { this.datesLoading = false; this.loadFailed = true; }, next: (apidata: []) => {
+      this.datesLoading = false;
       // Replace the list rather than appending to it. This runs again after every save,
       // and appending put each date in the array twice, so the header count doubled and
       // the next save would have posted every date twice.
       this.selectedDates = Array.from(new Set(apidata.map((c: any) => c.date)));
-    });
+    } });
   }
   
   getFormattedDate(date: string): string {
@@ -106,6 +134,8 @@ export class SpecialdatesComponent implements OnInit {
   }
 
   post() {
+    if (!this.canSave) return;
+    this.saving = true;
     let obj = {
       "dates": this.selectedDates, // Assuming this is where you want to post selected dates
       "year": this.currentYear,
@@ -113,17 +143,17 @@ export class SpecialdatesComponent implements OnInit {
       "createdDate": new Date(),
     };
     this.service.postspecialdates(obj).subscribe(apidata=>{
-   
-      this.toast.success('Success', 'Special Dates updated to the calender Successfully');
+      this.saving = false;
+      this.toast.success('Saved', 'The special dates are updated on the calendar.');
       this.getselecteddate();
       },
       
       error => {
-         
+        this.saving = false;
         Swal.fire({
           icon: 'error',
-          title: 'Oops...',
-          text: 'Something Went Wrong.',
+          title: 'Not saved',
+          text: 'The special dates could not be saved. Please try again.',
         });
       
       })

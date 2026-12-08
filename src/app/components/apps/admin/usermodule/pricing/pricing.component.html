@@ -11,15 +11,17 @@
   <app-settings-nav></app-settings-nav>
 
   <div class="ui-tabs" role="tablist">
-    <button type="button" role="tab" class="ui-tab" [class.ui-active]="tab === 'seasons'" (click)="tab = 'seasons'">Seasonal prices ({{ rules.length }})</button>
-    <button type="button" role="tab" class="ui-tab" [class.ui-active]="tab === 'packages'" (click)="tab = 'packages'">Packages ({{ packages.length }})</button>
+    <button type="button" role="tab" class="ui-tab" [class.ui-active]="tab === 'seasons'" (click)="tab = 'seasons'">Seasonal prices@if (!rulesFailed) { ({{ rules.length }})}</button>
+    <button type="button" role="tab" class="ui-tab" [class.ui-active]="tab === 'packages'" (click)="tab = 'packages'">Packages@if (!packagesFailed) { ({{ packages.length }})}</button>
   </div>
 
   @if (loading) {
     <div class="ui-skeleton" style="height: 160px; border-radius: var(--r-lg);"></div>
   } @else if (tab === 'seasons') {
     <p class="ui-note pr-note">A seasonal price changes the rate card price a quote line starts with, for events on those days. Where more than one applies, the most specific one is used (one item, then a category, then everything) and they never add together. Quotes already made are never changed.</p>
-    @if (!rules.length) {
+    @if (rulesFailed) {
+      <app-empty-state tone="error" title="The seasonal prices could not be loaded" text="Please check your connection and try again."><button type="button" class="ui-btn" (click)="load()">Try again</button></app-empty-state>
+    } @else if (!rules.length) {
       <app-empty-state icon="tag" title="No seasonal prices yet" text="For example: +20% on hall rent for the wedding season, or 10% off on weekdays in the monsoon."></app-empty-state>
     } @else {
       <div class="ui-card pr-card">
@@ -54,7 +56,9 @@
     }
   } @else {
     <p class="ui-note pr-note">A package puts several lines on a quote at once. A line tied to a rate card item follows that item's price (and any seasonal price); a line without one keeps its own price. "Per guest" lines use the booking's guest count.</p>
-    @if (!packages.length) {
+    @if (packagesFailed) {
+      <app-empty-state tone="error" title="The packages could not be loaded" text="Please check your connection and try again."><button type="button" class="ui-btn" (click)="load()">Try again</button></app-empty-state>
+    } @else if (!packages.length) {
       <app-empty-state icon="tag" title="No packages yet" text="For example: Wedding Gold, with the hall, a per-plate dinner and stage decor."></app-empty-state>
     } @else {
       <div class="pr-packs">
@@ -108,8 +112,8 @@
         <input id="prTo" class="ui-input" type="date" formControlName="endDate">
       </div>
       <div class="ui-field pr-wide">
-        <label>Only on these days (none ticked means every day)</label>
-        <div class="pr-days">
+        <span class="ui-label" id="prDaysLabel">Only on these days (none ticked means every day)</span>
+        <div class="pr-days" role="group" aria-labelledby="prDaysLabel">
           @for (day of weekdays; track day) {
             <button type="button" class="ui-btn ui-btn-sm" [class.ui-btn-primary]="dayOn(day)" [attr.aria-pressed]="dayOn(day)" (click)="toggleDay(day)">{{ day }}</button>
           }

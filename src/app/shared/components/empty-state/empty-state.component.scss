@@ -24,5 +24,10 @@
   ::ng-deep .stroke-icon { width: 22px; height: 22px; }
 }
 
+.es-error .es-ico {
+  background: var(--lost-soft);
+  color: var(--lost-ink);
+}
+
 .es-action:empty { display: none; }
 .es-action { margin-top: 0.6rem; }

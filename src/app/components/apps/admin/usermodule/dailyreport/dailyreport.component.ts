@@ -431,8 +431,10 @@ onEventSaved() {
 }
 
 geteventdetails(id: number) {
-  this.service.getEventdetails(id).subscribe((apidata: any) => {
-    this.viewdails = apidata;
+  // A failed load left the read-only dialog empty, with nothing to close it on but the cross: show the row it was opened from.
+  this.service.getEventdetails(id).subscribe({
+    next: (apidata: any) => { if (this.editing?.eventsId === id) this.viewdails = apidata; },
+    error: () => { if (this.editing?.eventsId === id) this.viewdails = this.editing; },
   });
 }
   async exportToExcel(): Promise<void> {

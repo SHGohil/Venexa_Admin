@@ -79,6 +79,3 @@
   color: var(--lost);
 }
 
-@media (max-width: 600px) {
-  .mb-table th:nth-child(3), .mb-table td:nth-child(3) { display: none; }
-}

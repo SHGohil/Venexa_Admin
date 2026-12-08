@@ -61,6 +61,11 @@ export class ModalRef {
     this.ref.keydownEvents.subscribe(e => { if (e.key === 'Escape') { e.preventDefault(); this.dismiss(); } });
   }
 
+  /** Whether closing now would lose something the person changed. */
+  hasUnsavedChanges(): boolean {
+    return !!this.isDirty?.();
+  }
+
   /** Closes the pop-up, optionally handing a result to whoever is listening to `closed`. */
   close(result?: unknown): void {
     this.ref?.close(result);
@@ -93,6 +98,8 @@ export class ModalRef {
 @Injectable({ providedIn: 'root' })
 export class ModalService {
   private readonly overlay = inject(Overlay);
+  /** The dialogs open now, so a page-wide action (the quick finder) can ask before it closes one holding unsaved changes. */
+  private readonly openHandles = new Set<ModalRef>();
 
   constructor(private dialog: Dialog) {}
 
@@ -107,12 +114,17 @@ export class ModalService {
       autoFocus: 'first-tabbable',
       restoreFocus: true,
       closeOnNavigation: true,
+      // The CDK defaults aria-modal to false, so screen readers could wander into the page behind the dialog.
+      ariaModal: true,
       maxWidth: drawer ? '100vw' : '95vw',
-      maxHeight: drawer ? '100vh' : '92vh',
+      // dvh: on phones 100vh is taller than what is visible under the browser bar, so the foot of a dialog was cut off
+      maxHeight: drawer ? '100dvh' : '92dvh',
       // a drawer is the same dialog (focus trap, Esc, backdrop click, aria) placed on the right edge
       ...(drawer ? { height: '100%', positionStrategy: this.overlay.position().global().right('0').top('0') } : {}),
     });
     handle.attach(ref, options.isDirty);
+    this.openHandles.add(handle);
+    ref.closed.subscribe(() => this.openHandles.delete(handle));
     if (options.watchInputs) handle.watchChanges();
     // Name the dialog by its title for screen readers (T38): the CDK container carries the dialog's id and role.
     setTimeout(() => {
@@ -135,5 +147,17 @@ export class ModalService {
 
   dismissAll(): void {
     this.dialog.closeAll();
+  }
+
+  /**
+   * Closes every dialog, but asks "Leave without saving?" first when one holds unsaved changes. Answers whether they were closed.
+   * For actions the person did not take inside the dialog (Ctrl+K opening the quick finder), which used to discard a half-filled form.
+   */
+  async dismissAllAsking(): Promise<boolean> {
+    if ([...this.openHandles].some(h => h.hasUnsavedChanges())) {
+      if (!(await confirmDiscard('What you changed in the open window has not been saved.'))) return false;
+    }
+    this.dialog.closeAll();
+    return true;
   }
 }

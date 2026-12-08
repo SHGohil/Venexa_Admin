@@ -21,6 +21,8 @@ export class RateCardComponent implements OnInit {
 
   items: RateItem[] = [];
   loading = true;
+  /** The rate card could not be loaded: say so, rather than "your rate card is empty". */
+  loadFailed = false;
   saving = false;
   editing: RateItem | null = null;
 
@@ -67,9 +69,10 @@ export class RateCardComponent implements OnInit {
 
   load(): void {
     this.loading = true;
+    this.loadFailed = false;
     this.billing.rateItems().subscribe({
       next: items => { this.items = items; this.loading = false; this.cdr.markForCheck(); },
-      error: () => { this.loading = false; this.cdr.markForCheck(); },
+      error: () => { this.loading = false; this.loadFailed = true; this.cdr.markForCheck(); },
     });
   }
 

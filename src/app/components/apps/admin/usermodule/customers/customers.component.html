@@ -1,5 +1,5 @@
 <div class="ui-stack-lg">
-  <app-page-header title="Customers" subtitle="{{ loading ? '' : total + ' customer' + (total === 1 ? '' : 's') }}">
+  <app-page-header title="Customers" subtitle="{{ loading || loadFailed ? '' : total + ' customer' + (total === 1 ? '' : 's') }}">
     @if (perm.has('customers.manage')) {
       <button class="ui-btn ui-btn-primary" (click)="openNew(dialog)">+ Add customer</button>
     }
@@ -19,7 +19,12 @@
         @if (loading) {
           <tbody><tr><td colspan="5"><div class="ui-skeleton" style="height: 120px;"></div></td></tr></tbody>
         }
-        @if (!loading && !rows.length) {
+        @if (!loading && loadFailed) {
+          <tbody><tr><td colspan="5">
+            <app-empty-state tone="error" title="The customers could not be loaded" text="Please check your connection and try again."><button type="button" class="ui-btn" (click)="load(page)">Try again</button></app-empty-state>
+          </td></tr></tbody>
+        }
+        @if (!loading && !loadFailed && !rows.length) {
           <tbody><tr><td colspan="5">
             @if (search) {
               <app-empty-state icon="search" title="No customers match" text="Check the spelling, or search by phone number."></app-empty-state>
@@ -28,7 +33,7 @@
             }
           </td></tr></tbody>
         }
-        @if (!loading && rows.length) {
+        @if (!loading && !loadFailed && rows.length) {
           <tbody>
             @for (row of rows; track row.customerId) {
               <tr class="cu-row" tabindex="0" uiKeyClick (click)="openCustomer(row, dialog)">

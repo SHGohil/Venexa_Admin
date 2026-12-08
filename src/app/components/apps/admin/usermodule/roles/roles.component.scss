@@ -21,7 +21,7 @@
 .roles-template-text { display: grid; gap: 4px; justify-items: start; b { font-weight: var(--fw-semibold, 600); } .ui-small { color: var(--text-2); } }
 
 // ---- the role editor
-.roles-editor-body { max-height: 65vh; overflow-y: auto; }   // the permission list is long: it scrolls inside the dialog
+.roles-editor-body { overflow-y: auto; }   // the permission list is long: it scrolls inside the dialog body (a 65vh cap on top made two scrollbars)
 .roles-note { margin-bottom: var(--space-4, 1rem); }
 .roles-top { margin-bottom: var(--space-4, 1rem); }
 .roles-start { margin: 0 0 var(--space-4, 1rem); max-width: 28rem; }

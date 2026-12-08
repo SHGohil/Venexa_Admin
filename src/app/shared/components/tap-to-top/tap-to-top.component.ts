@@ -30,6 +30,8 @@ export class TapToTopComponent implements OnInit {
 
   tapToTop() {
   	this.viewScroller.scrollToPosition([0, 0]);
+  	// focus follows to the top too, or the next Tab jumps back down the page
+  	(document.querySelector<HTMLElement>('main, [role="main"], .ui-content'))?.focus?.({ preventScroll: true });
   }
 
 }

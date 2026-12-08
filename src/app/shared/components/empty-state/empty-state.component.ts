@@ -12,4 +12,6 @@ export class EmptyStateComponent {
   @Input() icon = "file";
   @Input() title = "Nothing here yet";
   @Input() text = "";
+  /** "error" when the list could not be loaded: tinted in the error colour and announced, so a failure never reads as "nothing here". */
+  @Input() tone: "neutral" | "error" = "neutral";
 }

@@ -1,5 +1,5 @@
 <div class="ui-stack-lg">
-  <app-page-header kicker="Finance" title="Invoices" subtitle="{{ loading ? '' : total + ' invoice' + (total === 1 ? '' : 's') }}"></app-page-header>
+  <app-page-header kicker="Finance" title="Invoices" subtitle="{{ loading || loadFailed ? '' : total + ' invoice' + (total === 1 ? '' : 's') }}"></app-page-header>
 
   <div class="ui-card inv-card">
     <div class="ui-tabs inv-tabs" role="tablist">
@@ -20,7 +20,9 @@
         }
         @if (!loading && !rows.length) {
           <tbody><tr><td colspan="9">
-            @if (search || status) {
+            @if (loadFailed) {
+              <app-empty-state tone="error" title="The invoices could not be loaded" text="Please check your connection and try again."><button type="button" class="ui-btn" (click)="load(page)">Try again</button></app-empty-state>
+            } @else if (search || status) {
               <app-empty-state icon="search" title="No invoices match" text="Try another word, or clear the filter."></app-empty-state>
             } @else {
               <app-empty-state icon="receipt" title="No invoices yet" text="Open an accepted quote and choose Issue invoice.">

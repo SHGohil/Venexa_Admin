@@ -26,6 +26,8 @@ export class InvoicesComponent implements OnInit {
   total = 0;
   page = 1;
   loading = true;
+  /** The list could not be loaded: say so, rather than "no invoices". */
+  loadFailed = false;
 
   private readonly searchTyped$ = new Subject<string>();
   private readonly pageRequests$ = new Subject<number>();
@@ -39,6 +41,7 @@ export class InvoicesComponent implements OnInit {
       switchMap(page => this.billing.invoices(this.status, this.search, page, this.pageSize).pipe(catchError(() => of(null)))),
       takeUntilDestroyed(this.destroyRef),
     ).subscribe(answer => {
+      this.loadFailed = answer === null;
       this.rows = answer?.items ?? [];
       this.total = answer?.total ?? 0;
       this.loading = false;
@@ -64,6 +67,7 @@ export class InvoicesComponent implements OnInit {
 
   load(page: number): void {
     this.loading = true;
+    this.loadFailed = false;
     this.page = page;
     this.pageRequests$.next(page);
   }

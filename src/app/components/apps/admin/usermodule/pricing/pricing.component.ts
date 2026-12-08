@@ -30,6 +30,9 @@ export class PricingComponent implements OnInit {
   packages: SalesPackage[] = [];
   items: RateItem[] = [];
   loading = true;
+  /** A list could not be loaded: its tab says so, rather than "none yet". */
+  rulesFailed = false;
+  packagesFailed = false;
   saving = false;
   editingRule: PriceRule | null = null;
   editingPackage: SalesPackage | null = null;
@@ -83,8 +86,10 @@ export class PricingComponent implements OnInit {
 
   load(): void {
     this.loading = true;
-    this.pricing.rules().subscribe({ next: r => { this.rules = r; this.loaded(); }, error: () => this.loaded() });
-    this.pricing.packages().subscribe({ next: p => { this.packages = p; this.loaded(); }, error: () => this.loaded() });
+    this.rulesFailed = false;
+    this.packagesFailed = false;
+    this.pricing.rules().subscribe({ next: r => { this.rules = r; this.loaded(); }, error: () => { this.rulesFailed = true; this.loaded(); } });
+    this.pricing.packages().subscribe({ next: p => { this.packages = p; this.loaded(); }, error: () => { this.packagesFailed = true; this.loaded(); } });
   }
 
   private loaded(): void {

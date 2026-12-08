@@ -1,9 +1,11 @@
 <div class="ui-stack-lg">
-  <app-page-header title="Confirmed Events" subtitle="{{ reportLoading ? '' : total + ' confirmed event' + (total === 1 ? '' : 's') }}"></app-page-header>
+  <app-page-header title="Confirmed Events" subtitle="{{ reportLoading || reportFailed ? '' : total + ' confirmed event' + (total === 1 ? '' : 's') }}"></app-page-header>
 
   <section class="ui-card ce-card" aria-label="Confirmed bookings">
     @if (reportLoading) {
       <div class="ce-pad"><div class="ui-skeleton" style="height: 160px;"></div></div>
+    } @else if (reportFailed) {
+      <app-empty-state tone="error" title="The confirmed events could not be loaded" text="Please check your connection and try again."><button type="button" class="ui-btn" [disabled]="loadingMore" (click)="load(page)">Try again</button></app-empty-state>
     } @else if (!reportdata?.length) {
       <app-empty-state icon="check-circle" title="No confirmed bookings yet" text="A booking appears here once it is confirmed."></app-empty-state>
     } @else {

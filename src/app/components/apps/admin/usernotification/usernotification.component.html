@@ -10,7 +10,12 @@
       }
     </div>
   }
-  @if (!notificationLoading && !usernotificationData?.length) {
+  @if (!notificationLoading && notificationFailed) {
+    <div class="ui-card">
+      <app-empty-state tone="error" title="Your notifications could not be loaded" text="Please check your connection and try again."><button type="button" class="ui-btn" (click)="notificationLoading = true; getNotificationData()">Try again</button></app-empty-state>
+    </div>
+  }
+  @if (!notificationLoading && !notificationFailed && !usernotificationData?.length) {
     <div class="ui-card">
       <app-empty-state icon="bell" title="Nothing new" text="You're all caught up. Changes to your events will show here."></app-empty-state>
     </div>
@@ -28,10 +33,16 @@
 
 <ng-template #content let-modal>
   <div class="ui-modal-head">
-    <h6 class="ui-modal-title">Event details</h6>
+    <h6 class="ui-modal-title">{{ viewdetails?.guestName || 'Booking' }}</h6>
     <button type="button" class="ui-modal-x" aria-label="Close" (click)="modal.dismiss('Cross click')"></button>
   </div>
   <div class="ui-modal-body">
-    <app-event-detail [details]="viewdetails" [showStatus]="true"></app-event-detail>
+    @if (detailFailed) {
+      <app-empty-state tone="error" title="This booking could not be loaded" text="It may have been deleted, or the connection dropped."><button type="button" class="ui-btn" (click)="geteventdetails(openEventId!)">Try again</button></app-empty-state>
+    } @else if (!viewdetails) {
+      <div class="ui-skeleton" style="height: 200px;" aria-busy="true" aria-label="Loading the booking"></div>
+    } @else {
+      <app-event-detail [details]="viewdetails" [showStatus]="true"></app-event-detail>
+    }
   </div>
 </ng-template>

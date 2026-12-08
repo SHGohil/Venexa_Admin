@@ -96,9 +96,9 @@ hr{border:0;border-top:1px solid var(--border);margin:1rem 0}
 a{color:var(--primary-ink);text-decoration:none}
 
 /* ---------- Shell ---------- */
-.ui-app{display:grid;grid-template-columns:var(--sidebar-w) 1fr;min-height:100vh;transition:grid-template-columns var(--dur) var(--ease)}
+.ui-app{display:grid;grid-template-columns:var(--sidebar-w) 1fr;min-height:100vh;min-height:100dvh;transition:grid-template-columns var(--dur) var(--ease)}
 .ui-app.ui-collapsed{grid-template-columns:var(--sidebar-w-collapsed) 1fr}
-.ui-sidebar{background:var(--sidebar-bg);color:var(--sidebar-text);padding:1rem .75rem;position:sticky;top:0;height:100vh;overflow-y:auto;display:flex;flex-direction:column;gap:.25rem}
+.ui-sidebar{background:var(--sidebar-bg);color:var(--sidebar-text);padding:1rem .75rem;position:sticky;top:0;height:100vh;height:100dvh;overflow-y:auto;display:flex;flex-direction:column;gap:.25rem}
 .ui-brand{display:flex;align-items:center;gap:.7rem;padding:.5rem .6rem 1.25rem;color:#fff;font-weight:800;font-size:1.125rem}
 .ui-brand-mark{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,#5b8cff,#8b5cf6);display:grid;place-items:center;font-weight:800;flex:none}
 .ui-nav-label{font-size:.6875rem;letter-spacing:.08em;text-transform:uppercase;color:var(--nav-label);padding:1rem .75rem .4rem}
@@ -117,6 +117,8 @@ a{color:var(--primary-ink);text-decoration:none}
   .ui-app,.ui-app.ui-collapsed{grid-template-columns:1fr}
   .ui-sidebar{position:fixed;inset:0 auto 0 0;width:var(--sidebar-w);z-index:40;transform:translateX(-100%);transition:transform var(--dur) var(--ease)}
   .ui-app.ui-menu-open .ui-sidebar{transform:none}
+  /* the closed drawer is off screen: hide it from Tab and screen readers too (after it has slid out), or focus walked into an invisible menu */
+  .ui-app:not(.ui-menu-open) .ui-sidebar{visibility:hidden;transition:transform var(--dur) var(--ease),visibility 0s linear var(--dur)}
   .ui-app.ui-menu-open .ui-scrim{display:block;position:fixed;inset:0;background:rgba(5,10,20,.55);z-index:30}
   .ui-content{padding:1rem} .ui-topbar{padding:0 1rem}
 }
@@ -128,7 +130,7 @@ a{color:var(--primary-ink);text-decoration:none}
 .ui-btn-ghost{border-color:transparent;background:transparent} .ui-btn-danger{background:var(--lost);border-color:var(--lost);color:var(--on-status)}
 .ui-btn-sm{height:32px;padding:0 .7rem;font-size:.8125rem} .ui-btn-icon{width:40px;padding:0}
 .ui-btn:disabled{opacity:.5;cursor:not-allowed}
-.ui-field{display:grid;gap:.4rem} .ui-field label{font-size:.8125rem;font-weight:600;color:var(--text-2)}
+.ui-field{display:grid;gap:.4rem} .ui-field label,.ui-field .ui-label{font-size:.8125rem;font-weight:600;color:var(--text-2)}
 .ui-input,.ui-select,.ui-textarea{width:100%;height:42px;padding:0 .85rem;border:1px solid var(--control-border);border-radius:var(--r-sm);background:var(--surface);color:var(--text);font:inherit;transition:border-color var(--dur),box-shadow var(--dur)}
 .ui-textarea{height:auto;padding:.7rem .85rem;min-height:96px}
 .ui-input::placeholder{color:var(--text-3)}
@@ -255,7 +257,7 @@ a{color:var(--primary-ink);text-decoration:none}
 .ui-palette-list li.ui-active .stroke-icon{color:var(--primary)}
 .ui-palette-title{flex:1;font-weight:600}
 .ui-palette-group{font-size:.75rem;color:var(--text-3)}
-.ui-palette-list li.ui-palette-empty{cursor:default;color:var(--text-3);justify-content:center}
+.ui-palette-empty{margin:0;padding:1rem;text-align:center;color:var(--text-3)}
 .ui-palette-foot{display:flex;gap:1.25rem;padding:.6rem 1rem;border-top:1px solid var(--border);font-size:.75rem;color:var(--text-3)}
 .ui-empty{text-align:center;padding:2rem 1rem;color:var(--text-2)}
 
@@ -278,7 +280,7 @@ td.ui-empty{display:table-cell;text-align:center;padding:2rem}
 @media(max-width:700px){td.ui-empty{display:block}}
 
 /* ---------- Login ---------- */
-.ui-login{position:relative;min-height:100vh;display:grid;place-items:center;padding:1.5rem;background:var(--bg);color:var(--text);font:400 .9375rem/1.55 var(--font);overflow:hidden}
+.ui-login{position:relative;min-height:100vh;min-height:100dvh;display:grid;place-items:center;padding:1.5rem;background:var(--bg);color:var(--text);font:400 .9375rem/1.55 var(--font);overflow:hidden}
 .ui-login-bg{position:absolute;inset:0;pointer-events:none;
   background:
     radial-gradient(60rem 36rem at 12% -10%,rgba(59,115,245,.22),transparent 60%),
@@ -325,7 +327,7 @@ td.ui-empty{display:table-cell;text-align:center;padding:2rem}
 .ui-modal-pane{width:100%}
 .ui-modal-md{max-width:520px!important}.ui-modal-lg{max-width:800px!important}.ui-modal-xl{max-width:1100px!important}
 .ui-modal-sm{max-width:420px!important}.ui-modal-drawer{max-width:min(560px,100vw)!important}   /* drawer: docked right by ModalService */
-.ui-modal-drawer .cdk-dialog-container{max-height:100vh!important;height:100vh;border-radius:var(--r-lg) 0 0 var(--r-lg)}
+.ui-modal-drawer .cdk-dialog-container{max-height:100vh!important;max-height:100dvh!important;height:100vh;height:100dvh;border-radius:var(--r-lg) 0 0 var(--r-lg)}
 .ui-modal-pane .cdk-dialog-container{display:flex;flex-direction:column;width:100%;max-height:92vh;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:var(--r-lg);box-shadow:var(--shadow-2);overflow:hidden;font:400 .9375rem/1.55 var(--font)}
 .ui-modal-head{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:1rem 1.25rem;border-bottom:1px solid var(--border);flex:none}
 .ui-modal-title{font-size:1.0625rem;font-weight:700;color:var(--text)}
@@ -386,3 +388,4 @@ td.ui-empty{display:table-cell;text-align:center;padding:2rem}
 .ui-pager-btns{display:inline-flex;align-items:center;gap:.5rem}
 .ui-pager .ui-select{height:32px;width:auto;padding:0 .5rem;font-size:.8125rem}
 @media (max-width:575px){.ui-pager-size{order:3}.ui-pager-page{display:none}}
+.ui-content:focus{outline:none}

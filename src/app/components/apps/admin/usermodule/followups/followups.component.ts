@@ -27,6 +27,8 @@ export class FollowupsComponent implements OnInit {
   total = 0;
   page = 1;
   loading = true;
+  /** The list could not be loaded: say so, rather than "nothing due". */
+  loadFailed = false;
   summary: FollowUpSummary | null = null;
 
   /** The follow-up open in a dialog. */
@@ -80,6 +82,7 @@ export class FollowupsComponent implements OnInit {
 
   load(page: number): void {
     this.loading = true;
+    this.loadFailed = false;
     this.followUps.summary().subscribe({ next: s => { this.summary = s; this.cdr.markForCheck(); }, error: () => {} });
     this.followUps.list(this.view, page, this.pageSize).subscribe({
       next: result => {
@@ -91,6 +94,7 @@ export class FollowupsComponent implements OnInit {
       },
       error: () => {
         this.loading = false;
+        this.loadFailed = true;
         this.cdr.markForCheck();
       },
     });
@@ -152,6 +156,8 @@ export class FollowupsComponent implements OnInit {
       text: 'Use this only for one added by mistake. To record that it was done, choose Done instead.',
       showCancelButton: true,
       confirmButtonText: 'Delete',
+      cancelButtonText: 'Keep it',
+      customClass: { confirmButton: 'ui-swal-danger' },
     }).then(answer => {
       if (!answer.isConfirmed) {
         return;

@@ -207,6 +207,10 @@ this.selectedIndex = this.months.indexOf(this.months[currentMonth]);
 refreshDisplayedMonth(){
   this.monthRequests$.next({ year: this.currentYear, month: this.currentMonthIndex + 1, reveal: false });
 }
+/** Try again after the month failed to load. */
+retryMonth(): void {
+  if (this.lastMonthRequest) this.monthRequests$.next(this.lastMonthRequest);
+}
 getonecaledetdata(month){
   this.monthRequests$.next({ year: this.currentYear, month, reveal: true });
 }
@@ -215,15 +219,28 @@ getonecaledetdata(month){
  * past: clicking the arrows quickly used to let a slow January answer land after February's, under a February label.
  */
 private readonly monthRequests$ = new Subject<{ year: number; month: number; reveal: boolean }>();
+/** The month could not be loaded: the grid and agenda say so instead of showing the month before under the new label. */
+monthFailed = false;
+/** Which month onecalendarData holds ("2026-12"), and the last request, for Try again. */
+private shownMonthKey = '';
+private lastMonthRequest: { year: number; month: number; reveal: boolean } | null = null;
 private applyLatestMonth(): void {
   this.monthRequests$.pipe(
-    switchMap(r => this.calendarService.onecalenderdates(r.year, r.month).pipe(
-      map(data => ({ data, reveal: r.reveal })),
-      catchError(() => EMPTY),
-    )),
+    switchMap(r => {
+      const key = `${r.year}-${r.month}`;
+      // Another month: drop the one on screen, so a slow or failed answer never leaves last month's bookings under this label.
+      if (key !== this.shownMonthKey) this.onecalendarData = null;
+      this.monthFailed = false;
+      this.lastMonthRequest = r;
+      return this.calendarService.onecalenderdates(r.year, r.month).pipe(
+        map(data => ({ data, reveal: r.reveal, key })),
+        catchError(() => { this.monthFailed = true; return EMPTY; }),
+      );
+    }),
     takeUntilDestroyed(this.destroyRef),
-  ).subscribe(({ data, reveal }) => {
+  ).subscribe(({ data, reveal, key }) => {
     this.onecalendarData = data;
+    this.shownMonthKey = key;
     if (!reveal) return;
     this.showedit=true;
     // On a narrow screen the grid scrolls sideways: bring today into view when this is the current
@@ -435,8 +452,10 @@ private applyLatestMonth(): void {
   }
 
   geteventdetails(id: number) {
-    this.service.getEventdetails(id).subscribe((apidata: any) => {
-      this.viewdails = apidata;
+    // A failed load left the read-only dialog empty, with nothing to close it on but the cross: show the row it was opened from.
+    this.service.getEventdetails(id).subscribe({
+      next: (apidata: any) => { if (this.editing?.eventsId === id) this.viewdails = apidata; },
+      error: () => { if (this.editing?.eventsId === id) this.viewdails = this.editing; },
     });
   }
 

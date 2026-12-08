@@ -1,5 +1,5 @@
 <div class="ui-stack-lg">
-  <app-page-header title="Rate card" subtitle="Everything you charge for, with its price and GST rate{{ loading ? '' : ' · ' + items.length + ' item' + (items.length === 1 ? '' : 's') }}">
+  <app-page-header title="Rate card" subtitle="Everything you charge for, with its price and GST rate{{ loading || loadFailed ? '' : ' · ' + items.length + ' item' + (items.length === 1 ? '' : 's') }}">
     @if (perm.has('settings.manage')) {
       <button class="ui-btn ui-btn-primary" (click)="openNew(dialog)">+ Add item</button>
     }
@@ -8,6 +8,10 @@
 
   @if (loading) {
     <div class="ui-skeleton" style="height: 160px; border-radius: var(--r-lg);"></div>
+  } @else if (loadFailed) {
+    <div class="ui-card">
+      <app-empty-state tone="error" title="The rate card could not be loaded" text="Please check your connection and try again."><button type="button" class="ui-btn" (click)="load()">Try again</button></app-empty-state>
+    </div>
   } @else if (!items.length) {
     <div class="ui-card">
       <app-empty-state icon="tag" title="Your rate card is empty" text="Add what you sell (hall rent, food packages, decor, services) with its price and GST rate. Quotes are built from it."></app-empty-state>

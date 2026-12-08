@@ -76,7 +76,7 @@
                   <thead><tr><th scope="col">Item</th><th scope="col" class="mb-num">Old date</th><th scope="col" class="mb-num">New date</th></tr></thead>
                   <tbody>
                     @for (p of plan.prices; track p.item) {
-                      <tr><td>{{ p.item }}@if (p.newRule) { <span class="ui-small ui-faint">({{ p.newRule }})</span>}</td><td class="mb-num">₹ {{ p.onOldDate | number:'1.2-2' }}</td><td class="mb-num">₹ {{ p.onNewDate | number:'1.2-2' }}</td></tr>
+                      <tr><td data-label="Item">{{ p.item }}@if (p.newRule) { <span class="ui-small ui-faint">({{ p.newRule }})</span>}</td><td data-label="Old date" class="mb-num">₹ {{ p.onOldDate | number:'1.2-2' }}</td><td data-label="New date" class="mb-num">₹ {{ p.onNewDate | number:'1.2-2' }}</td></tr>
                     }
                   </tbody>
                 </table>
@@ -97,10 +97,10 @@
                 <tbody>
                   @for (i of plan.instalments; track i.paymentInstalmentId) {
                     <tr>
-                      <td>{{ i.label }} <span class="ui-small ui-faint">{{ i.state }}</span></td>
-                      <td class="mb-num">₹ {{ i.amount | number:'1.2-2' }}</td>
-                      <td>{{ i.dueDate | date:'dd MMM yyyy' }}</td>
-                      <td [class.mb-changed]="i.newDueDate !== i.dueDate">{{ i.newDueDate | date:'dd MMM yyyy' }}</td>
+                      <td data-label="Instalment">{{ i.label }} <span class="ui-small ui-faint">{{ i.state }}</span></td>
+                      <td data-label="Amount" class="mb-num">₹ {{ i.amount | number:'1.2-2' }}</td>
+                      <td data-label="Due">{{ i.dueDate | date:'dd MMM yyyy' }}</td>
+                      <td data-label="After the move" [class.mb-changed]="i.newDueDate !== i.dueDate">{{ i.newDueDate | date:'dd MMM yyyy' }}</td>
                     </tr>
                   }
                 </tbody>

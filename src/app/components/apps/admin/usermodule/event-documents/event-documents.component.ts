@@ -69,7 +69,7 @@ export class EventDocumentsComponent implements OnInit {
   edit(a: AgreementRow): void {
     this.error = null;
     this.docs.agreement(a.agreementId).subscribe({
-      next: d => { this.editing = a; this.form = { title: d.agreement.title, body: d.body }; this.modal.open(this.editDialog, { size: 'lg' }); this.cdr.markForCheck(); },
+      next: d => { this.editing = a; this.form = { title: d.agreement.title, body: d.body }; this.modal.open(this.editDialog, { size: 'lg', watchInputs: true }); this.cdr.markForCheck(); },
       error: e => this.fail(e, 'The agreement could not be opened.'),
     });
   }
@@ -94,7 +94,7 @@ export class EventDocumentsComponent implements OnInit {
   }
 
   voidIt(a: AgreementRow): void {
-    Swal.fire({ title: 'Void this agreement?', text: 'It stays on record but can no longer be signed. Say why.', input: 'text', inputAttributes: { maxlength: '300' }, icon: 'warning', showCancelButton: true, confirmButtonText: 'Void it',
+    Swal.fire({ title: 'Void this agreement?', text: 'It stays on record but can no longer be signed. Say why.', input: 'text', inputAttributes: { maxlength: '300' }, icon: 'warning', showCancelButton: true, confirmButtonText: 'Void it', cancelButtonText: 'Keep it', customClass: { confirmButton: 'ui-swal-danger' },
       inputValidator: v => (v && v.trim() ? null : 'A reason is needed') }).then(r => {
       if (!r.isConfirmed) { return; }
       this.docs.voidAgreement(a.agreementId, String(r.value).trim()).subscribe({ next: () => { this.toast.success('Voided', 'You can write a new agreement now.'); this.load(); }, error: e => this.fail(e, 'The agreement could not be voided.') });

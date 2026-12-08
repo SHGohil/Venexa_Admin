@@ -1,0 +1,25 @@
+// It had no styles at all, so the arrow sat unstyled in the page flow under the toasts. A round button in the corner instead.
+.tap-top {
+  position: fixed;
+  right: max(1rem, env(safe-area-inset-right));
+  bottom: max(1rem, env(safe-area-inset-bottom));
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--border, rgba(0, 0, 0, .12));
+  border-radius: 999px;
+  background: var(--surface, #fff);
+  color: var(--text-2, inherit);
+  box-shadow: var(--shadow-md, 0 4px 14px rgba(0, 0, 0, .12));
+  cursor: pointer;
+
+  &:hover { color: var(--text, inherit); }
+  &:focus-visible { outline: 2px solid var(--focus-ring, currentColor); outline-offset: 2px; }
+
+  ::ng-deep svg { width: 20px; height: 20px; }
+}
+
+@media print { .tap-top { display: none; } }

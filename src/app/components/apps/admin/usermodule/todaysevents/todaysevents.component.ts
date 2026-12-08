@@ -21,6 +21,8 @@ export class TodayseventsComponent implements OnInit {
   viewdails: any = null;
   showtab:boolean=true;
   todaysLoading = true;
+  /** Today's list could not be loaded: say so, rather than "nothing on today". */
+  todaysFailed = false;
   
   constructor(public todaysservice : TodaysqueryService,public service : ReportsService,private modalService: ModalService, public perm: PermissionService) {
     
@@ -34,6 +36,8 @@ export class TodayseventsComponent implements OnInit {
   }
  
   gettodaysdata(){
+    this.todaysLoading = true;
+    this.todaysFailed = false;
 
     this.todaysservice.getTodaysquerys().subscribe((apidata:[])=>{
 
@@ -45,6 +49,7 @@ export class TodayseventsComponent implements OnInit {
 
          console.error('Could not load the events for today:', error);
          this.todaysLoading = false;
+         this.todaysFailed = true;
 
       })
   }

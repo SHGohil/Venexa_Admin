@@ -1,5 +1,5 @@
 <div class="ui-stack-lg">
-  <app-page-header kicker="Finance" title="Quotes" subtitle="{{ loading ? '' : total + ' quote' + (total === 1 ? '' : 's') }}">
+  <app-page-header kicker="Finance" title="Quotes" subtitle="{{ loading || loadFailed ? '' : total + ' quote' + (total === 1 ? '' : 's') }}">
     @if (canManage) {
       <button class="ui-btn ui-btn-primary" (click)="openNew(newDialog)" [disabled]="business && !business.isReadyForQuotes">+ New quote</button>
     }
@@ -38,7 +38,12 @@
         @if (loading) {
           <tbody><tr><td colspan="6"><div class="ui-skeleton" style="height: 120px;"></div></td></tr></tbody>
         }
-        @if (!loading && !rows.length) {
+        @if (!loading && loadFailed) {
+          <tbody><tr><td colspan="6">
+            <app-empty-state tone="error" title="The quotes could not be loaded" text="Please check your connection and try again."><button type="button" class="ui-btn" (click)="load(page)">Try again</button></app-empty-state>
+          </td></tr></tbody>
+        }
+        @if (!loading && !loadFailed && !rows.length) {
           <tbody><tr><td colspan="6">
             @if (search || status) {
               <app-empty-state icon="search" title="No quotes match" text="Try another word, or clear the filter."></app-empty-state>
@@ -49,7 +54,7 @@
             }
           </td></tr></tbody>
         }
-        @if (!loading && rows.length) {
+        @if (!loading && !loadFailed && rows.length) {
           <tbody>
             @for (row of rows; track row.quoteId) {
               <tr class="qt-row ui-clickable" tabindex="0" uiKeyClick (click)="open(row, editor)" [class.qt-faded]="row.status === 'Superseded' || row.status === 'Rejected' || row.status === 'Expired'">
@@ -157,24 +162,24 @@
             @for (line of lines; track $index; let i = $index) {
               <tr>
                 @if (editable) {
-                  <td><input class="ui-input" [(ngModel)]="line.description" (ngModelChange)="linesChanged()" maxlength="300" aria-label="Description"></td>
-                  <td class="qt-num"><input class="ui-input qt-small" type="number" min="0" step="any" [(ngModel)]="line.quantity" (ngModelChange)="linesChanged()" aria-label="Quantity"></td>
-                  <td class="qt-num"><input class="ui-input qt-med" type="number" min="0" step="0.01" [(ngModel)]="line.unitPrice" (ngModelChange)="linesChanged()" aria-label="Price"></td>
-                  <td class="qt-num"><input class="ui-input qt-small" type="number" min="0" max="100" step="any" [(ngModel)]="line.discountPercent" (ngModelChange)="linesChanged()" aria-label="Discount percent"></td>
-                  <td class="qt-num">
+                  <td data-label="Description"><input class="ui-input" [(ngModel)]="line.description" (ngModelChange)="linesChanged()" maxlength="300" aria-label="Description"></td>
+                  <td data-label="Qty" class="qt-num"><input class="ui-input qt-small" type="number" min="0" step="any" [(ngModel)]="line.quantity" (ngModelChange)="linesChanged()" aria-label="Quantity"></td>
+                  <td data-label="Price (₹)" class="qt-num"><input class="ui-input qt-med" type="number" min="0" step="0.01" [(ngModel)]="line.unitPrice" (ngModelChange)="linesChanged()" aria-label="Price"></td>
+                  <td data-label="Disc %" class="qt-num"><input class="ui-input qt-small" type="number" min="0" max="100" step="any" [(ngModel)]="line.discountPercent" (ngModelChange)="linesChanged()" aria-label="Discount percent"></td>
+                  <td data-label="GST %" class="qt-num">
                     <select class="ui-select qt-small" [(ngModel)]="line.gstRate" (ngModelChange)="linesChanged()" aria-label="GST rate">
                       @for (r of gstRates; track r) { <option [ngValue]="r">{{ r }}</option> }
                     </select>
                   </td>
-                  <td class="qt-num">{{ lineTotal(i) !== null ? (lineTotal(i) | number:'1.2-2') : '—' }}</td>
-                  <td><button type="button" class="ui-btn ui-btn-sm ui-btn-ghost" aria-label="Remove line" (click)="removeLine(i)">✕</button></td>
+                  <td data-label="Amount (₹)" class="qt-num">{{ lineTotal(i) !== null ? (lineTotal(i) | number:'1.2-2') : '—' }}</td>
+                  <td class="ui-actions-cell"><button type="button" class="ui-btn ui-btn-sm ui-btn-ghost" [attr.aria-label]="'Remove line ' + (i + 1) + (line.description ? ': ' + line.description : '')" (click)="removeLine(i)"><span aria-hidden="true">✕</span></button></td>
                 } @else {
-                  <td>{{ line.description }} @if (line.sacCode) { <span class="ui-small ui-faint">· {{ line.sacCode }}</span> }</td>
-                  <td class="qt-num">{{ line.quantity }} <span class="ui-faint">{{ line.unit }}</span></td>
-                  <td class="qt-num">{{ line.unitPrice | number:'1.2-2' }}</td>
-                  <td class="qt-num">{{ line.discountPercent }}</td>
-                  <td class="qt-num">{{ line.gstRate }}</td>
-                  <td class="qt-num">{{ quote.lines[i].taxable + quote.lines[i].cgst + quote.lines[i].sgst + quote.lines[i].igst | number:'1.2-2' }}</td>
+                  <td data-label="Description">{{ line.description }} @if (line.sacCode) { <span class="ui-small ui-faint">· {{ line.sacCode }}</span> }</td>
+                  <td data-label="Qty" class="qt-num">{{ line.quantity }} <span class="ui-faint">{{ line.unit }}</span></td>
+                  <td data-label="Price (₹)" class="qt-num">{{ line.unitPrice | number:'1.2-2' }}</td>
+                  <td data-label="Disc %" class="qt-num">{{ line.discountPercent }}</td>
+                  <td data-label="GST %" class="qt-num">{{ line.gstRate }}</td>
+                  <td data-label="Amount (₹)" class="qt-num">{{ quote.lines[i].taxable + quote.lines[i].cgst + quote.lines[i].sgst + quote.lines[i].igst | number:'1.2-2' }}</td>
                 }
               </tr>
             } @empty {

@@ -23,7 +23,7 @@
         <ul class="db-util-list">
           @for (v of u.rows; track v.id) {
             <li>
-              <span class="ui-ellipsis db-util-name">{{ v.name }}</span>
+              <span class="ui-ellipsis db-util-name" [title]="v.name">{{ v.name }}</span>
               <div class="ui-bar" role="progressbar" [attr.aria-label]="v.name + ' booked'" aria-valuemin="0" aria-valuemax="100" [attr.aria-valuenow]="v.percent">
                 <i [style.width.%]="v.percent > 100 ? 100 : v.percent"></i>
               </div>

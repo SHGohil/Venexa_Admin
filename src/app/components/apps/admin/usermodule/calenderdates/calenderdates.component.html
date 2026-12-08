@@ -28,7 +28,7 @@
         <select class="ui-select ui-select-sm cal-year-select" aria-label="Year" (change)="onchangeyear($event)">
           <option selected disabled>Select year</option>
           @for (year of years; track year) {
-            <option [selected]="currentYear==year" [value]="year">{{ year }}</option>
+            <option [selected]="currentYear === year" [value]="year">{{ year }}</option>
           }
         </select>
       </div>
@@ -122,6 +122,8 @@
         <p class="cal-scroll-hint">Swipe to see more days &rarr;</p>
         <ng-container *ngTemplateOutlet="legend"></ng-container>
       </section>
+    } @else if (monthFailed) {
+      <div class="ui-card"><app-empty-state tone="error" title="This month could not be loaded" text="Nothing can be said about these days until it loads."><button type="button" class="ui-btn" (click)="retryMonth()">Try again</button></app-empty-state></div>
     } @else {
       <div class="ui-skeleton" style="height: 320px; border-radius: var(--radius-card, var(--r-lg));"></div>
     }
@@ -161,7 +163,7 @@
                               [attr.aria-label]="(e.guestName || 'Booking') + ', ' + statusWord(e)">
                         <span class="cal-cell-dot cal-st-{{ statusKey(e) }}" aria-hidden="true"></span>
                         <span class="cal-wev-text">
-                          <b class="ui-ellipsis">{{ e.guestName || 'Booking ' + e.eventsId }}</b>
+                          <b class="ui-ellipsis" [title]="e.guestName || 'Booking ' + e.eventsId">{{ e.guestName || 'Booking ' + e.eventsId }}</b>
                           <small class="ui-ellipsis">{{ e.eventTimeIdslist?.[0]?.eventTimeName }}@if (e.eventTimeIdslist?.length > 1) { +{{ e.eventTimeIdslist.length - 1 }}}</small>
                         </span>
                       </button>
@@ -182,7 +184,9 @@
 
   <!-- ===== agenda: the month as a list (the phone's default) ===== -->
   @if (view === 'agenda') {
-    @if (!onecalendarData) {
+    @if (!onecalendarData && monthFailed) {
+      <div class="ui-card"><app-empty-state tone="error" title="This month could not be loaded" text="Nothing can be said about these days until it loads."><button type="button" class="ui-btn" (click)="retryMonth()">Try again</button></app-empty-state></div>
+    } @else if (!onecalendarData) {
       <div class="ui-skeleton" style="height: 240px; border-radius: var(--radius-card, var(--r-lg));"></div>
     } @else if (!agendaDays.length) {
       <div class="ui-card">
@@ -200,7 +204,7 @@
                 <li>
                   <button type="button" class="cal-aitem" (click)="openBooking(e, content)">
                     <span class="cal-aitem-main">
-                      <b class="ui-ellipsis">{{ e.guestName || 'Booking ' + e.eventsId }}</b>
+                      <b class="ui-ellipsis" [title]="e.guestName || 'Booking ' + e.eventsId">{{ e.guestName || 'Booking ' + e.eventsId }}</b>
                       <span class="ui-small ui-faint ui-ellipsis">
                         @for (v of e.venuelist; track v.venueId; let last = $last) { {{ v.venueName }}@if (!last) {, } }
                         @if (e.eventTimeIdslist?.length) { · @for (t of e.eventTimeIdslist; track t.eventTimeId; let last = $last) { {{ t.eventTimeName }}@if (!last) {, } } }
@@ -265,9 +269,10 @@
   <section class="cal-day" [class.cal-day-is-current]="current">
     <h3 class="cal-day-label" [class.cal-day-current]="current">{{ label | date:'EEE, dd MMM' }}</h3>
     @for (item of dayEvents(events); track item.eventsId) {
+      <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events -- uiKeyClick answers Enter and Space -->
       <article class="cal-ev cal-k-{{ statusKey(item) }}" tabindex="0" uiKeyClick (click)="onviewdeails(item,content)">
         <div class="cal-ev-top">
-          <strong class="ui-ellipsis">{{ item.guestName || 'Booking ' + item.eventsId }}</strong>
+          <strong class="ui-ellipsis" [title]="item.guestName || 'Booking ' + item.eventsId">{{ item.guestName || 'Booking ' + item.eventsId }}</strong>
           @if (statusKey(item) === 'lapsed') {
             <span class="ui-badge ui-neutral">Hold lapsed</span>
           } @else {
@@ -282,10 +287,10 @@
           @if (statusKey(item) === 'tentative' && item.holdExpiresAt) {
             <span class="ui-tag">Held until {{ item.holdExpiresAt | date:'dd MMM' }}</span>
           }
-          @if (item.eventStatusId == 1 || item.eventStatusId == 0 || item.eventStatusId == null) {
+          @if (item.eventStatusId === 1 || item.eventStatusId === 0 || item.eventStatusId == null) {
             <span class="ui-tag">{{ noofdays(item.createdDate) }} {{ noofdays(item.createdDate) === 1 ? 'day' : 'days' }} open</span>
           }
-          <span class="ui-small ui-faint ui-ellipsis">{{ item.ownerName || item.personName }}</span>
+          <span class="ui-small ui-faint ui-ellipsis" [title]="item.ownerName || item.personName || ''">{{ item.ownerName || item.personName }}</span>
         </div>
       </article>
     } @empty {
@@ -304,7 +309,11 @@
     <app-editevent [event]="editing" (saved)="onEventSaved()" (cancelled)="modal.dismiss('cancel')"></app-editevent>
   } @else {
     <div class="ui-modal-body">
-      <app-event-detail [details]="viewdails" [showStatus]="viewdails && viewdails.eventStatusId==2"></app-event-detail>
+      @if (viewdails) {
+        <app-event-detail [details]="viewdails" [showStatus]="viewdails && viewdails.eventStatusId === 2"></app-event-detail>
+      } @else {
+        <div class="ui-skeleton" style="height: 200px;" aria-busy="true" aria-label="Loading the booking"></div>
+      }
     </div>
   }
 </ng-template>

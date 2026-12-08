@@ -102,6 +102,7 @@ html.vx-luxe .vx-side-who small { color: var(--vx-side-label); font-size: .72rem
 @media (max-width: 991px) {
   html.vx-luxe .vx-side { width: 280px; transition: transform var(--dur-nav) var(--ease-enter), box-shadow var(--dur-nav) var(--ease-standard); box-shadow: none; }
   html.vx-luxe .ui-app.ui-menu-open .vx-side { box-shadow: 24px 0 48px -16px rgba(10, 30, 32, .45); }
+  html.vx-luxe .ui-app:not(.ui-menu-open) .vx-side { visibility: hidden; transition: transform var(--dur-nav) var(--ease-enter), box-shadow var(--dur-nav) var(--ease-standard), visibility 0s linear var(--dur-nav); }
   html.vx-luxe .ui-app.ui-menu-open .ui-scrim { background: rgba(13, 38, 40, .45); backdrop-filter: blur(3px); animation: ui-fade-in var(--dur-nav) var(--ease-standard) backwards; }
 }
 

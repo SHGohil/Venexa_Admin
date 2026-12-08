@@ -42,14 +42,14 @@
                   <td data-label="Customer">
                     <div class="db-cust">
                       <span class="ui-avatar" aria-hidden="true">{{ initials(e.customer) }}</span>
-                      <button type="button" class="db-open ui-ellipsis">{{ e.customer }}<span class="ui-sr-only">: open booking</span></button>
+                      <button type="button" class="db-open ui-ellipsis" [title]="e.customer">{{ e.customer }}<span class="ui-sr-only">: open booking</span></button>
                     </div>
                   </td>
                   <td data-label="Event"><span class="ui-ellipsis">{{ e.title }}</span></td>
                   <td data-label="Received" class="ui-tabular db-hide-sm">{{ e.created ? (e.created | date:'dd MMM') : '—' }}</td>
                   <td data-label="Event date" class="ui-tabular">{{ e.date | date:'dd MMM yyyy' }}</td>
                   <td data-label="Status"><app-status-badge [eventStatusId]="e.statusId"></app-status-badge></td>
-                  <td data-label="Assigned" class="db-hide-sm"><span class="ui-ellipsis">{{ e.owner || 'Unassigned' }}</span></td>
+                  <td data-label="Assigned" class="db-hide-sm"><span class="ui-ellipsis" [title]="e.owner || 'Unassigned'">{{ e.owner || 'Unassigned' }}</span></td>
                   @if (canFollowUps()) {
                     <td data-label="Next follow-up">
                       @let n = next(e);

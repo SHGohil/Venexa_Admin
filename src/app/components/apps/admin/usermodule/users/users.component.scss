@@ -28,7 +28,7 @@
 }
 
 // ---- the access dialog: permissions in groups, the role's answer beside the person's
-.access-body { max-height: 65vh; overflow-y: auto; }
+.access-body { overflow-y: auto; }   // scrolls inside the dialog body; a 65vh cap on top of the dialog's own made two scrollbars
 .access-note { margin-bottom: var(--space-4, 1rem); }
 .perm-cols { display: grid; grid-template-columns: minmax(0, 1fr) 8rem 12rem; gap: var(--space-3, .75rem); padding: 0 var(--space-4, 1rem) var(--space-2, .5rem); font: 600 .75rem/1.2 var(--font-body, inherit); color: var(--text-2); }
 .perm-group {

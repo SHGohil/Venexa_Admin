@@ -141,7 +141,7 @@ export class PaymentLedgerComponent implements OnInit {
   }
 
   revokeLink(id: number): void {
-    Swal.fire({ title: 'Switch this link off?', text: 'The customer will no longer be able to open it.', icon: 'warning', showCancelButton: true, confirmButtonText: 'Switch off' }).then(r => {
+    Swal.fire({ title: 'Switch this link off?', text: 'The customer will no longer be able to open it.', icon: 'warning', showCancelButton: true, confirmButtonText: 'Switch off', cancelButtonText: 'Keep it on', customClass: { confirmButton: 'ui-swal-danger' } }).then(r => {
       if (!r.isConfirmed) { return; }
       this.portal.revoke(id).subscribe({ next: () => { this.toast.success('Done', 'The link is switched off.'); this.loadLinks(); }, error: e => this.showError(e) });
     });

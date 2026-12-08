@@ -32,7 +32,12 @@
         @if (loading) {
           <tbody><tr><td colspan="7"><div class="ui-skeleton" style="height: 120px;"></div></td></tr></tbody>
         }
-        @if (!loading && !rows.length) {
+        @if (!loading && loadFailed) {
+          <tbody><tr><td colspan="7">
+            <app-empty-state tone="error" title="The follow-ups could not be loaded" text="Please check your connection and try again."><button type="button" class="ui-btn" (click)="load(page)">Try again</button></app-empty-state>
+          </td></tr></tbody>
+        }
+        @if (!loading && !loadFailed && !rows.length) {
           <tbody>
             <tr><td colspan="7" class="ui-empty">
               @switch (view) {
@@ -44,7 +49,7 @@
             </td></tr>
           </tbody>
         }
-        @if (!loading && rows.length) {
+        @if (!loading && !loadFailed && rows.length) {
           <tbody>
             @for (row of rows; track row.followUpId) {
               <tr [class.fu-late]="row.isOverdue">

@@ -1,4 +1,5 @@
-import { ChangeDetectorRef, Component, ChangeDetectionStrategy } from '@angular/core';
+import { ChangeDetectorRef, Component, ChangeDetectionStrategy, DestroyRef, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder } from '@angular/forms';
 import { ModalService } from 'src/app/shared/services/modal.service';
 import {NotificationService } from '../../../../shared/services/notification.service'
@@ -16,13 +17,23 @@ export class UsernotificationComponent {
   usernotificationData: any[] = [];
   viewdetails: any;
   notificationLoading = true;
+  /** The list could not be loaded: say so, rather than "Nothing new". */
+  notificationFailed = false;
+  /** The booking behind the opened notice could not be loaded. */
+  detailFailed = false;
+  /** The notice whose booking is loading, so a slow answer for one opened earlier is ignored. */
+  openEventId: number | null = null;
  
  
   constructor( private modalService: ModalService,private cdr: ChangeDetectorRef,private formBuilder : FormBuilder,private notification :NotificationService) {}
 
 
+  private destroyRef = inject(DestroyRef);
+
   ngOnInit() {
     this.getNotificationData();
+    // Read or "Mark all read" from the bell left this page showing them as new until it was opened again.
+    this.notification.changed$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.getNotificationData());
   }
 
   /** How many of the notices the person has not read yet. */
@@ -38,35 +49,47 @@ export class UsernotificationComponent {
   }
 
   markAllRead() {
-    this.notification.markAllRead().subscribe({ next: () => this.getNotificationData(), error: () => this.getNotificationData() });
+    // a success announces the change (changed$), which reloads the list
+    this.notification.markAllRead().subscribe({ error: () => this.getNotificationData() });
   }
 
-  onviewdeails(val, content) { 
+  onviewdeails(val, content) {
     this.markRead(val);
-    this.modalService.open(content, { size: 'lg' }); 
-    this.geteventdetails(val.eventId, content);
-   }
-   
-  
+    // the booking of the notice opened before stayed on screen until this one's arrived
+    this.viewdetails = null;
+    this.openEventId = val.eventId;
+    this.modalService.open(content, { size: 'lg' });
+    this.geteventdetails(val.eventId);
+  }
 
-
-   geteventdetails(id: number,content) {
-    this.notification.getEventdetail(id).subscribe((apidata: any) => {
-      this.viewdetails = apidata;
+  geteventdetails(id: number) {
+    this.detailFailed = false;
+    this.notification.getEventdetail(id).subscribe({
+      next: (apidata: any) => {
+        if (id !== this.openEventId) return;
+        this.viewdetails = apidata;
+        this.cdr.markForCheck();
+      },
+      error: () => {
+        if (id !== this.openEventId) return;
+        this.detailFailed = true;
+        this.cdr.markForCheck();
+      },
     });
-   }
+  }
 
   
   getNotificationData() {
-    this.notification.getnotification().subscribe(
-       apiData => {
-         this.usernotificationData = Array.isArray(apiData) ? apiData : [];
-         this.notificationLoading = false;
-       },
-       error => {
-         console.error("Error fetching notifications:", error);
-         this.notificationLoading = false;
-       }
-    );
-   }
+    this.notificationFailed = false;
+    this.notification.getnotification().subscribe({
+      next: apiData => {
+        this.usernotificationData = Array.isArray(apiData) ? apiData : [];
+        this.notificationLoading = false;
+      },
+      error: () => {
+        this.notificationLoading = false;
+        this.notificationFailed = !this.usernotificationData.length;
+      },
+    });
+  }
 }

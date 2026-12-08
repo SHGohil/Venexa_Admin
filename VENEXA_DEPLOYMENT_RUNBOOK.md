@@ -99,12 +99,21 @@ WHERE e.EventStatusId = 2 AND e.EventDate >= CAST(GETDATE() AS date)
    ```
    No line should end in `(Pending)`.
 
-**Brand-new database (no live data):** migrations cannot build a database from nothing. Follow `tools/demo/build-demo.ps1`'s approach:
-- generate the schema with `dotnet ef dbcontext script`;
-- record every migration as applied;
-- insert the Admin role, the four statuses (0–3) and the first Admin account.
+**Brand-new database (a new venue, no data):** use the published API itself, not the migration script (migrations cannot build a database from nothing: the first one starts from the original venue's tables). On the server, after publishing (section 5, steps 1–2):
+```powershell
+$env:ConnectionStrings__DefaultConnection = 'Server=<SQL>;Database=<DB>;...'   # the new venue's database; it may not exist yet
+$env:VENEXA_ADMIN_PASSWORD = '<first Admin password>'                        # optional: leave unset and one is made and shown once
+dotnet VenexaConventionAPI.dll --create-venue-database --admin-user <name> --admin-email <address>
+Remove-Item Env:VENEXA_ADMIN_PASSWORD
+```
+- It writes the schema from this release's model, records every migration as applied, switches on Read Committed Snapshot (R-26), and adds the Admin role, the four booking statuses and the first Admin account. All of it runs in one transaction except the snapshot setting, so a failure leaves the database empty and the command can be run again.
+- **It refuses any database that already has a table**, untouched (exit code 1). It needs only the connection string; nothing else from section 1 has to be set yet. Exit codes: 0 made, 1 refused or failed, 2 bad command line.
+- The login needs CREATE DATABASE if the database does not exist yet; otherwise ask the database administrator for an empty one. If the snapshot setting is refused, the command says so and goes on; then run `ALTER DATABASE [<DB>] SET READ_COMMITTED_SNAPSHOT ON` as an administrator.
+- A made-up password is printed to the console only, never to the log file. Sign in with it and change it.
+- Then start the API normally, sign in as that Admin and work through **Settings > Setup** (business profile, halls and slots, menus and packages, rate card, team).
+- From the next release on, this database is upgraded like any other, with the migration script above.
 
-Write a production version of that script first. **(not rehearsed for production: P2 item)**
+*Rehearsed 08 Dec 2026 on local SQL Server Express from a published build with only a connection string: made the database (76 migrations recorded), refused a second run, `dotnet ef migrations list` showed nothing pending, and the API started on it with `/health/ready` and `/health/jobs` Healthy. Tests: `VenueDatabaseTests`.* **(not rehearsed on Azure SQL or a production server)**
 
 ## 5. Deploy the API, then the web app
 

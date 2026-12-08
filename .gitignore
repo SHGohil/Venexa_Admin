@@ -41,3 +41,6 @@ Thumbs.db
 # Playwright end-to-end output
 /test-results/
 /playwright-report/
+
+# Per-deployment settings (API address, support contact): written on each server, never committed
+src/assets/config.json

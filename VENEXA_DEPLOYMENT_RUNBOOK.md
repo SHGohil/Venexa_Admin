@@ -118,13 +118,13 @@ Write a production version of that script first. **(not rehearsed for production
 4. **Check `https://<API_HOST>/health/ready`**: it should answer `Healthy`. If it doesn't, see the rollback plan.
 
 **Web app:**
-1. **Set the production address:** in `src/environments/environment.prod.ts` set `backendAPIURL: 'https://<API_HOST>/api'`. It is a placeholder today.
-2. **Build:**
+1. **Build:**
    ```
    npx ng build --configuration production
    ```
-   This writes `dist/cuba`.
-3. **Copy `dist/cuba` to the web site.**
+   This writes `dist/cuba`. Build on a clean checkout: a developer's own `src/assets/config.json` (gitignored) would be copied into the output.
+2. **Copy `dist/cuba` to the web site.**
+3. **Set the API address on the server, not in the build:** create `assets/config.json` beside the copied files (start from `assets/config.example.json`) with `"backendAPIURL": "https://<API_HOST>/api"` (or `"/api"` when the API is served from the same site) and, optionally, `"supportContact"`. The app reads it at start-up, so one build serves every venue. Without it the app falls back to the placeholder built into `environment.prod.ts` and says so in the browser console. Keep the file when replacing the built files on an update.
 4. **Host settings:**
    - HTTPS only, with HSTS;
    - `index.html` served with `Cache-Control: no-cache`;

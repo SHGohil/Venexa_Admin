@@ -24,14 +24,15 @@ Read `CLAUDE.md` first.
 The visible name is Venexa. The logo is a **placeholder** mark drawn for this project: replace
 `src/assets/brand/venexa-mark.svg` and `favicon.svg` with the real logo (the sidebar, login page and browser tab read
 them from there). Since 2026-12-08 the code is one GitLab repository, `SumitaGohil/venexa`, checked out at
-`E:\WebChipArmor\Projects\Venexa` with `Venexa_Admin/` and `Venexa_API/` folders; `package.json`'s name is unchanged. **`environment.prod.ts` holds a
-placeholder API address (`https://api.venexa.example/api`)**: set the real live address there before a production build.
+`E:\WebChipArmor\Projects\Venexa` with `Venexa_Admin/` and `Venexa_API/` folders; `package.json`'s name is unchanged. **The live API address is set per server
+in `assets/config.json`** (read at start-up, `src/app/shared/utils/runtime-config.ts`; example in `assets/config.example.json`);
+`environment.prod.ts` keeps only a placeholder (`https://api.venexa.example/api`) used when that file is missing.
 Once it points at the live server, **never check a production build in a browser with test tokens**; use `ng serve`,
 whose environment points at the local API.
 
 ## Still to do
 
-1. Set the live API address in `environment.prod.ts`, then deploy after the API (see `Venexa_API/HANDOFF.md` for the order and the database checks).
+1. Write the live API address into `assets/config.json` on the web server, then deploy after the API (see `Venexa_API/HANDOFF.md` for the order and the database checks).
 2. (Done 07 Dec 2026, review F9) `xlsx` removed; the two exports use `src/app/shared/utils/xlsx-writer.ts`.
 3. (Done 2026-10-31) The app builds with the new `@angular/build:application` builder; output is still `dist/cuba` (`outputPath.browser` is "").
 4. Check that the **live** API really enforces sign-in. During testing it appeared to answer a request carrying a made-up

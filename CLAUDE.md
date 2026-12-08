@@ -170,6 +170,12 @@ The API issues a 30-minute access token (kept in the `user` object in localStora
 `backendAPIURL`. Point the dev one at a local or staging API — pointing it at production
 means `ng serve` creates and approves real bookings.
 
+**Per-deployment settings:** `main.ts` reads `assets/config.json` before bootstrap (`shared/utils/runtime-config.ts`) and
+overrides `backendAPIURL` and `supportContact` on the environment object, so one production build serves every venue.
+The file is gitignored (`src/assets/config.example.json` shows it); a missing or bad file keeps the built-in values.
+Services must keep reading `environment.backendAPIURL` at construction or per call, never in a module-level constant,
+which would be read before the file is applied.
+
 - **Content-Security-Policy:** the production build sets `security.autoCsp` (angular.json), which writes a `<meta>` CSP into `index.html` with `script-src 'strict-dynamic'` plus a hash of every inline script (the theme script in `index.html` and Angular's own loaders), `object-src 'none'` and `base-uri 'self'`; scripts the app adds itself (lazy chunks, Razorpay checkout) are trusted through `strict-dynamic`. `ng serve` has none. The hashes change with each build, so the web host should not send its own `script-src`; recommended header: `Content-Security-Policy: object-src 'none'; base-uri 'self'; frame-ancestors <the owner's website>` (`/#/enquire` is embedded there in an iframe, so not `'none'`).
 
 ### Styling

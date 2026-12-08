@@ -23,8 +23,8 @@ Read `CLAUDE.md` first.
 
 The visible name is Venexa. The logo is a **placeholder** mark drawn for this project: replace
 `src/assets/brand/venexa-mark.svg` and `favicon.svg` with the real logo (the sidebar, login page and browser tab read
-them from there). Since 2026-12-01 the repos are `SHGohil/Venexa_Admin` / `Venexa_API` and the folders
-`...\Project\Venexa\Venexa_Admin` / `Venexa_API`; `package.json`'s name is unchanged. **`environment.prod.ts` holds a
+them from there). Since 2026-12-08 the code is one GitLab repository, `SumitaGohil/venexa`, checked out at
+`E:\WebChipArmor\Projects\Venexa` with `Venexa_Admin/` and `Venexa_API/` folders; `package.json`'s name is unchanged. **`environment.prod.ts` holds a
 placeholder API address (`https://api.venexa.example/api`)**: set the real live address there before a production build.
 Once it points at the live server, **never check a production build in a browser with test tokens**; use `ng serve`,
 whose environment points at the local API.

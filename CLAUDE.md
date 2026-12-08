@@ -23,13 +23,15 @@ re-skin (2026-08) the unused ~95% of that theme — blog, e-commerce, email, cha
 gallery, the 68-component demo dashboard, and 91k lines of theme SCSS — has been deleted.
 The application is now just `components/apps/admin/**` plus `auth/login` and `shared/**`.
 
-The backend lives in a separate repository, `Venexa_API`
-(`D:\A -Sumita\Sumi\Project\Venexa\Venexa_API`, GitHub `SHGohil/Venexa_API`). Its `CLAUDE.md`
+The backend is the sibling folder `../Venexa_API` in the same repository
+(`E:\WebChipArmor\Projects\Venexa`, GitLab `SumitaGohil/venexa`). Its `CLAUDE.md`
 documents the API's invariants. **When changing anything that crosses the wire, check both
-repositories** — they are deployed separately and drift silently.
+folders** — they are deployed separately and drift silently.
 
-An older, abandoned copy of this app exists in an Azure DevOps repository. Do not push to it;
-this repository (`SHGohil/Venexa_Admin`) is the only one in use.
+Since 2026-12-08 this combined repository is the only one in use. `main` on GitLab is protected:
+push a branch and merge it through a merge request. The former GitHub repositories
+(`SHGohil/Venexa_Admin`, `SHGohil/Venexa_API`), the `D:\A -Sumita\Sumi\Project\Venexa` folders and an
+older Azure DevOps copy are retired: do not work in or push to them.
 
 ## Commands
 

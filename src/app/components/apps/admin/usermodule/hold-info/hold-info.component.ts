@@ -3,6 +3,7 @@ import { HoldRow, HoldsService } from 'src/app/shared/services/holds.service';
 import { PermissionService } from 'src/app/shared/services/permission.service';
 import { ToastService } from 'src/app/shared/services/toast.service';
 import Swal from 'sweetalert2';
+import { apiErrorText } from 'src/app/shared/utils/api-error';
 
 /**
  * Shown in the event edit dialogs while the status is Tentative: when the hold lapses, a button to extend
@@ -89,7 +90,7 @@ export class HoldInfoComponent implements OnChanges {
         Swal.fire({
           icon: 'error',
           title: 'Could not extend the hold',
-          text: typeof error?.error === 'string' ? error.error : 'Please try again.',
+          text: apiErrorText(error, 'Please try again.'),
         });
       },
     });

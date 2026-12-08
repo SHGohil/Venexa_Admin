@@ -13,6 +13,7 @@ import Swal from 'sweetalert2';
 /** The Customers screen: find a customer, see everything they have booked, correct their details. */
 import { savedPageSize } from 'src/app/shared/components/pager/pager.component';
 import { ClientPage } from 'src/app/shared/components/pager/pager.component';
+import { apiErrorText } from 'src/app/shared/utils/api-error';
 @Component({
   selector: 'app-customers',
   templateUrl: './customers.component.html',
@@ -174,7 +175,7 @@ export class CustomersComponent implements OnInit {
         },
         error: e => {
           this.privacyBusy = false;
-          Swal.fire({ icon: 'error', title: 'Not removed', text: typeof e?.error === 'string' ? e.error : 'Please try again.' });
+          Swal.fire({ icon: 'error', title: 'Not removed', text: apiErrorText(e, 'Please try again.') });
           this.cdr.markForCheck();
         },
       });
@@ -212,7 +213,7 @@ export class CustomersComponent implements OnInit {
         Swal.fire({
           icon: 'error',
           title: 'Could not save the customer',
-          text: typeof error?.error === 'string' ? error.error : 'Please check the details and try again.',
+          text: apiErrorText(error, 'Please check the details and try again.'),
         });
       },
     });

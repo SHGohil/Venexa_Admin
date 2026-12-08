@@ -3,6 +3,7 @@ import { environment } from 'src/environments/environment';
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { FormBuilder, Validators } from '@angular/forms';
 import { PublicAvailability, PublicDay, PublicEnquiryService, PublicInfo, PublicSlot, PublicVenue } from 'src/app/shared/services/public-enquiry.service';
+import { apiErrorText } from 'src/app/shared/utils/api-error';
 
 function pad(n: number): string { return String(n).padStart(2, '0'); }
 
@@ -191,7 +192,7 @@ export class PublicEnquiryComponent implements OnInit {
       error: error => {
         this.sending = false;
         this.error = error?.status === 429 ? 'You have sent several enquiries already. Please try again later, or call us.'
-          : typeof error?.error === 'string' ? error.error : 'Sorry, we could not send that. Please try again, or call us.';
+          : apiErrorText(error, 'Sorry, we could not send that. Please try again, or call us.');
         if (error?.status === 409) { this.loadMonth(); }
         this.cdr.markForCheck();
       },

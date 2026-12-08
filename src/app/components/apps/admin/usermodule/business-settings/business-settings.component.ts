@@ -4,6 +4,7 @@ import { FormBuilder, Validators } from '@angular/forms';
 import { BillingService, StateRow } from 'src/app/shared/services/billing.service';
 import { ToastService } from 'src/app/shared/services/toast.service';
 import Swal from 'sweetalert2';
+import { apiErrorText } from 'src/app/shared/utils/api-error';
 
 /** The venue's own details: printed on quotes and invoices, and its state decides CGST+SGST versus IGST. */
 @Component({
@@ -97,7 +98,7 @@ export class BusinessSettingsComponent implements OnInit, HasUnsavedChanges {
       },
       error: error => {
         this.logoBusy = false;
-        this.logoError = typeof error?.error === 'string' && error.error ? error.error : 'The logo could not be saved. Please try again.';
+        this.logoError = apiErrorText(error, 'The logo could not be saved. Please try again.');
         this.cdr.markForCheck();
       },
     });
@@ -130,7 +131,7 @@ export class BusinessSettingsComponent implements OnInit, HasUnsavedChanges {
       next: () => { this.saving = false; this.form.markAsPristine(); this.toast.success('Saved', 'Business profile updated.'); this.cdr.markForCheck(); },
       error: error => {
         this.saving = false;
-        Swal.fire({ icon: 'error', title: 'Could not save', text: typeof error?.error === 'string' ? error.error : 'Please check the details.' });
+        Swal.fire({ icon: 'error', title: 'Could not save', text: apiErrorText(error, 'Please check the details.') });
         this.cdr.markForCheck();
       },
     });

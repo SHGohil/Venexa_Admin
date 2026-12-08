@@ -9,6 +9,7 @@ import { PermissionService } from "src/app/shared/services/permission.service";
 import { skipGlobalErrorDialog } from "src/app/shared/interceptors/http-error.context";
 import { SessionService } from "src/app/shared/services/session.service";
 import { readStoredUser } from "src/app/shared/services/auth-token";
+import { apiErrorText } from 'src/app/shared/utils/api-error';
 
 @Component({
     selector: "app-my-account",
@@ -90,7 +91,7 @@ export class MyAccountComponent implements OnInit {
       next: () => { this.savingDetails = false; ref.close(); this.toast.success('Saved', 'Your details are updated.'); },
       error: (e: HttpErrorResponse) => {
         this.savingDetails = false;
-        this.detailsError = typeof e.error === 'string' && e.error ? e.error : 'Your details could not be saved. Please try again.';
+        this.detailsError = apiErrorText(e, 'Your details could not be saved. Please try again.');
         this.cdr.markForCheck();
       },
     });

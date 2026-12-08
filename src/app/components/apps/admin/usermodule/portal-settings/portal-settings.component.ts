@@ -4,6 +4,7 @@ import { FormBuilder, Validators } from '@angular/forms';
 import { PortalService, PortalSettings } from 'src/app/shared/services/portal.service';
 import { ToastService } from 'src/app/shared/services/toast.service';
 import Swal from 'sweetalert2';
+import { apiErrorText } from 'src/app/shared/utils/api-error';
 
 /** The owner's switch for the customer portal, and the advance that confirms a booking by itself. */
 @Component({
@@ -58,7 +59,7 @@ export class PortalSettingsComponent implements OnInit, HasUnsavedChanges {
       next: () => { this.saving = false; this.form.markAsPristine(); this.toast.success('Saved', v.enabled ? 'The customer portal is on.' : 'The customer portal is off.'); this.cdr.markForCheck(); },
       error: error => {
         this.saving = false;
-        Swal.fire({ icon: 'error', title: 'Could not save', text: typeof error?.error === 'string' ? error.error : 'Please check the details.' });
+        Swal.fire({ icon: 'error', title: 'Could not save', text: apiErrorText(error, 'Please check the details.') });
         this.cdr.markForCheck();
       },
     });

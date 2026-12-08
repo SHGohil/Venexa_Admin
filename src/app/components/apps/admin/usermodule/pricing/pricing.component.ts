@@ -9,6 +9,7 @@ import Swal from 'sweetalert2';
 
 /** Seasonal price changes and packages. Both only decide what a quote line starts as; quotes keep their own copy. */
 import { ClientPage } from 'src/app/shared/components/pager/pager.component';
+import { apiErrorText } from 'src/app/shared/utils/api-error';
 @Component({
   selector: 'app-pricing',
   templateUrl: './pricing.component.html',
@@ -251,6 +252,6 @@ export class PricingComponent implements OnInit {
   private failed(error: any): void {
     this.saving = false;
     this.cdr.markForCheck();
-    Swal.fire({ icon: 'error', title: 'Could not save', text: typeof error?.error === 'string' ? error.error : 'Please check the details.' });
+    Swal.fire({ icon: 'error', title: 'Could not save', text: apiErrorText(error, 'Please check the details.') });
   }
 }

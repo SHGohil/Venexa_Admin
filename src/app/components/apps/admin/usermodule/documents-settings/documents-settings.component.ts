@@ -4,6 +4,7 @@ import { FormBuilder, Validators } from '@angular/forms';
 import { DocumentSettings, DocumentsService } from 'src/app/shared/services/documents.service';
 import { ToastService } from 'src/app/shared/services/toast.service';
 import Swal from 'sweetalert2';
+import { apiErrorText } from 'src/app/shared/utils/api-error';
 
 /** Email for documents, and the owner's own wording for the booking agreement. */
 @Component({
@@ -76,7 +77,7 @@ export class DocumentsSettingsComponent implements OnInit, HasUnsavedChanges {
       next: () => { this.saving = false; this.form.markAsPristine(); this.toast.success('Saved', 'New agreements use this wording.'); this.cdr.markForCheck(); },
       error: e => {
         this.saving = false;
-        Swal.fire({ icon: 'error', title: 'Could not save', text: typeof e?.error === 'string' ? e.error : 'Please check the details.' });
+        Swal.fire({ icon: 'error', title: 'Could not save', text: apiErrorText(e, 'Please check the details.') });
         this.cdr.markForCheck();
       },
     });

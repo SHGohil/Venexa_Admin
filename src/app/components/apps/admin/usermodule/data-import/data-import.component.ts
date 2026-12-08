@@ -9,6 +9,7 @@ import { ToastService } from 'src/app/shared/services/toast.service';
  * check it (nothing is saved, every problem is listed by row and column), then import it once the check is clean.
  */
 import { ClientPage } from 'src/app/shared/components/pager/pager.component';
+import { apiErrorText } from 'src/app/shared/utils/api-error';
 @Component({
   selector: 'app-data-import',
   templateUrl: './data-import.component.html',
@@ -78,7 +79,7 @@ export class DataImportComponent implements OnInit {
       },
       error: (e: HttpErrorResponse) => {
         this.busy = false;
-        this.error = typeof e.error === 'string' && e.error ? e.error : 'The file could not be checked. Please try again.';
+        this.error = apiErrorText(e, 'The file could not be checked. Please try again.');
         this.cdr.markForCheck();
       },
     });

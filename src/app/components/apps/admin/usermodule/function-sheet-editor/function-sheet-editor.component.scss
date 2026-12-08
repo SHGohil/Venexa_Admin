@@ -7,7 +7,7 @@
 .fe-lbl, .fe-facts dt { font: 500 .75rem/1.2 var(--font-body, inherit); color: var(--text-2); }
 .fe-ver { font-size: .75rem; color: var(--text-2); }
 .fe-facts { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: var(--space-3, .75rem) var(--space-4, 1rem); }
-.fe-facts dd { margin: 4px 0 0; font-weight: var(--fw-semibold, 600); font-size: .9rem; overflow-wrap: anywhere; }
+.fe-facts dd { margin: 4px 0 0; font-weight: var(--fw-semibold, 600); font-size: .875rem; overflow-wrap: anywhere; }
 .fe-unsaved { font-size: .8125rem; font-weight: var(--fw-semibold, 600); color: var(--tentative-ink, var(--text)); display: inline-flex; align-items: center; gap: 6px;
   &::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--tentative); }
 }

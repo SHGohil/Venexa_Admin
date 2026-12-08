@@ -14,6 +14,7 @@ import Swal from 'sweetalert2';
 
 /** Quotes: build an offer from the rate card with GST, send it, and record the customer's answer. */
 import { savedPageSize } from 'src/app/shared/components/pager/pager.component';
+import { apiErrorText } from 'src/app/shared/utils/api-error';
 @Component({
   selector: 'app-quotes',
   templateUrl: './quotes.component.html',
@@ -188,7 +189,7 @@ export class QuotesComponent implements OnInit {
         this.load(this.page);
         this.cdr.markForCheck();
       },
-      error: e => { this.repricing.delete(quoteId); this.toast.error('Could not re-price', typeof e?.error === 'string' ? e.error : 'Please try again.'); this.cdr.markForCheck(); },
+      error: e => { this.repricing.delete(quoteId); this.toast.error('Could not re-price', apiErrorText(e, 'Please try again.')); this.cdr.markForCheck(); },
     });
   }
 
@@ -439,7 +440,7 @@ export class QuotesComponent implements OnInit {
 
   private failed(error: any): void {
     this.working = false;
-    Swal.fire({ icon: 'error', title: 'Could not do that', text: typeof error?.error === 'string' ? error.error : 'Please check the details and try again.' });
+    Swal.fire({ icon: 'error', title: 'Could not do that', text: apiErrorText(error, 'Please check the details and try again.') });
     this.cdr.markForCheck();
   }
 }

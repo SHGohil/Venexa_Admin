@@ -52,7 +52,7 @@ app-dash-kpis, app-dash-revenue, app-dash-attention, app-dash-upcoming, app-dash
 // ------------------------------------------------------------------ rows that open a booking: the name is the button, the row the click target
 .db .db-open {
   appearance: none; background: none; border: 0; padding: 0; margin: 0; font: inherit; color: inherit; text-align: left; cursor: pointer;
-  max-width: 100%; min-width: 0; border-radius: 4px;
+  max-width: 100%; min-width: 0; border-radius: var(--radius-xs);
   &:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 }
 .db .ui-clickable:hover .db-open { color: var(--primary-ink); text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: 3px; }
@@ -75,7 +75,7 @@ app-dash-kpis, app-dash-revenue, app-dash-attention, app-dash-upcoming, app-dash
 .db-chart { min-height: 280px; margin: 0 -8px 0 -12px; }
 .db-note { margin-top: 6px; }
 .db .db-sk-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-4); margin-bottom: var(--space-4); .ui-skeleton { height: 44px; } }
-.db .db-sk-chart { height: 280px; border-radius: 14px; }
+.db .db-sk-chart { height: 280px; border-radius: var(--radius-card); }
 .db .db-sk-tile { width: 50px; height: 52px; border-radius: var(--radius-md); }
 .db .db-sk-gap { margin-bottom: 18px; }
 .db .db-sk-rows { display: grid; gap: 10px; padding: 0 var(--card-pad) var(--card-pad); .ui-skeleton { height: 44px; } }
@@ -86,7 +86,7 @@ app-dash-kpis, app-dash-revenue, app-dash-attention, app-dash-upcoming, app-dash
 }
 .db-calm {
   display: flex; align-items: center; gap: 14px; padding: 4px 0;
-  b { display: block; font-size: .9rem; } small { font-size: .78rem; color: var(--text-2); }
+  b { display: block; font-size: .875rem; } small { font-size: .8125rem; color: var(--text-2); }
 }
 .db-calm-mark { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--confirmed-soft); color: var(--confirmed-ink); flex: none; }
 
@@ -108,7 +108,7 @@ app-dash-kpis, app-dash-revenue, app-dash-attention, app-dash-upcoming, app-dash
 .db-fu {
   display: grid; line-height: 1.25;
   b { font-weight: 600; font-size: .8125rem; font-variant-numeric: tabular-nums; }
-  small { font-size: .72rem; color: var(--text-2); }
+  small { font-size: .75rem; color: var(--text-2); }
   &.db-fu-late b, &.db-fu-late small { color: var(--lost-ink); }
 }
 
@@ -157,7 +157,7 @@ app-dash-kpis, app-dash-revenue, app-dash-attention, app-dash-upcoming, app-dash
   .db .db-kpi .ui-kpi-ico, .db-kpi .ui-kpi-foot { display: none; }
   .db .db-kpi .ui-kpi-label { font-size: .625rem; letter-spacing: .08em; padding-top: 0; }
   .db .db-kpi .ui-kpi-value { font-size: 1.6rem; }
-  .db .db-kpi .ui-trend { display: block; font-size: .6875rem; line-height: 1.45; padding: 4px 9px; border-radius: 9px; white-space: normal; }
+  .db .db-kpi .ui-trend { display: block; font-size: .6875rem; line-height: 1.45; padding: 4px 9px; border-radius: var(--radius-sm); white-space: normal; }
   .db .db-kpi .ui-trend.ui-flat { padding-inline: 0; }
   .db-head-links { gap: var(--space-3); }
   .db-period-long { display: none; }

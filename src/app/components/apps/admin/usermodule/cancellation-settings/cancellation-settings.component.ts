@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit, inject }
 import { HttpErrorResponse } from '@angular/common/http';
 import { CancellationBand, CancellationsService } from 'src/app/shared/services/cancellations.service';
 import { ToastService } from 'src/app/shared/services/toast.service';
+import { apiErrorText } from 'src/app/shared/utils/api-error';
 
 /** One editable step of the policy. */
 interface BandRow { daysBefore: number | null; chargePercent: number | null; }
@@ -89,7 +90,7 @@ export class CancellationSettingsComponent implements OnInit {
       },
       error: (e: HttpErrorResponse) => {
         this.saving = false;
-        this.error = typeof e.error === 'string' && e.error ? e.error : 'The policy was not saved. Please check the numbers.';
+        this.error = apiErrorText(e, 'The policy was not saved. Please check the numbers.');
         this.cdr.markForCheck();
       },
     });

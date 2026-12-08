@@ -6,6 +6,7 @@ import {LoginService} from '../../shared/services/login.service'
 import { PermissionService } from '../../shared/services/permission.service';
 import { safeReturnUrl } from '../../shared/services/session.service';
 import { PrototypeSkinService } from '../../shared/services/prototype-skin.service';
+import { apiErrorText } from 'src/app/shared/utils/api-error';
 
 /** Which card the page shows: signing in, asking for a reset code, or using it. */
 type LoginMode = 'signin' | 'forgot' | 'reset';
@@ -133,7 +134,7 @@ export class LoginComponent implements OnInit {
       },
       error: (e: HttpErrorResponse) => {
         this.busy = false;
-        this.notice = typeof e.error === 'string' && e.error ? e.error : 'The code could not be requested. Please try again in a minute.';
+        this.notice = apiErrorText(e, 'The code could not be requested. Please try again in a minute.');
         this.noticeIsError = true;
       },
     });
@@ -160,7 +161,7 @@ export class LoginComponent implements OnInit {
       },
       error: (e: HttpErrorResponse) => {
         this.busy = false;
-        this.notice = typeof e.error === 'string' && e.error ? e.error : 'The password was not changed. Please try again.';
+        this.notice = apiErrorText(e, 'The password was not changed. Please try again.');
         this.noticeIsError = true;
       },
     });

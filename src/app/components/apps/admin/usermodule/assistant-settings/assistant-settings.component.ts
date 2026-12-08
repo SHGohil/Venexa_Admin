@@ -4,6 +4,7 @@ import { FormBuilder, Validators } from '@angular/forms';
 import { AssistService, AssistSettings } from 'src/app/shared/services/assist.service';
 import { ToastService } from 'src/app/shared/services/toast.service';
 import Swal from 'sweetalert2';
+import { apiErrorText } from 'src/app/shared/utils/api-error';
 
 /** The owner's switch for the assistant, the house style it is given, and what it has been used for. */
 @Component({
@@ -58,7 +59,7 @@ export class AssistantSettingsComponent implements OnInit, HasUnsavedChanges {
       next: () => { this.saving = false; this.form.markAsPristine(); this.toast.success('Saved', v.enabled ? 'The assistant is on.' : 'The assistant is off.'); this.cdr.markForCheck(); },
       error: e => {
         this.saving = false;
-        Swal.fire({ icon: 'error', title: 'Could not save', text: typeof e?.error === 'string' ? e.error : 'Please check the details.' });
+        Swal.fire({ icon: 'error', title: 'Could not save', text: apiErrorText(e, 'Please check the details.') });
         this.cdr.markForCheck();
       },
     });

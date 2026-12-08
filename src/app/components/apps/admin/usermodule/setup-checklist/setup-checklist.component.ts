@@ -3,6 +3,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { ModuleState, SetupChecklist, SetupService, SetupStep } from 'src/app/shared/services/setup.service';
 import { PermissionService } from 'src/app/shared/services/permission.service';
 import { ToastService } from 'src/app/shared/services/toast.service';
+import { apiErrorText } from 'src/app/shared/utils/api-error';
 
 /**
  * Getting set up (backlog T34): the steps a new venue goes through, each done or not according to its own data and each with the
@@ -62,7 +63,7 @@ export class SetupChecklistComponent implements OnInit {
       },
       error: (e: HttpErrorResponse) => {
         this.savingModules = false;
-        this.moduleError = typeof e.error === 'string' && e.error ? e.error : 'The switches were not saved.';
+        this.moduleError = apiErrorText(e, 'The switches were not saved.');
         this.cdr.markForCheck();
       },
     });

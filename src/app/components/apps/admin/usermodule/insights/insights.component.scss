@@ -43,11 +43,11 @@
 
 // ---- enquiries: one stacked bar of today's status, with a legend that carries the numbers
 .in-status { display: grid; gap: var(--space-3, .75rem); }
-.in-stack { display: flex; height: 14px; border-radius: 7px; overflow: hidden; gap: 2px; background: var(--surface); }
+.in-stack { display: flex; height: 14px; border-radius: var(--radius-pill); overflow: hidden; gap: 2px; background: var(--surface); }
 .in-stack > span { min-width: 4px; }
-.in-stack > span:first-child { border-radius: 7px 0 0 7px; }
-.in-stack > span:last-child { border-radius: 0 7px 7px 0; }
-.in-stack > span:only-child { border-radius: 7px; }
+.in-stack > span:first-child { border-radius: var(--radius-pill) 0 0 var(--radius-pill); }
+.in-stack > span:last-child { border-radius: 0 var(--radius-pill) var(--radius-pill) 0; }
+.in-stack > span:only-child { border-radius: var(--radius-pill); }
 .in-seg-open { background: var(--open); }
 .in-seg-tentative { background: var(--tentative); }
 .in-seg-confirmed { background: var(--confirmed); }
@@ -87,7 +87,7 @@
 .in-bars li { display: grid; grid-template-columns: minmax(6rem, 10rem) minmax(0, 1fr) auto; gap: var(--space-3, .75rem); align-items: center; min-height: 28px; }
 .in-bar-label { font-size: .875rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .in-bar-n { font-variant-numeric: tabular-nums; text-align: right; font-size: .875rem; white-space: nowrap; }
-.in-bar-track { display: block; height: 10px; border-radius: 5px; background: var(--hover); box-shadow: inset 0 0 0 1px var(--border-subtle, var(--border)); overflow: hidden; }
+.in-bar-track { display: block; height: 10px; border-radius: var(--radius-pill); background: var(--hover); box-shadow: inset 0 0 0 1px var(--border-subtle, var(--border)); overflow: hidden; }
 .in-bar { display: block; height: 100%; border-radius: 0 5px 5px 0; }
 .in-lostbar { background: var(--lost); }
 .in-expected .in-bars li { grid-template-columns: minmax(5rem, 6.5rem) minmax(0, 1fr) auto; }

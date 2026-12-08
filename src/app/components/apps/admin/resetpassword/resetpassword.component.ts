@@ -5,6 +5,7 @@ import { Subscription } from 'rxjs';
 import { Router } from '@angular/router';
 import Swal from 'sweetalert2';
 import { SessionService } from 'src/app/shared/services/session.service';
+import { apiErrorText } from 'src/app/shared/utils/api-error';
 
 @Component({
     selector: 'app-resetpassword',
@@ -120,9 +121,7 @@ export class ResetpasswordComponent implements OnInit, OnDestroy {
           Swal.fire({
             icon: 'error',
             title: 'Could not change password',
-            text: typeof err?.error === 'string'
-              ? err.error
-              : 'Please check your current password and try again.'
+            text: apiErrorText(err, 'Please check your current password and try again.')
           });
         }
       });

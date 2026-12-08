@@ -4,6 +4,7 @@ import { FormBuilder, Validators } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
 import { AutomationSettings, AutomationsService } from 'src/app/shared/services/automations.service';
 import { ToastService } from 'src/app/shared/services/toast.service';
+import { apiErrorText } from 'src/app/shared/utils/api-error';
 
 /**
  * Automations (backlog T35, `/settings/automations`, settings.manage): the first follow-up made for every new enquiry, the alert for
@@ -73,7 +74,7 @@ export class AutomationSettingsComponent implements OnInit, HasUnsavedChanges {
       next: () => { this.saving = false; this.form.markAsPristine(); this.toast.success('Saved', 'The automations are updated.'); this.cdr.markForCheck(); },
       error: (e: HttpErrorResponse) => {
         this.saving = false;
-        this.error = typeof e.error === 'string' && e.error ? e.error : 'The automations were not saved. Please try again.';
+        this.error = apiErrorText(e, 'The automations were not saved. Please try again.');
         this.cdr.markForCheck();
       },
     });

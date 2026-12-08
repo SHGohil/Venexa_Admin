@@ -11,6 +11,7 @@ import { ToastService } from 'src/app/shared/services/toast.service';
  * removed until a person chooses it here.
  */
 import { ClientPage } from 'src/app/shared/components/pager/pager.component';
+import { apiErrorText } from 'src/app/shared/utils/api-error';
 @Component({
   selector: 'app-privacy-settings',
   templateUrl: './privacy-settings.component.html',
@@ -90,7 +91,7 @@ export class PrivacySettingsComponent implements OnInit {
       },
       error: (e: HttpErrorResponse) => {
         this.saving = false;
-        this.error = typeof e.error === 'string' && e.error ? e.error : 'The settings were not saved.';
+        this.error = apiErrorText(e, 'The settings were not saved.');
         this.cdr.markForCheck();
       },
     });
@@ -118,7 +119,7 @@ export class PrivacySettingsComponent implements OnInit {
         },
         error: (e: HttpErrorResponse) => {
           this.clearing = false;
-          Swal.fire({ icon: 'error', title: 'Nothing removed', text: typeof e.error === 'string' ? e.error : 'Please try again.' });
+          Swal.fire({ icon: 'error', title: 'Nothing removed', text: apiErrorText(e, 'Please try again.') });
           this.cdr.markForCheck();
         },
       });

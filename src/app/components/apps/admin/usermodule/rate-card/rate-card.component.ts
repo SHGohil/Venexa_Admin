@@ -8,6 +8,7 @@ import Swal from 'sweetalert2';
 
 /** What the venue sells and at what price and GST rate. Quotes copy a row's values, so editing a price never changes a quote already made. */
 import { ClientPage } from 'src/app/shared/components/pager/pager.component';
+import { apiErrorText } from 'src/app/shared/utils/api-error';
 @Component({
   selector: 'app-rate-card',
   templateUrl: './rate-card.component.html',
@@ -112,7 +113,7 @@ export class RateCardComponent implements OnInit {
       },
       error: (error: any) => {
         this.saving = false;
-        Swal.fire({ icon: 'error', title: 'Could not save', text: typeof error?.error === 'string' ? error.error : 'Please check the details.' });
+        Swal.fire({ icon: 'error', title: 'Could not save', text: apiErrorText(error, 'Please check the details.') });
       },
     });
   }

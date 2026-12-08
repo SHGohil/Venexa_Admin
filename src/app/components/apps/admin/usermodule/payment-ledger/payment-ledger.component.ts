@@ -19,6 +19,7 @@ const KIND_LABELS: Record<PaymentKind, string> = {
 
 /** Money for one event: what is owed, what came in, the instalment plan, and every entry with its receipt. */
 import { ClientPage } from 'src/app/shared/components/pager/pager.component';
+import { apiErrorText } from 'src/app/shared/utils/api-error';
 @Component({
   selector: 'app-payment-ledger',
   templateUrl: './payment-ledger.component.html',
@@ -288,7 +289,7 @@ export class PaymentLedgerComponent implements OnInit {
   }
 
   private showError(error: any): void {
-    const text = typeof error?.error === 'string' ? error.error : error?.error?.errors ? Object.values(error.error.errors).flat().join(' ') : 'Please check the details.';
+    const text = apiErrorText(error, 'Please check the details.');
     Swal.fire({ icon: 'error', title: 'Could not save', text: String(text) });
     this.cdr.markForCheck();
   }

@@ -16,7 +16,7 @@
 }
 @media (min-width: 960px) { .lg-brand { display: flex; } }
 .lg-brand-top { display: flex; align-items: center; gap: var(--space-3, .75rem); }
-.lg-brand-top img { border-radius: 12px; }
+.lg-brand-top img { border-radius: var(--radius-md); }
 .lg-word { font: 700 1.375rem/1 var(--font-heading, inherit); letter-spacing: -0.02em; }
 .lg-brand-mid { max-width: 26rem; }
 .lg-kicker { margin: 0 0 var(--space-3, .75rem); font: var(--type-kicker, 600 .6875rem/1 inherit); letter-spacing: var(--ls-kicker, .14em); text-transform: uppercase; color: #D7BE97; }
@@ -29,7 +29,7 @@
 // ---- form pane
 .lg-main { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-6, 1.5rem); padding: var(--space-8, 2rem) var(--space-5, 1.25rem); }
 .lg-panel { width: 100%; max-width: 25rem; }
-.lg-mobile-mark { display: flex; align-items: center; gap: var(--space-3, .75rem); margin-bottom: var(--space-8, 2rem); img { border-radius: 11px; } }
+.lg-mobile-mark { display: flex; align-items: center; gap: var(--space-3, .75rem); margin-bottom: var(--space-8, 2rem); img { border-radius: var(--radius-md); } }
 @media (min-width: 960px) { .lg-mobile-mark { display: none; } }
 .lg-legal { margin: 0; font-size: .75rem; color: var(--text-2); }
 

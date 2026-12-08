@@ -4,6 +4,7 @@ import { FormBuilder, Validators } from '@angular/forms';
 import { PublicEnquiryService } from 'src/app/shared/services/public-enquiry.service';
 import { ToastService } from 'src/app/shared/services/toast.service';
 import Swal from 'sweetalert2';
+import { apiErrorText } from 'src/app/shared/utils/api-error';
 
 /** The owner's switch for the public enquiry page: on or off, which venues it shows, and who is told when an enquiry arrives. */
 @Component({
@@ -78,7 +79,7 @@ export class PublicEnquirySettingsComponent implements OnInit, HasUnsavedChanges
       next: () => { this.saving = false; this.form.markAsPristine(); this.toast.success('Saved', v.enabled ? 'The enquiry page is on.' : 'The enquiry page is off.'); this.cdr.markForCheck(); },
       error: error => {
         this.saving = false;
-        Swal.fire({ icon: 'error', title: 'Could not save', text: typeof error?.error === 'string' ? error.error : 'Please check the details.' });
+        Swal.fire({ icon: 'error', title: 'Could not save', text: apiErrorText(error, 'Please check the details.') });
         this.cdr.markForCheck();
       },
     });

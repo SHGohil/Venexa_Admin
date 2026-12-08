@@ -10,7 +10,7 @@
 .acc-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; }
 .acc-note { margin: 1rem 0 0.4rem; }
 .acc-chips { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 0.6rem; }
-.acc-chip { padding: 0.2rem 0.6rem; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); font-size: 0.85rem; }
+.acc-chip { padding: 0.2rem 0.6rem; border: 1px solid var(--border); border-radius: var(--radius-pill); background: var(--surface); font-size: 0.875rem; }
 
 // Phase 08: stats strip and notes on the design system
 .acc-summary { padding: var(--space-2, 0.5rem) var(--card-pad, 1.25rem); }

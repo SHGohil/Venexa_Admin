@@ -10,7 +10,7 @@
   height: 44px;
   padding: 0;
   border: 1px solid var(--border, rgba(0, 0, 0, .12));
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--surface, #fff);
   color: var(--text-2, inherit);
   box-shadow: var(--shadow-md, 0 4px 14px rgba(0, 0, 0, .12));

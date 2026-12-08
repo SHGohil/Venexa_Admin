@@ -5,6 +5,7 @@ import { PaymentMode, PaymentsService } from 'src/app/shared/services/payments.s
 import { PermissionService } from 'src/app/shared/services/permission.service';
 import { ModalService } from 'src/app/shared/services/modal.service';
 import { ToastService } from 'src/app/shared/services/toast.service';
+import { apiErrorText } from 'src/app/shared/utils/api-error';
 
 /**
  * The cancellation card on a booking's payments page: the record if it was cancelled, otherwise (for events.cancel) a "Cancel
@@ -108,7 +109,8 @@ export class CancelBookingComponent implements OnInit {
   }
 
   private text(e: HttpErrorResponse): string {
-    if (typeof e.error === 'string' && e.error) return e.error;
+    const said = apiErrorText(e, '');
+    if (said) return said;
     if (e.status === 404) return 'This booking cannot be found, or you cannot see it.';
     if (e.status === 403) return 'You are not allowed to cancel bookings.';
     return 'The booking was not cancelled. Please try again.';

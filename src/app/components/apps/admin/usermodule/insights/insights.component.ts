@@ -6,6 +6,7 @@ import { formatValue } from 'src/app/shared/utils/format';
 import { Observable, Subject, catchError, forkJoin, map, of, switchMap } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Change, change } from '../../dashboard/dashboard.models';
+import { apiErrorText } from 'src/app/shared/utils/api-error';
 
 type Tab = 'sources' | 'team' | 'types' | 'lost' | 'venues';
 /** G-39: what the period is compared with. */
@@ -132,7 +133,7 @@ export class InsightsComponent implements OnInit {
       if (answer) {
         this.report = answer.report; this.before = answer.before; this.resort(); this.buildChart();
       } else {
-        this.error = typeof error?.error === 'string' ? error.error : 'The report could not be loaded.';
+        this.error = apiErrorText(error, 'The report could not be loaded.');
       }
       this.cdr.markForCheck();
     });

@@ -4,6 +4,7 @@ import { ActivatedRoute } from '@angular/router';
 import { savedPageSize } from 'src/app/shared/components/pager/pager.component';
 import { PaymentKind, PaymentsPage, PaymentsService } from 'src/app/shared/services/payments.service';
 import { CreditNotesPage, CreditNotesService } from 'src/app/shared/services/credit-notes.service';
+import { apiErrorText } from 'src/app/shared/utils/api-error';
 
 /**
  * G-08: the money of a period across bookings, for a day's cash-up without opening each booking.
@@ -86,7 +87,7 @@ export class PeriodLedgerComponent implements OnInit {
     this.error = null;
     const fail = (e: HttpErrorResponse) => {
       this.loading = false;
-      this.error = typeof e.error === 'string' && e.error ? e.error : 'The list could not be loaded.';
+      this.error = apiErrorText(e, 'The list could not be loaded.');
       this.cdr.markForCheck();
     };
     if (this.mode === 'credits') {

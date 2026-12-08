@@ -12,6 +12,7 @@ import Swal from 'sweetalert2';
  * Retiring an entry (untick Active) hides it from new bookings while old events keep its name.
  */
 import { ClientPage } from 'src/app/shared/components/pager/pager.component';
+import { apiErrorText } from 'src/app/shared/utils/api-error';
 @Component({
   selector: 'app-master-data',
   templateUrl: './master-data.component.html',
@@ -130,7 +131,7 @@ export class MasterDataComponent implements OnInit {
       },
       error: (error: any) => {
         this.saving = false;
-        Swal.fire({ icon: 'error', title: 'Could not save', text: typeof error?.error === 'string' ? error.error : 'Please check the details.' });
+        Swal.fire({ icon: 'error', title: 'Could not save', text: apiErrorText(error, 'Please check the details.') });
       },
     });
   }
@@ -140,7 +141,7 @@ export class MasterDataComponent implements OnInit {
     const body: Record<string, any> = { ...row, isActive: row.isActive === false };
     this.api.update(this.active, this.idOf(row), body).subscribe({
       next: () => { this.toast.success('Saved', body['isActive'] ? 'Back in use.' : 'Retired; it no longer appears in new bookings.'); this.load(); },
-      error: (error: any) => Swal.fire({ icon: 'error', title: 'Could not save', text: typeof error?.error === 'string' ? error.error : 'Please try again.' }),
+      error: (error: any) => Swal.fire({ icon: 'error', title: 'Could not save', text: apiErrorText(error, 'Please try again.') }),
     });
   }
 
@@ -157,7 +158,7 @@ export class MasterDataComponent implements OnInit {
       if (!answer.isConfirmed) return;
       this.api.remove(this.active, this.idOf(row)).subscribe({
         next: () => { this.toast.success('Deleted', 'Entry removed.'); this.load(); },
-        error: (error: any) => Swal.fire({ icon: 'info', title: 'Cannot delete', text: typeof error?.error === 'string' ? error.error : 'It is still in use. Retire it instead.' }),
+        error: (error: any) => Swal.fire({ icon: 'info', title: 'Cannot delete', text: apiErrorText(error, 'It is still in use. Retire it instead.') }),
       });
     });
   }

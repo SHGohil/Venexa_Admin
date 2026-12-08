@@ -6,6 +6,7 @@ import Swal from 'sweetalert2';
 
 /** The standard checklist that "Add the standard checklist" puts on an event; due days count from the event's first day. */
 import { HasUnsavedChanges, warnOnUnload } from 'src/app/shared/guard/unsaved-changes.guard';
+import { apiErrorText } from 'src/app/shared/utils/api-error';
 @Component({
   selector: 'app-checklist-settings',
   templateUrl: './checklist-settings.component.html',
@@ -68,7 +69,7 @@ export class ChecklistSettingsComponent implements OnInit, HasUnsavedChanges {
       next: t => { this.saving = false; this.keep(t); this.toast.success('Saved', 'New events get this checklist when you add it.'); this.cdr.markForCheck(); },
       error: e => {
         this.saving = false;
-        Swal.fire({ icon: 'error', title: 'Could not save', text: typeof e?.error === 'string' ? e.error : 'Please check the lines.' });
+        Swal.fire({ icon: 'error', title: 'Could not save', text: apiErrorText(e, 'Please check the lines.') });
         this.cdr.markForCheck();
       },
     });

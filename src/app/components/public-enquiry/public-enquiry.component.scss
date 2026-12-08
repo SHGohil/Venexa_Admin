@@ -6,7 +6,7 @@
 .pe-bar { background: var(--sidebar-bg, #123E42); color: #fff; }
 .pe-bar-in { max-width: 72rem; margin: 0 auto; padding: var(--space-3, .75rem) var(--space-5, 1.25rem); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2, .5rem) var(--space-4, 1rem); }
 .pe-brand { display: flex; align-items: center; gap: var(--space-3, .75rem); min-width: 0; }
-.pe-logo { display: block; max-width: 160px; max-height: 40px; object-fit: contain; background: #fff; border-radius: 8px; padding: 4px 8px; }   // a logo is made for white paper
+.pe-logo { display: block; max-width: 160px; max-height: 40px; object-fit: contain; background: #fff; border-radius: var(--radius-sm); padding: 4px 8px; }   // a logo is made for white paper
 .pe-bizname { font: 700 1.0625rem/1.2 var(--font-heading, inherit); letter-spacing: -.01em; }
 .pe-bar-note { font-size: .8125rem; color: var(--vx-side-label, #A9BEBF); }
 
@@ -17,7 +17,7 @@
   .ui-kicker { margin: 0; }
   h1 { margin: 0; font: 400 clamp(2rem, 5vw, 3rem)/1.08 var(--font-display, Georgia, serif); color: var(--text); }
 }
-.pe-intro { margin: 0; font-size: 1.0625rem; line-height: 1.55; color: var(--text-2); white-space: pre-line; }
+.pe-intro { margin: 0; font-size: 1rem; line-height: 1.55; color: var(--text-2); white-space: pre-line; }
 .pe-steps { list-style: none; margin: var(--space-3, .75rem) 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--space-2, .5rem) var(--space-5, 1.25rem);
   li { display: inline-flex; align-items: center; gap: var(--space-2, .5rem); font-size: .875rem; color: var(--text-2); font-weight: 500; }
 }

@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, ChangeDetectorRef, Component, EventEmitter, In
 import { HttpErrorResponse } from '@angular/common/http';
 import { PortalLinkSent, PortalSendOptions, PortalService } from 'src/app/shared/services/portal.service';
 import { ToastService } from 'src/app/shared/services/toast.service';
+import { apiErrorText } from 'src/app/shared/utils/api-error';
 
 /**
  * "Send link to customer" on a booking's payments page (backlog T18): makes a new portal link and sends it by WhatsApp or email in one
@@ -72,7 +73,8 @@ export class SendPortalLinkComponent {
   }
 
   private text(e: HttpErrorResponse): string {
-    if (typeof e.error === 'string' && e.error.trim()) return e.error.trim();
+    const said = apiErrorText(e, '');
+    if (said) return said;
     if (e.status === 0) return 'The server did not respond. Check the connection and try again.';
     return 'The link could not be sent. Please try again.';
   }

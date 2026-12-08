@@ -4,6 +4,7 @@ import { CancellationReport, CancellationsService } from 'src/app/shared/service
 
 /** Cancellations made in a period: what each booking was worth, what was kept, and what is to be (or was) refunded. */
 import { ClientPage } from 'src/app/shared/components/pager/pager.component';
+import { apiErrorText } from 'src/app/shared/utils/api-error';
 @Component({
   selector: 'app-cancellations',
   templateUrl: './cancellations.component.html',
@@ -41,7 +42,7 @@ export class CancellationsComponent implements OnInit {
       next: r => { this.report = r; this.loading = false; this.cdr.markForCheck(); },
       error: (e: HttpErrorResponse) => {
         this.loading = false;
-        this.error = typeof e.error === 'string' && e.error ? e.error : 'The report could not be loaded.';
+        this.error = apiErrorText(e, 'The report could not be loaded.');
         this.cdr.markForCheck();
       },
     });

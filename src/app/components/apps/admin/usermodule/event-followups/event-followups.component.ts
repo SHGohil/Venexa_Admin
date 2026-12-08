@@ -6,6 +6,7 @@ import {
 import { PermissionService } from 'src/app/shared/services/permission.service';
 import { ToastService } from 'src/app/shared/services/toast.service';
 import Swal from 'sweetalert2';
+import { apiErrorText } from 'src/app/shared/utils/api-error';
 
 /** The follow-ups of one event, with a small form to plan another. Shown inside the event edit dialogs. */
 @Component({
@@ -102,7 +103,7 @@ export class EventFollowupsComponent implements OnChanges {
     Swal.fire({
       icon: 'error',
       title: 'Could not save',
-      text: typeof error?.error === 'string' ? error.error : 'Please try again.',
+      text: apiErrorText(error, 'Please try again.'),
     });
   }
 }

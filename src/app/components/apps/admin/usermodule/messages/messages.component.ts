@@ -11,6 +11,7 @@ type Tab = 'outbox' | 'templates' | 'settings';
 /** Messages to customers, staff and the owner: what was sent (and why not), what each message says, and the switches. */
 import { savedPageSize } from 'src/app/shared/components/pager/pager.component';
 import { ClientPage } from 'src/app/shared/components/pager/pager.component';
+import { apiErrorText } from 'src/app/shared/utils/api-error';
 @Component({
   selector: 'app-messages',
   templateUrl: './messages.component.html',
@@ -199,7 +200,7 @@ export class MessagesComponent implements OnInit {
   }
 
   private showError(error: any): void {
-    const text = typeof error?.error === 'string' ? error.error : 'Please check the details.';
+    const text = apiErrorText(error, 'Please check the details.');
     Swal.fire({ icon: 'error', title: 'Could not save', text });
     this.cdr.markForCheck();
   }

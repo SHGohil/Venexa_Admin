@@ -16,7 +16,7 @@
   &:hover { border-color: color-mix(in srgb, var(--primary) 40%, var(--border)); box-shadow: var(--shadow-sm); }
   &:hover .sh-go { color: var(--primary-ink); transform: translateX(2px); }
 }
-.sh-icon { flex: none; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 10px; background: var(--selected, var(--hover)); color: var(--primary-ink);
+.sh-icon { flex: none; width: 36px; height: 36px; display: grid; place-items: center; border-radius: var(--radius-control); background: var(--selected, var(--hover)); color: var(--primary-ink);
   ::ng-deep svg { width: 18px; height: 18px; }
 }
 .sh-text { flex: 1; min-width: 0; display: grid; gap: 2px;

@@ -4,6 +4,7 @@ import { FormBuilder, Validators } from '@angular/forms';
 import { AccountingMode, AccountingService, AccountingSettings } from 'src/app/shared/services/accounting.service';
 import { ToastService } from 'src/app/shared/services/toast.service';
 import Swal from 'sweetalert2';
+import { apiErrorText } from 'src/app/shared/utils/api-error';
 
 /** The names of the accounts in the accountant's books, which account each payment mode lands in, and the team calendar link. */
 @Component({
@@ -78,7 +79,7 @@ export class AccountingSettingsComponent implements OnInit, HasUnsavedChanges {
       next: () => { this.saving = false; this.form.markAsPristine(); this.toast.success('Saved', 'The next export uses these names.'); this.cdr.markForCheck(); },
       error: e => {
         this.saving = false;
-        Swal.fire({ icon: 'error', title: 'Could not save', text: typeof e?.error === 'string' ? e.error : 'Please check the names.' });
+        Swal.fire({ icon: 'error', title: 'Could not save', text: apiErrorText(e, 'Please check the names.') });
         this.cdr.markForCheck();
       },
     });

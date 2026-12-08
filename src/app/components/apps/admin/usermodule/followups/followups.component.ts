@@ -10,6 +10,7 @@ import Swal from 'sweetalert2';
 
 /** Who has to be contacted, and when: today's list, what is overdue, what is coming, and what is done. */
 import { savedPageSize } from 'src/app/shared/components/pager/pager.component';
+import { apiErrorText } from 'src/app/shared/utils/api-error';
 @Component({
   selector: 'app-followups',
   templateUrl: './followups.component.html',
@@ -181,7 +182,7 @@ export class FollowupsComponent implements OnInit {
     Swal.fire({
       icon: 'error',
       title: 'Could not save',
-      text: typeof error?.error === 'string' ? error.error : 'Please try again.',
+      text: apiErrorText(error, 'Please try again.'),
     });
   }
 }

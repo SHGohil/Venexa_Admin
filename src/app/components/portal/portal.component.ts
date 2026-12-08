@@ -3,6 +3,7 @@ import { environment } from 'src/environments/environment';
 import { inject, ChangeDetectionStrategy, ChangeDetectorRef, Component, OnDestroy, OnInit } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { PortalOrder, PortalService, PortalView } from 'src/app/shared/services/portal.service';
+import { apiErrorText } from 'src/app/shared/utils/api-error';
 
 declare const Razorpay: any;
 
@@ -72,7 +73,7 @@ export class PortalComponent implements OnInit, OnDestroy {
       next: () => { this.changingMessages = false; if (this.view) this.view.messagesOn = on; this.cdr.markForCheck(); },
       error: e => {
         this.changingMessages = false;
-        this.messagesError = typeof e?.error === 'string' && e.error ? e.error : 'That did not work. Please try again.';
+        this.messagesError = apiErrorText(e, 'That did not work. Please try again.');
         this.cdr.markForCheck();
       },
     });

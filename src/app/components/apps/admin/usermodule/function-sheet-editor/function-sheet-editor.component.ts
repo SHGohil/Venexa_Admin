@@ -8,6 +8,7 @@ import Swal from 'sweetalert2';
 
 /** Writes an event's function sheet, issues it to the team, and shows what has been issued before. */
 import { HasUnsavedChanges, warnOnUnload } from 'src/app/shared/guard/unsaved-changes.guard';
+import { apiErrorText } from 'src/app/shared/utils/api-error';
 @Component({
   selector: 'app-function-sheet-editor',
   templateUrl: './function-sheet-editor.component.html',
@@ -164,7 +165,7 @@ export class FunctionSheetEditorComponent implements OnInit, HasUnsavedChanges {
   }
 
   private showError(error: any): void {
-    const text = typeof error?.error === 'string' ? error.error : 'Please check the details.';
+    const text = apiErrorText(error, 'Please check the details.');
     Swal.fire({ icon: 'error', title: 'Could not do that', text });
     this.cdr.markForCheck();
   }

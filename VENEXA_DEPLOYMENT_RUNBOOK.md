@@ -115,7 +115,17 @@ Write a production version of that script first. **(not rehearsed for production
    ```
 2. **Remove from `out`:** the `Logs` folder (it holds local test logs), `appsettings.Development.json`, `appsettings.example.json` and `*.pdb`.
 3. **Stop the application pool**, replace the folder contents, then start the pool.
-4. **Check `https://<API_HOST>/health/ready`**: it should answer `Healthy`. If it doesn't, see the rollback plan.
+   - **Keep the API always running (once, when the site is created).** The background jobs (expiring holds, sending queued messages, and the watchdog that alerts when either stops) run inside the API process. With IIS defaults the pool stops after 20 idle minutes and only starts on the next request, so overnight jobs silently don't run. Set the pool to start with IIS and never idle out, and preload the site:
+     ```powershell
+     Import-Module WebAdministration
+     $pool = 'Venexa.Api'; $site = 'Venexa.Api'        # the names used on this server
+     Set-ItemProperty "IIS:\AppPools\$pool" -Name startMode -Value AlwaysRunning
+     Set-ItemProperty "IIS:\AppPools\$pool" -Name processModel.idleTimeout -Value ([TimeSpan]::Zero)
+     Set-ItemProperty "IIS:\AppPools\$pool" -Name recycling.periodicRestart.time -Value ([TimeSpan]::Zero)
+     Set-ItemProperty "IIS:\Sites\$site" -Name applicationDefaults.preloadEnabled -Value $true
+     ```
+     `preloadEnabled` needs the IIS **Application Initialization** feature (Server Manager → Web Server → Application Development). Recycle at a fixed quiet time instead (`recycling.periodicRestart.schedule`) if the server's policy needs a daily recycle. **(not rehearsed: no server)**
+4. **Check `https://<API_HOST>/health/ready`**: it should answer `Healthy`. If it doesn't, see the rollback plan. Then check `/health/jobs`. It answers 503 while a job is failing, but it cannot show a pool that idled out (the request starts the pool again), so confirm the settings above in IIS Manager instead.
 
 **Web app:**
 1. **Build:**

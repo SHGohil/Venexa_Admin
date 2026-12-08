@@ -1,11 +1,12 @@
 import { Component, OnInit, OnDestroy, ChangeDetectionStrategy, inject } from '@angular/core';
-import { AbstractControl, FormBuilder, FormControl, FormGroup, Validators } from '@angular/forms';
+import { AbstractControl, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { ReportsService } from 'src/app/shared/services/reports.service';
 import { Subscription } from 'rxjs';
 import { Router } from '@angular/router';
 import Swal from 'sweetalert2';
 import { SessionService } from 'src/app/shared/services/session.service';
 import { apiErrorText } from 'src/app/shared/utils/api-error';
+import { readStoredUser } from 'src/app/shared/services/auth-token';
 
 @Component({
     selector: 'app-resetpassword',
@@ -24,15 +25,7 @@ export class ResetpasswordComponent implements OnInit, OnDestroy {
   constructor(private formBuilder : FormBuilder,public router: Router , public rservice: ReportsService, private fb: FormBuilder)
   {
 
-    let user;
-    if (typeof window !== 'undefined' && window.localStorage) {
-     user = localStorage.getItem('user');
-    }
-    var userdata = JSON.parse(user);
-    if(userdata!=undefined){
-
-      this.userid = userdata.userdata.userId;
-    }
+    this.userid = readStoredUser()?.userdata?.userId ?? null;
    }
  
   ngOnInit() { 
@@ -41,26 +34,11 @@ export class ResetpasswordComponent implements OnInit, OnDestroy {
       // The API requires the current password when a user changes their own,
       // so a stolen token alone cannot take an account over permanently.
       currentPassword: ['', [Validators.required]],
-      password: ['', [Validators.required,this.passwordValidator]],
+      // The API's rule, the same as the reset code and the Users screen: a password set one way is never refused another.
+      password: ['', [Validators.required, Validators.minLength(8)]],
       cnpassword: ['', [Validators.required ]],
    }, { validator: this.passwordMatchValidator });
   
-  }  
-  passwordValidator(control: FormControl): { [key: string]: boolean } | null {
-    const password = control.value;
-    if (!password) {
-      return { 'required': true };
-    }
-  
-    const hasCapital = /[A-Z]/.test(password);
-    const hasSpecial = /[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]+/.test(password);
-    const isValidLength = password.length >= 8;
-  
-    if (!hasCapital || !hasSpecial || !isValidLength) {
-      return { 'invalidPassword': true };
-    }
-  
-    return null;
   }  
   passwordMatchValidator = (control: AbstractControl): {[key: string]: any} | null => {
     const password = control.get('password');

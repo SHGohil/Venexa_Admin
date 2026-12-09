@@ -2,8 +2,6 @@ import { BrowserModule } from '@angular/platform-browser';
 import { LOCALE_ID, NgModule, inject, provideAppInitializer } from '@angular/core';
 import { DATE_PIPE_DEFAULT_OPTIONS, registerLocaleData } from '@angular/common';
 import localeEnIn from '@angular/common/locales/en-IN';
-import { provideTranslateService } from '@ngx-translate/core';
-import { provideTranslateHttpLoader } from '@ngx-translate/http-loader';
 import { HTTP_INTERCEPTORS, provideHttpClient, withInterceptorsFromDi, withXhr } from '@angular/common/http';
 import { AuthInterceptor } from './shared/interceptors/auth.interceptor';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
@@ -60,9 +58,6 @@ import { OVERLAY_DEFAULT_CONFIG, OverlayModule } from '@angular/cdk/overlay';
         // Attaches the bearer token to API calls and signs out on 401.
         { provide: HTTP_INTERCEPTORS, useClass: AuthInterceptor, multi: true },
         provideHttpClient(withXhr(), withInterceptorsFromDi()),
-        provideTranslateService({
-            loader: provideTranslateHttpLoader({ prefix: './assets/i18n/', suffix: '.json' })
-        })
     ] })
 export class AppModule { }
 

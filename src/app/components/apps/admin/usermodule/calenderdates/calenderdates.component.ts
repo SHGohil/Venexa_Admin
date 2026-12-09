@@ -62,29 +62,6 @@ export class CalenderdatesComponent implements OnInit {
 
 
  
-  owlcarousel3Options = {
-    center: true,
-    items: 4,
-    lazyLoad: true,
-    loop: true,
-    margin: 10,
-    nav: false,
-    responsive: {
-      0: {
-        items: 1
-      },
-      576: {
-        items: 1
-      },
-      768: {
-        items: 2
-      },
-      992: {
-        items: 3
-      }
-    }
-  }
-
 
 
 
@@ -548,46 +525,6 @@ private applyLatestMonth(): void {
   }
 
   //Options
-  // owlcarousel1Options = {
-  //   loop: true,
-  //   margin: 10,
-  //   lazyLoad: true,
-  //   nav: false,
-  //   responsive: {
-  //     0: {
-  //       items: 1
-  //     },
-  //     600: {
-  //       items: 3
-  //     },
-  //     1000: {
-  //       items: 5
-  //     }
-  //   }
-  // };
-
-  owlcarousel1Options = {
-    items: 6, // Display six items per slide
-    loop: true, // Loop back to the first slide after the last one
-    autoplay: false, // Disable autoplay if not needed
-    autoplayTimeout: 0, // Set to 0 to disable automatic transition
-    autoplayHoverPause: false, // Disable pausing on hover if not needed
-    responsive: [
-      {
-        breakpoint: 1024,
-        items: 6
-      },
-      {
-        breakpoint: 768,
-        items: 4
-      },
-      {
-        breakpoint: 480,
-        items: 2
-      }
-    ]
-  };
-  
   
   noofdays(val: string): number {
     const today = new Date();

@@ -4,7 +4,6 @@ import { RouterModule } from "@angular/router";
 import { NgModule } from "@angular/core";
 import { FormsModule, ReactiveFormsModule } from "@angular/forms";
 // import { DragulaModule } from "ng2-dragula";
-import { TranslatePipe } from "@ngx-translate/core";
 // Components
 import { FeatherIconsComponent } from "./components/feather-icons/feather-icons.component";
 import { HeaderComponent } from "./components/header/header.component";
@@ -55,10 +54,9 @@ import { ToastContainerComponent } from "./components/toast-container/toast-cont
     FormsModule,
     ReactiveFormsModule,
     // DragulaModule.forRoot(),
-    TranslatePipe],
+  ],
   providers: [NavService, LayoutService, DecimalPipe],
   exports: [FormsModule, ReactiveFormsModule,
-    TranslatePipe,
     LoaderComponent, FeatherIconsComponent, TapToTopComponent, SvgIconComponent, StatusBadgeComponent, PageHeaderComponent, EmptyStateComponent, PagerComponent, EventCardCompactComponent, EventDetailComponent, ToastContainerComponent, ...A11Y_DIRECTIVES],
 })
 export class SharedModule {}

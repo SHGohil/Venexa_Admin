@@ -33,7 +33,7 @@ const routes: Routes = [
     { path: '', canMatch: [firstSegmentIn(['daily-query', 'todays-events', 'daily-report', 'confirmed-events', 'calendar', 'bookings'])], loadChildren: () => import('./usermodule/bookings-area.module').then(m => m.BookingsAreaModule) },
     { path: '', canMatch: [firstSegmentIn(['customers', 'follow-ups', 'assistant', 'messages'])], loadChildren: () => import('./usermodule/sales-area.module').then(m => m.SalesAreaModule) },
     { path: '', canMatch: [firstSegmentIn(['operations', 'function-sheets'])], loadChildren: () => import('./usermodule/operations-area.module').then(m => m.OperationsAreaModule) },
-    { path: '', canMatch: [firstSegmentIn(['quotes', 'invoices', 'payments', 'credit-notes', 'cancellations', 'accounting'])], loadChildren: () => import('./usermodule/finance-area.module').then(m => m.FinanceAreaModule) },
+    { path: '', canMatch: [firstSegmentIn(['quotes', 'invoices', 'payments', 'credit-notes', 'cancellations', 'accounting', 'vendors'])], loadChildren: () => import('./usermodule/finance-area.module').then(m => m.FinanceAreaModule) },
     { path: '', canMatch: [firstSegmentIn(['insights'])], loadChildren: () => import('./usermodule/insights-area.module').then(m => m.InsightsAreaModule) },
 ];
 

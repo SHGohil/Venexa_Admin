@@ -1,0 +1,205 @@
+import { Injectable, inject } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { Observable } from 'rxjs';
+import { environment } from '../../../environments/environment';
+import { skipGlobalErrorDialog } from '../interceptors/http-error.context';
+
+export interface TdsSectionOption { code: string; label: string; rate: number | null; }
+export interface VendorOptions { categories: string[]; tdsSections: TdsSectionOption[]; }
+
+export interface VendorRow {
+  vendorId: number;
+  name: string;
+  category: string;
+  contactName: string | null;
+  phone: string | null;
+  email: string | null;
+  address: string | null;
+  gstin: string | null;
+  pan: string | null;
+  notes: string | null;
+  isActive: boolean;
+  bills: number;
+  billed: number;
+  /** Bills not cancelled less what was paid and the TDS kept back. */
+  owed: number;
+}
+
+export interface VendorWrite {
+  name: string;
+  category: string;
+  contactName?: string | null;
+  phone?: string | null;
+  email?: string | null;
+  address?: string | null;
+  gstin?: string | null;
+  pan?: string | null;
+  notes?: string | null;
+  isActive?: boolean;
+}
+
+export interface VendorPaymentRow {
+  vendorPaymentId: number;
+  paidOn: string;
+  amount: number;
+  tdsAmount: number;
+  tdsSection: string | null;
+  tdsRate: number | null;
+  mode: string;
+  reference: string | null;
+  status: 'Recorded' | 'Reversed';
+  reverseReason: string | null;
+}
+
+export interface VendorBillRow {
+  vendorBillId: number;
+  vendorId: number;
+  vendorName: string;
+  vendorGstin: string | null;
+  vendorPan: string | null;
+  eventsId: number;
+  guestName: string | null;
+  eventDate: string | null;
+  category: string;
+  billNumber: string;
+  billDate: string;
+  description: string | null;
+  taxable: number;
+  gst: number;
+  roundOff: number;
+  total: number;
+  status: 'Recorded' | 'Cancelled';
+  cancelReason: string | null;
+  paid: number;
+  tds: number;
+  due: number;
+  payments: VendorPaymentRow[];
+}
+
+/** An event's income and vendor cost, both before GST. */
+export interface EventCosts {
+  eventsId: number;
+  revenue: number;
+  revenueBasis: 'Invoiced' | 'Quoted' | 'Not priced';
+  cost: number;
+  margin: number;
+  marginPercent: number | null;
+  owed: number;
+  bills: VendorBillRow[];
+}
+
+export interface VendorBillWrite {
+  eventsId: number;
+  vendorId: number;
+  category?: string | null;
+  billNumber: string;
+  billDate: string;
+  description?: string | null;
+  taxable: number;
+  gst: number;
+  roundOff: number;
+  requestId: string;
+}
+
+export interface VendorPaymentWrite {
+  paidOn: string;
+  amount: number;
+  tdsAmount: number;
+  tdsSection: string | null;
+  tdsRate: number | null;
+  paymentModeId: number;
+  reference: string | null;
+  requestId: string;
+}
+
+export interface MarginRow {
+  eventsId: number;
+  guestName: string | null;
+  eventDate: string | null;
+  eventStatusId: number | null;
+  revenue: number;
+  revenueBasis: string;
+  cost: number;
+  margin: number;
+  marginPercent: number | null;
+}
+
+export interface TdsPayableRow {
+  vendorPaymentId: number;
+  paidOn: string;
+  vendorName: string;
+  pan: string | null;
+  billNumber: string;
+  billTaxable: number;
+  paid: number;
+  tds: number;
+  section: string | null;
+  rate: number | null;
+  quarter: string;
+  depositDue: string;
+}
+
+export type VendorReport = 'dues' | 'margin' | 'tds';
+
+/** Vendors, their bills for each event, the venue's payments to them, and the margin, dues and TDS reports. */
+@Injectable({ providedIn: 'root' })
+export class VendorsService {
+  private readonly http = inject(HttpClient);
+  private readonly api = `${environment.backendAPIURL}/Vendors`;
+  // The screens show the API's own message, so the global pop-up is skipped.
+  private readonly quiet = { context: skipGlobalErrorDialog() };
+
+  options(): Observable<VendorOptions> {
+    return this.http.get<VendorOptions>(`${this.api}/options`, this.quiet);
+  }
+
+  list(search = '', inactive = false): Observable<VendorRow[]> {
+    return this.http.get<VendorRow[]>(this.api, { params: { search, inactive }, ...this.quiet });
+  }
+
+  create(body: VendorWrite): Observable<VendorRow> {
+    return this.http.post<VendorRow>(this.api, body, this.quiet);
+  }
+
+  update(id: number, body: VendorWrite): Observable<void> {
+    return this.http.put<void>(`${this.api}/${id}`, body, this.quiet);
+  }
+
+  forEvent(eventId: number): Observable<EventCosts> {
+    return this.http.get<EventCosts>(`${this.api}/event/${eventId}`, this.quiet);
+  }
+
+  addBill(body: VendorBillWrite): Observable<VendorBillRow> {
+    return this.http.post<VendorBillRow>(`${this.api}/bills`, body, this.quiet);
+  }
+
+  cancelBill(id: number, reason: string): Observable<void> {
+    return this.http.post<void>(`${this.api}/bills/${id}/cancel`, { reason }, this.quiet);
+  }
+
+  pay(billId: number, body: VendorPaymentWrite): Observable<VendorPaymentRow> {
+    return this.http.post<VendorPaymentRow>(`${this.api}/bills/${billId}/pay`, body, this.quiet);
+  }
+
+  reversePayment(id: number, reason: string): Observable<void> {
+    return this.http.post<void>(`${this.api}/payments/${id}/reverse`, { reason }, this.quiet);
+  }
+
+  dues(): Observable<VendorBillRow[]> {
+    return this.http.get<VendorBillRow[]>(`${this.api}/dues`, this.quiet);
+  }
+
+  margin(from: string, to: string): Observable<MarginRow[]> {
+    return this.http.get<MarginRow[]>(`${this.api}/margin`, { params: { from, to }, ...this.quiet });
+  }
+
+  tds(from: string, to: string): Observable<TdsPayableRow[]> {
+    return this.http.get<TdsPayableRow[]>(`${this.api}/tds`, { params: { from, to }, ...this.quiet });
+  }
+
+  /** A report as a spreadsheet file (dues ignores the dates). */
+  csv(report: VendorReport, from = '', to = ''): Observable<Blob> {
+    const params: Record<string, string> = report === 'dues' ? { format: 'csv' } : { from, to, format: 'csv' };
+    return this.http.get(`${this.api}/${report}`, { params, responseType: 'blob', ...this.quiet });
+  }
+}

@@ -1,0 +1,14 @@
+.evc-stats { margin-top: var(--space-2); }
+.evc-help { margin: var(--space-2) 0; }
+.evc-loss dd { color: var(--lost-ink); }
+.evc-form { margin: var(--space-3) 0; padding: var(--space-3); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); background: var(--surface-2); }
+.evc-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: var(--space-3); }
+.evc-wide { grid-column: 1 / -1; }
+.evc-total { margin: var(--space-2) 0 0; }
+.evc-actions { display: flex; justify-content: flex-end; gap: var(--space-2); margin-top: var(--space-3); }
+.evc-table { margin-top: var(--space-3); }
+.evc-row-actions { white-space: nowrap; text-align: right; }
+.evc-row-actions .ui-btn + .ui-btn { margin-left: var(--space-1); }
+.evc-owed { font-weight: 600; }
+.evc-payment td { border-top: 0; padding-top: 0; color: var(--text-2); }
+.evc-reversed td { text-decoration: line-through; }

@@ -120,6 +120,13 @@
           </section>
         }
 
+        <!-- ===== vendors and margin ===== -->
+        @if (perm.has('vendors.view')) {
+          <section class="ui-card ui-card-pad" aria-label="Vendors and margin">
+            <app-event-vendor-costs [eventId]="id" [canManage]="perm.has('vendors.manage')"></app-event-vendor-costs>
+          </section>
+        }
+
         <!-- ===== follow-ups ===== -->
         @if (perm.has('followups.view')) {
           <section class="ui-card ui-card-pad bd-fu" aria-label="Follow-ups panel">

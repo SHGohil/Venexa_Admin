@@ -1,0 +1,208 @@
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, Input, OnInit, inject } from '@angular/core';
+import { DatePipe, DecimalPipe } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { forkJoin, of } from 'rxjs';
+import { PaymentMode, PaymentsService } from 'src/app/shared/services/payments.service';
+import { ToastService } from 'src/app/shared/services/toast.service';
+import { EventCosts, TdsSectionOption, VendorBillRow, VendorRow, VendorsService } from 'src/app/shared/services/vendors.service';
+import { apiErrorText } from 'src/app/shared/utils/api-error';
+import { localDay } from 'src/app/shared/utils/local-day';
+import { newRequestId } from 'src/app/shared/utils/request-id';
+
+interface BillForm { vendorId: number | null; category: string; billNumber: string; billDate: string; taxable: number | null; gst: number | null; roundOff: number | null; description: string; requestId: string; }
+interface PayForm { billId: number; paidOn: string; amount: number | null; section: number | null; tdsAmount: number | null; paymentModeId: number | null; reference: string; requestId: string; }
+interface UndoForm { kind: 'bill' | 'payment'; id: number; reason: string; }
+
+/**
+ * A booking's vendors: their bills (the event's cost before GST), what was paid against each with the TDS kept back, and the
+ * margin left from the booking's income. Recording needs vendors.manage; the API checks every amount.
+ */
+@Component({
+  selector: 'app-event-vendor-costs',
+  templateUrl: './event-vendor-costs.component.html',
+  styleUrls: ['./event-vendor-costs.component.scss'],
+  imports: [DatePipe, DecimalPipe, FormsModule],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class EventVendorCostsComponent implements OnInit {
+  @Input({ required: true }) eventId!: number;
+  /** vendors.manage: record bills, pay them, cancel and reverse. */
+  @Input() canManage = false;
+
+  private readonly vendorsApi = inject(VendorsService);
+  private readonly payments = inject(PaymentsService);
+  private readonly toast = inject(ToastService);
+  private readonly cdr = inject(ChangeDetectorRef);
+
+  costs: EventCosts | null = null;
+  failed = false;
+  vendors: VendorRow[] = [];
+  categories: string[] = [];
+  sections: TdsSectionOption[] = [];
+  modes: PaymentMode[] = [];
+
+  bill: BillForm | null = null;
+  pay: PayForm | null = null;
+  undo: UndoForm | null = null;
+  saving = false;
+  error: string | null = null;
+
+  ngOnInit(): void {
+    this.load();
+    if (this.canManage) {
+      forkJoin([this.vendorsApi.options(), this.vendorsApi.list(), this.payments.modes()]).subscribe({
+        next: ([options, vendors, modes]) => {
+          this.categories = options.categories;
+          this.sections = options.tdsSections;
+          this.vendors = vendors;
+          this.modes = modes.filter(m => m.isActive);
+          this.cdr.markForCheck();
+        },
+        error: () => { this.canManage = false; this.cdr.markForCheck(); },
+      });
+    }
+  }
+
+  load(): void {
+    this.vendorsApi.forEvent(this.eventId).subscribe({
+      next: costs => { this.costs = costs; this.failed = false; this.cdr.markForCheck(); },
+      error: () => { this.failed = true; this.cdr.markForCheck(); },
+    });
+  }
+
+  get live(): VendorBillRow[] { return this.costs?.bills.filter(b => b.status === 'Recorded') ?? []; }
+  get cancelled(): VendorBillRow[] { return this.costs?.bills.filter(b => b.status === 'Cancelled') ?? []; }
+  hasPayments(b: VendorBillRow): boolean { return b.payments.some(p => p.status === 'Recorded'); }
+
+  // ---- add a bill -------------------------------------------------------------------------------------------------
+
+  openBill(): void {
+    this.closeForms();
+    this.bill = { vendorId: null, category: '', billNumber: '', billDate: localDay(), taxable: null, gst: null, roundOff: null, description: '', requestId: newRequestId() };
+  }
+
+  vendorChosen(): void {
+    const vendor = this.vendors.find(v => v.vendorId === this.bill?.vendorId);
+    if (this.bill && vendor) {
+      this.bill.category = vendor.category;
+      if (!vendor.gstin) { this.bill.gst = 0; }
+    }
+  }
+
+  get chosenVendor(): VendorRow | undefined { return this.vendors.find(v => v.vendorId === this.bill?.vendorId); }
+
+  get billTotal(): number {
+    const b = this.bill;
+    return b ? round2((b.taxable ?? 0) + (b.gst ?? 0) + (b.roundOff ?? 0)) : 0;
+  }
+
+  saveBill(): void {
+    const b = this.bill;
+    if (!b || this.saving) { return; }
+    if (!b.vendorId || !b.billNumber.trim() || !b.taxable) {
+      this.error = 'Choose the vendor and give the bill number and its value before GST.';
+      return;
+    }
+    this.saving = true;
+    this.error = null;
+    this.vendorsApi.addBill({
+      eventsId: this.eventId, vendorId: b.vendorId, category: b.category || null, billNumber: b.billNumber.trim(), billDate: b.billDate,
+      description: b.description.trim() || null, taxable: b.taxable, gst: b.gst ?? 0, roundOff: b.roundOff ?? 0, requestId: b.requestId,
+    }).subscribe({
+      next: () => this.done('Bill recorded'),
+      error: e => this.failedSave(e, 'The bill could not be recorded.'),
+    });
+  }
+
+  // ---- pay a bill -------------------------------------------------------------------------------------------------
+
+  openPay(b: VendorBillRow): void {
+    this.closeForms();
+    this.pay = { billId: b.vendorBillId, paidOn: localDay(), amount: b.due, section: null, tdsAmount: 0, paymentModeId: this.modes[0]?.paymentModeId ?? null, reference: '', requestId: newRequestId() };
+  }
+
+  /**
+   * A section chosen: the TDS it asks for on the bill's value before GST, less what earlier payments already kept back, and the
+   * payment is what is left of the bill. Both stay editable: the rate is the usual one, not always the right one.
+   */
+  sectionChosen(b: VendorBillRow): void {
+    const p = this.pay;
+    if (!p) { return; }
+    const rate = p.section === null ? null : this.sections[p.section]?.rate ?? null;
+    p.tdsAmount = rate === null ? (p.section === null ? 0 : p.tdsAmount) : Math.min(Math.max(Math.round(b.taxable * rate / 100) - b.tds, 0), b.due);
+    p.amount = round2(b.due - (p.tdsAmount ?? 0));
+  }
+
+  savePay(): void {
+    const p = this.pay;
+    if (!p || this.saving) { return; }
+    const tds = p.tdsAmount ?? 0;
+    if ((p.amount ?? 0) + tds <= 0 || !p.paymentModeId) {
+      this.error = 'Give the amount paid and how it was paid.';
+      return;
+    }
+    const section = tds > 0 && p.section !== null ? this.sections[p.section] : null;
+    if (tds > 0 && !section) {
+      this.error = 'Choose the section the TDS is deducted under.';
+      return;
+    }
+    this.saving = true;
+    this.error = null;
+    this.vendorsApi.pay(p.billId, {
+      paidOn: p.paidOn, amount: p.amount ?? 0, tdsAmount: tds, tdsSection: section?.code ?? null, tdsRate: section?.rate ?? null,
+      paymentModeId: p.paymentModeId, reference: p.reference.trim() || null, requestId: p.requestId,
+    }).subscribe({
+      next: () => this.done('Payment recorded'),
+      error: e => this.failedSave(e, 'The payment could not be recorded.'),
+    });
+  }
+
+  // ---- cancel a bill or reverse a payment -------------------------------------------------------------------------
+
+  openUndo(kind: 'bill' | 'payment', id: number): void {
+    this.closeForms();
+    this.undo = { kind, id, reason: '' };
+  }
+
+  saveUndo(): void {
+    const u = this.undo;
+    if (!u || this.saving) { return; }
+    if (!u.reason.trim()) {
+      this.error = 'Say why.';
+      return;
+    }
+    this.saving = true;
+    this.error = null;
+    const call = u.kind === 'bill' ? this.vendorsApi.cancelBill(u.id, u.reason.trim()) : this.vendorsApi.reversePayment(u.id, u.reason.trim());
+    call.subscribe({
+      next: () => this.done(u.kind === 'bill' ? 'Bill cancelled' : 'Payment reversed'),
+      error: e => this.failedSave(e, 'That could not be done.'),
+    });
+  }
+
+  closeForms(): void {
+    this.bill = null;
+    this.pay = null;
+    this.undo = null;
+    this.error = null;
+  }
+
+  private done(title: string): void {
+    this.saving = false;
+    this.closeForms();
+    this.toast.success(title);
+    this.load();
+    // The vendor list's "owed" changed too; refresh it for the next bill.
+    (this.canManage ? this.vendorsApi.list() : of(this.vendors)).subscribe(v => { this.vendors = v; this.cdr.markForCheck(); });
+  }
+
+  private failedSave(e: unknown, fallback: string): void {
+    this.saving = false;
+    this.error = apiErrorText(e, fallback);
+    this.cdr.markForCheck();
+  }
+}
+
+function round2(value: number): number {
+  return Math.round(value * 100) / 100;
+}

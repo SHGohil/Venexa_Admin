@@ -32,6 +32,11 @@ export interface AccountingPreview {
   alreadyExported: AccountingHistoryRow[];
   creditNotes: number;
   credited: number;
+  vendorBills: number;
+  purchased: number;
+  vendorPayments: number;
+  paidToVendors: number;
+  vendors: number;
 }
 
 export interface AccountingMode { paymentModeId: number; name: string; isActive: boolean; tallyLedger: string | null; }
@@ -48,6 +53,13 @@ export interface AccountingSettings {
   tallyDebtorsGroup: string;
   /** Where TDS customers deducted waits until it is set off ("TDS Receivable"). */
   tallyTdsLedger: string;
+  /** Vendors' bills before GST ("Event Expenses"), the input GST on them, TDS kept back from vendors, and the group vendors go under. */
+  tallyPurchaseLedger: string;
+  tallyInputCgstLedger: string;
+  tallyInputSgstLedger: string;
+  tallyInputIgstLedger: string;
+  tallyTdsPayableLedger: string;
+  tallyCreditorsGroup: string;
   modes: AccountingMode[];
   calendarFeedOn: boolean;
   calendarFeedCreatedAt: string | null;

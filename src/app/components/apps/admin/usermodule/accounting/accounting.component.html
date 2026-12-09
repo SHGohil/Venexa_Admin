@@ -36,6 +36,10 @@
         <div><dt>Refunds and returns</dt><dd>{{ preview.payouts }}</dd><span class="acc-cap">₹{{ preview.paidOut | number:'1.2-2' }} out</span></div>
         <div><dt>Credit notes</dt><dd>{{ preview.creditNotes }}</dd><span class="acc-cap">₹{{ preview.credited | number:'1.2-2' }} credited</span></div>
         <div><dt>Customers</dt><dd>{{ preview.customers }}</dd><span class="acc-cap">sent as accounts too</span></div>
+        @if (preview.vendorBills || preview.vendorPayments) {
+          <div><dt>Vendor bills</dt><dd>{{ preview.vendorBills }}</dd><span class="acc-cap">₹{{ preview.purchased | number:'1.2-2' }} billed</span></div>
+          <div><dt>Paid to vendors</dt><dd>{{ preview.vendorPayments }}</dd><span class="acc-cap">₹{{ preview.paidToVendors | number:'1.2-2' }} out · {{ preview.vendors }} vendor{{ preview.vendors === 1 ? '' : 's' }}</span></div>
+        }
       </dl>
     </section>
 

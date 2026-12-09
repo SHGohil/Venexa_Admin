@@ -1,0 +1,180 @@
+<div class="ui-stack-lg">
+  <app-page-header kicker="Finance" title="Vendors &amp; Costs" subtitle="Who the venue buys from, what is owed to them, each event's margin and the TDS to deposit"></app-page-header>
+
+  <div class="ui-card vn-card">
+    <div class="ui-tabs vn-tabs" role="tablist">
+      @for (t of tabs; track t.value) {
+        <button type="button" role="tab" class="ui-tab" [class.ui-active]="tab === t.value" [attr.aria-selected]="tab === t.value" (click)="setTab(t.value)">{{ t.label }}</button>
+      }
+    </div>
+
+    <!-- ===== vendors ===== -->
+    @if (tab === 'vendors') {
+      <div class="ui-card-head vn-head">
+        <input type="search" class="ui-input vn-search" aria-label="Search vendors" placeholder="Search by name, phone, GSTIN or what they supply" [(ngModel)]="search" (keyup.enter)="load()" (search)="load()">
+        <label class="vn-check"><input type="checkbox" [(ngModel)]="showOff" (ngModelChange)="load()"> Show switched-off vendors</label>
+        @if (canManage && !form) { <button type="button" class="ui-btn ui-btn-primary" (click)="add()">Add a vendor</button> }
+      </div>
+
+      @if (form; as f) {
+        <form class="vn-form" (ngSubmit)="save()" [attr.aria-label]="f.vendorId === null ? 'Add a vendor' : 'Change ' + f.name">
+          <div class="vn-grid">
+            <div class="ui-field"><label for="vnName">Name</label><input id="vnName" class="ui-input" name="name" [(ngModel)]="f.name" maxlength="150" required></div>
+            <div class="ui-field"><label for="vnCat">Supplies</label>
+              <select id="vnCat" class="ui-select" name="category" [(ngModel)]="f.category">@for (c of categories; track c) { <option [value]="c">{{ c }}</option> }</select></div>
+            <div class="ui-field"><label for="vnContact">Contact person</label><input id="vnContact" class="ui-input" name="contactName" [(ngModel)]="f.contactName" maxlength="100"></div>
+            <div class="ui-field"><label for="vnPhone">Phone</label><input id="vnPhone" class="ui-input" name="phone" [(ngModel)]="f.phone" maxlength="20" inputmode="tel"></div>
+            <div class="ui-field"><label for="vnEmail">Email</label><input id="vnEmail" class="ui-input" type="email" name="email" [(ngModel)]="f.email" maxlength="200"></div>
+            <div class="ui-field"><label for="vnGstin">GSTIN</label><input id="vnGstin" class="ui-input vn-upper" name="gstin" [(ngModel)]="f.gstin" maxlength="15" placeholder="Leave empty if not registered"></div>
+            <div class="ui-field"><label for="vnPan">PAN</label><input id="vnPan" class="ui-input vn-upper" name="pan" [(ngModel)]="f.pan" maxlength="10" placeholder="Taken from the GSTIN if empty"></div>
+            <div class="ui-field vn-wide"><label for="vnAddress">Address</label><input id="vnAddress" class="ui-input" name="address" [(ngModel)]="f.address" maxlength="500"></div>
+            <div class="ui-field vn-wide"><label for="vnNotes">Notes</label><input id="vnNotes" class="ui-input" name="notes" [(ngModel)]="f.notes" maxlength="1000" placeholder="Bank details, rates agreed…"></div>
+            @if (f.vendorId !== null) {
+              <label class="vn-check vn-wide"><input type="checkbox" name="isActive" [(ngModel)]="f.isActive"> In use (a switched-off vendor keeps its bills but takes no new ones)</label>
+            }
+          </div>
+          <p class="ui-help">The PAN is needed for the TDS you deduct when you pay; without one, section 206AA asks for 20%.</p>
+          @if (formError) { <p class="ui-note ui-danger" role="alert">{{ formError }}</p> }
+          <div class="vn-actions">
+            <button type="button" class="ui-btn ui-btn-ghost" (click)="form = null">Cancel</button>
+            <button type="submit" class="ui-btn ui-btn-primary" [disabled]="saving">{{ saving ? 'Saving…' : 'Save' }}</button>
+          </div>
+        </form>
+      }
+
+      @if (failed) {
+        <app-empty-state tone="error" title="The vendors could not be loaded" [text]="failed"></app-empty-state>
+      } @else if (!loading && !vendors.length) {
+        <app-empty-state icon="truck" title="No vendors yet" text="Add the decorators, caterers, DJs and others you hire, then record their bills on each booking."></app-empty-state>
+      } @else {
+        <div class="ui-table-wrap">
+          <table class="ui-table">
+            <thead><tr><th>Vendor</th><th>Contact</th><th>GSTIN / PAN</th><th class="ui-num">Bills</th><th class="ui-num">Still owed</th><th></th></tr></thead>
+            <tbody>
+              @for (v of vendors; track v.vendorId) {
+                <tr [class.vn-off]="!v.isActive">
+                  <td>{{ v.name }}<div class="ui-small ui-faint">{{ v.category }}@if (!v.isActive) { · switched off }</div></td>
+                  <td>{{ v.contactName }}<div class="ui-small ui-faint">{{ v.phone }}@if (v.email) { · {{ v.email }} }</div></td>
+                  <td class="ui-small">{{ v.gstin || 'Not registered' }}<div class="ui-faint">{{ v.pan || 'No PAN' }}</div></td>
+                  <td class="ui-num ui-tabular">{{ v.bills }}<div class="ui-small ui-faint">₹{{ v.billed | number:'1.2-2' }}</div></td>
+                  <td class="ui-num ui-tabular">₹{{ v.owed | number:'1.2-2' }}</td>
+                  <td class="vn-row-actions">@if (canManage) { <button type="button" class="ui-btn ui-btn-sm ui-btn-ghost" (click)="edit(v)">Change</button> }</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    }
+
+    <!-- ===== still owed ===== -->
+    @if (tab === 'dues') {
+      <div class="ui-card-head vn-head">
+        <p class="ui-help vn-grow">Every vendor bill not yet paid in full, oldest first. Bills are paid on the booking they belong to.</p>
+        <button type="button" class="ui-btn" (click)="download('dues')" [disabled]="!dues.length">Download (CSV)</button>
+      </div>
+      @if (failed) {
+        <app-empty-state tone="error" title="The list could not be loaded" [text]="failed"></app-empty-state>
+      } @else if (!loading && !dues.length) {
+        <app-empty-state icon="check-circle" title="Nothing is owed to vendors" text="Bills appear here until they are paid in full."></app-empty-state>
+      } @else {
+        <p class="vn-total">Still owed: <b class="ui-tabular">₹{{ owedTotal | number:'1.2-2' }}</b></p>
+        <div class="ui-table-wrap">
+          <table class="ui-table">
+            <thead><tr><th>Vendor</th><th>Bill</th><th>Booking</th><th class="ui-num">Days</th><th class="ui-num">Total</th><th class="ui-num">Paid + TDS</th><th class="ui-num">Owed</th></tr></thead>
+            <tbody>
+              @for (d of dues; track d.vendorBillId) {
+                <tr>
+                  <td>{{ d.vendorName }}<div class="ui-small ui-faint">{{ d.category }}</div></td>
+                  <td>{{ d.billNumber }}<div class="ui-small ui-faint">{{ d.billDate | date:'dd MMM yyyy' }}</div></td>
+                  <td><a [routerLink]="['/bookings', d.eventsId]">{{ d.guestName || ('Booking ' + d.eventsId) }}</a><div class="ui-small ui-faint">{{ d.eventDate | date:'dd MMM yyyy' }}</div></td>
+                  <td class="ui-num ui-tabular">{{ ageOf(d.billDate) }}</td>
+                  <td class="ui-num ui-tabular">{{ d.total | number:'1.2-2' }}</td>
+                  <td class="ui-num ui-tabular">{{ d.paid + d.tds | number:'1.2-2' }}</td>
+                  <td class="ui-num ui-tabular vn-strong">{{ d.due | number:'1.2-2' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    }
+
+    <!-- ===== margin and TDS share the period ===== -->
+    @if (tab === 'margin' || tab === 'tds') {
+      <div class="ui-card-head vn-head">
+        <div class="ui-field vn-date"><label for="vnFrom">{{ tab === 'margin' ? 'Events from' : 'Paid from' }}</label><input id="vnFrom" class="ui-input" type="date" [(ngModel)]="from"></div>
+        <div class="ui-field vn-date"><label for="vnTo">to</label><input id="vnTo" class="ui-input" type="date" [(ngModel)]="to"></div>
+        <button type="button" class="ui-btn" (click)="load()">Show</button>
+        <button type="button" class="ui-btn ui-btn-ghost" (click)="download(tab)" [disabled]="tab === 'margin' ? !margins.length : !tdsRows.length">Download (CSV)</button>
+      </div>
+      @if (failed) {
+        <app-empty-state tone="error" title="The report could not be made" [text]="failed"></app-empty-state>
+      }
+    }
+
+    @if (tab === 'margin' && !failed) {
+      <p class="ui-help vn-note">Each event held in these days: its income and its vendors' bills, both before GST. Income is what was invoiced, less credit notes, or the accepted quote before an invoice.</p>
+      @if (!loading && !margins.length) {
+        <app-empty-state icon="trending" title="No priced events in these days" text="Events with an accepted quote, an invoice or a vendor's bill appear here."></app-empty-state>
+      } @else {
+        <div class="ui-table-wrap">
+          <table class="ui-table">
+            <thead><tr><th>Booking</th><th>Event date</th><th class="ui-num">Income</th><th class="ui-num">Vendor cost</th><th class="ui-num">Margin</th><th class="ui-num">%</th></tr></thead>
+            <tbody>
+              @for (m of margins; track m.eventsId) {
+                <tr>
+                  <td><a [routerLink]="['/bookings', m.eventsId]">{{ m.guestName || ('Booking ' + m.eventsId) }}</a></td>
+                  <td>{{ m.eventDate | date:'dd MMM yyyy' }}</td>
+                  <td class="ui-num ui-tabular">{{ m.revenue | number:'1.2-2' }}<div class="ui-small ui-faint">{{ m.revenueBasis }}</div></td>
+                  <td class="ui-num ui-tabular">{{ m.cost | number:'1.2-2' }}</td>
+                  <td class="ui-num ui-tabular" [class.vn-loss]="m.margin < 0">{{ m.margin | number:'1.2-2' }}</td>
+                  <td class="ui-num ui-tabular">{{ m.marginPercent === null ? '–' : (m.marginPercent | number:'1.1-1') }}</td>
+                </tr>
+              }
+            </tbody>
+            <tfoot>
+              <tr><th colspan="2">Total</th><th class="ui-num ui-tabular">{{ marginTotals.revenue | number:'1.2-2' }}</th><th class="ui-num ui-tabular">{{ marginTotals.cost | number:'1.2-2' }}</th>
+                <th class="ui-num ui-tabular" [class.vn-loss]="marginTotals.margin < 0">{{ marginTotals.margin | number:'1.2-2' }}</th>
+                <th class="ui-num ui-tabular">{{ marginTotals.revenue > 0 ? (marginTotals.margin * 100 / marginTotals.revenue | number:'1.1-1') : '–' }}</th></tr>
+            </tfoot>
+          </table>
+        </div>
+      }
+    }
+
+    @if (tab === 'tds' && !failed) {
+      <p class="ui-help vn-note">TDS kept back from vendors in these days. Deposit each month's by the 7th of the next month (30 April for March) with challan ITNS 281, and report it in the quarterly return (Form 26Q).</p>
+      @if (!loading && !tdsRows.length) {
+        <app-empty-state icon="percent" title="No TDS kept back in these days" text="TDS appears here when a vendor is paid with TDS deducted."></app-empty-state>
+      } @else {
+        <div class="ui-table-wrap">
+          <table class="ui-table">
+            <thead><tr><th>Month</th><th>Section</th><th class="ui-num">Payments</th><th class="ui-num">TDS</th><th>Deposit by</th></tr></thead>
+            <tbody>
+              @for (m of tdsMonths; track m.month + m.section) {
+                <tr><td>{{ m.month | date:'MMM yyyy' }}</td><td>{{ m.section }}</td><td class="ui-num ui-tabular">{{ m.payments }}</td><td class="ui-num ui-tabular vn-strong">{{ m.tds | number:'1.2-2' }}</td><td>{{ m.depositDue | date:'dd MMM yyyy' }}</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <div class="ui-table-wrap vn-detail">
+          <table class="ui-table">
+            <thead><tr><th>Paid on</th><th>Vendor</th><th>PAN</th><th>Bill</th><th class="ui-num">Before GST</th><th class="ui-num">Paid</th><th class="ui-num">TDS</th><th>Section</th><th>Quarter</th></tr></thead>
+            <tbody>
+              @for (r of tdsRows; track r.vendorPaymentId) {
+                <tr>
+                  <td>{{ r.paidOn | date:'dd MMM yyyy' }}</td><td>{{ r.vendorName }}</td><td [class.vn-loss]="!r.pan">{{ r.pan || 'No PAN' }}</td><td>{{ r.billNumber }}</td>
+                  <td class="ui-num ui-tabular">{{ r.billTaxable | number:'1.2-2' }}</td><td class="ui-num ui-tabular">{{ r.paid | number:'1.2-2' }}</td>
+                  <td class="ui-num ui-tabular">{{ r.tds | number:'1.2-2' }}</td><td>{{ r.section }}@if (r.rate !== null) { ({{ r.rate }}%) }</td><td>{{ r.quarter }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    }
+
+    @if (loading) { <div class="ui-skeleton vn-skeleton"></div> }
+  </div>
+</div>

@@ -23,11 +23,13 @@ import { CancellationsComponent } from './cancellations/cancellations.component'
 import { AccountingComponent } from './accounting/accounting.component';
 import { DocumentActionsComponent } from './document-actions/document-actions.component';
 import { FinStatusComponent } from './fin-status/fin-status.component';
+import { VendorsComponent } from './vendors/vendors.component';
 
 /** R-33: Finance: quotes, invoices, payments, credit notes, cancellations and accounts export. Loaded only when one of its addresses is first opened (shared/routes/routes.ts). */
 const routes: Routes = [
     {path:'quotes', title:'Quotes · Venexa', component:QuotesComponent, canActivate:[PermissionGuard], data:{permission:'quotes.view'}},
     {path:'accounting', title:'Accounts export · Venexa', component:AccountingComponent, canActivate:[PermissionGuard], data:{permission:'accounting.export'}},
+    {path:'vendors', title:'Vendors & costs · Venexa', component:VendorsComponent, canActivate:[PermissionGuard], data:{permission:'vendors.view'}},
     {path:'payments', title:'Payments · Venexa', component:PaymentsComponent, canActivate:[PermissionGuard], data:{permission:'payments.view'}},
     {path:'payments/received', title:'Money received · Venexa', component:PeriodLedgerComponent, canActivate:[PermissionGuard], data:{permission:'payments.view', mode:'payments'}},
     {path:'credit-notes', title:'Credit notes · Venexa', component:PeriodLedgerComponent, canActivate:[PermissionGuard], data:{permission:'invoices.view', mode:'credits'}},

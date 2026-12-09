@@ -1,0 +1,133 @@
+<header class="ui-card-head">
+  <div><span class="ui-kicker">Costs</span><h2>Vendors and margin</h2></div>
+  @if (canManage && !bill) { <button type="button" class="ui-btn ui-btn-sm ui-btn-outline" (click)="openBill()">Add a vendor's bill</button> }
+</header>
+
+@if (costs; as c) {
+  <dl class="ui-stats evc-stats">
+    <div><dt>Income before GST</dt><dd>₹{{ c.revenue | number:'1.2-2' }}</dd><span class="ui-small ui-faint">{{ c.revenueBasis === 'Invoiced' ? 'invoiced, less credit notes' : c.revenueBasis === 'Quoted' ? 'from the accepted quote' : 'not priced yet' }}</span></div>
+    <div><dt>Vendor cost before GST</dt><dd>₹{{ c.cost | number:'1.2-2' }}</dd></div>
+    <div [class.evc-loss]="c.margin < 0"><dt>Margin</dt><dd>₹{{ c.margin | number:'1.2-2' }}</dd>@if (c.marginPercent !== null) { <span class="ui-small ui-faint">{{ c.marginPercent | number:'1.1-1' }}% of income</span> }</div>
+    <div><dt>Still owed to vendors</dt><dd>₹{{ c.owed | number:'1.2-2' }}</dd></div>
+  </dl>
+  <p class="ui-help evc-help">GST is left out of both sides: GST charged to the customer is owed to the government, and GST on a registered vendor's bill is claimed back.</p>
+
+  @if (bill; as b) {
+    <form class="evc-form" (ngSubmit)="saveBill()" aria-label="Add a vendor's bill">
+      <div class="evc-grid">
+        <div class="ui-field"><label [attr.for]="'evcVendor' + eventId">Vendor</label>
+          <select [id]="'evcVendor' + eventId" class="ui-select" name="vendorId" [(ngModel)]="b.vendorId" (ngModelChange)="vendorChosen()" required>
+            <option [ngValue]="null" disabled>Choose…</option>
+            @for (v of vendors; track v.vendorId) { <option [ngValue]="v.vendorId">{{ v.name }} · {{ v.category }}</option> }
+          </select>
+          @if (!vendors.length) { <span class="ui-help">Add vendors first, under Vendors &amp; Costs.</span> }
+        </div>
+        <div class="ui-field"><label [attr.for]="'evcCat' + eventId">For</label>
+          <select [id]="'evcCat' + eventId" class="ui-select" name="category" [(ngModel)]="b.category">
+            @for (cat of categories; track cat) { <option [value]="cat">{{ cat }}</option> }
+          </select>
+        </div>
+        <div class="ui-field"><label [attr.for]="'evcNo' + eventId">Bill number</label><input [id]="'evcNo' + eventId" class="ui-input" name="billNumber" [(ngModel)]="b.billNumber" maxlength="40" required></div>
+        <div class="ui-field"><label [attr.for]="'evcDate' + eventId">Bill date</label><input [id]="'evcDate' + eventId" class="ui-input" type="date" name="billDate" [(ngModel)]="b.billDate" required></div>
+        <div class="ui-field"><label [attr.for]="'evcTaxable' + eventId">Value before GST (₹)</label><input [id]="'evcTaxable' + eventId" class="ui-input ui-num" type="number" min="0" step="0.01" name="taxable" [(ngModel)]="b.taxable" required></div>
+        <div class="ui-field"><label [attr.for]="'evcGst' + eventId">GST on the bill (₹)</label><input [id]="'evcGst' + eventId" class="ui-input ui-num" type="number" min="0" step="0.01" name="gst" [(ngModel)]="b.gst" [disabled]="!!chosenVendor && !chosenVendor.gstin">
+          @if (chosenVendor && !chosenVendor.gstin) { <span class="ui-help">This vendor has no GSTIN, so its bill has no GST to claim.</span> }
+        </div>
+        <div class="ui-field"><label [attr.for]="'evcRound' + eventId">Round-off (₹, optional)</label><input [id]="'evcRound' + eventId" class="ui-input ui-num" type="number" step="0.01" min="-0.99" max="0.99" name="roundOff" [(ngModel)]="b.roundOff"></div>
+        <div class="ui-field evc-wide"><label [attr.for]="'evcDesc' + eventId">What it was for (optional)</label><input [id]="'evcDesc' + eventId" class="ui-input" name="description" [(ngModel)]="b.description" maxlength="500"></div>
+      </div>
+      <p class="evc-total">Bill total <b class="ui-tabular">₹{{ billTotal | number:'1.2-2' }}</b></p>
+      @if (error) { <p class="ui-note ui-danger" role="alert">{{ error }}</p> }
+      <div class="evc-actions">
+        <button type="button" class="ui-btn ui-btn-ghost" (click)="closeForms()">Cancel</button>
+        <button type="submit" class="ui-btn ui-btn-primary" [disabled]="saving">{{ saving ? 'Saving…' : 'Record the bill' }}</button>
+      </div>
+    </form>
+  }
+
+  @if (live.length) {
+    <div class="ui-table-wrap">
+      <table class="ui-table evc-table">
+        <thead><tr><th>Vendor</th><th>Bill</th><th class="ui-num">Before GST</th><th class="ui-num">GST</th><th class="ui-num">Total</th><th class="ui-num">Paid + TDS</th><th class="ui-num">Owed</th><th></th></tr></thead>
+        <tbody>
+          @for (b of live; track b.vendorBillId) {
+            <tr>
+              <td>{{ b.vendorName }}<div class="ui-small ui-faint">{{ b.category }}@if (b.description) { · {{ b.description }} }</div></td>
+              <td>{{ b.billNumber }}<div class="ui-small ui-faint">{{ b.billDate | date:'dd MMM yyyy' }}</div></td>
+              <td class="ui-num ui-tabular">{{ b.taxable | number:'1.2-2' }}</td>
+              <td class="ui-num ui-tabular">{{ b.gst | number:'1.2-2' }}</td>
+              <td class="ui-num ui-tabular">{{ b.total | number:'1.2-2' }}</td>
+              <td class="ui-num ui-tabular">{{ b.paid | number:'1.2-2' }}@if (b.tds > 0) { <div class="ui-small ui-faint">incl. TDS {{ b.tds | number:'1.2-2' }}</div> }</td>
+              <td class="ui-num ui-tabular" [class.evc-owed]="b.due > 0">{{ b.due | number:'1.2-2' }}</td>
+              <td class="evc-row-actions">
+                @if (canManage && b.due > 0) { <button type="button" class="ui-btn ui-btn-sm" (click)="openPay(b)">Pay</button> }
+                @if (canManage && !hasPayments(b)) { <button type="button" class="ui-btn ui-btn-sm ui-btn-ghost" (click)="openUndo('bill', b.vendorBillId)">Cancel</button> }
+              </td>
+            </tr>
+            @for (p of b.payments; track p.vendorPaymentId) {
+              <tr class="evc-payment" [class.evc-reversed]="p.status === 'Reversed'">
+                <td colspan="5" class="ui-small">Paid {{ p.paidOn | date:'dd MMM yyyy' }} by {{ p.mode }}@if (p.reference) { ({{ p.reference }}) }@if (p.tdsAmount > 0) { · TDS {{ p.tdsAmount | number:'1.2-2' }} under {{ p.tdsSection }} }@if (p.status === 'Reversed') { · reversed: {{ p.reverseReason }} }</td>
+                <td class="ui-num ui-tabular ui-small">{{ p.amount + p.tdsAmount | number:'1.2-2' }}</td>
+                <td></td>
+                <td class="evc-row-actions">@if (canManage && p.status === 'Recorded') { <button type="button" class="ui-btn ui-btn-sm ui-btn-ghost" (click)="openUndo('payment', p.vendorPaymentId)">Reverse</button> }</td>
+              </tr>
+            }
+            @if (pay && pay.billId === b.vendorBillId) {
+              <tr><td colspan="8">
+                <form class="evc-form" (ngSubmit)="savePay()" [attr.aria-label]="'Pay bill ' + b.billNumber">
+                  <div class="evc-grid">
+                    <div class="ui-field"><label [attr.for]="'evcPaidOn' + b.vendorBillId">Paid on</label><input [id]="'evcPaidOn' + b.vendorBillId" class="ui-input" type="date" name="paidOn" [(ngModel)]="pay.paidOn"></div>
+                    <div class="ui-field"><label [attr.for]="'evcSection' + b.vendorBillId">TDS kept back</label>
+                      <select [id]="'evcSection' + b.vendorBillId" class="ui-select" name="section" [(ngModel)]="pay.section" (ngModelChange)="sectionChosen(b)">
+                        <option [ngValue]="null">No TDS</option>
+                        @for (s of sections; track $index) { <option [ngValue]="$index">{{ s.label }}</option> }
+                      </select>
+                    </div>
+                    @if (pay.section !== null) {
+                      <div class="ui-field"><label [attr.for]="'evcTds' + b.vendorBillId">TDS amount (₹)</label><input [id]="'evcTds' + b.vendorBillId" class="ui-input ui-num" type="number" min="0" step="0.01" name="tdsAmount" [(ngModel)]="pay.tdsAmount">
+                        <span class="ui-help">On the value before GST.@if (!b.vendorPan) { The vendor has no PAN: section 206AA asks for 20%. }</span></div>
+                    }
+                    <div class="ui-field"><label [attr.for]="'evcAmount' + b.vendorBillId">Amount paid (₹)</label><input [id]="'evcAmount' + b.vendorBillId" class="ui-input ui-num" type="number" min="0" step="0.01" name="amount" [(ngModel)]="pay.amount"></div>
+                    <div class="ui-field"><label [attr.for]="'evcMode' + b.vendorBillId">Paid by</label>
+                      <select [id]="'evcMode' + b.vendorBillId" class="ui-select" name="mode" [(ngModel)]="pay.paymentModeId">
+                        @for (m of modes; track m.paymentModeId) { <option [ngValue]="m.paymentModeId">{{ m.name }}</option> }
+                      </select>
+                    </div>
+                    <div class="ui-field"><label [attr.for]="'evcRef' + b.vendorBillId">Reference (optional)</label><input [id]="'evcRef' + b.vendorBillId" class="ui-input" name="reference" [(ngModel)]="pay.reference" maxlength="100" placeholder="UTR, cheque number…"></div>
+                  </div>
+                  @if (error) { <p class="ui-note ui-danger" role="alert">{{ error }}</p> }
+                  <div class="evc-actions">
+                    <button type="button" class="ui-btn ui-btn-ghost" (click)="closeForms()">Cancel</button>
+                    <button type="submit" class="ui-btn ui-btn-primary" [disabled]="saving">{{ saving ? 'Saving…' : 'Record the payment' }}</button>
+                  </div>
+                </form>
+              </td></tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+  } @else if (!bill) {
+    <p class="ui-help evc-help">No vendor bills for this booking yet.</p>
+  }
+
+  @if (undo; as u) {
+    <form class="evc-form" (ngSubmit)="saveUndo()" aria-label="Give a reason">
+      <div class="ui-field"><label [attr.for]="'evcReason' + eventId">{{ u.kind === 'bill' ? 'Why is the bill cancelled?' : 'Why is the payment reversed?' }}</label>
+        <input [id]="'evcReason' + eventId" class="ui-input" name="reason" [(ngModel)]="u.reason" maxlength="500" required></div>
+      @if (error) { <p class="ui-note ui-danger" role="alert">{{ error }}</p> }
+      <div class="evc-actions">
+        <button type="button" class="ui-btn ui-btn-ghost" (click)="closeForms()">Keep it</button>
+        <button type="submit" class="ui-btn ui-btn-danger" [disabled]="saving">{{ u.kind === 'bill' ? 'Cancel the bill' : 'Reverse the payment' }}</button>
+      </div>
+    </form>
+  }
+
+  @if (cancelled.length) {
+    <p class="ui-small ui-faint evc-help">Cancelled: @for (b of cancelled; track b.vendorBillId) { {{ b.vendorName }} bill {{ b.billNumber }} ({{ b.cancelReason }})@if (!$last) {; } }</p>
+  }
+} @else if (failed) {
+  <p class="ui-note ui-danger" role="alert">This booking's vendor costs could not be loaded.</p>
+} @else {
+  <div class="ui-skeleton" style="height: 64px;"></div>
+}

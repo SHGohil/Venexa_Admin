@@ -12,6 +12,7 @@ import { DailyreportComponent } from './dailyreport/dailyreport.component';
 import { TodayseventsComponent } from './todaysevents/todaysevents.component';
 import { ConfirmedeventsComponent } from './confirmedevents/confirmedevents.component';
 import { BookingDetailComponent } from './booking-detail/booking-detail.component';
+import { EventVendorCostsComponent } from './event-vendor-costs/event-vendor-costs.component';
 import { AddqueryComponent } from './addquery/addquery.component';
 import { BookingTableComponent } from './booking-table/booking-table.component';
 
@@ -27,6 +28,6 @@ const routes: Routes = [
 
 @NgModule({
   declarations: [CalenderdatesComponent, DailyreportComponent, TodayseventsComponent, ConfirmedeventsComponent, BookingDetailComponent, AddqueryComponent, BookingTableComponent],
-  imports: [CommonModule, RouterModule.forChild(routes), FormsModule, ReactiveFormsModule, CdkMenuModule, NgSelectModule, SharedModule, BookingCommonModule],
+  imports: [CommonModule, RouterModule.forChild(routes), FormsModule, ReactiveFormsModule, CdkMenuModule, NgSelectModule, SharedModule, BookingCommonModule, EventVendorCostsComponent],
 })
 export class BookingsAreaModule {}

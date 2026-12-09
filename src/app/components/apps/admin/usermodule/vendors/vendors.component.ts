@@ -7,7 +7,8 @@ import { Observable } from 'rxjs';
 import { SharedModule } from 'src/app/shared/shared.module';
 import { PermissionService } from 'src/app/shared/services/permission.service';
 import { ToastService } from 'src/app/shared/services/toast.service';
-import { MarginRow, TdsPayableRow, VendorBillRow, VendorReport, VendorRow, VendorsService, VendorWrite } from 'src/app/shared/services/vendors.service';
+import { forkJoin } from 'rxjs';
+import { MarginRow, TdsPayableRow, VendorAdvanceRow, VendorBillRow, VendorReport, VendorRow, VendorsService, VendorWrite } from 'src/app/shared/services/vendors.service';
 import { apiErrorText } from 'src/app/shared/utils/api-error';
 import { localDay } from 'src/app/shared/utils/local-day';
 
@@ -49,6 +50,8 @@ export class VendorsComponent implements OnInit {
   formError: string | null = null;
 
   dues: VendorBillRow[] = [];
+  /** Money paid to vendors with no bill against it yet. */
+  advances: VendorAdvanceRow[] = [];
   margins: MarginRow[] = [];
   tdsRows: TdsPayableRow[] = [];
   from = monthStart();
@@ -56,6 +59,7 @@ export class VendorsComponent implements OnInit {
 
   get canManage(): boolean { return this.perm.has('vendors.manage'); }
   get owedTotal(): number { return this.dues.reduce((s, d) => s + d.due, 0); }
+  get advancesTotal(): number { return this.advances.reduce((s, a) => s + a.payment.amount + a.payment.tdsAmount, 0); }
   get marginTotals(): { revenue: number; cost: number; margin: number } {
     return this.margins.reduce((t, m) => ({ revenue: t.revenue + m.revenue, cost: t.cost + m.cost, margin: t.margin + m.margin }), { revenue: 0, cost: 0, margin: 0 });
   }
@@ -91,7 +95,7 @@ export class VendorsComponent implements OnInit {
     const ok = () => { this.loading = false; this.cdr.markForCheck(); };
     switch (this.tab) {
       case 'vendors': this.api.list(this.search.trim(), this.showOff).subscribe({ next: v => { this.vendors = v; ok(); }, error: fail }); break;
-      case 'dues': this.api.dues().subscribe({ next: d => { this.dues = d; ok(); }, error: fail }); break;
+      case 'dues': forkJoin([this.api.dues(), this.api.advances()]).subscribe({ next: ([d, a]) => { this.dues = d; this.advances = a; ok(); }, error: fail }); break;
       case 'margin': this.api.margin(this.from, this.to).subscribe({ next: m => { this.margins = m; ok(); }, error: fail }); break;
       case 'tds': this.api.tds(this.from, this.to).subscribe({ next: t => { this.tdsRows = t; ok(); }, error: fail }); break;
     }
@@ -126,7 +130,7 @@ export class VendorsComponent implements OnInit {
 
   download(report: VendorReport): void {
     this.api.csv(report, this.from, this.to).subscribe({
-      next: blob => FileSaver.saveAs(blob, report === 'dues' ? `vendor_dues_${this.to}.csv` : `${report === 'tds' ? 'tds_payable' : 'event_margin'}_${this.from}_${this.to}.csv`),
+      next: blob => FileSaver.saveAs(blob, report === 'dues' || report === 'advances' ? `vendor_${report}_${this.to}.csv` : `${report === 'tds' ? 'tds_payable' : 'event_margin'}_${this.from}_${this.to}.csv`),
       error: e => this.toast.error('Not downloaded', apiErrorText(e, 'The file could not be made.')),
     });
   }

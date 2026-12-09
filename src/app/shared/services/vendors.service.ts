@@ -23,6 +23,8 @@ export interface VendorRow {
   billed: number;
   /** Bills not cancelled less what was paid and the TDS kept back. */
   owed: number;
+  /** Advances (with their TDS) paid to the vendor and not yet counted against a bill. */
+  advances: number;
 }
 
 export interface VendorWrite {
@@ -49,6 +51,19 @@ export interface VendorPaymentRow {
   reference: string | null;
   status: 'Recorded' | 'Reversed';
   reverseReason: string | null;
+  /** Paid as an advance before the bill and counted against it later: it can be moved back off the bill. */
+  wasAdvance: boolean;
+}
+
+/** Money paid to a vendor for a booking with no bill against it yet. */
+export interface VendorAdvanceRow {
+  vendorId: number;
+  vendorName: string;
+  vendorPan: string | null;
+  eventsId: number;
+  guestName: string | null;
+  eventDate: string | null;
+  payment: VendorPaymentRow;
 }
 
 export interface VendorBillRow {
@@ -86,6 +101,9 @@ export interface EventCosts {
   marginPercent: number | null;
   owed: number;
   bills: VendorBillRow[];
+  /** Advances (with their TDS) not yet counted against a bill. */
+  advancesHeld: number;
+  advances: VendorAdvanceRow[];
 }
 
 export interface VendorBillWrite {
@@ -112,6 +130,11 @@ export interface VendorPaymentWrite {
   requestId: string;
 }
 
+export interface VendorAdvanceWrite extends VendorPaymentWrite {
+  eventsId: number;
+  vendorId: number;
+}
+
 export interface MarginRow {
   eventsId: number;
   guestName: string | null;
@@ -129,8 +152,9 @@ export interface TdsPayableRow {
   paidOn: string;
   vendorName: string;
   pan: string | null;
+  /** "Advance" for a payment with no bill yet. */
   billNumber: string;
-  billTaxable: number;
+  billTaxable: number | null;
   paid: number;
   tds: number;
   section: string | null;
@@ -139,7 +163,7 @@ export interface TdsPayableRow {
   depositDue: string;
 }
 
-export type VendorReport = 'dues' | 'margin' | 'tds';
+export type VendorReport = 'dues' | 'advances' | 'margin' | 'tds';
 
 /** Vendors, their bills for each event, the venue's payments to them, and the margin, dues and TDS reports. */
 @Injectable({ providedIn: 'root' })
@@ -181,6 +205,24 @@ export class VendorsService {
     return this.http.post<VendorPaymentRow>(`${this.api}/bills/${billId}/pay`, body, this.quiet);
   }
 
+  payAdvance(body: VendorAdvanceWrite): Observable<VendorAdvanceRow> {
+    return this.http.post<VendorAdvanceRow>(`${this.api}/advances`, body, this.quiet);
+  }
+
+  /** Counts an advance against a bill from the same vendor for the same booking. */
+  applyAdvance(paymentId: number, vendorBillId: number): Observable<void> {
+    return this.http.post<void>(`${this.api}/payments/${paymentId}/apply`, { vendorBillId }, this.quiet);
+  }
+
+  /** Moves an advance back off the bill it was counted against. */
+  unapplyAdvance(paymentId: number): Observable<void> {
+    return this.http.post<void>(`${this.api}/payments/${paymentId}/unapply`, {}, this.quiet);
+  }
+
+  advances(): Observable<VendorAdvanceRow[]> {
+    return this.http.get<VendorAdvanceRow[]>(`${this.api}/advances`, this.quiet);
+  }
+
   reversePayment(id: number, reason: string): Observable<void> {
     return this.http.post<void>(`${this.api}/payments/${id}/reverse`, { reason }, this.quiet);
   }
@@ -197,9 +239,9 @@ export class VendorsService {
     return this.http.get<TdsPayableRow[]>(`${this.api}/tds`, { params: { from, to }, ...this.quiet });
   }
 
-  /** A report as a spreadsheet file (dues ignores the dates). */
+  /** A report as a spreadsheet file (dues and advances ignore the dates). */
   csv(report: VendorReport, from = '', to = ''): Observable<Blob> {
-    const params: Record<string, string> = report === 'dues' ? { format: 'csv' } : { from, to, format: 'csv' };
+    const params: Record<string, string> = report === 'dues' || report === 'advances' ? { format: 'csv' } : { from, to, format: 'csv' };
     return this.http.get(`${this.api}/${report}`, { params, responseType: 'blob', ...this.quiet });
   }
 }

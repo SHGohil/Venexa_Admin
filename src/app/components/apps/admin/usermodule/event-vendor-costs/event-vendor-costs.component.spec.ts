@@ -3,7 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { environment } from 'src/environments/environment';
 import { ToastService } from 'src/app/shared/services/toast.service';
-import { VendorBillRow } from 'src/app/shared/services/vendors.service';
+import { VendorAdvanceRow, VendorBillRow } from 'src/app/shared/services/vendors.service';
 import { EventVendorCostsComponent } from './event-vendor-costs.component';
 
 describe('EventVendorCostsComponent', () => {
@@ -83,7 +83,7 @@ describe('EventVendorCostsComponent', () => {
 
   it('adds up the bill as typed and records it once per form', () => {
     component.vendors = [{ vendorId: 2, name: 'Shree Decorators', category: 'Decor', contactName: null, phone: null, email: null, address: null,
-      gstin: null, pan: null, notes: null, isActive: true, bills: 0, billed: 0, owed: 0 }];
+      gstin: null, pan: null, notes: null, isActive: true, bills: 0, billed: 0, owed: 0, advances: 0 }];
     component.openBill();
     component.bill!.vendorId = 2;
     component.vendorChosen();
@@ -99,8 +99,47 @@ describe('EventVendorCostsComponent', () => {
     expect(req.request.body).toEqual(jasmine.objectContaining({ eventsId: 12, vendorId: 2, billNumber: 'DEC-7', taxable: 12000, gst: 0, roundOff: 0.4, category: 'Decor' }));
     expect(req.request.body.requestId).toBeTruthy();
     req.flush({});
-    backend.expectOne(`${api}/Vendors/event/12`).flush({ eventsId: 12, revenue: 0, revenueBasis: 'Not priced', cost: 12000, margin: -12000, marginPercent: null, owed: 12000.4, bills: [] });
+    backend.expectOne(`${api}/Vendors/event/12`).flush({ eventsId: 12, revenue: 0, revenueBasis: 'Not priced', cost: 12000, margin: -12000, marginPercent: null, owed: 12000.4, bills: [], advancesHeld: 0, advances: [] });
     backend.expectOne(r => r.url === `${api}/Vendors`).flush([]);
     expect(component.bill).toBeNull();
+  });
+
+  const advance: VendorAdvanceRow = {
+    vendorId: 2, vendorName: 'Shree Decorators', vendorPan: 'AAACD1234E', eventsId: 12, guestName: 'Mehta wedding', eventDate: '2026-12-20',
+    payment: { vendorPaymentId: 9, paidOn: '2026-12-01', amount: 9800, tdsAmount: 200, tdsSection: '194C', tdsRate: 2, mode: 'Bank transfer', reference: null, status: 'Recorded', reverseReason: null, wasAdvance: false },
+  };
+
+  it('works out TDS on the whole advance, since there is no bill yet, and records it for the booking', () => {
+    component.openAdvance();
+    component.advance!.vendorId = 2;
+    component.advance!.amount = 10000;
+    component.advance!.section = 1;                    // 2% of the whole 10,000
+    component.advanceSectionChosen();
+    expect(component.advance!.tdsAmount).toBe(200);
+    expect(component.advance!.amount).toBe(9800);
+    component.advance!.section = null;                 // no TDS after all: the whole advance is paid
+    component.advanceSectionChosen();
+    expect(component.advance!.tdsAmount).toBe(0);
+    expect(component.advance!.amount).toBe(10000);
+
+    component.saveAdvance();
+    const req = backend.expectOne(`${api}/Vendors/advances`);
+    expect(req.request.body).toEqual(jasmine.objectContaining({ eventsId: 12, vendorId: 2, amount: 10000, tdsAmount: 0, paymentModeId: 2 }));
+    req.flush('Choose how the money was paid.', { status: 400, statusText: 'Bad Request' });
+    expect(component.error).toBe('Choose how the money was paid.');
+  });
+
+  it('offers only bills from the same vendor with something owed, picks the only one, and counts the advance against it', () => {
+    component.costs = {
+      eventsId: 12, revenue: 0, revenueBasis: 'Not priced', cost: 30000, margin: -30000, marginPercent: null, owed: 35400, advancesHeld: 10000, advances: [advance],
+      bills: [bill, { ...bill, vendorBillId: 5, vendorId: 3, vendorName: 'Other' }, { ...bill, vendorBillId: 6, due: 0 }],
+    };
+    expect(component.billsFor(2).map(b => b.vendorBillId)).toEqual([4]);
+    component.openApply(advance);
+    expect(component.applying!.billId).toBe(4);
+    component.saveApply();
+    backend.expectOne(`${api}/Vendors/payments/9/apply`).flush('The advance is more than this bill still needs.', { status: 409, statusText: 'Conflict' });
+    expect(component.error).toContain('more than this bill');
+    expect(component.applying).not.toBeNull();
   });
 });

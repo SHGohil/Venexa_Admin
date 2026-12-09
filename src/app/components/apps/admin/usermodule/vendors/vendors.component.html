@@ -57,7 +57,7 @@
                   <td>{{ v.contactName }}<div class="ui-small ui-faint">{{ v.phone }}@if (v.email) { · {{ v.email }} }</div></td>
                   <td class="ui-small">{{ v.gstin || 'Not registered' }}<div class="ui-faint">{{ v.pan || 'No PAN' }}</div></td>
                   <td class="ui-num ui-tabular">{{ v.bills }}<div class="ui-small ui-faint">₹{{ v.billed | number:'1.2-2' }}</div></td>
-                  <td class="ui-num ui-tabular">₹{{ v.owed | number:'1.2-2' }}</td>
+                  <td class="ui-num ui-tabular">₹{{ v.owed | number:'1.2-2' }}@if (v.advances > 0) { <div class="ui-small ui-faint">₹{{ v.advances | number:'1.2-2' }} advanced, no bill yet</div> }</td>
                   <td class="vn-row-actions">@if (canManage) { <button type="button" class="ui-btn ui-btn-sm ui-btn-ghost" (click)="edit(v)">Change</button> }</td>
                 </tr>
               }
@@ -75,9 +75,9 @@
       </div>
       @if (failed) {
         <app-empty-state tone="error" title="The list could not be loaded" [text]="failed"></app-empty-state>
-      } @else if (!loading && !dues.length) {
+      } @else if (!loading && !dues.length && !advances.length) {
         <app-empty-state icon="check-circle" title="Nothing is owed to vendors" text="Bills appear here until they are paid in full."></app-empty-state>
-      } @else {
+      } @else if (dues.length) {
         <p class="vn-total">Still owed: <b class="ui-tabular">₹{{ owedTotal | number:'1.2-2' }}</b></p>
         <div class="ui-table-wrap">
           <table class="ui-table">
@@ -92,6 +92,28 @@
                   <td class="ui-num ui-tabular">{{ d.total | number:'1.2-2' }}</td>
                   <td class="ui-num ui-tabular">{{ d.paid + d.tds | number:'1.2-2' }}</td>
                   <td class="ui-num ui-tabular vn-strong">{{ d.due | number:'1.2-2' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+      @if (!failed && advances.length) {
+        <div class="ui-card-head vn-head">
+          <p class="ui-help vn-grow"><b>Advances with no bill yet: ₹{{ advancesTotal | number:'1.2-2' }}.</b> Count each against the vendor's bill on the booking once it comes.</p>
+          <button type="button" class="ui-btn" (click)="download('advances')">Download (CSV)</button>
+        </div>
+        <div class="ui-table-wrap">
+          <table class="ui-table">
+            <thead><tr><th>Vendor</th><th>Paid</th><th>Booking</th><th class="ui-num">Days</th><th class="ui-num">Paid + TDS</th></tr></thead>
+            <tbody>
+              @for (a of advances; track a.payment.vendorPaymentId) {
+                <tr>
+                  <td>{{ a.vendorName }}</td>
+                  <td>{{ a.payment.paidOn | date:'dd MMM yyyy' }}<div class="ui-small ui-faint">{{ a.payment.mode }}@if (a.payment.reference) { · {{ a.payment.reference }} }</div></td>
+                  <td><a [routerLink]="['/bookings', a.eventsId]">{{ a.guestName || ('Booking ' + a.eventsId) }}</a><div class="ui-small ui-faint">{{ a.eventDate | date:'dd MMM yyyy' }}</div></td>
+                  <td class="ui-num ui-tabular">{{ ageOf(a.payment.paidOn) }}</td>
+                  <td class="ui-num ui-tabular vn-strong">{{ a.payment.amount + a.payment.tdsAmount | number:'1.2-2' }}</td>
                 </tr>
               }
             </tbody>
@@ -165,7 +187,7 @@
               @for (r of tdsRows; track r.vendorPaymentId) {
                 <tr>
                   <td>{{ r.paidOn | date:'dd MMM yyyy' }}</td><td>{{ r.vendorName }}</td><td [class.vn-loss]="!r.pan">{{ r.pan || 'No PAN' }}</td><td>{{ r.billNumber }}</td>
-                  <td class="ui-num ui-tabular">{{ r.billTaxable | number:'1.2-2' }}</td><td class="ui-num ui-tabular">{{ r.paid | number:'1.2-2' }}</td>
+                  <td class="ui-num ui-tabular">{{ r.billTaxable === null ? '' : (r.billTaxable | number:'1.2-2') }}</td><td class="ui-num ui-tabular">{{ r.paid | number:'1.2-2' }}</td>
                   <td class="ui-num ui-tabular">{{ r.tds | number:'1.2-2' }}</td><td>{{ r.section }}@if (r.rate !== null) { ({{ r.rate }}%) }</td><td>{{ r.quarter }}</td>
                 </tr>
               }

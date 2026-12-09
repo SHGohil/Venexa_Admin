@@ -4,7 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { forkJoin, of } from 'rxjs';
 import { PaymentMode, PaymentsService } from 'src/app/shared/services/payments.service';
 import { ToastService } from 'src/app/shared/services/toast.service';
-import { EventCosts, TdsSectionOption, VendorBillRow, VendorRow, VendorsService } from 'src/app/shared/services/vendors.service';
+import { EventCosts, TdsSectionOption, VendorAdvanceRow, VendorBillRow, VendorRow, VendorsService } from 'src/app/shared/services/vendors.service';
 import { apiErrorText } from 'src/app/shared/utils/api-error';
 import { localDay } from 'src/app/shared/utils/local-day';
 import { newRequestId } from 'src/app/shared/utils/request-id';
@@ -12,10 +12,13 @@ import { newRequestId } from 'src/app/shared/utils/request-id';
 interface BillForm { vendorId: number | null; category: string; billNumber: string; billDate: string; taxable: number | null; gst: number | null; roundOff: number | null; description: string; requestId: string; }
 interface PayForm { billId: number; paidOn: string; amount: number | null; section: number | null; tdsAmount: number | null; paymentModeId: number | null; reference: string; requestId: string; }
 interface UndoForm { kind: 'bill' | 'payment'; id: number; reason: string; }
+interface AdvanceForm { vendorId: number | null; paidOn: string; amount: number | null; section: number | null; tdsAmount: number | null; paymentModeId: number | null; reference: string; requestId: string; }
+interface ApplyForm { paymentId: number; vendorId: number; billId: number | null; }
 
 /**
- * A booking's vendors: their bills (the event's cost before GST), what was paid against each with the TDS kept back, and the
- * margin left from the booking's income. Recording needs vendors.manage; the API checks every amount.
+ * A booking's vendors: their bills (the event's cost before GST), what was paid against each with the TDS kept back, advances paid
+ * before a bill came (counted against the bill once it is recorded), and the margin left from the booking's income. Recording needs
+ * vendors.manage; the API checks every amount.
  */
 @Component({
   selector: 'app-event-vendor-costs',
@@ -44,6 +47,8 @@ export class EventVendorCostsComponent implements OnInit {
   bill: BillForm | null = null;
   pay: PayForm | null = null;
   undo: UndoForm | null = null;
+  advance: AdvanceForm | null = null;
+  applying: ApplyForm | null = null;
   saving = false;
   error: string | null = null;
 
@@ -73,6 +78,11 @@ export class EventVendorCostsComponent implements OnInit {
   get live(): VendorBillRow[] { return this.costs?.bills.filter(b => b.status === 'Recorded') ?? []; }
   get cancelled(): VendorBillRow[] { return this.costs?.bills.filter(b => b.status === 'Cancelled') ?? []; }
   hasPayments(b: VendorBillRow): boolean { return b.payments.some(p => p.status === 'Recorded'); }
+  get liveAdvances(): VendorAdvanceRow[] { return this.costs?.advances.filter(a => a.payment.status === 'Recorded') ?? []; }
+  get reversedAdvances(): VendorAdvanceRow[] { return this.costs?.advances.filter(a => a.payment.status === 'Reversed') ?? []; }
+
+  /** The bills an advance may go against: the same vendor's live bills on this booking with something still owed. */
+  billsFor(vendorId: number): VendorBillRow[] { return this.live.filter(b => b.vendorId === vendorId && b.due > 0); }
 
   // ---- add a bill -------------------------------------------------------------------------------------------------
 
@@ -157,6 +167,84 @@ export class EventVendorCostsComponent implements OnInit {
     });
   }
 
+  // ---- an advance before the bill ---------------------------------------------------------------------------------
+
+  openAdvance(): void {
+    this.closeForms();
+    this.advance = { vendorId: null, paidOn: localDay(), amount: null, section: null, tdsAmount: 0, paymentModeId: this.modes[0]?.paymentModeId ?? null, reference: '', requestId: newRequestId() };
+  }
+
+  get advanceVendor(): VendorRow | undefined { return this.vendors.find(v => v.vendorId === this.advance?.vendorId); }
+
+  /**
+   * A section chosen for an advance: there is no bill yet, so the TDS is worked out on the whole advance (what is paid plus what is
+   * kept back), and what is paid is the rest. Both stay editable.
+   */
+  advanceSectionChosen(): void {
+    const a = this.advance;
+    if (!a) { return; }
+    const gross = round2((a.amount ?? 0) + (a.tdsAmount ?? 0));
+    const rate = a.section === null ? null : this.sections[a.section]?.rate ?? null;
+    a.tdsAmount = rate === null ? (a.section === null ? 0 : a.tdsAmount) : Math.round(gross * rate / 100);
+    a.amount = round2(gross - (a.tdsAmount ?? 0));
+  }
+
+  saveAdvance(): void {
+    const a = this.advance;
+    if (!a || this.saving) { return; }
+    const tds = a.tdsAmount ?? 0;
+    if (!a.vendorId || (a.amount ?? 0) + tds <= 0 || !a.paymentModeId) {
+      this.error = 'Choose the vendor and give the amount paid and how it was paid.';
+      return;
+    }
+    const section = tds > 0 && a.section !== null ? this.sections[a.section] : null;
+    if (tds > 0 && !section) {
+      this.error = 'Choose the section the TDS is deducted under.';
+      return;
+    }
+    this.saving = true;
+    this.error = null;
+    this.vendorsApi.payAdvance({
+      eventsId: this.eventId, vendorId: a.vendorId, paidOn: a.paidOn, amount: a.amount ?? 0, tdsAmount: tds, tdsSection: section?.code ?? null,
+      tdsRate: section?.rate ?? null, paymentModeId: a.paymentModeId, reference: a.reference.trim() || null, requestId: a.requestId,
+    }).subscribe({
+      next: () => this.done('Advance recorded'),
+      error: e => this.failedSave(e, 'The advance could not be recorded.'),
+    });
+  }
+
+  openApply(a: VendorAdvanceRow): void {
+    this.closeForms();
+    const bills = this.billsFor(a.vendorId);
+    this.applying = { paymentId: a.payment.vendorPaymentId, vendorId: a.vendorId, billId: bills.length === 1 ? bills[0].vendorBillId : null };
+  }
+
+  saveApply(): void {
+    const f = this.applying;
+    if (!f || this.saving) { return; }
+    if (!f.billId) {
+      this.error = 'Choose the bill.';
+      return;
+    }
+    this.saving = true;
+    this.error = null;
+    this.vendorsApi.applyAdvance(f.paymentId, f.billId).subscribe({
+      next: () => this.done('Advance counted against the bill'),
+      error: e => this.failedSave(e, 'The advance could not be counted against that bill.'),
+    });
+  }
+
+  /** An advance counted against the wrong bill goes back to being an advance; nothing is undone in the books. */
+  unapply(paymentId: number): void {
+    if (this.saving) { return; }
+    this.closeForms();
+    this.saving = true;
+    this.vendorsApi.unapplyAdvance(paymentId).subscribe({
+      next: () => this.done('Moved back to advances'),
+      error: e => { this.failedSave(e, 'That could not be done.'); this.toast.error(this.error ?? 'That could not be done.'); },
+    });
+  }
+
   // ---- cancel a bill or reverse a payment -------------------------------------------------------------------------
 
   openUndo(kind: 'bill' | 'payment', id: number): void {
@@ -184,6 +272,8 @@ export class EventVendorCostsComponent implements OnInit {
     this.bill = null;
     this.pay = null;
     this.undo = null;
+    this.advance = null;
+    this.applying = null;
     this.error = null;
   }
 

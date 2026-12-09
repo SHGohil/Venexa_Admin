@@ -39,6 +39,11 @@ module.exports = tseslint.config(
       // report thousands of pre-existing violations and drown out new ones.
       "@typescript-eslint/no-explicit-any": "off",
       "@typescript-eslint/no-unused-vars": "warn",
+      // Two migrations still to do, reported as warnings so that lint can gate on errors. Every component is pinned to
+      // ChangeDetectionStrategy.Eager (Angular 22 made OnPush the default); moving one to OnPush changes when its screen redraws
+      // and needs that screen checked by hand. The NgModule-declared components move to standalone as a separate piece of work.
+      "@angular-eslint/prefer-on-push-component-change-detection": "warn",
+      "@angular-eslint/prefer-standalone": "warn",
       // SweetAlert2 renders `title` and `html` as HTML. A customer name from the public enquiry form put into a title ran as
       // script in a staff member's browser. Put data in `titleText` or `text`, which are plain text.
       "no-restricted-syntax": [

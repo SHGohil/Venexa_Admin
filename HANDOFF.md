@@ -37,8 +37,8 @@ whose environment points at the local API.
 3. (Done 2026-10-31) The app builds with the new `@angular/build:application` builder; output is still `dist/cuba` (`outputPath.browser` is "").
 4. Check that the **live** API really enforces sign-in. During testing it appeared to answer a request carrying a made-up
    token (not confirmed). The API in this repo's sibling does enforce it.
-5. Optional: components to OnPush, `strict` back on in `tsconfig.base.json`, the ~400 ESLint findings (`npm run lint`,
-   old style debt), Sass `@import` -> `@use`. (Done 2026-12-09: `package.json` is `venexa-admin`, the unused
+5. Optional: components to OnPush and to standalone (the lint warnings; `npm run lint` has no errors since 2026-12-09),
+   `strict` back on in `tsconfig.base.json`, Sass `@import` -> `@use`. (Done 2026-12-09: `package.json` is `venexa-admin`, the unused
    ngx-translate setup and carousel options are gone. The Angular project and `dist/cuba` keep the old name, which
    the e2e script and the deploy steps use.)
 

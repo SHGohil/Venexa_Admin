@@ -205,7 +205,6 @@ CDK menu (`cdkMenuTriggerFor`, `.ui-menu`). ng-select is still used for multi-se
 - TypeScript 6 turns `strict` on by default; `tsconfig.base.json` sets `"strict": false` to keep the
   app's existing behaviour. Angular 22 made OnPush the default, so the update pinned every existing
   component to `ChangeDetectionStrategy.Eager`. Moving components to OnPush is a separate piece of work.
-- `@ngx-translate` 18 has no `TranslateModule`: the pipe is imported directly in `SharedModule`, and
-  `provideTranslateService` / `provideTranslateHttpLoader` are registered in `AppModule`.
-- ESLint reports ~400 findings, almost all pre-existing style debt (`no-var`,
-  `@angular-eslint/prefer-inject`) unrelated to the re-skin.
+- `npm run lint` has no errors since 09 Dec 2026, and CI fails on a new one. Services and components use `inject()`, not
+  constructor parameters (a spec gives stubs as providers and calls `TestBed.runInInjectionContext(() => new X())`). The
+  warnings left are the two migrations still to do (OnPush, standalone) and unused variables.

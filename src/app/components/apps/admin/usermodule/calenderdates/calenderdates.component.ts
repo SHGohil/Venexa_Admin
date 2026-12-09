@@ -67,18 +67,18 @@ export class CalenderdatesComponent implements OnInit {
 
 
   calendarData: any;
-  specialdates: Object;
+  specialdates: object;
   oneeventdata: any;
   clickedMonth: any;
   venuedata$: Observable<any[]>;
-  eventtypedata: Object;
-  eventtimedata: Object;
-  venuedata: Object;
+  eventtypedata: object;
+  eventtimedata: object;
+  venuedata: object;
   name: string;
   containerHeight = 50;
   typeata$: Observable<{ label: any; value: any; }[]>;
-  statusdata: Object;
-  eventFoodtypedata: Object;
+  statusdata: object;
+  eventFoodtypedata: object;
   showevents: boolean = false;
   
   
@@ -103,7 +103,7 @@ export class CalenderdatesComponent implements OnInit {
   bootstrap: any;
   currentStatus: any;
 
-  onecalendarData: Object;
+  onecalendarData: object;
   eventdatedata: any=[];
   currentdateselected: any;
   years: number[] = [];
@@ -142,7 +142,7 @@ this.selectedIndex = this.months.indexOf(this.months[currentMonth]);
     if (typeof window !== 'undefined' && window.localStorage) {
       user = localStorage.getItem('user');
     }
-    var userdata = JSON.parse(user);
+    const userdata = JSON.parse(user);
     if(userdata!=undefined){
 
       this.loginroleid = userdata.userdata.roleId;
@@ -170,7 +170,7 @@ this.selectedIndex = this.months.indexOf(this.months[currentMonth]);
   }
   currentMonth() {
 
-   var month = this.selectedIndex+1;
+   const month = this.selectedIndex+1;
    this.getonecaledetdata(month);
    this.currentMonthIndex=this.selectedIndex;
     return this.months[this.currentMonthIndex];
@@ -441,7 +441,7 @@ private applyLatestMonth(): void {
   }
   onclickdata(day,name) {
     this.showedit=false;
-   var date = day.date;
+   const date = day.date;
    this.selectedDay = this.dayKey(date);
    this.currentdateselected = date;
    this.getoncedatedata(date);
@@ -585,8 +585,8 @@ private applyLatestMonth(): void {
   }
 
   /** The arrows: a week at a time in week view, otherwise a month. */
-  previous(): void { this.view === 'week' ? this.shiftWeek(-7) : this.previousMonth(); }
-  next(): void { this.view === 'week' ? this.shiftWeek(7) : this.nextMonth(); }
+  previous(): void { if (this.view === 'week') { this.shiftWeek(-7); } else { this.previousMonth(); } }
+  next(): void { if (this.view === 'week') { this.shiftWeek(7); } else { this.nextMonth(); } }
   get canGoPrevious(): boolean { return this.view === 'week' ? this.weekInRange(-7) : this.canGoBack; }
   get canGoNext(): boolean { return this.view === 'week' ? this.weekInRange(7) : this.canGoForward; }
   get unit(): string { return this.view === 'week' ? 'week' : 'month'; }

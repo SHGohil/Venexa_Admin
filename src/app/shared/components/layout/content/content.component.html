@@ -1,6 +1,6 @@
 <div class="ui-app" [class.ui-collapsed]="navServices.collapseSidebar" [class.ui-menu-open]="!navServices.collapseSidebar">
   <app-sidebar></app-sidebar>
-  <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -- a pointer shortcut; Escape and the menu button close the drawer from the keyboard -->
+   
   <div class="ui-scrim" aria-hidden="true" (click)="navServices.collapseSidebar = true"></div>
   <div class="ui-main" #main>
     <app-header></app-header>

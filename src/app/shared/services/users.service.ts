@@ -16,7 +16,7 @@ export class UsersService {
     
     const headers = new HttpHeaders().set('Authorization', `Bearer ${this.token}`);
   
-    var url = environment.backendAPIURL+`/Users`
+    const url = environment.backendAPIURL+`/Users`
 
     return this.http.get(url, { headers, responseType: 'json' });
   }
@@ -24,21 +24,14 @@ export class UsersService {
     
     const headers = new HttpHeaders().set('Authorization', `Bearer ${this.token}`);
   
-    var url = environment.backendAPIURL+`/Roles`
+    const url = environment.backendAPIURL+`/Roles`
 
     return this.http.get(url, { headers, responseType: 'json' });
   }
 postusers(id , data) {
     
     const headers = new HttpHeaders().set('Authorization', `Bearer ${this.token}`);
-  if(id==0){
-
-    var url = environment.backendAPIURL+`/Users`
-  }
-  else{
-
-    var url = environment.backendAPIURL+`/Users/${id}`
-  }
+  const url = id == 0 ? environment.backendAPIURL + `/Users` : environment.backendAPIURL + `/Users/${id}`;
 
     return this.http.post(url,data, { headers, responseType: 'json' });
   }
@@ -47,7 +40,7 @@ dleleteusers(id , data) {
     const headers = new HttpHeaders().set('Authorization', `Bearer ${this.token}`);
 
   
-    var url = environment.backendAPIURL+`/Users/${id}/delete`
+    const url = environment.backendAPIURL+`/Users/${id}/delete`
 
 
     return this.http.post(url,data, { headers, responseType: 'json' });

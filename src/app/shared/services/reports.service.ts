@@ -47,7 +47,7 @@ export class ReportsService {
     
     const headers = new HttpHeaders().set('Authorization', `Bearer ${this.token}`);
     const date = new Date().toISOString().split('.')[0];
-    var url = environment.backendAPIURL+`/Events/${id}`
+    const url = environment.backendAPIURL+`/Events/${id}`
     // var url = environment.backendAPIURL+`/Events/0/status`
 
     return this.http.get(url, { headers, responseType: 'json' });
@@ -56,7 +56,7 @@ export class ReportsService {
     
     const headers = new HttpHeaders().set('Authorization', `Bearer ${this.token}`);
     const date = new Date().toISOString().split('.')[0];
-    var url = environment.backendAPIURL+`/EventStatus`
+    const url = environment.backendAPIURL+`/EventStatus`
     // var url = environment.backendAPIURL+`/Events/0/status`
 
     return this.http.get(url, { headers, responseType: 'json' });
@@ -71,7 +71,7 @@ export class ReportsService {
   */
  reset(userId:any, currentPassword:string, newPassword:string){
   const headers = new HttpHeaders().set('Authorization', `Bearer ${this.token}`);
-  var url = environment.backendAPIURL+`/resetpassword`
+  const url = environment.backendAPIURL+`/resetpassword`
 
   return this.http.post(url, { userId, currentPassword, newPassword }, { headers, responseType: 'json', context: skipGlobalErrorDialog() });
  }
@@ -79,14 +79,14 @@ export class ReportsService {
  eventstartandendtime(id:any){
   const headers = new HttpHeaders().set('Authorization', `Bearer ${this.token}`);
 
-  var url = environment.backendAPIURL+`/Available?eventid=${encodeURIComponent(String(id))}`
+  const url = environment.backendAPIURL+`/Available?eventid=${encodeURIComponent(String(id))}`
 
   return this.http.post(url, null,{ headers, responseType: 'json' });
  }
  eventstartandendtimebydate(id:any,date:any){
   const headers = new HttpHeaders().set('Authorization', `Bearer ${this.token}`);
 
-  var url = environment.backendAPIURL+`/Available/available/${encodeURIComponent(String(id))}?date=${encodeURIComponent(String(date))}`
+  const url = environment.backendAPIURL+`/Available/available/${encodeURIComponent(String(id))}?date=${encodeURIComponent(String(date))}`
 
   return this.http.post(url, null,{ headers, responseType: 'json' });
  }

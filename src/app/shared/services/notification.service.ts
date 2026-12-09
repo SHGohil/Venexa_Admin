@@ -47,7 +47,7 @@ export class NotificationService {
  getEventdetail(id) {
   const headers = new HttpHeaders().set('Authorization', `Bearer ${this.token}`);
   // const date = new Date().toISOString().split('.')[0];
-  var url = environment.backendAPIURL+`/Events/${id}`
+  const url = environment.backendAPIURL+`/Events/${id}`
   // var url = environment.backendAPIURL+`/Events/0/status`
  
   return this.http.get(url, { headers, responseType: 'json' });

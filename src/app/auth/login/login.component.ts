@@ -1,4 +1,4 @@
-import { Component, OnInit, ChangeDetectionStrategy, inject } from "@angular/core";
+import { Component, ChangeDetectionStrategy, inject } from "@angular/core";
 import { FormBuilder, Validators, FormGroup } from "@angular/forms";
 import { HttpErrorResponse } from "@angular/common/http";
 import { ActivatedRoute, Router } from "@angular/router";
@@ -18,7 +18,7 @@ type LoginMode = 'signin' | 'forgot' | 'reset';
     changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
-export class LoginComponent implements OnInit {
+export class LoginComponent {
   public newUser = false;
   public loginForm: FormGroup;
   public show: boolean = false
@@ -51,10 +51,8 @@ export class LoginComponent implements OnInit {
     });
   }
 
-  ngOnInit() {}
-
   login() {
-      let user = {
+      const user = {
         email: this.loginForm.value["email"],
         password: this.loginForm.value["password"],
       };

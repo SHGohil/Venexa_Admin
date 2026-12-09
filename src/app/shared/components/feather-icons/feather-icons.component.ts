@@ -10,7 +10,7 @@ import * as feather from 'feather-icons';
 })
 export class FeatherIconsComponent implements OnInit {
 
-  @Input('icon') public icon;
+  @Input() public icon;
 
   constructor() { }
 

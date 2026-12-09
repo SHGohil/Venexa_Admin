@@ -1,4 +1,4 @@
-import { AfterViewInit, Component, OnInit, ChangeDetectionStrategy, DoCheck, ElementRef, Injector, ViewChild, afterNextRender, inject } from '@angular/core';
+import { AfterViewInit, Component, ChangeDetectionStrategy, DoCheck, ElementRef, Injector, ViewChild, afterNextRender, inject } from '@angular/core';
 import { ActivatedRoute } from '@angular/router'
 import * as feather from 'feather-icons';
 import { LayoutService } from '../../../services/layout.service';
@@ -11,7 +11,7 @@ import { NavService } from '../../../services/nav.service';
     changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
-export class ContentComponent implements OnInit, AfterViewInit, DoCheck {
+export class ContentComponent implements AfterViewInit, DoCheck {
 
   /**
    * Collapsing or expanding the desktop rail (luxe skin). The grid column changes once (a single layout pass) and the
@@ -87,9 +87,6 @@ export class ContentComponent implements OnInit, AfterViewInit, DoCheck {
         return "compact-wrapper"
     }
   }
-  
-  ngOnInit() {
-    
-  }
+
 
 }

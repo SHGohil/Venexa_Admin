@@ -53,7 +53,7 @@ userdata: any[];
       (u.mobileNumber || '').toString().toLowerCase().includes(term)
     );
   }
-  rolesdata: Object;
+  rolesdata: object;
   public show: boolean = false
   userForm: FormGroup;
   flag: number;
@@ -219,7 +219,7 @@ postUser(val){
     
   if(this.flag==1){
 
-    let obj ={
+    const obj ={
       userName:val.userName,
       mobileNumber:val.mobileNumber,
       email:val.email,
@@ -264,7 +264,7 @@ postUser(val){
 }
 
 private saveEditedUser(val){
-let obj={
+const obj={
       userId:val.userId,
       userName:val.userName,
       mobileNumber:val.mobileNumber,

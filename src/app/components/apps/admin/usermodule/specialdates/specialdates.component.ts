@@ -46,7 +46,7 @@ export class SpecialdatesComponent implements OnInit {
     if (typeof window !== 'undefined' && window.localStorage) {
       user = localStorage.getItem('user');
     }
-    var userdata = JSON.parse(user);
+    const userdata = JSON.parse(user);
     this.loginid = userdata.userdata.userId;
   }
 
@@ -55,7 +55,7 @@ export class SpecialdatesComponent implements OnInit {
     if (typeof window !== 'undefined' && window.localStorage) {
       user = localStorage.getItem('user');
     }
-    var userdata = JSON.parse(user);
+    const userdata = JSON.parse(user);
     if(userdata!=undefined){
 
       this.loginroleid = userdata.userdata.roleId;
@@ -136,7 +136,7 @@ export class SpecialdatesComponent implements OnInit {
   post() {
     if (!this.canSave) return;
     this.saving = true;
-    let obj = {
+    const obj = {
       "dates": this.selectedDates, // Assuming this is where you want to post selected dates
       "year": this.currentYear,
       "createdBy": this.loginid,

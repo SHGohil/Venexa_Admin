@@ -8,5 +8,5 @@ import { Component, Input, ChangeDetectionStrategy } from "@angular/core";
     standalone: false
 })
 export class SvgIconComponent {
-  @Input("icon") public icon;
+  @Input() public icon;
 }

@@ -2,6 +2,9 @@ import { AfterViewInit, Directive, DoCheck, ElementRef, HostListener, Input, OnD
 import { FormGroupDirective, NgControl } from '@angular/forms';
 import { Subscription } from 'rxjs';
 
+/* eslint-disable @angular-eslint/directive-selector -- these attach to markup every screen already has (the .ui-dd menus, role="tablist",
+   form controls, form[formGroup]) so no template has to opt in; an app- attribute prefix would defeat that. */
+
 // Backlog T38: keyboard and screen-reader behaviour that every screen should have, applied in one place rather than screen by screen.
 
 /**

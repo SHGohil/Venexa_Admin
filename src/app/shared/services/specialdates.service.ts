@@ -15,7 +15,7 @@ export class SpecialdatesService {
   calenderdates(id){
     const headers = new HttpHeaders().set('Authorization', `Bearer ${this.token}`);
     const date = new Date().toISOString().split('.')[0];
-    var url = environment.backendAPIURL+`/SpecialDateCalender?year=${encodeURIComponent(String(id))}`
+    const url = environment.backendAPIURL+`/SpecialDateCalender?year=${encodeURIComponent(String(id))}`
 
     return this.http.get(url, { headers, responseType: 'json' });
   }
@@ -24,14 +24,14 @@ export class SpecialdatesService {
     
     const headers = new HttpHeaders().set('Authorization', `Bearer ${this.token}`);
     const date = new Date().toISOString().split('.')[0];
-    var url = environment.backendAPIURL+`/SpecialDates`
+    const url = environment.backendAPIURL+`/SpecialDates`
 
     return this.http.get(url, { headers, responseType: 'json' });
  }
   postspecialdates(data) {
     
     const headers = new HttpHeaders().set('Authorization', `Bearer ${this.token}`);
-    var url = environment.backendAPIURL+`/SpecialDatesPosting`
+    const url = environment.backendAPIURL+`/SpecialDatesPosting`
 
     return this.http.post(url,data, { headers, responseType: 'json' });
  }

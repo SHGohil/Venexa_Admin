@@ -19,7 +19,7 @@ export class AppComponent {
     map(v => v[1]),
   );
   
-  constructor(@Inject(PLATFORM_ID) private platformId: Object,
+  constructor(@Inject(PLATFORM_ID) private platformId: object,
     private loader: LoadingBarService) {
   }
 

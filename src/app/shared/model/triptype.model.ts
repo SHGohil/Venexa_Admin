@@ -23,7 +23,7 @@ export interface triptypesbyid
         "nightCharges": number,
         "chargesperMinute": number,
         "pricePerKilometers": number,
-        "isTripOneway": Boolean
+        "isTripOneway": boolean
       }
     ]
   }
@@ -38,5 +38,5 @@ export interface triptypesbyid
     "nightCharges": number,
     "chargesperMinute": number,
     "pricePerKilometers": number,
-    "isTripOneway": Boolean
+    "isTripOneway": boolean
   }

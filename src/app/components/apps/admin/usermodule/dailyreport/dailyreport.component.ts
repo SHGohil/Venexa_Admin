@@ -36,8 +36,8 @@ export class DailyreportComponent  implements OnInit {
   activeTab: string = 'all';
   reportdata: any[]=[];
   statusid: any;
-  viewdails: Object;
-  eventstatusData: Object;
+  viewdails: object;
+  eventstatusData: object;
   form: FormGroup;
   multipleSelectedVenue: number[] = [];
   myForm: FormGroup<{ fname: FormControl<string>; }>;
@@ -46,14 +46,14 @@ export class DailyreportComponent  implements OnInit {
   /** The booking open in the edit dialog (the dialog itself is <app-editevent>). */
   editing: any = null;
   specialdates: any[];
-  venuedata: Object;
+  venuedata: object;
   loginid: any;
   roleid: any;
-  eventtypedata: Object;
+  eventtypedata: object;
   eventFoodtypedata: any;
-  statusdata: Object;
+  statusdata: object;
   status: number;
-  eventTimeData: Object;
+  eventTimeData: object;
   test: any;
   currentStatus: any;
   eventStatusId: any;
@@ -128,7 +128,7 @@ seleted_value: string = '';
   if (typeof window !== 'undefined' && window.localStorage) {
     user = localStorage.getItem('user');
   }
-  var userdata = JSON.parse(user);
+  const userdata = JSON.parse(user);
   if(userdata!=undefined){
 
     this.loginroleid = userdata.userdata.roleId;

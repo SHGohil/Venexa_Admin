@@ -9,7 +9,7 @@ import { Finding, contrast, focusOutline } from './a11y';
 for (const theme of ['light', 'dark']) {
   test(`contrast and focus, ${theme} theme`, async ({ page }) => {
     test.setTimeout(10 * 60_000);
-    await page.addInitScript(t => { try { localStorage.setItem('theme', t); } catch { } }, theme);
+    await page.addInitScript(t => { try { localStorage.setItem('theme', t); } catch { /* storage blocked: the default theme is fine */ } }, theme);
     await signInQuick(page);
 
     const all: (Finding & { route: string })[] = [];

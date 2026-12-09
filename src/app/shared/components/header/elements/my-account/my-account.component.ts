@@ -1,4 +1,4 @@
-import { Component, OnInit, ChangeDetectionStrategy, ChangeDetectorRef, TemplateRef, inject } from "@angular/core";
+import { Component, ChangeDetectionStrategy, ChangeDetectorRef, TemplateRef, inject } from "@angular/core";
 import { HttpErrorResponse } from "@angular/common/http";
 import { ModalRef, ModalService } from "src/app/shared/services/modal.service";
 import { ToastService } from "src/app/shared/services/toast.service";
@@ -18,7 +18,7 @@ import { apiErrorText } from 'src/app/shared/utils/api-error';
     changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
-export class MyAccountComponent implements OnInit {
+export class MyAccountComponent {
   public userName: string;
   roleid: any;
   username: any;
@@ -40,7 +40,6 @@ export class MyAccountComponent implements OnInit {
     this.username = readStoredUser()?.userdata?.userName ?? '';
   }
 
-  ngOnInit() {}
   redirect(id){
    
       this.router.navigateByUrl(id)

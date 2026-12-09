@@ -43,7 +43,7 @@ export class CalenderService {
     
     const headers = new HttpHeaders().set('Authorization', `Bearer ${this.token}`);
    
-    var url = environment.backendAPIURL+`/Calenderview/${id}`
+    const url = environment.backendAPIURL+`/Calenderview/${id}`
 
     return this.http.get(url, { headers, responseType: 'json' });
  } 
@@ -51,7 +51,7 @@ export class CalenderService {
     
     const headers = new HttpHeaders().set('Authorization', `Bearer ${this.token}`);
    
-    var url = environment.backendAPIURL+`/Calenderview/${id}/${month}`
+    const url = environment.backendAPIURL+`/Calenderview/${id}/${month}`
 
     return this.http.get(url, { headers, responseType: 'json' });
  } 
@@ -59,7 +59,7 @@ export class CalenderService {
     
     const headers = new HttpHeaders().set('Authorization', `Bearer ${this.token}`);
     const date = new Date().toISOString().split('.')[0];
-    var url = environment.backendAPIURL+`/SpecialDates`
+    const url = environment.backendAPIURL+`/SpecialDates`
 
     return this.http.get(url, { headers, responseType: 'json' });
  }
@@ -67,7 +67,7 @@ export class CalenderService {
 
  currentdateevents(date){
   const headers = new HttpHeaders().set('Authorization', `Bearer ${this.token}`);
-    var url = environment.backendAPIURL+`/Eventdetailsforcalender/0?date=${encodeURIComponent(String(date))}`
+    const url = environment.backendAPIURL+`/Eventdetailsforcalender/0?date=${encodeURIComponent(String(date))}`
 
     return this.http.get(url, { headers, responseType: 'json' });
  } 

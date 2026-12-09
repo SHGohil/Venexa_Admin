@@ -26,12 +26,12 @@ export async function contrast(page: Page): Promise<Finding[]> {
     const parse = (s: string): C | null => {
       let m = s.match(/^rgba?\(([^)]+)\)/);
       if (m) {
-        const p = m[1].split(/[\s,\/]+/).filter(Boolean).map(Number);
+        const p = m[1].split(/[\s,/]+/).filter(Boolean).map(Number);
         return { r: p[0], g: p[1], b: p[2], a: p.length > 3 ? p[3] : 1 };
       }
       m = s.match(/^color\(srgb ([^)]+)\)/);
       if (m) {
-        const p = m[1].split(/[\s\/]+/).filter(Boolean).map(Number);
+        const p = m[1].split(/[\s/]+/).filter(Boolean).map(Number);
         return { r: p[0] * 255, g: p[1] * 255, b: p[2] * 255, a: p.length > 3 ? p[3] : 1 };
       }
       return null;
@@ -137,7 +137,7 @@ export async function focusOutline(page: Page, stops = 12): Promise<Finding[]> {
       const parse = (s: string) => {
         const m = s.match(/^rgba?\(([^)]+)\)/);
         if (!m) return null;
-        const p = m[1].split(/[\s,\/]+/).filter(Boolean).map(Number);
+        const p = m[1].split(/[\s,/]+/).filter(Boolean).map(Number);
         return { r: p[0], g: p[1], b: p[2], a: p.length > 3 ? p[3] : 1 };
       };
       const lum = (c: any) => {

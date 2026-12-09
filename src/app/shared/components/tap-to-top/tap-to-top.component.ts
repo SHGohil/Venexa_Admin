@@ -1,4 +1,4 @@
-import { Component, OnInit, HostListener, ChangeDetectionStrategy } from '@angular/core';
+import { Component, HostListener, ChangeDetectionStrategy } from '@angular/core';
 import { ViewportScroller } from '@angular/common';
 
 @Component({
@@ -8,19 +8,16 @@ import { ViewportScroller } from '@angular/common';
     changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
-export class TapToTopComponent implements OnInit {
+export class TapToTopComponent {
   
   public show: boolean = false;
 
   constructor(private viewScroller: ViewportScroller) { }
 
-  ngOnInit(): void {
-  }
-
   // @HostListener Decorator
   @HostListener("window:scroll", [])
   onWindowScroll() {
-    let number = window.pageYOffset || document.documentElement.scrollTop || document.body.scrollTop || 0;
+    const number = window.pageYOffset || document.documentElement.scrollTop || document.body.scrollTop || 0;
   	if (number > 600) { 
   	  this.show = true;
   	} else {

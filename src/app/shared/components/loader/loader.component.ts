@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy, ChangeDetectionStrategy } from '@angular/core';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
 
 @Component({
     selector: 'app-loader',
@@ -7,7 +7,7 @@ import { Component, OnInit, OnDestroy, ChangeDetectionStrategy } from '@angular/
     changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
-export class LoaderComponent implements OnInit {
+export class LoaderComponent {
 
   public show: boolean = true;
 
@@ -16,9 +16,5 @@ export class LoaderComponent implements OnInit {
       this.show = false;
     }, 3000);
   }
-
-  ngOnInit() { }
-
-  ngOnDestroy() { }
 
 }

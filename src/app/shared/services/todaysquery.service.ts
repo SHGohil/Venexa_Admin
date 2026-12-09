@@ -19,7 +19,7 @@ export class TodaysqueryService {
     // Today by the local calendar (F6): toISOString() sent the UTC day and time, so from midnight to 05:30 in India the
     // API (which compares the date part only) answered with yesterday's events.
     const date = localDayStart();
-    var url = environment.backendAPIURL+`/Reports?date=${encodeURIComponent(String(date))}`
+    const url = environment.backendAPIURL+`/Reports?date=${encodeURIComponent(String(date))}`
 
     return this.http.get(url, { headers, responseType: 'json' });
  }
@@ -27,7 +27,7 @@ export class TodaysqueryService {
  getanalytics(year){
   const headers = new HttpHeaders().set('Authorization', `Bearer ${this.token}`);
   const date = new Date().toISOString().split('.')[0];
-  var url = environment.backendAPIURL+`/Analytics?year=${encodeURIComponent(String(year))}`
+  const url = environment.backendAPIURL+`/Analytics?year=${encodeURIComponent(String(year))}`
 
   return this.http.get(url, { headers, responseType: 'json' });
  }

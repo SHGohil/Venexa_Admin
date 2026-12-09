@@ -19,7 +19,7 @@ export class ChangerequestService {
   getchangerequest(){
     const headers = new HttpHeaders().set('Authorization', `Bearer ${this.token}`);
     const date = new Date().toISOString().split('.')[0];
-    var url = environment.backendAPIURL+`/EventChangeRequests?status=pending`
+    const url = environment.backendAPIURL+`/EventChangeRequests?status=pending`
 
     return this.http.get(url, { headers, responseType: 'json' });
   }
@@ -27,7 +27,7 @@ export class ChangerequestService {
   postChagereq(id,data){
     const headers = new HttpHeaders().set('Authorization', `Bearer ${this.token}`);
     const date = new Date().toISOString().split('.')[0];
-    var url = environment.backendAPIURL+`/EventChangeRequests/${id}`
+    const url = environment.backendAPIURL+`/EventChangeRequests/${id}`
 
     return this.http.post(url, data, { headers, responseType: 'json', context: skipGlobalErrorDialog() });
 

@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy, ChangeDetectionStrategy, inject } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy, inject } from '@angular/core';
 import { AbstractControl, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { ReportsService } from 'src/app/shared/services/reports.service';
 import { Subscription } from 'rxjs';
@@ -15,7 +15,7 @@ import { readStoredUser } from 'src/app/shared/services/auth-token';
     changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
-export class ResetpasswordComponent implements OnInit, OnDestroy {
+export class ResetpasswordComponent implements OnInit {
   public show: boolean = false;
   resetForm: any;
   private isFormValidating: boolean = false;
@@ -50,12 +50,6 @@ export class ResetpasswordComponent implements OnInit, OnDestroy {
   
     return password.value === confirmPassword.value ? null : { 'passwordMismatch': true };
   };
-  ngOnDestroy() {
-    // These two fields were declared but never assigned, so this method threw
-    // "Cannot read properties of undefined (reading 'unsubscribe')" every time
-    // the user navigated away from this page. There is nothing to clean up:
-    // the form is built with FormBuilder and nothing subscribes to valueChanges.
-  }
 
   showPassword() {
     this.show =!this.show;

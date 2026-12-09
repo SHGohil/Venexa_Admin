@@ -23,21 +23,21 @@ export class EventDataService {
     
     const headers = new HttpHeaders().set('Authorization', `Bearer ${this.token}`);
     const date = new Date().toISOString().split('.')[0];
-    var url = environment.backendAPIURL+`/Venues`
+    const url = environment.backendAPIURL+`/Venues`
 
     return this.http.get(url, { headers, responseType: 'json' });
  }
   getTime(dates:any,venues:any) {
     const headers = new HttpHeaders().set('Authorization', `Bearer ${this.token}`);
     const date = new Date().toISOString().split('.')[0];
-    var url = environment.backendAPIURL+`/EventTimes`
+    const url = environment.backendAPIURL+`/EventTimes`
 
     return this.http.get(url, { headers, responseType: 'json' });
  }
   getonTime(dates:any,venues:any) {
     const headers = new HttpHeaders().set('Authorization', `Bearer ${this.token}`);
     const date = new Date().toISOString().split('.')[0];
-    var url = environment.backendAPIURL+`/EventTimes/available?date=${encodeURIComponent(String(dates))}&venueIds=${encodeURIComponent(String(venues))}`
+    const url = environment.backendAPIURL+`/EventTimes/available?date=${encodeURIComponent(String(dates))}&venueIds=${encodeURIComponent(String(venues))}`
 
     return this.http.get(url, { headers, responseType: 'json' });
  }
@@ -45,7 +45,7 @@ export class EventDataService {
     
     const headers = new HttpHeaders().set('Authorization', `Bearer ${this.token}`);
     const date = new Date().toISOString().split('.')[0];
-    var url = environment.backendAPIURL+`/EventTypes`
+    const url = environment.backendAPIURL+`/EventTypes`
 
     return this.http.get(url, { headers, responseType: 'json' });
  }
@@ -54,7 +54,7 @@ export class EventDataService {
     
     const headers = new HttpHeaders().set('Authorization', `Bearer ${this.token}`);
     const date = new Date().toISOString().split('.')[0];
-    var url = environment.backendAPIURL+`/EventStatus`
+    const url = environment.backendAPIURL+`/EventStatus`
 
     return this.http.get(url, { headers, responseType: 'json' });
  }
@@ -62,14 +62,14 @@ export class EventDataService {
     
     const headers = new HttpHeaders().set('Authorization', `Bearer ${this.token}`);
     const date = new Date().toISOString().split('.')[0];
-    var url = environment.backendAPIURL+`/EventFoodtypes`
+    const url = environment.backendAPIURL+`/EventFoodtypes`
 
     return this.http.get(url, { headers, responseType: 'json' });
   }
   postevents(data){
     const headers = new HttpHeaders().set('Authorization', `Bearer ${this.token}`);
     const date = new Date().toISOString().split('.')[0];
-    var url = environment.backendAPIURL+`/Events`
+    const url = environment.backendAPIURL+`/Events`
 
     return this.http.post(url, data,{ headers, responseType: 'json' });
 
@@ -79,7 +79,7 @@ geteventtype() {
     
   const headers = new HttpHeaders().set('Authorization', `Bearer ${this.token}`);
   const date = new Date().toISOString().split('.')[0];
-  var url = environment.backendAPIURL+`/EventTimes`
+  const url = environment.backendAPIURL+`/EventTimes`
 
   return this.http.get(url, { headers, responseType: 'json' });
 }

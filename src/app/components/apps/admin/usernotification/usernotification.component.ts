@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, ChangeDetectionStrategy, DestroyRef, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, ChangeDetectionStrategy, DestroyRef, inject, OnInit } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder } from '@angular/forms';
 import { ModalService } from 'src/app/shared/services/modal.service';
@@ -11,7 +11,7 @@ import { ClientPage } from 'src/app/shared/components/pager/pager.component';
     changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
-export class UsernotificationComponent {
+export class UsernotificationComponent implements OnInit {
   /** Page of the notifications on screen (rows per page is chosen under the list). */
   pg = new ClientPage();
   usernotificationData: any[] = [];

@@ -33,7 +33,16 @@ export interface BusinessProfile {
   /** GST on advances: the first day it applies (yyyy-mm-dd...), or null when it is off. */
   advanceGstFrom: string | null;
   refundVoucherPrefix: string;
+  /** E-invoicing: the first day B2B invoices and credit notes need an IRN, or null when it is off. */
+  eInvoiceFrom?: string | null;
 }
+
+/** Whether a document needs an e-invoice IRN: not at all, still waiting, or registered on the IRP. */
+export type EInvoiceStatus = 'NotNeeded' | 'Pending' | 'Registered';
+export type EInvoiceKind = 'Invoices' | 'CreditNotes';
+
+/** The IRP's answer, as recorded against an invoice or credit note. */
+export interface IrnWrite { irn: string; ackNumber: string; ackDate: string | null; signedQrCode: string; }
 
 export interface StateRow {
   code: string;
@@ -182,6 +191,7 @@ export interface InvoiceRow {
   owed?: number | null;
   paid?: number | null;
   balance?: number | null;
+  eInvoiceStatus?: EInvoiceStatus;
 }
 
 export interface InvoiceSettled { owed: number; paid: number; balance: number; }
@@ -226,6 +236,12 @@ export interface InvoiceDetail {
   eventDate: string | null;
   /** G-07: this invoice's own settlement (null for a cancelled one). */
   settlement?: InvoiceSettled | null;
+  eInvoiceStatus?: EInvoiceStatus;
+  irn?: string | null;
+  irnAckNumber?: string | null;
+  irnAckDate?: string | null;
+  /** Registered less than 24 hours ago, so the IRP still lets its IRN be cancelled. */
+  irnCancellable?: boolean;
 }
 
 /** Business profile, rate card, quotes and invoices. */
@@ -247,6 +263,29 @@ export class BillingService {
   /** GST on advances: its own call, so a business-profile save never switches it off. `from` null turns it off. */
   saveAdvanceGst(from: string | null, refundVoucherPrefix: string): Observable<void> {
     return this.http.post<void>(`${this.api}/Settings/advance-gst`, { from, refundVoucherPrefix });
+  }
+
+  /** E-invoicing: its own call, like GST on advances. `from` null turns it off. */
+  saveEInvoice(from: string | null): Observable<void> {
+    return this.http.post<void>(`${this.api}/Settings/e-invoice`, { from }, { context: skipGlobalErrorDialog() });
+  }
+
+  /** The invoice or credit note as the IRP's e-invoice JSON; pin and place fill what the customer's address lacks. */
+  eInvoiceJson(kind: EInvoiceKind, id: number, pin?: string, place?: string): Observable<Blob> {
+    let params = new HttpParams();
+    if (pin?.trim()) { params = params.set('pin', pin.trim()); }
+    if (place?.trim()) { params = params.set('place', place.trim()); }
+    return this.http.get(`${this.api}/${kind}/${id}/einvoice`, { params, responseType: 'blob', context: skipGlobalErrorDialog() });
+  }
+
+  /** Records the IRP's answer; the API checks its signed QR code names this document. */
+  recordIrn(kind: EInvoiceKind, id: number, body: IrnWrite): Observable<void> {
+    return this.http.post<void>(`${this.api}/${kind}/${id}/irn`, body, { context: skipGlobalErrorDialog() });
+  }
+
+  /** The signed QR code as a PNG, to print. */
+  irnQr(kind: EInvoiceKind, id: number): Observable<Blob> {
+    return this.http.get(`${this.api}/${kind}/${id}/irn-qr`, { responseType: 'blob', context: skipGlobalErrorDialog() });
   }
 
   /** The venue's logo (PNG or JPEG, 512 KB at most); the answer's version goes on the image address. */

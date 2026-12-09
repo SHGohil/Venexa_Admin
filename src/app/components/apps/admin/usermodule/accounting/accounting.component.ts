@@ -130,6 +130,27 @@ export class AccountingComponent implements OnInit {
   }
 
   downloadingTds = false;
+  downloadingEInvoices = false;
+
+  downloadEInvoices(): void {
+    if (!this.rangeValid || this.downloadingEInvoices) { return; }
+    this.downloadingEInvoices = true;
+    this.error = null;
+    this.api.eInvoices(this.from, this.to).subscribe({
+      next: blob => {
+        this.downloadingEInvoices = false;
+        FileSaver.saveAs(blob, `einvoices_${this.from.replace(/-/g, '')}_${this.to.replace(/-/g, '')}.json`);
+        this.toast.success('Downloaded', 'Upload it with the IRP bulk tool or through your GSP.');
+        this.cdr.markForCheck();
+      },
+      error: async e => {
+        this.downloadingEInvoices = false;
+        const text = e?.error instanceof Blob ? await e.error.text() : null;
+        this.error = text && text.length < 1500 ? text.replace(/^"|"$/g, '') : 'The file could not be made.';
+        this.cdr.markForCheck();
+      },
+    });
+  }
 
   downloadTds(): void {
     if (!this.rangeValid || this.downloadingTds) { return; }

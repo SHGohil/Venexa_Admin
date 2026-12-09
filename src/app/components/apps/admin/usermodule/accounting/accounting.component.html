@@ -87,6 +87,13 @@
         <button type="button" class="ui-btn" (click)="downloadTds()" [disabled]="downloadingTds">{{ downloadingTds ? 'Preparing…' : 'TDS register (spreadsheet)' }}</button>
       </div>
     </div>
+    <div class="ui-card acc-card">
+      <strong>E-invoices waiting for an IRN</strong>
+      <p class="ui-small ui-faint acc-note">Every invoice and credit note to a customer with a GSTIN, dated in these days, that is not yet registered, as one JSON file for the IRP's bulk upload. Record each answer on the invoice or credit note afterwards.</p>
+      <div class="acc-actions">
+        <button type="button" class="ui-btn" (click)="downloadEInvoices()" [disabled]="downloadingEInvoices">{{ downloadingEInvoices ? 'Preparing…' : 'E-invoice JSON' }}</button>
+      </div>
+    </div>
   }
 
   <section class="ui-card acc-hist" aria-label="Earlier downloads">

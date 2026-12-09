@@ -125,3 +125,8 @@
   .iv-booking .iv-booking-stats > div:nth-child(3) { border-left: 0; padding-left: 0; }
   .iv-booking .iv-booking-stats > div:nth-child(n + 3) { border-top: 1px solid var(--border-subtle, var(--border)); }
 }
+
+// e-invoice: the IRN and the IRP's signed QR code, printed (Rule 48(4))
+.iv-irn { display: flex; justify-content: space-between; align-items: center; gap: var(--space-4); margin: var(--space-3) 0; padding: var(--space-2) var(--space-3); border: 1px solid var(--border); border-radius: var(--r-md); font-size: 12px; }
+.iv-irn-code { word-break: break-all; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+.iv-qr { width: 120px; height: 120px; flex: none; image-rendering: pixelated; }

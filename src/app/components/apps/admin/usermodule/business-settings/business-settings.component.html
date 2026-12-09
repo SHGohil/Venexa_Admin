@@ -164,6 +164,32 @@
 
       <div class="ui-set-sec">
         <div class="ui-set-aside">
+          <h2>E-invoicing</h2>
+          <p>Once the venue's turnover passes ₹5 crore, every invoice and credit note to a customer with a GSTIN must be registered on the government's Invoice Registration Portal (IRP), which gives it an IRN and a QR code to print. Venexa makes each one as the IRP's JSON and keeps its answer; invoices to individuals never need it.</p>
+        </div>
+        <div class="ui-set-body">
+          <div class="ui-formgrid">
+            <div class="ui-field bs-wide">
+              <label class="bs-check" for="bsEinv">
+                <input id="bsEinv" type="checkbox" formControlName="eInvoice">
+                Register B2B invoices and credit notes on the IRP
+              </label>
+              @if (!form.value.gstin) { <span class="ui-help">Add the GST number above first: only a registered venue e-invoices.</span> }
+              @else { <span class="ui-help">Needs the address, city and PIN code above, and an invoice prefix of at most 3 letters (the IRP takes numbers of at most 16 characters).</span> }
+            </div>
+            @if (form.value.eInvoice) {
+              <div class="ui-field">
+                <label for="bsEinvFrom">From <span class="ui-req" aria-hidden="true">*</span></label>
+                <input id="bsEinvFrom" class="ui-input" type="date" formControlName="eInvoiceFrom">
+                @if (eInvoiceIncomplete && form.touched) { <span class="ui-err">Choose the first day.</span> }
+              </div>
+            }
+          </div>
+        </div>
+      </div>
+
+      <div class="ui-set-sec">
+        <div class="ui-set-aside">
           <h2>Document numbers</h2>
           <p>Numbers look like {{ form.value.quotePrefix || 'QT' }}/2026-27/0001 and restart each April. The three prefixes must all be different.</p>
         </div>

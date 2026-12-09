@@ -18,6 +18,7 @@ export class InvoicesComponent implements OnInit {
   pageSize = savedPageSize();
   readonly tabs = [
     { value: '', label: 'All' }, { value: 'Issued', label: 'Issued' }, { value: 'Cancelled', label: 'Cancelled' },
+    { value: 'IrnPending', label: 'IRN pending' },
   ];
 
   status = '';

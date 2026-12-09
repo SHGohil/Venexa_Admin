@@ -4,7 +4,7 @@ import { FormBuilder, Validators } from '@angular/forms';
 import { BillingService, StateRow } from 'src/app/shared/services/billing.service';
 import { ToastService } from 'src/app/shared/services/toast.service';
 import Swal from 'sweetalert2';
-import { switchMap } from 'rxjs';
+import { of, switchMap } from 'rxjs';
 import { apiErrorText } from 'src/app/shared/utils/api-error';
 
 /** The venue's own details: printed on quotes and invoices, and its state decides CGST+SGST versus IGST. */
@@ -56,7 +56,15 @@ export class BusinessSettingsComponent implements OnInit, HasUnsavedChanges {
     advanceGst: [false],
     advanceGstFrom: [''],
     refundVoucherPrefix: ['RV', [Validators.required, Validators.pattern(/^[A-Za-z0-9]{1,10}$/)]],
+    eInvoice: [false],
+    eInvoiceFrom: [''],
   });
+
+  /** E-invoicing needs its start day once it is switched on (the API checks the address and prefixes). */
+  get eInvoiceIncomplete(): boolean {
+    const v = this.form.value;
+    return !!v.eInvoice && !v.eInvoiceFrom;
+  }
 
   /** GST on advances needs the start day once it is switched on, and a registered venue (the API checks that too). */
   get advanceGstIncomplete(): boolean {
@@ -80,7 +88,9 @@ export class BusinessSettingsComponent implements OnInit, HasUnsavedChanges {
           phone: b.phone ?? '', email: b.email ?? '', bankDetails: b.bankDetails ?? '', defaultTerms: b.defaultTerms ?? '',
           quoteValidDays: b.quoteValidDays, holdDays: b.holdDays, quotePrefix: b.quotePrefix, invoicePrefix: b.invoicePrefix, receiptPrefix: b.receiptPrefix,
           advanceGst: !!b.advanceGstFrom, advanceGstFrom: (b.advanceGstFrom ?? '').slice(0, 10), refundVoucherPrefix: b.refundVoucherPrefix || 'RV',
+          eInvoice: !!b.eInvoiceFrom, eInvoiceFrom: (b.eInvoiceFrom ?? '').slice(0, 10),
         });
+        this.eInvoiceWasOn = !!b.eInvoiceFrom;
         this.logoUrl = BillingService.logoUrl(b.logoVersion);
         this.loading = false;
         this.cdr.markForCheck();
@@ -126,23 +136,35 @@ export class BusinessSettingsComponent implements OnInit, HasUnsavedChanges {
     });
   }
 
+  /** Whether e-invoicing was on when the page loaded: switching it off is saved before the profile, so a longer prefix can follow. */
+  private eInvoiceWasOn = false;
+
   save(): void {
-    if (this.form.invalid || this.advanceGstIncomplete) {
+    if (this.form.invalid || this.advanceGstIncomplete || this.eInvoiceIncomplete) {
       this.form.markAllAsTouched();
       return;
     }
-    const { advanceGst, advanceGstFrom, refundVoucherPrefix, ...value } = this.form.getRawValue();
+    const { advanceGst, advanceGstFrom, refundVoucherPrefix, eInvoice, eInvoiceFrom, ...value } = this.form.getRawValue();
+    const eInvoiceDay = eInvoice ? eInvoiceFrom || null : null;
     this.saving = true;
-    // The profile first: GST on advances can only be switched on once the GSTIN it needs is saved.
-    this.billing.saveBusiness({
-      ...value,
-      gstin: (value.gstin ?? '').toUpperCase(),
-      pan: (value.pan ?? '').toUpperCase(),
-      stateCode: value.stateCode || null,
-    } as any).pipe(
+    // The profile first: GST on advances and e-invoicing can only be switched on once the details they need are saved.
+    (this.eInvoiceWasOn && !eInvoiceDay ? this.billing.saveEInvoice(null) : of(undefined)).pipe(
+      switchMap(() => this.billing.saveBusiness({
+        ...value,
+        gstin: (value.gstin ?? '').toUpperCase(),
+        pan: (value.pan ?? '').toUpperCase(),
+        stateCode: value.stateCode || null,
+      } as any)),
       switchMap(() => this.billing.saveAdvanceGst(advanceGst ? advanceGstFrom || null : null, (refundVoucherPrefix ?? 'RV').toUpperCase())),
+      switchMap(() => eInvoiceDay ? this.billing.saveEInvoice(eInvoiceDay) : of(undefined)),
     ).subscribe({
-      next: () => { this.saving = false; this.form.markAsPristine(); this.toast.success('Saved', 'Business profile updated.'); this.cdr.markForCheck(); },
+      next: () => {
+        this.saving = false;
+        this.eInvoiceWasOn = !!eInvoiceDay;
+        this.form.markAsPristine();
+        this.toast.success('Saved', 'Business profile updated.');
+        this.cdr.markForCheck();
+      },
       error: error => {
         this.saving = false;
         Swal.fire({ icon: 'error', title: 'Could not save', text: apiErrorText(error, 'Please check the details.') });

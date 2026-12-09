@@ -7,6 +7,7 @@ import { NgSelectModule } from '@ng-select/ng-select';
 import { SharedModule } from 'src/app/shared/shared.module';
 import { PermissionGuard } from 'src/app/shared/guard/permission.guard';
 import { BookingCommonModule } from './booking-common.module';
+import { EInvoicePanelComponent } from './einvoice-panel/einvoice-panel.component';
 import { QuotesComponent } from './quotes/quotes.component';
 import { QuotePrintComponent } from './quote-print/quote-print.component';
 import { InvoicesComponent } from './invoices/invoices.component';
@@ -40,6 +41,6 @@ const routes: Routes = [
 
 @NgModule({
   declarations: [QuotesComponent, QuotePrintComponent, InvoicesComponent, InvoiceViewComponent, CreditNotesComponent, PaymentsComponent, PaymentLedgerComponent, PaymentReceiptComponent, EventDocumentsComponent, SendPortalLinkComponent, PeriodLedgerComponent, CancellationsComponent, AccountingComponent, DocumentActionsComponent, FinStatusComponent],
-  imports: [CommonModule, RouterModule.forChild(routes), FormsModule, ReactiveFormsModule, CdkMenuModule, NgSelectModule, SharedModule, BookingCommonModule],
+  imports: [CommonModule, RouterModule.forChild(routes), FormsModule, ReactiveFormsModule, CdkMenuModule, NgSelectModule, SharedModule, BookingCommonModule, EInvoicePanelComponent],
 })
 export class FinanceAreaModule {}

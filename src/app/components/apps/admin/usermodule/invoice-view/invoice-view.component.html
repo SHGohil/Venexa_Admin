@@ -15,13 +15,20 @@
       @if (perm.has('payments.view')) { <a class="ui-btn" [routerLink]="['/payments/event', invoice.eventsId]">Payments</a> }
       <app-document-actions kind="invoice" [id]="invoice.invoiceId" label="invoice"></app-document-actions>
       <button type="button" class="ui-btn ui-btn-primary" (click)="print()">Print / Save as PDF</button>
-      @if (invoice.status === 'Issued' && perm.has('invoices.cancel')) {
+      @if (invoice.status === 'Issued' && perm.has('invoices.cancel') && (!invoice.irn || invoice.irnCancellable)) {
         <button type="button" class="ui-btn ui-btn-danger-text" (click)="cancel()" [disabled]="working">Cancel invoice</button>
       }
     </div>
   </div>
   @if (invoice.status === 'Cancelled') {
     <p class="ui-note ui-danger ui-docbar-note iv-note no-print" role="status">Cancelled on {{ invoice.cancelledAt | date:'dd MMM yyyy' }}: {{ invoice.cancelReason }}. A cancelled invoice is kept as it was and no longer counts as invoiced. If no other invoice for this booking is still live, what is owed goes back to the accepted quote, if there is one.</p>
+  }
+
+  @if (invoice.eInvoiceStatus === 'Pending') {
+    <app-einvoice-panel kind="Invoices" [id]="invoice.invoiceId" [number]="invoice.number" [status]="invoice.eInvoiceStatus"
+      [canRecord]="perm.has('invoices.issue')" (recorded)="reload()"></app-einvoice-panel>
+  } @else if (invoice.irn && invoice.status === 'Issued' && !invoice.irnCancellable && perm.has('invoices.cancel')) {
+    <p class="ui-help iv-note no-print">Registered on the IRP more than 24 hours ago, so this invoice can no longer be cancelled. Issue a credit note instead.</p>
   }
 
   <article class="qp-sheet" [class.iv-void]="invoice.status === 'Cancelled'">
@@ -43,6 +50,17 @@
         @if (invoice.quoteNumber) { <div>Against quote {{ invoice.quoteNumber }}</div> }
       </div>
     </header>
+
+    @if (invoice.irn) {
+      <section class="iv-irn">
+        <div>
+          <div><b>IRN:</b> <span class="iv-irn-code">{{ invoice.irn }}</span></div>
+          @if (invoice.irnAckNumber) { <div><b>Ack no:</b> {{ invoice.irnAckNumber }}</div> }
+          @if (invoice.irnAckDate) { <div><b>Ack date:</b> {{ invoice.irnAckDate | date:'dd MMM yyyy, HH:mm' }}</div> }
+        </div>
+        @if (qrUrl) { <img class="iv-qr" [src]="qrUrl" alt="E-invoice QR code"> }
+      </section>
+    }
 
     <section class="qp-parties">
       <div>

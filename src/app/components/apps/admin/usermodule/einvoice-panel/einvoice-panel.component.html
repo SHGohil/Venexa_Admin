@@ -1,0 +1,47 @@
+@if (status === 'Pending') {
+  <section class="ui-card ei-card no-print" [attr.aria-label]="'E-invoice for ' + number">
+    <header class="ui-card-head ei-head">
+      <div><span class="ui-kicker">E-invoice · {{ number }}</span><h2>IRN pending</h2></div>
+    </header>
+    <p class="ui-help ei-text">This {{ what }} is to a customer with a GSTIN, so it must be registered on the Invoice Registration Portal (IRP) before it is valid. Download its JSON, upload it on the IRP (einvoice1.gst.gov.in) or through your GSP, then record the IRP's answer here. The IRN and QR code are then printed on the {{ what }}.</p>
+    @if (problem) { <p class="ui-note ui-danger ei-text" role="alert">{{ problem }}</p> }
+    @if (askAddress) {
+      <div class="ei-grid">
+        <div class="ui-field"><label [attr.for]="'eiPin' + id">Customer's PIN code</label><input [id]="'eiPin' + id" class="ui-input" [(ngModel)]="pin" maxlength="7" inputmode="numeric" placeholder="For example 500081"></div>
+        <div class="ui-field"><label [attr.for]="'eiPlace' + id">City or town</label><input [id]="'eiPlace' + id" class="ui-input" [(ngModel)]="place" maxlength="50"></div>
+      </div>
+      <p class="ui-help ei-text">Used for the e-invoice only; the {{ what }} itself does not change.</p>
+    }
+    <div class="ei-actions">
+      <button type="button" class="ui-btn" (click)="download()" [disabled]="downloading">{{ downloading ? 'Preparing…' : 'Download e-invoice JSON' }}</button>
+      @if (canRecord && !recording) { <button type="button" class="ui-btn ui-btn-primary" (click)="openRecord()">Record the IRP's answer</button> }
+    </div>
+
+    @if (recording) {
+      <div class="ei-record">
+        <div class="ui-field">
+          <label [attr.for]="'eiPaste' + id">Paste the IRP's answer (optional)</label>
+          <textarea [id]="'eiPaste' + id" class="ui-textarea" rows="3" [(ngModel)]="pasted" (blur)="readPasted()" placeholder='{"AckNo": …, "AckDt": …, "Irn": …, "SignedQRCode": …}'></textarea>
+          <span class="ui-help">Its JSON fills the fields below; or type them in.</span>
+        </div>
+        <div class="ei-grid">
+          <div class="ui-field ei-wide"><label [attr.for]="'eiIrn' + id">IRN</label><input [id]="'eiIrn' + id" class="ui-input ei-mono" [(ngModel)]="answer.irn" maxlength="64"></div>
+          <div class="ui-field"><label [attr.for]="'eiAck' + id">Acknowledgement number</label><input [id]="'eiAck' + id" class="ui-input" [(ngModel)]="answer.ackNumber" maxlength="20" inputmode="numeric"></div>
+          <div class="ui-field"><label [attr.for]="'eiAckDt' + id">Acknowledgement date</label><input [id]="'eiAckDt' + id" class="ui-input" type="datetime-local" [(ngModel)]="answer.ackDate"></div>
+          <div class="ui-field ei-wide"><label [attr.for]="'eiQr' + id">Signed QR code</label><textarea [id]="'eiQr' + id" class="ui-textarea ei-mono" rows="3" [(ngModel)]="answer.signedQrCode" maxlength="4000"></textarea></div>
+        </div>
+        @if (error) { <p class="ui-note ui-danger ei-text" role="alert">{{ error }}</p> }
+        <div class="ei-actions">
+          <button type="button" class="ui-btn ui-btn-ghost" (click)="recording = false">Cancel</button>
+          <button type="button" class="ui-btn ui-btn-primary" (click)="save()" [disabled]="saving">{{ saving ? 'Checking…' : 'Save' }}</button>
+        </div>
+      </div>
+    }
+  </section>
+} @else if (status === 'Registered') {
+  <section class="ui-card ei-card ei-done no-print" [attr.aria-label]="'E-invoice for ' + number">
+    <span class="ui-kicker">E-invoice · {{ number }}</span>
+    <p class="ei-text"><b>Registered on the IRP</b>@if (ackNumber) { , ack {{ ackNumber }} }@if (ackDate) { on {{ ackDate | date:'dd MMM yyyy, HH:mm' }} }.</p>
+    <p class="ui-small ui-faint ei-mono ei-text">IRN {{ irn }}</p>
+  </section>
+}

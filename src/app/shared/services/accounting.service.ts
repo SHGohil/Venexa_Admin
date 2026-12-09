@@ -79,6 +79,11 @@ export class AccountingService {
     return this.http.get(`${this.api}/Accounting/gst`, { params: { from, to, report }, responseType: 'blob', context: skipGlobalErrorDialog() });
   }
 
+  /** Every invoice and credit note in these days still waiting for an IRN, as one JSON list for the IRP's bulk upload. */
+  eInvoices(from: string, to: string): Observable<Blob> {
+    return this.http.get(`${this.api}/Accounting/einvoice`, { params: { from, to }, responseType: 'blob', context: skipGlobalErrorDialog() });
+  }
+
   /** Every TDS customers deducted in these days, with its certificate (Form 16A) or "pending", to match against Form 26AS. */
   tds(from: string, to: string): Observable<Blob> {
     return this.http.get(`${this.api}/Accounting/tds`, { params: { from, to }, responseType: 'blob', context: skipGlobalErrorDialog() });

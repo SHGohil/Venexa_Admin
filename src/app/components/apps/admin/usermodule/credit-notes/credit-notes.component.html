@@ -12,7 +12,7 @@
         <tbody>
           @for (n of pg.rows(notes); track n.creditNoteId) {
             <tr>
-              <td data-label="Credit note"><b>{{ n.number }}</b></td>
+              <td data-label="Credit note"><b>{{ n.number }}</b>@if (n.eInvoiceStatus === 'Pending') { <div class="ui-small ui-danger">IRN pending</div> } @else if (n.eInvoiceStatus === 'Registered') { <div class="ui-small ui-faint">E-invoice registered</div> }</td>
               <td data-label="Date" class="ui-tabular">{{ n.creditDate | date:'dd MMM yyyy' }}</td>
               <td data-label="Reason">{{ n.reason }}</td>
               <td data-label="Amount" class="ui-num ui-tabular"><b>₹{{ n.total | number:'1.2-2' }}</b></td>
@@ -23,6 +23,12 @@
       </table>
     </div>
     <app-pager [page]="pg.page" [total]="notes?.length ?? 0" [pageSize]="pg.size" label="credit notes" (pageChange)="pg.page = $event" (pageSizeChange)="pg.setSize($event)"></app-pager>
+    @for (n of notes; track n.creditNoteId) {
+      @if (n.eInvoiceStatus === 'Pending' || n.eInvoiceStatus === 'Registered') {
+        <app-einvoice-panel kind="CreditNotes" [id]="n.creditNoteId" [number]="n.number" [status]="n.eInvoiceStatus" [irn]="n.irn"
+          [ackNumber]="n.irnAckNumber" [ackDate]="n.irnAckDate" [canRecord]="perm.has('invoices.credit')" (recorded)="load()"></app-einvoice-panel>
+      }
+    }
     <dl class="ui-stats cn-sum">
       <div><dt>Credited so far</dt><dd>₹{{ credited | number:'1.2-2' }}</dd></div>
       <div><dt>Still owed on this invoice</dt><dd>₹{{ remaining | number:'1.2-2' }}</dd><span class="cn-cap">before payments</span></div>

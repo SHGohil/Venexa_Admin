@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnDestroy, OnInit, inject } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { BillingService, InvoiceDetail } from 'src/app/shared/services/billing.service';
 import { PermissionService } from 'src/app/shared/services/permission.service';
@@ -14,7 +14,7 @@ import Swal from 'sweetalert2';
   standalone: false,
   changeDetection: ChangeDetectionStrategy.Eager,
 })
-export class InvoiceViewComponent implements OnInit {
+export class InvoiceViewComponent implements OnInit, OnDestroy {
   invoice: InvoiceDetail | null = null;
   loading = true;
   failed = false;
@@ -25,6 +25,8 @@ export class InvoiceViewComponent implements OnInit {
    */
   bookingLedger: EventLedger | null = null;
   bookingLedgerFailed = false;
+  /** The IRP's signed QR code, printed on a registered invoice (Rule 48(4)). */
+  qrUrl: string | null = null;
 
   constructor(
     private route: ActivatedRoute,
@@ -40,11 +42,27 @@ export class InvoiceViewComponent implements OnInit {
     this.load();
   }
 
+  ngOnDestroy(): void {
+    if (this.qrUrl) { URL.revokeObjectURL(this.qrUrl); }
+  }
+
+  reload(): void {
+    this.load();
+  }
+
   private load(): void {
     const id = Number(this.route.snapshot.paramMap.get('id'));
     this.billing.invoice(id).subscribe({
-      next: invoice => { this.invoice = invoice; this.loading = false; this.loadBookingLedger(); this.cdr.markForCheck(); },
+      next: invoice => { this.invoice = invoice; this.loading = false; this.loadBookingLedger(); this.loadQr(); this.cdr.markForCheck(); },
       error: () => { this.failed = true; this.loading = false; this.cdr.markForCheck(); },
+    });
+  }
+
+  private loadQr(): void {
+    if (!this.invoice?.irn || this.qrUrl) { return; }
+    this.billing.irnQr('Invoices', this.invoice.invoiceId).subscribe({
+      next: blob => { this.qrUrl = URL.createObjectURL(blob); this.cdr.markForCheck(); },
+      error: () => { this.qrUrl = null; },
     });
   }
 
@@ -71,7 +89,8 @@ export class InvoiceViewComponent implements OnInit {
     Swal.fire({
       icon: 'warning',
       titleText: `Cancel ${this.invoice!.number}?`,
-      text: 'The number stays on record as cancelled. Tell us why, then issue a corrected invoice from the quote.',
+      text: 'The number stays on record as cancelled. Tell us why, then issue a corrected invoice from the quote.'
+        + (this.invoice!.irn ? ' Cancel its IRN on the IRP too: the IRP allows it only within 24 hours of registering.' : ''),
       input: 'text',
       inputPlaceholder: 'Reason for cancelling',
       inputAttributes: { maxlength: '500' },

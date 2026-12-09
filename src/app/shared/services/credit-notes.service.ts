@@ -13,6 +13,10 @@ export interface CreditNoteRow {
   creditDate: string;
   reason: string;
   total: number;
+  eInvoiceStatus?: 'NotNeeded' | 'Pending' | 'Registered';
+  irn?: string | null;
+  irnAckNumber?: string | null;
+  irnAckDate?: string | null;
 }
 
 export interface CreditLineWrite {

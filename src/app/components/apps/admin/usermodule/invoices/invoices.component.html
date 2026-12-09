@@ -40,7 +40,7 @@
                 <td data-label="Event" class="ui-tabular">{{ row.eventDate ? (row.eventDate | date:'dd MMM yyyy') : '—' }}</td>
                 <td data-label="Issued" class="ui-tabular">{{ row.invoiceDate | date:'dd MMM yyyy' }}</td>
                 <td data-label="Due" class="ui-tabular">{{ row.dueDate ? (row.dueDate | date:'dd MMM yyyy') : '—' }}</td>
-                <td data-label="Status"><app-fin-status [status]="row.status"></app-fin-status></td>
+                <td data-label="Status"><app-fin-status [status]="row.status"></app-fin-status>@if (row.eInvoiceStatus === 'Pending') { <div class="ui-small ui-danger">IRN pending</div> }</td>
                 <td data-label="Invoice total" class="ui-num ui-tabular inv-total">₹{{ row.total | number:'1.2-2' }}</td>
                 <!-- G-07: the booking's money pays its invoices oldest first; a cancelled invoice has neither -->
                 <td data-label="Paid" class="ui-num ui-tabular inv-paid">{{ row.paid != null ? '₹' + (row.paid | number:'1.2-2') : '—' }}</td>

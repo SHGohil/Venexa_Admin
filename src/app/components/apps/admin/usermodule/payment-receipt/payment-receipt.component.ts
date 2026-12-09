@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { forkJoin } from 'rxjs';
 import { BillingService, BusinessProfile } from 'src/app/shared/services/billing.service';
@@ -13,12 +13,15 @@ import { PaymentReceipt, PaymentsService } from 'src/app/shared/services/payment
   changeDetection: ChangeDetectionStrategy.Eager,
 })
 export class PaymentReceiptComponent implements OnInit {
+  private route = inject(ActivatedRoute);
+  private payments = inject(PaymentsService);
+  private billing = inject(BillingService);
+  private cdr = inject(ChangeDetectorRef);
+
   receipt: PaymentReceipt | null = null;
   business: BusinessProfile | null = null;
   loading = true;
   failed = false;
-
-  constructor(private route: ActivatedRoute, private payments: PaymentsService, private billing: BillingService, private cdr: ChangeDetectorRef) {}
 
   ngOnInit(): void {
     const id = Number(this.route.snapshot.paramMap.get('id'));

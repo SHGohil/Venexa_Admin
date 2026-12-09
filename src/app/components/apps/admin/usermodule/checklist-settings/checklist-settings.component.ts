@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, HostListener, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, HostListener, OnInit, inject } from '@angular/core';
 import { OperationsService, OpsTemplateItem } from 'src/app/shared/services/operations.service';
 import { PermissionService } from 'src/app/shared/services/permission.service';
 import { ToastService } from 'src/app/shared/services/toast.service';
@@ -15,6 +15,11 @@ import { apiErrorText } from 'src/app/shared/utils/api-error';
   changeDetection: ChangeDetectionStrategy.Eager,
 })
 export class ChecklistSettingsComponent implements OnInit, HasUnsavedChanges {
+  private api = inject(OperationsService);
+  private toast = inject(ToastService);
+  private cdr = inject(ChangeDetectorRef);
+  perm = inject(PermissionService);
+
   /** R-40 / G-24: asked by the route guard and on closing or reloading the tab. */
   hasUnsavedChanges(): boolean { return this.canManage && this.dirty; }
 
@@ -27,8 +32,6 @@ export class ChecklistSettingsComponent implements OnInit, HasUnsavedChanges {
   saving = false;
   /** The list as last loaded or saved, to say when there are changes not saved yet. */
   private snap = '[]';
-
-  constructor(private api: OperationsService, private toast: ToastService, private cdr: ChangeDetectorRef, public perm: PermissionService) {}
 
   ngOnInit(): void { this.load(); }
 

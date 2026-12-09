@@ -1,4 +1,4 @@
-import { Component, HostListener, ChangeDetectionStrategy } from '@angular/core';
+import { Component, HostListener, ChangeDetectionStrategy, inject } from '@angular/core';
 import { ViewportScroller } from '@angular/common';
 
 @Component({
@@ -9,10 +9,10 @@ import { ViewportScroller } from '@angular/common';
     standalone: false
 })
 export class TapToTopComponent {
+  private viewScroller = inject(ViewportScroller);
+
   
   public show: boolean = false;
-
-  constructor(private viewScroller: ViewportScroller) { }
 
   // @HostListener Decorator
   @HostListener("window:scroll", [])

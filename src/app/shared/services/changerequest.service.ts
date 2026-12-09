@@ -1,19 +1,18 @@
 import { readAuthToken } from './auth-token';
 import { skipGlobalErrorDialog } from '../interceptors/http-error.context';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { environment } from '../../../environments/environment';
 
 @Injectable({
   providedIn: 'root'
 })
 export class ChangerequestService {
+  http = inject(HttpClient);
+
 
   /** Read per request - see auth-token.ts for why this is not cached. */
   get token(): string { return readAuthToken(); }
-
-  constructor(public http : HttpClient) 
-  {  }
 
 
   getchangerequest(){

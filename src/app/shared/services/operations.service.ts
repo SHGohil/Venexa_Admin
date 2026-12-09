@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
@@ -67,9 +67,9 @@ export interface OpsStaffClash {
 
 @Injectable({ providedIn: 'root' })
 export class OperationsService {
-  private readonly api = `${environment.backendAPIURL}/Operations`;
+  private http = inject(HttpClient);
 
-  constructor(private http: HttpClient) {}
+  private readonly api = `${environment.backendAPIURL}/Operations`;
 
   // The screens show the API's own messages, so the global pop-up is skipped on writes.
   private readonly own = { context: skipGlobalErrorDialog() };

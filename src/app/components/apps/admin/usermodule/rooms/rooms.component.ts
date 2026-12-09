@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { ModalService } from 'src/app/shared/services/modal.service';
 import { PermissionService } from 'src/app/shared/services/permission.service';
 import { RoomRow, RoomsService } from 'src/app/shared/services/rooms.service';
@@ -14,6 +14,12 @@ import { ClientPage } from 'src/app/shared/components/pager/pager.component';
   changeDetection: ChangeDetectionStrategy.Eager,
 })
 export class RoomsComponent implements OnInit {
+  private api = inject(RoomsService);
+  private modal = inject(ModalService);
+  private toast = inject(ToastService);
+  private cdr = inject(ChangeDetectorRef);
+  perm = inject(PermissionService);
+
   /** Page of the rooms on screen (rows per page is chosen under the list). */
   pg = new ClientPage();
   readonly bufferChoices = [0, 1, 2, 3];
@@ -34,8 +40,6 @@ export class RoomsComponent implements OnInit {
   checked = false;
 
   conflicts: string[] | null = null;
-
-  constructor(private api: RoomsService, private modal: ModalService, private toast: ToastService, private cdr: ChangeDetectorRef, public perm: PermissionService) {}
 
   ngOnInit(): void {
     this.load();

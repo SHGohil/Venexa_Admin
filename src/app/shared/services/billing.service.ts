@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable, map } from 'rxjs';
 import { environment } from '../../../environments/environment';
@@ -247,9 +247,9 @@ export interface InvoiceDetail {
 /** Business profile, rate card, quotes and invoices. */
 @Injectable({ providedIn: 'root' })
 export class BillingService {
-  private readonly api = environment.backendAPIURL;
+  private http = inject(HttpClient);
 
-  constructor(private http: HttpClient) {}
+  private readonly api = environment.backendAPIURL;
 
   // business profile
   business(quiet = false): Observable<BusinessProfile> {

@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
@@ -45,9 +45,9 @@ export interface CreditNotesPage { items: CreditNotePeriodRow[]; total: number; 
 
 @Injectable({ providedIn: 'root' })
 export class CreditNotesService {
-  private readonly api = `${environment.backendAPIURL}/CreditNotes`;
+  private http = inject(HttpClient);
 
-  constructor(private http: HttpClient) {}
+  private readonly api = `${environment.backendAPIURL}/CreditNotes`;
 
   // The dialog shows the API's own messages, so the global pop-up is skipped.
   private readonly own = { context: skipGlobalErrorDialog() };

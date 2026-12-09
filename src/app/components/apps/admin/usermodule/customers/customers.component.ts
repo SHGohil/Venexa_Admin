@@ -22,6 +22,12 @@ import { apiErrorText } from 'src/app/shared/utils/api-error';
   changeDetection: ChangeDetectionStrategy.Eager,
 })
 export class CustomersComponent implements OnInit {
+  private customers = inject(CustomersService);
+  private modal = inject(ModalService);
+  private toast = inject(ToastService);
+  private cdr = inject(ChangeDetectorRef);
+  perm = inject(PermissionService);
+
   /** Page of the bookings of this customer on screen (rows per page is chosen under the list). */
   epg = new ClientPage();
   pageSize = savedPageSize();
@@ -55,14 +61,6 @@ export class CustomersComponent implements OnInit {
   private readonly searchTyped$ = new Subject<string>();
   private readonly pageRequests$ = new Subject<number>();
   private readonly destroyRef = inject(DestroyRef);
-
-  constructor(
-    private customers: CustomersService,
-    private modal: ModalService,
-    private toast: ToastService,
-    private cdr: ChangeDetectorRef,
-    public perm: PermissionService,
-  ) {}
 
   ngOnInit(): void {
     // Only the newest request's answer is shown: switchMap drops an older search still on its way, which used to land last and

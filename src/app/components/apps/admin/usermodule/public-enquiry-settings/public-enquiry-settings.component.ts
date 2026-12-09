@@ -15,6 +15,10 @@ import { apiErrorText } from 'src/app/shared/utils/api-error';
   changeDetection: ChangeDetectionStrategy.Eager,
 })
 export class PublicEnquirySettingsComponent implements OnInit, HasUnsavedChanges {
+  private api = inject(PublicEnquiryService);
+  private toast = inject(ToastService);
+  private cdr = inject(ChangeDetectorRef);
+
   /** R-40 / G-24: leaving the page or closing the tab with unsaved changes asks first. */
   hasUnsavedChanges(): boolean { return this.form.dirty && !this.saving; }
 
@@ -34,8 +38,6 @@ export class PublicEnquirySettingsComponent implements OnInit, HasUnsavedChanges
     intro: ['', Validators.maxLength(1000)],
     alertPhones: ['', Validators.maxLength(400)],
   });
-
-  constructor(private api: PublicEnquiryService, private toast: ToastService, private cdr: ChangeDetectorRef) {}
 
   ngOnInit(): void { this.load(); }
 

@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
@@ -133,9 +133,9 @@ export interface PortalSettings { enabled: boolean; advancePercent: number; gate
 /** The customer portal: the customer's own page (reached only by its private link) and the staff screens that manage links. */
 @Injectable({ providedIn: 'root' })
 export class PortalService {
-  private readonly api = environment.backendAPIURL;
+  private http = inject(HttpClient);
 
-  constructor(private http: HttpClient) {}
+  private readonly api = environment.backendAPIURL;
 
   // The portal page shows the API's own message, so the global pop-up is skipped.
   view(token: string): Observable<PortalView> {

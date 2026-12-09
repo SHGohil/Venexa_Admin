@@ -16,6 +16,10 @@ import { apiErrorText } from 'src/app/shared/utils/api-error';
   changeDetection: ChangeDetectionStrategy.Eager,
 })
 export class BusinessSettingsComponent implements OnInit, HasUnsavedChanges {
+  private billing = inject(BillingService);
+  private toast = inject(ToastService);
+  private cdr = inject(ChangeDetectorRef);
+
   /** R-40 / G-24: leaving the page or closing the tab with unsaved changes asks first. */
   hasUnsavedChanges(): boolean { return this.form.dirty && !this.saving; }
 
@@ -71,8 +75,6 @@ export class BusinessSettingsComponent implements OnInit, HasUnsavedChanges {
     const v = this.form.value;
     return !!v.advanceGst && !v.advanceGstFrom;
   }
-
-  constructor(private billing: BillingService, private toast: ToastService, private cdr: ChangeDetectorRef) {}
 
   ngOnInit(): void { this.load(); }
 

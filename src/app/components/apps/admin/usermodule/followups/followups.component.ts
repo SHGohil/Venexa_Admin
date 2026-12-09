@@ -19,6 +19,12 @@ import { apiErrorText } from 'src/app/shared/utils/api-error';
   changeDetection: ChangeDetectionStrategy.Eager,
 })
 export class FollowupsComponent implements OnInit {
+  private followUps = inject(FollowUpsService);
+  private modal = inject(ModalService);
+  private toast = inject(ToastService);
+  private cdr = inject(ChangeDetectorRef);
+  perm = inject(PermissionService);
+
   pageSize = savedPageSize();
   readonly types = FOLLOW_UP_TYPES;
   readonly typeLabel = followUpTypeLabel;
@@ -51,14 +57,6 @@ export class FollowupsComponent implements OnInit {
     type: ['call', Validators.required],
     note: ['', [Validators.maxLength(500)]],
   });
-
-  constructor(
-    private followUps: FollowUpsService,
-    private modal: ModalService,
-    private toast: ToastService,
-    private cdr: ChangeDetectorRef,
-    public perm: PermissionService,
-  ) {}
 
   ngOnInit(): void {
     this.load(1);

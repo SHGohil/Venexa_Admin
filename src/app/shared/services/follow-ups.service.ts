@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable, map } from 'rxjs';
 import { environment } from '../../../environments/environment';
@@ -61,9 +61,9 @@ export interface FollowUpDone {
 /** Follow-ups: planned contacts with customers about their enquiries. */
 @Injectable({ providedIn: 'root' })
 export class FollowUpsService {
-  private readonly base = `${environment.backendAPIURL}/FollowUps`;
+  private http = inject(HttpClient);
 
-  constructor(private http: HttpClient) {}
+  private readonly base = `${environment.backendAPIURL}/FollowUps`;
 
   /** One page of a list (today, overdue, upcoming or done) with the total from X-Total-Count. */
   list(view: FollowUpView, page: number, pageSize = 50): Observable<{ items: FollowUpRow[]; total: number }> {

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, Input, TemplateRef, ViewChild } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, Input, TemplateRef, ViewChild, inject } from '@angular/core';
 import * as FileSaver from 'file-saver';
 import { DocumentDraft, DocumentKind, DocumentsService } from 'src/app/shared/services/documents.service';
 import { ModalRef, ModalService } from 'src/app/shared/services/modal.service';
@@ -22,6 +22,12 @@ function errorText(e: any, fallback: string): string {
   changeDetection: ChangeDetectionStrategy.Eager,
 })
 export class DocumentActionsComponent {
+  private docs = inject(DocumentsService);
+  private modal = inject(ModalService);
+  private toast = inject(ToastService);
+  private cdr = inject(ChangeDetectorRef);
+  perm = inject(PermissionService);
+
   @Input({ required: true }) kind!: DocumentKind;
   @Input({ required: true }) id!: number;
 
@@ -37,8 +43,6 @@ export class DocumentActionsComponent {
   error: string | null = null;
   result: { status: string; error: string | null } | null = null;
   form = { to: '', subject: '', message: '' };
-
-  constructor(private docs: DocumentsService, private modal: ModalService, private toast: ToastService, private cdr: ChangeDetectorRef, public perm: PermissionService) {}
 
   download(): void {
     if (this.downloading) { return; }

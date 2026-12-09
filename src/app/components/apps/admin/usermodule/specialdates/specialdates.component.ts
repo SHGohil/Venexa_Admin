@@ -14,6 +14,11 @@ import { PermissionService } from 'src/app/shared/services/permission.service';
     standalone: false
 })
 export class SpecialdatesComponent implements OnInit {
+  private service = inject(SpecialdatesService);
+  private modalService = inject(ModalService);
+  private fb = inject(FormBuilder);
+  private toast = inject(ToastService);
+
   /** What the signed-in user may do. Drives which buttons and forms are shown. */
   public perm = inject(PermissionService);
 
@@ -41,7 +46,7 @@ export class SpecialdatesComponent implements OnInit {
     this.getselecteddate();
   }
 
-  constructor(private service: SpecialdatesService, private modalService: ModalService, private fb: FormBuilder, private toast: ToastService) {
+  constructor() {
     let user;
     if (typeof window !== 'undefined' && window.localStorage) {
       user = localStorage.getItem('user');

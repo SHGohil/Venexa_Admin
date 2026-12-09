@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable, map } from 'rxjs';
 import { environment } from '../../../environments/environment';
@@ -52,9 +52,9 @@ export interface MessageSettings {
 /** The message outbox, the templates and the messaging switches. */
 @Injectable({ providedIn: 'root' })
 export class MessagesService {
-  private readonly api = `${environment.backendAPIURL}/Messages`;
+  private http = inject(HttpClient);
 
-  constructor(private http: HttpClient) {}
+  private readonly api = `${environment.backendAPIURL}/Messages`;
 
   outbox(status: string, page: number, pageSize = 50): Observable<{ items: MessageRow[]; total: number }> {
     let params = new HttpParams().set('page', page).set('pageSize', pageSize);

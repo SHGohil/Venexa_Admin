@@ -16,13 +16,18 @@ import { readStoredUser } from 'src/app/shared/services/auth-token';
     standalone: false
 })
 export class ResetpasswordComponent implements OnInit {
+  private formBuilder = inject(FormBuilder);
+  router = inject(Router);
+  rservice = inject(ReportsService);
+  private fb = inject(FormBuilder);
+
   public show: boolean = false;
   resetForm: any;
   private isFormValidating: boolean = false;
   userid: any;
   private readonly session = inject(SessionService);
 
-  constructor(private formBuilder : FormBuilder,public router: Router , public rservice: ReportsService, private fb: FormBuilder)
+  constructor()
   {
 
     this.userid = readStoredUser()?.userdata?.userId ?? null;

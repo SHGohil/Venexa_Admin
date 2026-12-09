@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable, catchError, map, of } from 'rxjs';
 import { environment } from '../../../environments/environment';
@@ -51,9 +51,9 @@ export interface CustomerWrite {
 /** Customers: the people and companies that book events. */
 @Injectable({ providedIn: 'root' })
 export class CustomersService {
-  private readonly base = `${environment.backendAPIURL}/Customers`;
+  private http = inject(HttpClient);
 
-  constructor(private http: HttpClient) {}
+  private readonly base = `${environment.backendAPIURL}/Customers`;
 
   /** One page of customers, newest first, with the total from the API's X-Total-Count header. */
   list(search: string, page: number, pageSize = 50): Observable<{ items: CustomerRow[]; total: number }> {

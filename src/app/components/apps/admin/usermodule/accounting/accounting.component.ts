@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import * as FileSaver from 'file-saver';
 import { AccountingHistoryRow, AccountingPreview, AccountingService } from 'src/app/shared/services/accounting.service';
 import { PermissionService } from 'src/app/shared/services/permission.service';
@@ -17,6 +17,11 @@ import { ClientPage } from 'src/app/shared/components/pager/pager.component';
   changeDetection: ChangeDetectionStrategy.Eager,
 })
 export class AccountingComponent implements OnInit {
+  private api = inject(AccountingService);
+  private toast = inject(ToastService);
+  private cdr = inject(ChangeDetectorRef);
+  perm = inject(PermissionService);
+
   /** Page of the earlier downloads on screen (rows per page is chosen under the list). */
   pg = new ClientPage();
   from = '';
@@ -26,8 +31,6 @@ export class AccountingComponent implements OnInit {
   loading = false;
   error: string | null = null;
   downloading: 'tally' | 'csv' | null = null;
-
-  constructor(private api: AccountingService, private toast: ToastService, private cdr: ChangeDetectorRef, public perm: PermissionService) {}
 
   ngOnInit(): void {
     this.lastMonth();

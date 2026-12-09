@@ -35,6 +35,9 @@ function iso(date: Date): string {
   changeDetection: ChangeDetectionStrategy.Eager,
 })
 export class InsightsComponent implements OnInit {
+  private api = inject(InsightsService);
+  private cdr = inject(ChangeDetectorRef);
+
   private readonly document = inject(DOCUMENT);
   private readonly destroyRef = inject(DestroyRef);
 
@@ -69,7 +72,7 @@ export class InsightsComponent implements OnInit {
 
   readonly today = new Date();
 
-  constructor(private api: InsightsService, private cdr: ChangeDetectorRef) {
+  constructor() {
     // The chart takes its colours from the theme tokens when it is built: switching light / dark rebuilds it.
     const observer = new MutationObserver(() => { this.buildChart(); this.cdr.markForCheck(); });
     observer.observe(this.document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });

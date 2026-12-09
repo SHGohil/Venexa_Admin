@@ -15,6 +15,11 @@ import { ClientPage } from 'src/app/shared/components/pager/pager.component';
   changeDetection: ChangeDetectionStrategy.Eager,
 })
 export class PaymentsComponent implements OnInit {
+  private payments = inject(PaymentsService);
+  private router = inject(Router);
+  private cdr = inject(ChangeDetectorRef);
+  perm = inject(PermissionService);
+
   /** Page of the bookings with money due on screen (rows per page is chosen under the list). */
   pg = new ClientPage();
   rows: OutstandingRow[] = [];
@@ -30,8 +35,6 @@ export class PaymentsComponent implements OnInit {
 
   private readonly typed$ = new Subject<string>();
   private readonly destroyRef = inject(DestroyRef);
-
-  constructor(private payments: PaymentsService, private router: Router, private cdr: ChangeDetectorRef, public perm: PermissionService) {}
 
   ngOnInit(): void {
     this.typed$.pipe(debounceTime(300), distinctUntilChanged(), takeUntilDestroyed(this.destroyRef)).subscribe(term => this.find(term));

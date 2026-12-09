@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
@@ -40,9 +40,9 @@ export interface PermissionInfo {
 /** Roles and permissions: the API behind the Roles screen. */
 @Injectable({ providedIn: 'root' })
 export class RolesService {
-  private readonly base = `${environment.backendAPIURL}/Roles`;
+  private http = inject(HttpClient);
 
-  constructor(private http: HttpClient) {}
+  private readonly base = `${environment.backendAPIURL}/Roles`;
 
   list(): Observable<RoleSummary[]> {
     return this.http.get<RoleSummary[]>(this.base);

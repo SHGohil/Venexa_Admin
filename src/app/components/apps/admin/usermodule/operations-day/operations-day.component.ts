@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnDestroy, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnDestroy, OnInit, inject } from '@angular/core';
 import { OperationsService, OpsDay, OpsRunItem, OpsTask } from 'src/app/shared/services/operations.service';
 import { PermissionService } from 'src/app/shared/services/permission.service';
 import { ToastService } from 'src/app/shared/services/toast.service';
@@ -17,6 +17,11 @@ function hm(d: Date): string { return `${pad(d.getHours())}:${pad(d.getMinutes()
   changeDetection: ChangeDetectionStrategy.Eager,
 })
 export class OperationsDayComponent implements OnInit, OnDestroy {
+  private api = inject(OperationsService);
+  private toast = inject(ToastService);
+  private cdr = inject(ChangeDetectorRef);
+  perm = inject(PermissionService);
+
   date = iso(new Date());
   mine = false;
   data: OpsDay | null = null;
@@ -26,8 +31,6 @@ export class OperationsDayComponent implements OnInit, OnDestroy {
   /** The clock, for the Now / Next marks on today's run of show. The API keeps no progress for a line. */
   nowHm = hm(new Date());
   private clock: ReturnType<typeof setInterval> | null = null;
-
-  constructor(private api: OperationsService, private toast: ToastService, private cdr: ChangeDetectorRef, public perm: PermissionService) {}
 
   ngOnInit(): void {
     this.load();

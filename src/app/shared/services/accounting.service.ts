@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
@@ -72,9 +72,9 @@ export type AccountingSettingsWrite = Partial<Omit<AccountingSettings, 'modes' |
 /** Files for the accountant (Tally or spreadsheet), the ledger names behind them, and the team calendar link. */
 @Injectable({ providedIn: 'root' })
 export class AccountingService {
-  private readonly api = environment.backendAPIURL;
+  private http = inject(HttpClient);
 
-  constructor(private http: HttpClient) {}
+  private readonly api = environment.backendAPIURL;
 
   // The pages show the API's own message, so the global pop-up is skipped.
   preview(from: string, to: string): Observable<AccountingPreview> {

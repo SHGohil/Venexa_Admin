@@ -25,6 +25,8 @@ import { SKIP_GLOBAL_ERROR } from './http-error.context';
  */
 @Injectable()
 export class AuthInterceptor implements HttpInterceptor {
+  private router = inject(Router);
+
   // One renewal at a time: when several calls 401 together they all wait for the same
   // refresh, because a refresh token can be used only once.
   private refreshing$: Observable<string> | null = null;
@@ -34,7 +36,9 @@ export class AuthInterceptor implements HttpInterceptor {
 
   private readonly injector = inject(Injector);
 
-  constructor(private router: Router, backend: HttpBackend) {
+  constructor() {
+    const backend = inject(HttpBackend);
+
     this.http = new HttpClient(backend);
   }
 

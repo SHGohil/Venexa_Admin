@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
@@ -16,9 +16,9 @@ export interface HoldRow {
 /** Tentative holds: who else holds a slot, and giving a hold more time. */
 @Injectable({ providedIn: 'root' })
 export class HoldsService {
-  private readonly base = `${environment.backendAPIURL}/Events`;
+  private http = inject(HttpClient);
 
-  constructor(private http: HttpClient) {}
+  private readonly base = `${environment.backendAPIURL}/Events`;
 
   /** Other active holds on the same venues, time slots and day. The lookup only warns; it never blocks. */
   others(venueIds: (number | string)[], timeIds: (number | string)[], date: string, excludeId: number | null): Observable<HoldRow[]> {

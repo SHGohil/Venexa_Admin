@@ -23,6 +23,14 @@ import { apiErrorText } from 'src/app/shared/utils/api-error';
   changeDetection: ChangeDetectionStrategy.Eager,
 })
 export class QuotesComponent implements OnInit {
+  private billing = inject(BillingService);
+  private pricing = inject(PricingService);
+  private modal = inject(ModalService);
+  private toast = inject(ToastService);
+  private cdr = inject(ChangeDetectorRef);
+  private router = inject(Router);
+  perm = inject(PermissionService);
+
   pageSize = savedPageSize();
   readonly gstRates = GST_RATES;
   readonly tabs: { value: string; label: string }[] = [
@@ -80,16 +88,6 @@ export class QuotesComponent implements OnInit {
   private readonly eventTyped$ = new Subject<string>();
   private readonly previewNeeded$ = new Subject<void>();
   private readonly destroyRef = inject(DestroyRef);
-
-  constructor(
-    private billing: BillingService,
-    private pricing: PricingService,
-    private modal: ModalService,
-    private toast: ToastService,
-    private cdr: ChangeDetectorRef,
-    private router: Router,
-    public perm: PermissionService,
-  ) {}
 
   ngOnInit(): void {
     this.searchTyped$.pipe(debounceTime(300), distinctUntilChanged(), takeUntilDestroyed(this.destroyRef)).subscribe(() => this.load(1));

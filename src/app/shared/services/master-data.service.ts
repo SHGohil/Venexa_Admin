@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
@@ -72,7 +72,8 @@ export const MASTER_LISTS: MasterList[] = [
 /** Reads and writes the reference lists. The full list (including retired entries) is requested with `all=true`. */
 @Injectable({ providedIn: 'root' })
 export class MasterDataService {
-  constructor(private http: HttpClient) {}
+  private http = inject(HttpClient);
+
 
   private url(list: MasterList, suffix = ''): string {
     return `${environment.backendAPIURL}/${list.endpoint}${suffix}`;

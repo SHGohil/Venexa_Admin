@@ -20,6 +20,12 @@ import { apiErrorText } from 'src/app/shared/utils/api-error';
   changeDetection: ChangeDetectionStrategy.Eager,
 })
 export class MessagesComponent implements OnInit {
+  private api = inject(MessagesService);
+  private modal = inject(ModalService);
+  private toast = inject(ToastService);
+  private cdr = inject(ChangeDetectorRef);
+  perm = inject(PermissionService);
+
   /** Page of the templates on screen (rows per page is chosen under the list). */
   tpg = new ClientPage();
   readonly statusTabs = [
@@ -57,14 +63,6 @@ export class MessagesComponent implements OnInit {
     quietEndHour: [8],
     functionSheetPhones: ['', Validators.maxLength(400)],
   });
-
-  constructor(
-    private api: MessagesService,
-    private modal: ModalService,
-    private toast: ToastService,
-    private cdr: ChangeDetectorRef,
-    public perm: PermissionService,
-  ) {}
 
   ngOnInit(): void {
     this.loadOutbox(1);

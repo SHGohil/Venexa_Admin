@@ -36,6 +36,14 @@ import { ClientPage } from 'src/app/shared/components/pager/pager.component';
   changeDetection: ChangeDetectionStrategy.Eager,
 })
 export class AssistantComponent implements OnInit {
+  private api = inject(AssistService);
+  private billing = inject(BillingService);
+  private followUps = inject(FollowUpsService);
+  private toast = inject(ToastService);
+  private route = inject(ActivatedRoute);
+  private cdr = inject(ChangeDetectorRef);
+  perm = inject(PermissionService);
+
   /** Page of the earlier suggestions on screen (rows per page is chosen under the list). */
   hpg = new ClientPage();
   /** Page of the bookings needing attention on screen (rows per page is chosen under the list). */
@@ -65,10 +73,7 @@ export class AssistantComponent implements OnInit {
   private readonly typed$ = new Subject<string>();
   private readonly destroyRef = inject(DestroyRef);
 
-  constructor(
-    private api: AssistService, private billing: BillingService, private followUps: FollowUpsService, private toast: ToastService,
-    private route: ActivatedRoute, private cdr: ChangeDetectorRef, public perm: PermissionService,
-  ) {
+  constructor() {
     this.typed$.pipe(debounceTime(300), distinctUntilChanged(), takeUntilDestroyed(this.destroyRef)).subscribe(t => this.find(t));
   }
 

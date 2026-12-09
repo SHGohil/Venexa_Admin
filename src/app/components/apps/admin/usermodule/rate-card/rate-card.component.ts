@@ -17,6 +17,12 @@ import { apiErrorText } from 'src/app/shared/utils/api-error';
   changeDetection: ChangeDetectionStrategy.Eager,
 })
 export class RateCardComponent implements OnInit {
+  private billing = inject(BillingService);
+  private modal = inject(ModalService);
+  private toast = inject(ToastService);
+  private cdr = inject(ChangeDetectorRef);
+  perm = inject(PermissionService);
+
   readonly gstRates = GST_RATES;
   readonly units = ['event', 'slot', 'plate', 'hour', 'day', 'each'];
 
@@ -37,14 +43,6 @@ export class RateCardComponent implements OnInit {
     sacCode: ['', Validators.maxLength(20)],
     isActive: [true],
   });
-
-  constructor(
-    private billing: BillingService,
-    private modal: ModalService,
-    private toast: ToastService,
-    private cdr: ChangeDetectorRef,
-    public perm: PermissionService,
-  ) {}
 
   ngOnInit(): void {
     this.load();

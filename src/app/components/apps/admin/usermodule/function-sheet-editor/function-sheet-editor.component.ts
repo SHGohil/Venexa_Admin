@@ -17,6 +17,12 @@ import { apiErrorText } from 'src/app/shared/utils/api-error';
   changeDetection: ChangeDetectionStrategy.Eager,
 })
 export class FunctionSheetEditorComponent implements OnInit, HasUnsavedChanges {
+  private route = inject(ActivatedRoute);
+  private sheets = inject(FunctionSheetsService);
+  private toast = inject(ToastService);
+  private cdr = inject(ChangeDetectorRef);
+  perm = inject(PermissionService);
+
   /** R-40 / G-24: asked by the route guard and on closing or reloading the tab. */
   hasUnsavedChanges(): boolean { return this.canEdit && this.dirty; }
 
@@ -46,14 +52,6 @@ export class FunctionSheetEditorComponent implements OnInit, HasUnsavedChanges {
     onDayContactName: ['', Validators.maxLength(100)],
     onDayContactPhone: ['', Validators.maxLength(40)],
   });
-
-  constructor(
-    private route: ActivatedRoute,
-    private sheets: FunctionSheetsService,
-    private toast: ToastService,
-    private cdr: ChangeDetectorRef,
-    public perm: PermissionService,
-  ) {}
 
   ngOnInit(): void {
     this.eventId = Number(this.route.snapshot.paramMap.get('id'));

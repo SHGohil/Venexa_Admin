@@ -19,6 +19,13 @@ import { apiErrorText } from 'src/app/shared/utils/api-error';
     standalone: false
 })
 export class MyAccountComponent {
+  router = inject(Router);
+  private permissions = inject(PermissionService);
+  private http = inject(HttpClient);
+  private modal = inject(ModalService);
+  private toast = inject(ToastService);
+  private cdr = inject(ChangeDetectorRef);
+
   public userName: string;
   roleid: any;
   username: any;
@@ -33,8 +40,7 @@ export class MyAccountComponent {
     return (this.username || "?").toString().trim().slice(0, 2).toUpperCase();
   }
 
-  constructor(public router: Router, private permissions: PermissionService, private http: HttpClient,
-              private modal: ModalService, private toast: ToastService, private cdr: ChangeDetectorRef) {
+  constructor() {
 
     // Nothing stored (signed out in another tab, or the session just ended) or an unreadable value: no name, not a crash (F7).
     this.username = readStoredUser()?.userdata?.userName ?? '';

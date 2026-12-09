@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
@@ -87,9 +87,9 @@ export interface MenuItem {
 /** Function sheets: the one page the kitchen, set-up team and front desk work from. */
 @Injectable({ providedIn: 'root' })
 export class FunctionSheetsService {
-  private readonly api = environment.backendAPIURL;
+  private http = inject(HttpClient);
 
-  constructor(private http: HttpClient) {}
+  private readonly api = environment.backendAPIURL;
 
   list(from: string, to: string): Observable<SheetListRow[]> {
     return this.http.get<SheetListRow[]>(`${this.api}/FunctionSheets`, { params: new HttpParams().set('from', from).set('to', to) });

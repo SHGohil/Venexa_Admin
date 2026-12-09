@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable, map } from 'rxjs';
 import { environment } from '../../../environments/environment';
@@ -16,7 +16,8 @@ export interface AuditRow {
 /** The access log: who changed which role, permission or user. */
 @Injectable({ providedIn: 'root' })
 export class AuditService {
-  constructor(private http: HttpClient) {}
+  private http = inject(HttpClient);
+
 
   page(page: number, pageSize: number, action: string): Observable<{ items: AuditRow[]; total: number }> {
     let params = new HttpParams().set('page', page).set('pageSize', pageSize);

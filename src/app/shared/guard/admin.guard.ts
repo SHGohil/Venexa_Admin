@@ -1,4 +1,4 @@
-import { Injectable } from "@angular/core";
+import { Injectable, inject } from "@angular/core";
 import { ActivatedRouteSnapshot, RouterStateSnapshot, Router, UrlTree } from "@angular/router";
 
 /**
@@ -13,7 +13,8 @@ import { ActivatedRouteSnapshot, RouterStateSnapshot, Router, UrlTree } from "@a
   providedIn: "root",
 })
 export class AdminGuard {
-  constructor(public router: Router) {}
+  router = inject(Router);
+
 
   canActivate(next: ActivatedRouteSnapshot, state: RouterStateSnapshot): boolean | UrlTree {
     const user = this.readUser();

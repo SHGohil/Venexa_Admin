@@ -1,13 +1,13 @@
 import { skipGlobalErrorDialog } from '../interceptors/http-error.context';
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { environment } from '../../../environments/environment';
 @Injectable({
   providedIn: 'root'
 })
 export class LoginService {
+  private http = inject(HttpClient);
 
-  constructor(private http : HttpClient) { }
 
   /**
    * Signs in.

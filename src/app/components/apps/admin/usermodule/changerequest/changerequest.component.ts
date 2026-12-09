@@ -17,6 +17,13 @@ import { ClientPage } from 'src/app/shared/components/pager/pager.component';
     standalone: false
 })
 export class ChangerequestComponent implements OnInit {
+  rservice = inject(ReportsService);
+  private service = inject(ChangerequestService);
+  private modalService = inject(ModalService);
+  private fb = inject(FormBuilder);
+  private cdr = inject(ChangeDetectorRef);
+  private toast = inject(ToastService);
+
   /** Page of the change requests on screen (rows per page is chosen under the list). */
   pg = new ClientPage();
   /** What the signed-in user may do. Drives which buttons and forms are shown. */
@@ -46,11 +53,6 @@ export class ChangerequestComponent implements OnInit {
   private lostReasonNames = new Map<number, string>();
   private leadSourcesService = inject(LeadSourcesService);
   private lostReasonsService = inject(LostReasonsService);
-
-
-  constructor(public rservice : ReportsService,private service:ChangerequestService,private modalService: ModalService, private fb: FormBuilder , private cdr: ChangeDetectorRef, private toast: ToastService){
-
-  }
 
   ngOnInit(): void {
     this.getspecialdates();

@@ -16,6 +16,10 @@ const SHOWN = 5;
     standalone: false
 })
 export class NotificationComponent implements OnInit {
+  private cdr = inject(ChangeDetectorRef);
+  private notification = inject(NotificationService);
+  perm = inject(PermissionService);
+
   /** How many of the last week's notices the person has not read: the number on the bell. */
   unreadCount = 0;
   /** The newest few, listed in the panel. */
@@ -26,8 +30,6 @@ export class NotificationComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   private readonly router = inject(Router);
   private lastLoad = 0;
-
-  constructor(private cdr: ChangeDetectorRef, private notification: NotificationService, public perm: PermissionService) {}
 
   ngOnInit() {
     // The bell is only drawn for roles that may read notifications; asking anyway would be a 403.

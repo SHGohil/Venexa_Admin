@@ -22,6 +22,11 @@ interface MenuSection {
   changeDetection: ChangeDetectionStrategy.Eager,
 })
 export class FunctionSheetPrintComponent implements OnInit {
+  private route = inject(ActivatedRoute);
+  private sheets = inject(FunctionSheetsService);
+  private billing = inject(BillingService);
+  private cdr = inject(ChangeDetectorRef);
+
   business: BusinessProfile | null = null;
   detail: SheetDetail | null = null;
   content: SheetContent | null = null;
@@ -31,8 +36,6 @@ export class FunctionSheetPrintComponent implements OnInit {
   failed = false;
   eventId = 0;
   private readonly destroyRef = inject(DestroyRef);
-
-  constructor(private route: ActivatedRoute, private sheets: FunctionSheetsService, private billing: BillingService, private cdr: ChangeDetectorRef) {}
 
   ngOnInit(): void {
     // The same page shows another version when only ?version= changes (the router keeps this component), so follow the address.

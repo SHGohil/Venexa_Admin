@@ -12,6 +12,11 @@ import { ClientPage } from 'src/app/shared/components/pager/pager.component';
     standalone: false
 })
 export class UsernotificationComponent implements OnInit {
+  private modalService = inject(ModalService);
+  private cdr = inject(ChangeDetectorRef);
+  private formBuilder = inject(FormBuilder);
+  private notification = inject(NotificationService);
+
   /** Page of the notifications on screen (rows per page is chosen under the list). */
   pg = new ClientPage();
   usernotificationData: any[] = [];
@@ -23,9 +28,6 @@ export class UsernotificationComponent implements OnInit {
   detailFailed = false;
   /** The notice whose booking is loading, so a slow answer for one opened earlier is ignored. */
   openEventId: number | null = null;
- 
- 
-  constructor( private modalService: ModalService,private cdr: ChangeDetectorRef,private formBuilder : FormBuilder,private notification :NotificationService) {}
 
 
   private destroyRef = inject(DestroyRef);

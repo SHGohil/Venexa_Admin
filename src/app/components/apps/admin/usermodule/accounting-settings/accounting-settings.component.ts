@@ -15,6 +15,10 @@ import { apiErrorText } from 'src/app/shared/utils/api-error';
   changeDetection: ChangeDetectionStrategy.Eager,
 })
 export class AccountingSettingsComponent implements OnInit, HasUnsavedChanges {
+  private api = inject(AccountingService);
+  private toast = inject(ToastService);
+  private cdr = inject(ChangeDetectorRef);
+
   /** R-40 / G-24: leaving the page or closing the tab with unsaved changes asks first. */
   hasUnsavedChanges(): boolean { return this.form.dirty && !this.saving; }
 
@@ -50,8 +54,6 @@ export class AccountingSettingsComponent implements OnInit, HasUnsavedChanges {
     tallyTdsPayableLedger: ['', this.required],
     tallyCreditorsGroup: ['', this.required],
   });
-
-  constructor(private api: AccountingService, private toast: ToastService, private cdr: ChangeDetectorRef) {}
 
   ngOnInit(): void { this.load(); }
 

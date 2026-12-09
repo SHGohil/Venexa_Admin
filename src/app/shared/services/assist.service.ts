@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
@@ -31,9 +31,9 @@ export interface AssistSettings {
 /** The sales assistant: suggestions a person edits and decides on, and the plain-rules list of enquiries that need attention. */
 @Injectable({ providedIn: 'root' })
 export class AssistService {
-  private readonly api = `${environment.backendAPIURL}/Assist`;
+  private http = inject(HttpClient);
 
-  constructor(private http: HttpClient) {}
+  private readonly api = `${environment.backendAPIURL}/Assist`;
 
   // The page shows the API's own messages (busy, switched off...), so the global pop-up is skipped.
   private readonly own = { context: skipGlobalErrorDialog() };

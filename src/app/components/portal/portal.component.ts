@@ -26,6 +26,10 @@ function errorText(e: any, fallback: string): string {
   changeDetection: ChangeDetectionStrategy.Eager,
 })
 export class PortalComponent implements OnInit, OnDestroy {
+  private route = inject(ActivatedRoute);
+  private api = inject(PortalService);
+  private cdr = inject(ChangeDetectorRef);
+
   /** Asked for here so the design system is on when a customer opens this page straight from a link (no app shell). */
   readonly skin = inject(PrototypeSkinService);
 
@@ -56,8 +60,6 @@ export class PortalComponent implements OnInit, OnDestroy {
   payError: string | null = null;
   payMessage: string | null = null;
   private poll: any = null;
-
-  constructor(private route: ActivatedRoute, private api: PortalService, private cdr: ChangeDetectorRef) {}
 
   /** The venue's privacy notice (DPDP). */
   notice: string | null = null;

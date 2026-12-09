@@ -36,6 +36,12 @@ import { ClientPage } from 'src/app/shared/components/pager/pager.component';
   changeDetection: ChangeDetectionStrategy.Eager,
 })
 export class CreditNotesComponent implements OnInit {
+  private api = inject(CreditNotesService);
+  private modal = inject(ModalService);
+  private toast = inject(ToastService);
+  private cdr = inject(ChangeDetectorRef);
+  perm = inject(PermissionService);
+
   /** Page of the credit notes on screen (rows per page is chosen under the list). */
   pg = new ClientPage();
   @Input({ required: true }) invoice!: InvoiceDetail;
@@ -53,7 +59,7 @@ export class CreditNotesComponent implements OnInit {
   private readonly changed$ = new Subject<void>();
   private readonly destroyRef = inject(DestroyRef);
 
-  constructor(private api: CreditNotesService, private modal: ModalService, private toast: ToastService, private cdr: ChangeDetectorRef, public perm: PermissionService) {
+  constructor() {
     this.changed$.pipe(debounceTime(300), takeUntilDestroyed(this.destroyRef)).subscribe(() => this.refreshPreview());
   }
 

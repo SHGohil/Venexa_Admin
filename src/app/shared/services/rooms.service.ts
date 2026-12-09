@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
@@ -27,9 +27,9 @@ export interface RoomsResult {
 /** Which venues are made of which, and the setup and clearing-up time each one holds around an event. */
 @Injectable({ providedIn: 'root' })
 export class RoomsService {
-  private readonly api = `${environment.backendAPIURL}/Rooms`;
+  private http = inject(HttpClient);
 
-  constructor(private http: HttpClient) {}
+  private readonly api = `${environment.backendAPIURL}/Rooms`;
 
   get(): Observable<RoomsView> {
     return this.http.get<RoomsView>(this.api);

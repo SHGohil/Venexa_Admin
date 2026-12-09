@@ -22,6 +22,15 @@ import { readStoredUser } from 'src/app/shared/services/auth-token';
     standalone: false
 })
 export class CalenderdatesComponent implements OnInit {
+  private fb = inject(FormBuilder);
+  service = inject(ReportsService);
+  private calendarService = inject(CalenderService);
+  private modalService = inject(ModalService);
+  private cdr = inject(ChangeDetectorRef);
+  private formBuilder = inject(FormBuilder);
+  private eventsdata = inject(EventDataService);
+  private toast = inject(ToastService);
+
   /** What the signed-in user may do. Drives which buttons and forms are shown. */
   public perm = inject(PermissionService);
   private readonly destroyRef = inject(DestroyRef);
@@ -107,7 +116,7 @@ export class CalenderdatesComponent implements OnInit {
   eventdatedata: any=[];
   currentdateselected: any;
   years: number[] = [];
-  constructor(private fb:FormBuilder,public service : ReportsService, private calendarService: CalenderService,private modalService: ModalService,private cdr: ChangeDetectorRef,private formBuilder : FormBuilder,private eventsdata :EventDataService,private toast: ToastService) 
+  constructor() 
   {
     // Last year to five years ahead: the arrows now go back past January, so last December must be reachable.
     const currentYear = new Date().getFullYear();

@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { BehaviorSubject, firstValueFrom } from 'rxjs';
 import { environment } from '../../../environments/environment';
@@ -28,6 +28,8 @@ interface MeResponse {
  */
 @Injectable({ providedIn: 'root' })
 export class PermissionService {
+  private http = inject(HttpClient);
+
   private static readonly CacheKey = 'permissions';
 
   private grants = new Map<string, AccessScope>();
@@ -36,7 +38,7 @@ export class PermissionService {
   /** Emits each time the permissions change (after load or clear), so menus can rebuild. */
   readonly changes$ = new BehaviorSubject<number>(0);
 
-  constructor(private http: HttpClient) {
+  constructor() {
     this.restoreFromCache();
   }
 

@@ -1,19 +1,19 @@
 import { readAuthToken } from './auth-token';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { environment } from '../../../environments/environment';
 import { BehaviorSubject } from 'rxjs';
 @Injectable({
   providedIn: 'root'
 })
 export class EventDataService {
+  http = inject(HttpClient);
+
   /** Read per request - see auth-token.ts for why this is not cached. */
   get token(): string { return readAuthToken(); }
 
   private eventDataSource = new BehaviorSubject<any>(null);
   currentEventData = this.eventDataSource.asObservable();
-  constructor(public http : HttpClient) 
-  {  }
 
 
  changeEventData(data: any) {

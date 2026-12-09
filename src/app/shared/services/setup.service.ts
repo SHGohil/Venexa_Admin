@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
@@ -14,9 +14,9 @@ export interface ModuleState { key: string; name: string; description: string; o
 /** Getting a new venue live without help (backlog T34): the setup checklist and the module switches. */
 @Injectable({ providedIn: 'root' })
 export class SetupService {
-  private readonly api = `${environment.backendAPIURL}/Setup`;
+  private http = inject(HttpClient);
 
-  constructor(private http: HttpClient) {}
+  private readonly api = `${environment.backendAPIURL}/Setup`;
 
   checklist(): Observable<SetupChecklist> {
     return this.http.get<SetupChecklist>(`${this.api}/checklist`, { context: skipGlobalErrorDialog() });

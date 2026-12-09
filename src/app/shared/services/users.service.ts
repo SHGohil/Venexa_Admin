@@ -1,16 +1,15 @@
 import { readAuthToken } from './auth-token';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { environment } from '../../../environments/environment';
 @Injectable({
   providedIn: 'root'
 })
 export class UsersService {
+  http = inject(HttpClient);
+
   /** Read per request - see auth-token.ts for why this is not cached. */
   get token(): string { return readAuthToken(); }
-
-  constructor(public http : HttpClient) 
-  {  }
 
   getUsers() {
     

@@ -97,11 +97,11 @@ export class ModalRef {
  */
 @Injectable({ providedIn: 'root' })
 export class ModalService {
+  private dialog = inject(Dialog);
+
   private readonly overlay = inject(Overlay);
   /** The dialogs open now, so a page-wide action (the quick finder) can ask before it closes one holding unsaved changes. */
   private readonly openHandles = new Set<ModalRef>();
-
-  constructor(private dialog: Dialog) {}
 
   open(template: TemplateRef<unknown>, options: ModalOptions = {}): ModalRef {
     const handle = new ModalRef();

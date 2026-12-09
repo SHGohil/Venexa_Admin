@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { FunctionSheetsService, SheetListRow } from 'src/app/shared/services/function-sheets.service';
 
@@ -17,6 +17,10 @@ import { ClientPage } from 'src/app/shared/components/pager/pager.component';
   changeDetection: ChangeDetectionStrategy.Eager,
 })
 export class FunctionSheetsComponent implements OnInit {
+  private sheets = inject(FunctionSheetsService);
+  private router = inject(Router);
+  private cdr = inject(ChangeDetectorRef);
+
   /** Page of the function sheets on screen (rows per page is chosen under the list). */
   pg = new ClientPage();
   from = iso(new Date());
@@ -32,8 +36,6 @@ export class FunctionSheetsComponent implements OnInit {
   readonly filters = [
     { key: 'all', label: 'All' }, { key: 'attention', label: 'Needs attention' }, { key: 'Draft', label: 'Draft' }, { key: 'Issued', label: 'Issued' },
   ];
-
-  constructor(private sheets: FunctionSheetsService, private router: Router, private cdr: ChangeDetectorRef) {}
 
   ngOnInit(): void {
     this.load();

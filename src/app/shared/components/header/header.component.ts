@@ -1,4 +1,4 @@
-import { Component, OnInit, Inject, DOCUMENT, inject, ChangeDetectionStrategy, HostListener, TemplateRef, ViewChild, ElementRef } from "@angular/core";
+import { Component, OnInit, DOCUMENT, inject, ChangeDetectionStrategy, HostListener, TemplateRef, ViewChild, ElementRef } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { NavigationEnd, Router } from "@angular/router";
 import { Title } from "@angular/platform-browser";
@@ -24,6 +24,12 @@ const SETTINGS_PATHS = new Set(SETTINGS_GROUPS.flatMap(g => g.links.map(l => l.p
     standalone: false
 })
 export class HeaderComponent implements OnInit {
+  layout = inject(LayoutService);
+  navServices = inject(NavService);
+  private modal = inject(ModalService);
+  private router = inject(Router);
+  private document = inject(DOCUMENT);
+
   public elem: any;
   public dark = false;
 
@@ -33,14 +39,6 @@ export class HeaderComponent implements OnInit {
   results: PaletteItem[] = [];
   private pages: PaletteItem[] = [];
   @ViewChild("palette", { static: true }) private palette?: TemplateRef<unknown>;
-
-  constructor(
-    public layout: LayoutService,
-    public navServices: NavService,
-    private modal: ModalService,
-    private router: Router,
-    @Inject(DOCUMENT) private document: any,
-  ) {}
 
   readonly skin = inject(PrototypeSkinService);
   readonly perm = inject(PermissionService);

@@ -19,6 +19,9 @@ function pad(n: number): string { return String(n).padStart(2, '0'); }
   changeDetection: ChangeDetectionStrategy.Eager,
 })
 export class PublicEnquiryComponent implements OnInit {
+  private api = inject(PublicEnquiryService);
+  private cdr = inject(ChangeDetectorRef);
+
   /** Asked for here so the design system is on when a customer opens this page straight from a link (no app shell). */
   readonly skin = inject(PrototypeSkinService);
 
@@ -53,8 +56,6 @@ export class PublicEnquiryComponent implements OnInit {
     consent: [false],
     website: [''],   // a trap: people never see it
   });
-
-  constructor(private api: PublicEnquiryService, private cdr: ChangeDetectorRef) {}
 
   /** The venue's privacy notice, shown under the consent tick box (DPDP). */
   notice: string | null = null;

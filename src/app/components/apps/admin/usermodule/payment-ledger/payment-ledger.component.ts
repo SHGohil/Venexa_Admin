@@ -35,6 +35,15 @@ import { apiErrorText } from 'src/app/shared/utils/api-error';
   changeDetection: ChangeDetectionStrategy.Eager,
 })
 export class PaymentLedgerComponent implements OnInit {
+  private route = inject(ActivatedRoute);
+  private payments = inject(PaymentsService);
+  private portal = inject(PortalService);
+  private billing = inject(BillingService);
+  private modal = inject(ModalService);
+  private toast = inject(ToastService);
+  private cdr = inject(ChangeDetectorRef);
+  perm = inject(PermissionService);
+
   /** Page of the payments on screen (rows per page is chosen under the list). */
   pg = new ClientPage();
   ledger: EventLedger | null = null;
@@ -97,17 +106,6 @@ export class PaymentLedgerComponent implements OnInit {
     notes: ['', Validators.maxLength(500)],
   });
   readonly refundRequest = new RequestId();
-
-  constructor(
-    private route: ActivatedRoute,
-    private payments: PaymentsService,
-    private portal: PortalService,
-    private billing: BillingService,
-    private modal: ModalService,
-    private toast: ToastService,
-    private cdr: ChangeDetectorRef,
-    public perm: PermissionService,
-  ) {}
 
   ngOnInit(): void {
     this.eventId = Number(this.route.snapshot.paramMap.get('id'));

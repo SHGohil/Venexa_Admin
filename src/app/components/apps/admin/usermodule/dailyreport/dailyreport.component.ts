@@ -21,6 +21,15 @@ import { readStoredUser } from 'src/app/shared/services/auth-token';
     standalone: false
 })
 export class DailyreportComponent  implements OnInit {
+  todaysservice = inject(TodaysqueryService);
+  service = inject(ReportsService);
+  private calendarService = inject(CalenderService);
+  private eventsdata = inject(EventDataService);
+  private modalService = inject(ModalService);
+  private fb = inject(FormBuilder);
+  private cdr = inject(ChangeDetectorRef);
+  private toast = inject(ToastService);
+
   /** What the signed-in user may do. Drives which buttons and forms are shown. */
   public perm = inject(PermissionService);
   private leadSourcesService = inject(LeadSourcesService);
@@ -105,7 +114,7 @@ total: any;
 startDate:any;
 endDate:any;
 seleted_value: string = '';
- constructor(public todaysservice : TodaysqueryService,public service : ReportsService,private calendarService: CalenderService,private eventsdata :EventDataService,private modalService: ModalService, private fb: FormBuilder , private cdr: ChangeDetectorRef , private toast: ToastService)
+ constructor()
  {
   const currentYear = new Date().getFullYear();
   for (let i = currentYear; i <= currentYear + 5; i++) {

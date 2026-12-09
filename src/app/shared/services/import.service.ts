@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
@@ -25,9 +25,9 @@ export interface ImportReport {
 /** Bringing a venue's customers, rate card and bookings in from Excel or CSV (backlog T33). */
 @Injectable({ providedIn: 'root' })
 export class ImportService {
-  private readonly api = `${environment.backendAPIURL}/Import`;
+  private http = inject(HttpClient);
 
-  constructor(private http: HttpClient) {}
+  private readonly api = `${environment.backendAPIURL}/Import`;
 
   columns(): Observable<Record<ImportKind, ImportColumn[]>> {
     return this.http.get<Record<ImportKind, ImportColumn[]>>(`${this.api}/columns`);

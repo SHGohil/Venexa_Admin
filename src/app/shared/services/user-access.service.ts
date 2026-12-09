@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
@@ -23,7 +23,8 @@ export interface UserAccessDetail {
 /** A user's exceptions to their role: the API behind the "Access" dialog on the Users screen. */
 @Injectable({ providedIn: 'root' })
 export class UserAccessService {
-  constructor(private http: HttpClient) {}
+  private http = inject(HttpClient);
+
 
   get(userId: number): Observable<UserAccessDetail> {
     return this.http.get<UserAccessDetail>(`${environment.backendAPIURL}/Users/${userId}/permissions`);

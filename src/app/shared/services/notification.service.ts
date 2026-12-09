@@ -1,5 +1,5 @@
 import { readAuthToken } from './auth-token';
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Subject, tap } from 'rxjs';
 import { skipGlobalErrorDialog } from '../interceptors/http-error.context';
@@ -9,14 +9,14 @@ import { environment } from '../../../environments/environment';
  providedIn: 'root'
 })
 export class NotificationService {
+ http = inject(HttpClient);
+
  /** Read per request - see auth-token.ts for why this is not cached. */
  get token(): string { return readAuthToken(); }
 
  /** Fires after anything was marked read, so the bell and the Notifications page stay in step. */
  private readonly changed = new Subject<void>();
  readonly changed$ = this.changed.asObservable();
-
- constructor(public http: HttpClient) { }
 
  getnotification() {
     const headers = new HttpHeaders({

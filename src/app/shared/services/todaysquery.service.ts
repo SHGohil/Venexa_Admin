@@ -1,5 +1,5 @@
 import { readAuthToken } from './auth-token';
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { environment } from '../../../environments/environment';
 import { localDayStart } from '../utils/local-day';
@@ -7,11 +7,10 @@ import { localDayStart } from '../utils/local-day';
   providedIn: 'root'
 })
 export class TodaysqueryService {
+  http = inject(HttpClient);
+
   /** Read per request - see auth-token.ts for why this is not cached. */
   get token(): string { return readAuthToken(); }
-
-  constructor(public http : HttpClient) 
-  {  }
 
   getTodaysquerys() {
     

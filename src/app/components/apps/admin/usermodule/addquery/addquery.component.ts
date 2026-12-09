@@ -22,6 +22,11 @@ import { readStoredUser } from 'src/app/shared/services/auth-token';
     standalone: false
 })
 export class AddqueryComponent implements OnInit {
+  router = inject(Router);
+  private fb = inject(FormBuilder);
+  private service = inject(EventDataService);
+  private toast = inject(ToastService);
+
   venueData$:any;
   typedata: any[];
   timedata: any;
@@ -70,7 +75,7 @@ export class AddqueryComponent implements OnInit {
   private readonly availDate$ = new Subject<string>();
 
 
-  constructor(public router :Router ,private fb:FormBuilder, private service: EventDataService, private toast: ToastService)
+  constructor()
   {
     // A login saved by an older build may have no `userdata`: read it without throwing (the screen used to fail to open).
     const signedIn = readStoredUser()?.userdata;

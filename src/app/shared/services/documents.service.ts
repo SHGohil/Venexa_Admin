@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
@@ -52,9 +52,9 @@ export interface DocumentSettings {
 /** PDF files, emailing documents to customers, and the booking agreement. */
 @Injectable({ providedIn: 'root' })
 export class DocumentsService {
-  private readonly api = environment.backendAPIURL;
+  private http = inject(HttpClient);
 
-  constructor(private http: HttpClient) {}
+  private readonly api = environment.backendAPIURL;
 
   // These screens show the API's own messages, so the global pop-up is skipped.
   private readonly own = { context: skipGlobalErrorDialog() };

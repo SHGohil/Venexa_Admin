@@ -19,6 +19,11 @@ type LoginMode = 'signin' | 'forgot' | 'reset';
     standalone: false
 })
 export class LoginComponent {
+  private fb = inject(FormBuilder);
+  router = inject(Router);
+  loginservice = inject(LoginService);
+  private permissions = inject(PermissionService);
+
   public newUser = false;
   public loginForm: FormGroup;
   public show: boolean = false
@@ -39,7 +44,7 @@ export class LoginComponent {
 
   private readonly route = inject(ActivatedRoute);
 
-  constructor(private fb: FormBuilder, public router: Router,public loginservice:LoginService, private permissions: PermissionService) {
+  constructor() {
     this.loginForm = this.fb.group({
       email: ['', [Validators.required]],
       password: ['', Validators.required],

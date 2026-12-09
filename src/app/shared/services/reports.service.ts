@@ -1,7 +1,7 @@
 import { readAuthToken } from './auth-token';
 import { skipGlobalErrorDialog } from '../interceptors/http-error.context';
 import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { map } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
 
@@ -9,11 +9,10 @@ import { environment } from '../../../environments/environment';
   providedIn: 'root'
 })
 export class ReportsService {
+  http = inject(HttpClient);
+
   /** Read per request - see auth-token.ts for why this is not cached. */
   get token(): string { return readAuthToken(); }
-
-  constructor(public http : HttpClient) 
-  {  }
 
   /**
    * Events with the given status (0 = Open). `when` limits them to upcoming or past events and

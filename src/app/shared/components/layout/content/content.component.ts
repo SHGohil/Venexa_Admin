@@ -12,6 +12,10 @@ import { NavService } from '../../../services/nav.service';
     standalone: false
 })
 export class ContentComponent implements AfterViewInit, DoCheck {
+  private route = inject(ActivatedRoute);
+  navServices = inject(NavService);
+  layout = inject(LayoutService);
+
 
   /**
    * Collapsing or expanding the desktop rail (luxe skin). The grid column changes once (a single layout pass) and the
@@ -41,8 +45,7 @@ export class ContentComponent implements AfterViewInit, DoCheck {
     }, { injector: this.injector });
   }
 
-  constructor(private route: ActivatedRoute, public navServices: NavService,
-    public layout: LayoutService) {
+  constructor() {
 
       this.route.queryParams.subscribe((params) => {
         this.layout.config.settings.layout = params.layout ? params.layout : this.layout.config.settings.layout

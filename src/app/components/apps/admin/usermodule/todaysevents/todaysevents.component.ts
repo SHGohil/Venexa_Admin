@@ -1,4 +1,4 @@
-import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy, inject } from '@angular/core';
 import {TodaysqueryService} from './../../../../../shared/services/todaysquery.service'
 import { ReportsService } from 'src/app/shared/services/reports.service';
 import { ModalService } from 'src/app/shared/services/modal.service';
@@ -12,6 +12,11 @@ import { ClientPage } from 'src/app/shared/components/pager/pager.component';
     standalone: false
 })
 export class TodayseventsComponent implements OnInit {
+  todaysservice = inject(TodaysqueryService);
+  service = inject(ReportsService);
+  private modalService = inject(ModalService);
+  perm = inject(PermissionService);
+
   /** Page of the today's bookings on screen (rows per page is chosen under the list). */
   pg = new ClientPage();
   currentDate:string;
@@ -23,10 +28,6 @@ export class TodayseventsComponent implements OnInit {
   todaysLoading = true;
   /** Today's list could not be loaded: say so, rather than "nothing on today". */
   todaysFailed = false;
-  
-  constructor(public todaysservice : TodaysqueryService,public service : ReportsService,private modalService: ModalService, public perm: PermissionService) {
-    
-  }
   
   ngOnInit(): void {
     // currentDate was declared but never assigned, so the template's

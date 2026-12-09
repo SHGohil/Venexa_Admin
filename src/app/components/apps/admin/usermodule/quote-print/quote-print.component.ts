@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { forkJoin } from 'rxjs';
 import { BillingService, BusinessProfile, QuoteDetail } from 'src/app/shared/services/billing.service';
@@ -12,12 +12,14 @@ import { BillingService, BusinessProfile, QuoteDetail } from 'src/app/shared/ser
   changeDetection: ChangeDetectionStrategy.Eager,
 })
 export class QuotePrintComponent implements OnInit {
+  private route = inject(ActivatedRoute);
+  private billing = inject(BillingService);
+  private cdr = inject(ChangeDetectorRef);
+
   quote: QuoteDetail | null = null;
   business: BusinessProfile | null = null;
   loading = true;
   failed = false;
-
-  constructor(private route: ActivatedRoute, private billing: BillingService, private cdr: ChangeDetectorRef) {}
 
   ngOnInit(): void {
     const id = Number(this.route.snapshot.paramMap.get('id'));

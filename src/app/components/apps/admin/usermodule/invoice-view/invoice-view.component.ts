@@ -15,6 +15,12 @@ import Swal from 'sweetalert2';
   changeDetection: ChangeDetectionStrategy.Eager,
 })
 export class InvoiceViewComponent implements OnInit, OnDestroy {
+  private route = inject(ActivatedRoute);
+  private billing = inject(BillingService);
+  private toast = inject(ToastService);
+  private cdr = inject(ChangeDetectorRef);
+  perm = inject(PermissionService);
+
   invoice: InvoiceDetail | null = null;
   loading = true;
   failed = false;
@@ -27,14 +33,6 @@ export class InvoiceViewComponent implements OnInit, OnDestroy {
   bookingLedgerFailed = false;
   /** The IRP's signed QR code, printed on a registered invoice (Rule 48(4)). */
   qrUrl: string | null = null;
-
-  constructor(
-    private route: ActivatedRoute,
-    private billing: BillingService,
-    private toast: ToastService,
-    private cdr: ChangeDetectorRef,
-    public perm: PermissionService,
-  ) {}
 
   private readonly payments = inject(PaymentsService);
 

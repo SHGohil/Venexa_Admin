@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit, ChangeDetectionStrategy, inject } from '@angular/core';
 import { ModalService } from 'src/app/shared/services/modal.service';
 import { ReportsService } from 'src/app/shared/services/reports.service';
 import { savedPageSize } from 'src/app/shared/components/pager/pager.component';
@@ -10,6 +10,10 @@ import { savedPageSize } from 'src/app/shared/components/pager/pager.component';
     standalone: false
 })
 export class ConfirmedeventsComponent implements OnInit {
+  service = inject(ReportsService);
+  private cdr = inject(ChangeDetectorRef);
+  private modalService = inject(ModalService);
+
   reportdata: any[] = [];
   /** The booking shown in the detail dialog; null until its details arrive (the dialog shows a loading state meanwhile). */
   viewdails: any = null;
@@ -20,10 +24,6 @@ export class ConfirmedeventsComponent implements OnInit {
   page = 1;
   loadingMore = false;
   pageSize = savedPageSize();
-  constructor(public service : ReportsService,private cdr: ChangeDetectorRef ,private modalService: ModalService,)
-  {
- 
-  }
  
   ngOnInit()
   {

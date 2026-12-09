@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, HostListener, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, HostListener, OnInit, inject } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { LAYOUT_STYLES, OperationsService, OpsLayout, OpsPack, OpsPerson, OpsTask, OpsStaffClash, TaskPriority } from 'src/app/shared/services/operations.service';
 import { PermissionService } from 'src/app/shared/services/permission.service';
@@ -27,6 +27,12 @@ import { HasUnsavedChanges, warnOnUnload } from 'src/app/shared/guard/unsaved-ch
   changeDetection: ChangeDetectionStrategy.Eager,
 })
 export class OperationsEventComponent implements OnInit, HasUnsavedChanges {
+  private route = inject(ActivatedRoute);
+  private api = inject(OperationsService);
+  private toast = inject(ToastService);
+  private cdr = inject(ChangeDetectorRef);
+  perm = inject(PermissionService);
+
   /** R-40 / G-24: asked by the route guard and on closing or reloading the tab. */
   hasUnsavedChanges(): boolean { return this.canManage && (this.runDirty || this.staffDirty || this.layoutDirty); }
 
@@ -56,8 +62,6 @@ export class OperationsEventComponent implements OnInit, HasUnsavedChanges {
   private runSnap = '';
   private staffSnap = '';
   private layoutSnap = '';
-
-  constructor(private route: ActivatedRoute, private api: OperationsService, private toast: ToastService, private cdr: ChangeDetectorRef, public perm: PermissionService) {}
 
   ngOnInit(): void {
     this.eventId = Number(this.route.snapshot.paramMap.get('id'));

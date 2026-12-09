@@ -1,7 +1,7 @@
 import { readAuthToken } from './auth-token';
 import { skipGlobalErrorDialog } from '../interceptors/http-error.context';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { environment } from '../../../environments/environment';
 import { Observable } from 'rxjs';
 
@@ -22,11 +22,10 @@ export interface EditRule {
   providedIn: 'root'
 })
 export class CalenderService {
-  /** Read per request - see auth-token.ts for why this is not cached. */
-  get token(): string { return readAuthToken(); }
+  http = inject(HttpClient);
 
-  constructor(public http : HttpClient) 
-  {  } 
+  /** Read per request - see auth-token.ts for why this is not cached. */
+  get token(): string { return readAuthToken(); } 
   /** Saves an edit. The answer is empty (204) when it applied, or `{ pendingApproval: true, message }` (202) when it waits for approval. */
   updateEvent(payload): Observable<EditOutcome | null> {
     const headers = new HttpHeaders().set('Authorization', `Bearer ${this.token}`);

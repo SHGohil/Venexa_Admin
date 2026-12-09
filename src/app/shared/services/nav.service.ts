@@ -1,4 +1,4 @@
-import { Injectable, OnDestroy } from "@angular/core";
+import { Injectable, OnDestroy, inject } from "@angular/core";
 import { Subject, BehaviorSubject, fromEvent } from "rxjs";
 import { takeUntil, debounceTime, filter } from "rxjs/operators";
 import { NavigationEnd, Router } from "@angular/router";
@@ -30,6 +30,9 @@ export interface Menu {
   providedIn: "root",
 })
 export class NavService implements OnDestroy {
+  private router = inject(Router);
+  private permissions = inject(PermissionService);
+
 
 
   
@@ -64,7 +67,7 @@ export class NavService implements OnDestroy {
   public fullScreen: boolean = false;
   roleid: any;
 
-  constructor(private router: Router, private permissions: PermissionService) {
+  constructor() {
     this.setScreenWidth(window.innerWidth);
     fromEvent(window, "resize")
       .pipe(debounceTime(1000), takeUntil(this.unsubscriber))

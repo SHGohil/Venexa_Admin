@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
@@ -33,9 +33,9 @@ export interface PrivacySettings {
 /** India's data protection law (DPDP, backlog T30): consent history, a customer's copy of their data, anonymising, retention. */
 @Injectable({ providedIn: 'root' })
 export class PrivacyService {
-  private readonly api = `${environment.backendAPIURL}/Privacy`;
+  private http = inject(HttpClient);
 
-  constructor(private http: HttpClient) {}
+  private readonly api = `${environment.backendAPIURL}/Privacy`;
 
   consents(customerId: number): Observable<ConsentRow[]> {
     return this.http.get<ConsentRow[]>(`${this.api}/customers/${customerId}/consents`);

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { AuditRow, AuditService } from 'src/app/shared/services/audit.service';
 
 /** The access log screen (/settings/audit): newest first, filterable by kind of change. */
@@ -11,6 +11,9 @@ import { savedPageSize } from 'src/app/shared/components/pager/pager.component';
   changeDetection: ChangeDetectionStrategy.Eager,
 })
 export class AuditComponent implements OnInit {
+  private audit = inject(AuditService);
+  private cdr = inject(ChangeDetectorRef);
+
   pageSize = savedPageSize();
 
   readonly filters = [
@@ -27,8 +30,6 @@ export class AuditComponent implements OnInit {
   loading = true;
   /** The page could not be loaded: said as such, not as "nothing recorded". */
   failed = false;
-
-  constructor(private audit: AuditService, private cdr: ChangeDetectorRef) {}
 
   ngOnInit(): void {
     this.load(1);

@@ -2,6 +2,9 @@ import { TestBed } from '@angular/core/testing';
 import { Subject } from 'rxjs';
 import { PermissionService } from 'src/app/shared/services/permission.service';
 import { SpecialdatesComponent } from './specialdates.component';
+import { SpecialdatesService } from 'src/app/shared/services/specialdates.service';
+import { ModalService } from 'src/app/shared/services/modal.service';
+import { ToastService } from 'src/app/shared/services/toast.service';
 
 // Saving before the saved dates arrived posted an empty list and wiped every special date of the year.
 describe('SpecialdatesComponent Save lock', () => {
@@ -17,8 +20,13 @@ describe('SpecialdatesComponent Save lock', () => {
     service.calenderdates.and.callFake(() => (calendar = new Subject()));
     service.specialdates.and.callFake(() => (dates = new Subject()));
     service.postspecialdates.and.callFake(() => new Subject());
-    TestBed.configureTestingModule({ providers: [{ provide: PermissionService, useValue: {} }] });
-    page = TestBed.runInInjectionContext(() => new SpecialdatesComponent(service, {} as any, {} as any, { success: () => {} } as any));
+    TestBed.configureTestingModule({ providers: [
+      { provide: PermissionService, useValue: {} },
+      { provide: SpecialdatesService, useValue: service },
+      { provide: ModalService, useValue: {} },
+      { provide: ToastService, useValue: { success: () => {} } },
+    ] });
+    page = TestBed.runInInjectionContext(() => new SpecialdatesComponent());
     page.ngOnInit();
   });
 

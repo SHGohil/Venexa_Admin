@@ -17,6 +17,11 @@ import { apiErrorText } from 'src/app/shared/utils/api-error';
   changeDetection: ChangeDetectionStrategy.Eager,
 })
 export class EventFollowupsComponent implements OnChanges {
+  private followUps = inject(FollowUpsService);
+  private toast = inject(ToastService);
+  private cdr = inject(ChangeDetectorRef);
+  perm = inject(PermissionService);
+
   /** The event whose follow-ups are shown. Nothing is shown until it is known. */
   @Input() eventId: number | string | null = null;
   /** False for Confirmed and Lost events, which no longer need chasing. */
@@ -35,13 +40,6 @@ export class EventFollowupsComponent implements OnChanges {
     type: ['call', Validators.required],
     note: ['', [Validators.maxLength(500)]],
   });
-
-  constructor(
-    private followUps: FollowUpsService,
-    private toast: ToastService,
-    private cdr: ChangeDetectorRef,
-    public perm: PermissionService,
-  ) {}
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['eventId']) {

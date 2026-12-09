@@ -15,6 +15,10 @@ import { apiErrorText } from 'src/app/shared/utils/api-error';
   changeDetection: ChangeDetectionStrategy.Eager,
 })
 export class AssistantSettingsComponent implements OnInit, HasUnsavedChanges {
+  private api = inject(AssistService);
+  private toast = inject(ToastService);
+  private cdr = inject(ChangeDetectorRef);
+
   /** R-40 / G-24: leaving the page or closing the tab with unsaved changes asks first. */
   hasUnsavedChanges(): boolean { return this.form.dirty && !this.saving; }
 
@@ -32,8 +36,6 @@ export class AssistantSettingsComponent implements OnInit, HasUnsavedChanges {
     enabled: [false],
     note: ['', Validators.maxLength(1000)],
   });
-
-  constructor(private api: AssistService, private toast: ToastService, private cdr: ChangeDetectorRef) {}
 
   ngOnInit(): void { this.load(); }
 

@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
@@ -49,9 +49,9 @@ export interface InsightFilters {
 /** The owner's reports: funnel, sources, team, lost reasons, venue use, money and what is booked next. */
 @Injectable({ providedIn: 'root' })
 export class InsightsService {
-  private readonly api = `${environment.backendAPIURL}/Insights`;
+  private http = inject(HttpClient);
 
-  constructor(private http: HttpClient) {}
+  private readonly api = `${environment.backendAPIURL}/Insights`;
 
   filters(): Observable<InsightFilters> {
     return this.http.get<InsightFilters>(`${this.api}/filters`);

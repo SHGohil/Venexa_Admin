@@ -16,6 +16,11 @@ import { savedPageSize } from 'src/app/shared/components/pager/pager.component';
   changeDetection: ChangeDetectionStrategy.Eager,
 })
 export class InvoicesComponent implements OnInit {
+  private billing = inject(BillingService);
+  private router = inject(Router);
+  private cdr = inject(ChangeDetectorRef);
+  perm = inject(PermissionService);
+
   pageSize = savedPageSize();
   readonly tabs = [
     { value: '', label: 'All' }, { value: 'Issued', label: 'Issued' }, { value: 'Cancelled', label: 'Cancelled' },
@@ -37,8 +42,6 @@ export class InvoicesComponent implements OnInit {
   private readonly pageRequests$ = new Subject<number>();
   private readonly destroyRef = inject(DestroyRef);
   private readonly finalCounts = inject(FinalCountsService);
-
-  constructor(private billing: BillingService, private router: Router, private cdr: ChangeDetectorRef, public perm: PermissionService) {}
 
   ngOnInit(): void {
     // Only the newest request's answer is shown: switchMap drops an older search or tab still on its way.

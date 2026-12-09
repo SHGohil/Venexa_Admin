@@ -1,4 +1,4 @@
-import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy, inject } from '@angular/core';
 
 import {UsersService} from '../../../../../shared/services/users.service'
 import { ModalService } from 'src/app/shared/services/modal.service';
@@ -20,6 +20,13 @@ import { readStoredUser } from 'src/app/shared/services/auth-token';
     standalone: false
 })
 export class UsersComponent implements OnInit {
+  private userservice = inject(UsersService);
+  private modalService = inject(ModalService);
+  private fb = inject(FormBuilder);
+  private toast = inject(ToastService);
+  perm = inject(PermissionService);
+  private userAccess = inject(UserAccessService);
+
   /** Page of the users on screen (rows per page is chosen under the list). */
   pg = new ClientPage();
 userdata: any[];
@@ -63,7 +70,7 @@ userdata: any[];
   tableItem$: any;
   total$: any;
 
-constructor(private userservice : UsersService, private modalService:ModalService, private fb : FormBuilder, private toast: ToastService, public perm: PermissionService, private userAccess: UserAccessService){
+constructor(){
   // A login saved by an older build may have no `userdata`: read it without throwing (the screen used to fail to open).
   const signedIn = readStoredUser()?.userdata;
   this.loginid = signedIn?.userId ?? null;

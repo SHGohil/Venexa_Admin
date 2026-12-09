@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { ActivatedRouteSnapshot, Router, UrlTree } from '@angular/router';
 import { PermissionService } from '../services/permission.service';
 
@@ -13,7 +13,9 @@ import { PermissionService } from '../services/permission.service';
  */
 @Injectable({ providedIn: 'root' })
 export class PermissionGuard {
-  constructor(private permissions: PermissionService, private router: Router) {}
+  private permissions = inject(PermissionService);
+  private router = inject(Router);
+
 
   canActivate(route: ActivatedRouteSnapshot): boolean | UrlTree {
     const required = route.data['permission'] as string | string[] | undefined;

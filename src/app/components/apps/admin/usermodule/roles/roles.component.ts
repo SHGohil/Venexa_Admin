@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, OnInit, TemplateRef } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, TemplateRef, inject } from '@angular/core';
 import { ModalService, ModalRef } from 'src/app/shared/services/modal.service';
 import Swal from 'sweetalert2';
 import { PermissionGrant, PermissionInfo, RoleSummary, RoleTemplate, RolesService } from 'src/app/shared/services/roles.service';
@@ -32,6 +32,11 @@ import { ClientPage } from 'src/app/shared/components/pager/pager.component';
   standalone: false,
 })
 export class RolesComponent implements OnInit {
+  private api = inject(RolesService);
+  private modalService = inject(ModalService);
+  private toast = inject(ToastService);
+  private permissions = inject(PermissionService);
+
   /** Page of the roles on screen (rows per page is chosen under the list). */
   pg = new ClientPage();
   roles: RoleSummary[] = [];
@@ -50,13 +55,6 @@ export class RolesComponent implements OnInit {
   creatingStandard = false;
   /** The template the editor's ticks were last filled from, shown until something is changed by hand. */
   startedFrom: string | null = null;
-
-  constructor(
-    private api: RolesService,
-    private modalService: ModalService,
-    private toast: ToastService,
-    private permissions: PermissionService
-  ) {}
 
   ngOnInit(): void {
     this.loadRoles();

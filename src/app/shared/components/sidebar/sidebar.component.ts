@@ -18,6 +18,10 @@ export interface NavGroup { key: string; label: string; items: Menu[]; }
     standalone: false
 })
 export class SidebarComponent {
+  private router = inject(Router);
+  navServices = inject(NavService);
+  layout = inject(LayoutService);
+
 
 
   public iconSidebar;
@@ -42,8 +46,7 @@ export class SidebarComponent {
     return (this.userName || '?').trim().slice(0, 2).toUpperCase();
   }
 
-  constructor(private router: Router, public navServices: NavService,
-    public layout: LayoutService) {
+  constructor() {
     try {
       this.userName = JSON.parse(localStorage.getItem('user') ?? 'null')?.userdata?.userName ?? '';
     } catch {

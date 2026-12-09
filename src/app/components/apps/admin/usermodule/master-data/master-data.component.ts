@@ -21,6 +21,12 @@ import { apiErrorText } from 'src/app/shared/utils/api-error';
   changeDetection: ChangeDetectionStrategy.Eager,
 })
 export class MasterDataComponent implements OnInit {
+  private api = inject(MasterDataService);
+  private modal = inject(ModalService);
+  private toast = inject(ToastService);
+  private cdr = inject(ChangeDetectorRef);
+  perm = inject(PermissionService);
+
   /** Page of the entries on screen (rows per page is chosen under the list). */
   pg = new ClientPage();
   readonly lists = MASTER_LISTS;
@@ -36,14 +42,6 @@ export class MasterDataComponent implements OnInit {
   editing: any = null;
   private readonly fb = inject(FormBuilder);
   form: FormGroup = this.buildForm(MASTER_LISTS[0]);
-
-  constructor(
-    private api: MasterDataService,
-    private modal: ModalService,
-    private toast: ToastService,
-    private cdr: ChangeDetectorRef,
-    public perm: PermissionService,
-  ) {}
 
   ngOnInit(): void {
     this.load();

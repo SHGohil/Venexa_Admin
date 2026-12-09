@@ -15,6 +15,10 @@ import { apiErrorText } from 'src/app/shared/utils/api-error';
   changeDetection: ChangeDetectionStrategy.Eager,
 })
 export class PortalSettingsComponent implements OnInit, HasUnsavedChanges {
+  private api = inject(PortalService);
+  private toast = inject(ToastService);
+  private cdr = inject(ChangeDetectorRef);
+
   /** R-40 / G-24: leaving the page or closing the tab with unsaved changes asks first. */
   hasUnsavedChanges(): boolean { return this.form.dirty && !this.saving; }
 
@@ -32,8 +36,6 @@ export class PortalSettingsComponent implements OnInit, HasUnsavedChanges {
     enabled: [false],
     advancePercent: [25, [Validators.required, Validators.min(0), Validators.max(100)]],
   });
-
-  constructor(private api: PortalService, private toast: ToastService, private cdr: ChangeDetectorRef) {}
 
   ngOnInit(): void { this.load(); }
 

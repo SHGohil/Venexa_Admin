@@ -18,6 +18,13 @@ import { apiErrorText } from 'src/app/shared/utils/api-error';
   changeDetection: ChangeDetectionStrategy.Eager,
 })
 export class PricingComponent implements OnInit {
+  private pricing = inject(PricingService);
+  private billing = inject(BillingService);
+  private modal = inject(ModalService);
+  private toast = inject(ToastService);
+  private cdr = inject(ChangeDetectorRef);
+  perm = inject(PermissionService);
+
   /** Page of the packages on screen (rows per page is chosen under the list). */
   ppg = new ClientPage();
   /** Page of the seasonal prices on screen (rows per page is chosen under the list). */
@@ -58,15 +65,6 @@ export class PricingComponent implements OnInit {
     isActive: [true],
     lines: this.fb.array<any>([]),
   });
-
-  constructor(
-    private pricing: PricingService,
-    private billing: BillingService,
-    private modal: ModalService,
-    private toast: ToastService,
-    private cdr: ChangeDetectorRef,
-    public perm: PermissionService,
-  ) {}
 
   ngOnInit(): void {
     this.billing.rateItems().subscribe({ next: i => { this.items = i; this.cdr.markForCheck(); }, error: () => {} });

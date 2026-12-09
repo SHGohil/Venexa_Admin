@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
@@ -181,9 +181,9 @@ export interface InstalmentWrite {
 /** Payments ledger: money received, deposits held and refunds, per event. */
 @Injectable({ providedIn: 'root' })
 export class PaymentsService {
-  private readonly api = environment.backendAPIURL;
+  private http = inject(HttpClient);
 
-  constructor(private http: HttpClient) {}
+  private readonly api = environment.backendAPIURL;
 
   modes(): Observable<PaymentMode[]> {
     return this.http.get<PaymentMode[]>(`${this.api}/PaymentModes`);

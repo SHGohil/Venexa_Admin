@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, Input, OnInit, TemplateRef, ViewChild } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, Input, OnInit, TemplateRef, ViewChild, inject } from '@angular/core';
 import { AgreementRow, DocumentLogRow, DocumentsService } from 'src/app/shared/services/documents.service';
 import { ModalService } from 'src/app/shared/services/modal.service';
 import { PermissionService } from 'src/app/shared/services/permission.service';
@@ -21,6 +21,12 @@ import { ClientPage } from 'src/app/shared/components/pager/pager.component';
   changeDetection: ChangeDetectionStrategy.Eager,
 })
 export class EventDocumentsComponent implements OnInit {
+  private docs = inject(DocumentsService);
+  private modal = inject(ModalService);
+  private toast = inject(ToastService);
+  private cdr = inject(ChangeDetectorRef);
+  perm = inject(PermissionService);
+
   /** Page of the emailed documents on screen (rows per page is chosen under the list). */
   pg = new ClientPage();
   @Input({ required: true }) eventId!: number;
@@ -35,8 +41,6 @@ export class EventDocumentsComponent implements OnInit {
   editing: AgreementRow | null = null;
   form = { title: '', body: '' };
   saving = false;
-
-  constructor(private docs: DocumentsService, private modal: ModalService, private toast: ToastService, private cdr: ChangeDetectorRef, public perm: PermissionService) {}
 
   ngOnInit(): void { this.load(); }
 

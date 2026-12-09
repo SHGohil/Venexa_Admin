@@ -59,10 +59,16 @@
             <label for="cbRefund">Record the refund now</label>
             <select id="cbRefund" class="ui-select" [(ngModel)]="refundModeId">
               <option [ngValue]="null">No, I will record it later on this page</option>
+              @if ((plan.onlineRefundable ?? 0) > 0) {
+                <option ngValue="online">Yes, back through the payment gateway (₹{{ plan.onlineRefundable | number:'1.2-2' }} was paid online)</option>
+              }
               @for (m of modes; track m.paymentModeId) {
                 <option [ngValue]="m.paymentModeId">Yes, paid by {{ m.name }}</option>
               }
             </select>
+            @if (refundModeId === 'online') {
+              <span class="ui-small ui-faint">Sent once the booking is cancelled, to the card, UPI account or bank the customer paid from. It cannot be undone once the gateway accepts it.@if ((plan.onlineRefundable ?? 0) < (plan.refundEstimate ?? 0)) { <b> Only ₹{{ plan.onlineRefundable | number:'1.2-2' }} was paid online: the rest stays to refund on this page.</b>}</span>
+            }
           </div>
         }
 

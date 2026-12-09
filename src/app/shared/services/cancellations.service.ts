@@ -24,6 +24,8 @@ export interface CancellationPlan {
   settledBy: string;
   alreadyCancelled: boolean;
   cannotCancel: string | null;
+  /** What of the money received was paid online and can go back through the payment gateway switched on now. */
+  onlineRefundable?: number;
 }
 
 /** The record of a cancelled booking. */
@@ -42,6 +44,9 @@ export interface BookingCancellation {
   refundDue: number;
   refundPaymentId: number | null;
   documents: string | null;
+  /** Only in the answer to cancel() with refundOnline: what went back through the gateway, and why the rest did not. */
+  refundedOnline?: number;
+  onlineRefundProblem?: string | null;
 }
 
 export interface CancellationRow {
@@ -88,7 +93,7 @@ export class CancellationsService {
     return this.http.get<CancellationPlan>(`${this.api}/event/${eventId}/preview`, { params, context: skipGlobalErrorDialog() });
   }
 
-  cancel(eventId: number, body: { reason: string; chargePercent: number | null; refundModeId: number | null }) {
+  cancel(eventId: number, body: { reason: string; chargePercent: number | null; refundModeId: number | null; refundOnline?: boolean }) {
     return this.http.post<BookingCancellation>(`${this.api}/event/${eventId}`, body, { context: skipGlobalErrorDialog() });
   }
 

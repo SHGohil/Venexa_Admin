@@ -10,7 +10,8 @@ import { apiErrorText } from 'src/app/shared/utils/api-error';
 /**
  * The cancellation card on a booking's payments page: the record if it was cancelled, otherwise (for events.cancel) a "Cancel
  * booking…" button. The dialog previews what the API will do (charge, refund, which document settles it), lets the person keep a
- * different share than the policy, and can record the refund at once (payments.refund). Everything else happens in the API.
+ * different share than the policy, and can record the refund at once (payments.refund): paid by a payment mode, or sent back
+ * through the payment gateway from what the customer paid online. Everything else happens in the API.
  */
 @Component({
   selector: 'app-cancel-booking',
@@ -39,7 +40,8 @@ export class CancelBookingComponent implements OnInit {
   reason = '';
   /** The share kept; starts at the policy's figure. */
   percent: number | null = null;
-  refundModeId: number | null = null;
+  /** How the refund is given now: a payment mode, 'online' (back through the payment gateway), or null (later). */
+  refundModeId: number | 'online' | null = null;
   previewing = false;
   saving = false;
   error: string | null = null;
@@ -94,14 +96,26 @@ export class CancelBookingComponent implements OnInit {
     if (!this.reason.trim()) { this.error = 'Say why the booking is cancelled.'; return; }
     if (this.percent == null || this.percent < 0 || this.percent > 100) { this.error = 'The share kept is a percentage from 0 to 100.'; return; }
     this.saving = true;
-    this.api.cancel(this.eventId, { reason: this.reason.trim(), chargePercent: Number(this.percent), refundModeId: this.refundModeId }).subscribe({
+    const online = this.refundModeId === 'online';
+    this.api.cancel(this.eventId, {
+      reason: this.reason.trim(), chargePercent: Number(this.percent),
+      refundModeId: online ? null : this.refundModeId as number | null, refundOnline: online,
+    }).subscribe({
       next: r => {
         this.saving = false;
         this.record = r;
         this.modal.dismissAll();
-        this.toast.success('Booking cancelled', r.refundDue > 0
-          ? `₹${r.refundDue.toLocaleString('en-IN')} ${r.refundPaymentId ? 'refunded' : 'to refund'}; ₹${r.chargeAmount.toLocaleString('en-IN')} kept.`
-          : `₹${r.chargeAmount.toLocaleString('en-IN')} kept.`);
+        if (online && r.refundedOnline) {
+          this.toast.success('Booking cancelled', `₹${r.refundedOnline.toLocaleString('en-IN')} sent back through the payment gateway; ₹${r.chargeAmount.toLocaleString('en-IN')} kept.`);
+        } else {
+          this.toast.success('Booking cancelled', r.refundDue > 0
+            ? `₹${r.refundDue.toLocaleString('en-IN')} ${r.refundPaymentId ? 'refunded' : 'to refund'}; ₹${r.chargeAmount.toLocaleString('en-IN')} kept.`
+            : `₹${r.chargeAmount.toLocaleString('en-IN')} kept.`);
+        }
+        // The booking is cancelled either way; what the gateway did not send back is still to be refunded.
+        if (r.onlineRefundProblem) {
+          this.toast.warning('Refund not fully sent', r.onlineRefundProblem, 12000);
+        }
         this.cancelled.emit(r);
       },
       error: (e: HttpErrorResponse) => { this.saving = false; this.error = this.text(e); this.cdr.markForCheck(); },

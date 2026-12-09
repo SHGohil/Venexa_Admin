@@ -30,6 +30,9 @@ export interface BusinessProfile {
   isReadyForQuotes: boolean;
   /** Changes whenever the logo does; null when there is no logo. */
   logoVersion: string | null;
+  /** GST on advances: the first day it applies (yyyy-mm-dd...), or null when it is off. */
+  advanceGstFrom: string | null;
+  refundVoucherPrefix: string;
 }
 
 export interface StateRow {
@@ -239,6 +242,11 @@ export class BillingService {
 
   saveBusiness(body: Partial<BusinessProfile>): Observable<void> {
     return this.http.post<void>(`${this.api}/Settings/business`, body);
+  }
+
+  /** GST on advances: its own call, so a business-profile save never switches it off. `from` null turns it off. */
+  saveAdvanceGst(from: string | null, refundVoucherPrefix: string): Observable<void> {
+    return this.http.post<void>(`${this.api}/Settings/advance-gst`, { from, refundVoucherPrefix });
   }
 
   /** The venue's logo (PNG or JPEG, 512 KB at most); the answer's version goes on the image address. */

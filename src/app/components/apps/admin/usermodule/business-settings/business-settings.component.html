@@ -133,6 +133,37 @@
 
       <div class="ui-set-sec">
         <div class="ui-set-aside">
+          <h2>GST on advances</h2>
+          <p>Money received before the invoice is an advance: GST on it is due in the month it arrives. Its receipt becomes a receipt voucher showing the tax, and the GST register lists it (table 11) and takes it off again when the invoice is issued. Money given back before the invoice goes out on a refund voucher.</p>
+        </div>
+        <div class="ui-set-body">
+          <div class="ui-formgrid">
+            <div class="ui-field bs-wide">
+              <label class="bs-check" for="bsAdvGst">
+                <input id="bsAdvGst" type="checkbox" formControlName="advanceGst">
+                Work out GST on advances
+              </label>
+              @if (!form.value.gstin) { <span class="ui-help">Add the GST number above first: only a registered venue charges GST.</span> }
+              @else { <span class="ui-help">Receipts dated before the start day stay exactly as they were issued. Security deposits never carry GST.</span> }
+            </div>
+            @if (form.value.advanceGst) {
+              <div class="ui-field">
+                <label for="bsAdvFrom">From <span class="ui-req" aria-hidden="true">*</span></label>
+                <input id="bsAdvFrom" class="ui-input" type="date" formControlName="advanceGstFrom">
+                @if (advanceGstIncomplete && form.touched) { <span class="ui-err">Choose the first day.</span> }
+              </div>
+              <div class="ui-field">
+                <label for="bsRvPrefix">Refund voucher prefix</label>
+                <input id="bsRvPrefix" class="ui-input bs-upper" formControlName="refundVoucherPrefix" maxlength="10">
+                @if (form.controls.refundVoucherPrefix.invalid) { <span class="ui-err">Letters and digits only, up to 10.</span> }
+              </div>
+            }
+          </div>
+        </div>
+      </div>
+
+      <div class="ui-set-sec">
+        <div class="ui-set-aside">
           <h2>Document numbers</h2>
           <p>Numbers look like {{ form.value.quotePrefix || 'QT' }}/2026-27/0001 and restart each April. The three prefixes must all be different.</p>
         </div>

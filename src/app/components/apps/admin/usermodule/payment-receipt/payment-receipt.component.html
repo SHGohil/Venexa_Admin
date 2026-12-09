@@ -40,7 +40,7 @@
 
     <section class="qp-parties">
       <div>
-        <h3>Received from</h3>
+        <h3>{{ refund ? 'Paid to' : 'Received from' }}</h3>
         <div><b>{{ receipt.customerName }}</b></div>
         @if (receipt.customerAddress) { <div>{{ receipt.customerAddress }}</div> }
         @if (receipt.phonenumber) { <div>{{ receipt.phonenumber }}</div> }
@@ -54,8 +54,25 @@
     </section>
 
     <dl class="qp-totals pr-amount">
-      <div class="qp-grand"><dt>Amount received (₹)</dt><dd>{{ receipt.amount | number:'1.2-2' }}</dd></div>
+      <div class="qp-grand"><dt>{{ refund ? 'Amount refunded' : 'Amount received' }} (₹)</dt><dd>{{ receipt.amount | number:'1.2-2' }}</dd></div>
     </dl>
+
+    @if (taxed) {
+      <section class="qp-text">
+        <h3>GST included in this {{ refund ? 'refund' : 'advance' }} · place of supply {{ receipt.placeOfSupplyName }} ({{ receipt.placeOfSupplyState }})</h3>
+        <table class="pr-tax">
+          <thead><tr><th>GST rate</th><th>Taxable value (₹)</th>@if (intraState) { <th>CGST (₹)</th><th>SGST (₹)</th> } @else { <th>IGST (₹)</th> }</tr></thead>
+          <tbody>
+            @for (t of receipt.taxes; track t.gstRate) {
+              <tr><td>{{ t.gstRate }}%</td><td>{{ t.taxable | number:'1.2-2' }}</td>@if (intraState) { <td>{{ t.cgst | number:'1.2-2' }}</td><td>{{ t.sgst | number:'1.2-2' }}</td> } @else { <td>{{ t.igst | number:'1.2-2' }}</td> }</tr>
+            }
+          </tbody>
+        </table>
+        <p class="pr-rule">{{ refund
+          ? 'Refund voucher under Rule 51 of the CGST Rules: the GST paid on the advance is reduced by the tax shown.'
+          : 'Receipt voucher under Rule 50 of the CGST Rules: GST has been paid on this advance. The tax invoice for the booking will adjust it.' }}</p>
+      </section>
+    }
 
     <section class="qp-text">
       <h3>Paid by</h3>

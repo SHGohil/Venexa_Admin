@@ -38,7 +38,14 @@ export class PaymentReceiptComponent implements OnInit {
     window.print();
   }
 
+  /** An advance GST was paid on is a receipt voucher (Rule 50); giving one back is a refund voucher (Rule 51). */
+  get taxed(): boolean { return (this.receipt?.taxes?.length ?? 0) > 0; }
+  get refund(): boolean { return this.receipt?.kind === 'Refund' || this.receipt?.kind === 'DepositRefund'; }
+  /** Every rate's tax is IGST, or every rate's is CGST + SGST: one place of supply per payment. */
+  get intraState(): boolean { return (this.receipt?.taxes ?? []).every(t => t.igst === 0); }
+
   get title(): string {
+    if (this.taxed) return this.refund ? 'REFUND VOUCHER' : 'RECEIPT VOUCHER';
     return this.receipt?.kind === 'Deposit' ? 'DEPOSIT RECEIPT' : 'PAYMENT RECEIPT';
   }
 }

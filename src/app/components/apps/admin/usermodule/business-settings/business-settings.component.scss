@@ -3,6 +3,7 @@
 .bs-card { max-width: 1080px; }
 .bs-note { margin: var(--card-pad, 1.25rem) var(--card-pad, 1.25rem) 0; }
 .bs-wide { grid-column: 1 / -1; }
+.bs-check { display: inline-flex; align-items: center; gap: var(--space-2, .5rem); font-weight: 500; cursor: pointer; }
 .bs-state { max-width: 24rem; }
 .bs-num { max-width: 9rem; text-align: right; font-variant-numeric: tabular-nums; }
 .bs-three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-4, 1rem); .ui-field { margin: 0; } }

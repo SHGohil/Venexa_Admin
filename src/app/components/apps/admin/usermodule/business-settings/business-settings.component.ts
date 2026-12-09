@@ -4,6 +4,7 @@ import { FormBuilder, Validators } from '@angular/forms';
 import { BillingService, StateRow } from 'src/app/shared/services/billing.service';
 import { ToastService } from 'src/app/shared/services/toast.service';
 import Swal from 'sweetalert2';
+import { switchMap } from 'rxjs';
 import { apiErrorText } from 'src/app/shared/utils/api-error';
 
 /** The venue's own details: printed on quotes and invoices, and its state decides CGST+SGST versus IGST. */
@@ -52,7 +53,16 @@ export class BusinessSettingsComponent implements OnInit, HasUnsavedChanges {
     quotePrefix: ['QT', [Validators.required, Validators.pattern(/^[A-Za-z0-9]{1,10}$/)]],
     invoicePrefix: ['INV', [Validators.required, Validators.pattern(/^[A-Za-z0-9]{1,10}$/)]],
     receiptPrefix: ['RCPT', [Validators.required, Validators.pattern(/^[A-Za-z0-9]{1,10}$/)]],
+    advanceGst: [false],
+    advanceGstFrom: [''],
+    refundVoucherPrefix: ['RV', [Validators.required, Validators.pattern(/^[A-Za-z0-9]{1,10}$/)]],
   });
+
+  /** GST on advances needs the start day once it is switched on, and a registered venue (the API checks that too). */
+  get advanceGstIncomplete(): boolean {
+    const v = this.form.value;
+    return !!v.advanceGst && !v.advanceGstFrom;
+  }
 
   constructor(private billing: BillingService, private toast: ToastService, private cdr: ChangeDetectorRef) {}
 
@@ -69,6 +79,7 @@ export class BusinessSettingsComponent implements OnInit, HasUnsavedChanges {
           city: b.city ?? '', pincode: b.pincode ?? '', stateCode: b.stateCode ?? '', gstin: b.gstin ?? '', pan: b.pan ?? '',
           phone: b.phone ?? '', email: b.email ?? '', bankDetails: b.bankDetails ?? '', defaultTerms: b.defaultTerms ?? '',
           quoteValidDays: b.quoteValidDays, holdDays: b.holdDays, quotePrefix: b.quotePrefix, invoicePrefix: b.invoicePrefix, receiptPrefix: b.receiptPrefix,
+          advanceGst: !!b.advanceGstFrom, advanceGstFrom: (b.advanceGstFrom ?? '').slice(0, 10), refundVoucherPrefix: b.refundVoucherPrefix || 'RV',
         });
         this.logoUrl = BillingService.logoUrl(b.logoVersion);
         this.loading = false;
@@ -116,18 +127,21 @@ export class BusinessSettingsComponent implements OnInit, HasUnsavedChanges {
   }
 
   save(): void {
-    if (this.form.invalid) {
+    if (this.form.invalid || this.advanceGstIncomplete) {
       this.form.markAllAsTouched();
       return;
     }
-    const value = this.form.getRawValue();
+    const { advanceGst, advanceGstFrom, refundVoucherPrefix, ...value } = this.form.getRawValue();
     this.saving = true;
+    // The profile first: GST on advances can only be switched on once the GSTIN it needs is saved.
     this.billing.saveBusiness({
       ...value,
       gstin: (value.gstin ?? '').toUpperCase(),
       pan: (value.pan ?? '').toUpperCase(),
       stateCode: value.stateCode || null,
-    } as any).subscribe({
+    } as any).pipe(
+      switchMap(() => this.billing.saveAdvanceGst(advanceGst ? advanceGstFrom || null : null, (refundVoucherPrefix ?? 'RV').toUpperCase())),
+    ).subscribe({
       next: () => { this.saving = false; this.form.markAsPristine(); this.toast.success('Saved', 'Business profile updated.'); this.cdr.markForCheck(); },
       error: error => {
         this.saving = false;

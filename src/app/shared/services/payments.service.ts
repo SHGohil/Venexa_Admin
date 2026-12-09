@@ -105,6 +105,18 @@ export interface PaymentReceipt {
   billed: number;
   received: number;
   balance: number;
+  /** For an advance (or its refund) that GST was worked out on: the place of supply and the tax inside it, by rate. */
+  placeOfSupplyState?: string | null;
+  placeOfSupplyName?: string | null;
+  taxes?: PaymentTaxRow[];
+}
+
+export interface PaymentTaxRow {
+  gstRate: number;
+  taxable: number;
+  cgst: number;
+  sgst: number;
+  igst: number;
 }
 
 export interface PaymentWrite {

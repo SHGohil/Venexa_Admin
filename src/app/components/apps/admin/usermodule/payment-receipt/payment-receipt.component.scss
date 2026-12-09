@@ -110,3 +110,9 @@
   padding: 0.25rem 1.5rem;
   pointer-events: none;
 }
+
+.pr-tax { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; margin: .25rem 0 .5rem; }
+.pr-tax th, .pr-tax td { padding: .3rem .5rem; border-bottom: 1px solid var(--border, #e5e7eb); text-align: right; }
+.pr-tax th:first-child, .pr-tax td:first-child { text-align: left; }
+.pr-tax th { font-weight: 600; }
+.pr-rule { font-size: .85em; color: var(--text-muted, #6b7280); }

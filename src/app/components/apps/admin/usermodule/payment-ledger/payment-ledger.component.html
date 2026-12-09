@@ -107,6 +107,9 @@
                       <td data-label="What" class="ui-td-stack">
                         <div class="pl-what">{{ kindLabel(row.kind) }}@if (row.kind === 'Deposit' || row.kind === 'DepositRefund') { <span class="ui-tag pl-held">{{ row.kind === 'Deposit' ? 'held, not counted as paid' : 'deposit returned' }}</span> }@if (row.status === 'Reversed') { <app-fin-status status="Reversed"></app-fin-status> }</div>
                         <span class="ui-small ui-faint pl-block">{{ row.modeName }}@if (row.reference) { · {{ row.reference }} }@if (row.invoiceNumber) { · against {{ row.invoiceNumber }} }</span>
+                        @if (row.gatewayRefundStatus) {
+                          <span class="ui-small pl-block">Through the payment gateway · <span [class.pl-pending]="row.gatewayRefundStatus === 'Requested'">{{ gatewayRefundLabel(row.gatewayRefundStatus) }}</span></span>
+                        }
                         @if (row.status === 'Reversed') { <span class="ui-small ui-faint pl-block">Reason: {{ row.reverseReason }}</span> }
                         @if (row.tdsAmount) {
                           <span class="ui-small pl-block">TDS ₹{{ row.tdsAmount | number:'1.2-2' }} ({{ row.tdsSection }}) ·
@@ -125,7 +128,10 @@
                           @if (row.status === 'Recorded' && row.tdsAmount && perm.has('payments.record')) {
                             <button type="button" class="ui-btn ui-btn-sm" (click)="openCertificate(row, certDialog)">{{ row.tdsCertificateNumber ? 'Certificate' : 'Add certificate' }}</button>
                           }
-                          @if (row.status === 'Recorded' && perm.has('payments.refund')) {
+                          @if (row.gatewayRefundable && gatewayLeft(row) > 0 && perm.has('payments.refund')) {
+                            <button type="button" class="ui-btn ui-btn-sm" (click)="openGatewayRefund(row, gatewayRefundDialog)">Refund online</button>
+                          }
+                          @if (canReverse(row) && perm.has('payments.refund')) {
                             <button type="button" class="ui-btn ui-btn-sm ui-btn-danger-text" (click)="reverse(row)">Reverse</button>
                           }
                         </div>
@@ -279,6 +285,34 @@
   <div class="ui-modal-foot">
     <button type="button" class="ui-btn" (click)="modal.dismiss('cancel')">Cancel</button>
     <button type="button" class="ui-btn ui-btn-primary" (click)="saveRecord()" [disabled]="saving">{{ saving ? 'Saving…' : 'Save' }}</button>
+  </div>
+</ng-template>
+
+<ng-template #gatewayRefundDialog let-modal>
+  <div class="ui-modal-head">
+    <h6 class="ui-modal-title">Refund through the payment gateway</h6>
+    <button type="button" class="ui-modal-x" aria-label="Close" (click)="modal.dismiss('Cross click')"></button>
+  </div>
+  <div class="ui-modal-body">
+    @if (refundRow) {
+      <p class="ui-help">The money goes back to the card, UPI account or bank the customer paid from ({{ refundRow.reference }}, ₹{{ refundRow.amount | number:'1.2-2' }} on {{ refundRow.receivedOn | date:'dd MMM yyyy' }}).
+        At most ₹{{ gatewayLeft(refundRow) | number:'1.2-2' }} can still go back from it. It cannot be undone once the gateway accepts it.</p>
+    }
+    <form [formGroup]="refundForm" class="ui-formgrid">
+      <div class="ui-field">
+        <label for="plRefundAmount">Amount <span class="ui-req" aria-hidden="true">*</span></label>
+        <input id="plRefundAmount" class="ui-input" formControlName="amount" type="number" min="0.01" step="0.01">
+        @if (refundForm.controls.amount.invalid && refundForm.controls.amount.touched) { <span class="ui-err">Enter an amount greater than zero.</span> }
+      </div>
+      <div class="ui-field">
+        <label for="plRefundNotes">Notes</label>
+        <input id="plRefundNotes" class="ui-input" formControlName="notes" maxlength="500" placeholder="Why the money goes back" autocomplete="off">
+      </div>
+    </form>
+  </div>
+  <div class="ui-modal-foot">
+    <button type="button" class="ui-btn" (click)="modal.dismiss('cancel')">Cancel</button>
+    <button type="button" class="ui-btn ui-btn-primary" (click)="saveGatewayRefund()" [disabled]="saving">{{ saving ? 'Sending…' : 'Send refund' }}</button>
   </div>
 </ng-template>
 

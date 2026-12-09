@@ -3,7 +3,7 @@ import { FormArray, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { BillingService, InvoiceRow } from 'src/app/shared/services/billing.service';
 import { ModalService } from 'src/app/shared/services/modal.service';
-import { EventLedger, PaymentKind, PaymentMode, PaymentRow, PaymentsService, TdsSection } from 'src/app/shared/services/payments.service';
+import { EventLedger, GatewayRefundStatus, PaymentKind, PaymentMode, PaymentRow, PaymentsService, TdsSection } from 'src/app/shared/services/payments.service';
 import { PortalLinkRow, PortalLinkSent, PortalLogRow, PortalService, portalActionText } from 'src/app/shared/services/portal.service';
 import { PermissionService } from 'src/app/shared/services/permission.service';
 import { ToastService } from 'src/app/shared/services/toast.service';
@@ -15,6 +15,13 @@ const KIND_LABELS: Record<PaymentKind, string> = {
   Deposit: 'Security deposit received',
   Refund: 'Refund given',
   DepositRefund: 'Security deposit returned',
+};
+
+const GATEWAY_REFUND_LABELS: Record<GatewayRefundStatus, string> = {
+  Requested: 'waiting for the gateway',
+  Pending: 'on its way back',
+  Processed: 'back with the customer',
+  Failed: 'not made',
 };
 
 /** Money for one event: what is owed, what came in, the instalment plan, and every entry with its receipt. */
@@ -82,6 +89,14 @@ export class PaymentLedgerComponent implements OnInit {
 
   /** Idempotency key of the record dialog (F8): made when it opens, sent with every Save, renewed after a success. */
   readonly recordRequest = new RequestId();
+
+  /** The online payment being refunded through the gateway, and its dialog's form and key (one key per opening, as above). */
+  refundRow: PaymentRow | null = null;
+  readonly refundForm = this.fb.group({
+    amount: [null as number | null, [Validators.required, Validators.min(0.01)]],
+    notes: ['', Validators.maxLength(500)],
+  });
+  readonly refundRequest = new RequestId();
 
   constructor(
     private route: ActivatedRoute,
@@ -299,6 +314,70 @@ export class PaymentLedgerComponent implements OnInit {
         this.load();
       },
       error: error => { this.saving = false; this.showError(error); },
+    });
+  }
+
+  // ---- refund through the payment gateway --------------------------------------------------------
+
+  gatewayRefundLabel(status: GatewayRefundStatus): string {
+    return GATEWAY_REFUND_LABELS[status];
+  }
+
+  /** What can still go back through the gateway from one online row: what it brought in, less its gateway refunds that count. */
+  gatewayLeft(row: PaymentRow): number {
+    const back = (this.ledger?.payments ?? [])
+      .filter(r => r.refundOfPaymentId === row.paymentId && r.status === 'Recorded')
+      .reduce((sum, r) => sum + r.amount, 0);
+    return Math.max(Math.round((row.amount - back) * 100) / 100, 0);
+  }
+
+  /** Money that went back through the gateway (or may have) stays in the books: only one still waiting can be reversed. */
+  canReverse(row: PaymentRow): boolean {
+    return row.status === 'Recorded' && row.gatewayRefundStatus !== 'Pending' && row.gatewayRefundStatus !== 'Processed';
+  }
+
+  openGatewayRefund(row: PaymentRow, dialog: any): void {
+    this.refundRow = row;
+    this.refundRequest.renew();
+    this.refundForm.reset({ amount: this.gatewayLeft(row) || null, notes: '' });
+    this.modal.open(dialog, { size: 'md', watchInputs: true });
+  }
+
+  saveGatewayRefund(): void {
+    if (!this.refundRow) { return; }
+    if (this.refundForm.invalid) {
+      this.refundForm.markAllAsTouched();
+      return;
+    }
+    const v = this.refundForm.getRawValue();
+    this.saving = true;
+    this.payments.gatewayRefund(this.refundRow.paymentId, {
+      amount: Number(v.amount), notes: (v.notes ?? '').trim() || null,
+      requestId: this.refundRequest.value,   // the same on a retry of this form, so a lost answer never sends the money twice
+    }).subscribe({
+      next: row => {
+        this.refundRequest.renew();
+        this.saving = false;
+        this.modal.dismissAll();
+        if (row.gatewayRefundStatus === 'Requested') {
+          Swal.fire({
+            icon: 'info',
+            title: 'Waiting for the payment gateway',
+            text: 'The gateway did not answer in time. The refund is recorded and counts; it updates on its own when the gateway reports. '
+              + 'If it still says waiting tomorrow, look for it in the gateway\'s dashboard.',
+          });
+        } else {
+          this.toast.success('Refund sent', row.gatewayRefundStatus === 'Processed'
+            ? 'The money is back with the customer.'
+            : 'The gateway accepted it. The customer\'s bank usually takes a few working days.');
+        }
+        this.load();
+      },
+      error: error => {
+        this.saving = false;
+        Swal.fire({ icon: 'error', title: 'Refund not made', text: String(apiErrorText(error, 'Please check the amount.')) });
+        this.load();   // a refusal is kept on record, reversed, with the gateway's reason
+      },
     });
   }
 

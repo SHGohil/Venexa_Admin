@@ -53,7 +53,19 @@ export interface PaymentRow {
   /** The customer's TDS certificate (Form 16A); null while it is pending. */
   tdsCertificateNumber?: string | null;
   tdsCertificateDate?: string | null;
+  /** For a refund sent back through the payment gateway: the online payment (or deposit) row it came from. */
+  refundOfPaymentId?: number | null;
+  /** Where that gateway refund stands; null for every other row. */
+  gatewayRefundStatus?: GatewayRefundStatus | null;
+  /** An online payment or deposit that can still go back through the gateway switched on now. */
+  gatewayRefundable?: boolean;
 }
+
+/**
+ * A refund sent back through the payment gateway: Requested (asked, no answer yet), Pending (accepted, on its way to the customer's
+ * bank), Processed (back with the customer) or Failed (refused or failed: the row is reversed and no longer counts).
+ */
+export type GatewayRefundStatus = 'Requested' | 'Pending' | 'Processed' | 'Failed';
 
 export interface PlanStep {
   label: string;
@@ -214,6 +226,12 @@ export class PaymentsService {
   /** The customer's TDS certificate (Form 16A) arrived; a blank number marks it pending again. */
   saveTdsCertificate(id: number, body: { number: string | null; date: string | null; deductorTan: string | null }): Observable<void> {
     return this.http.post<void>(`${this.api}/Payments/${id}/tds-certificate`, body, { context: skipGlobalErrorDialog() });
+  }
+
+  /** Sends money from an online payment (or deposit) back through the payment gateway and records the refund. 409 with the reason
+   *  when it cannot go back or the gateway refused; 200 with the same refund when `requestId` was already used. */
+  gatewayRefund(id: number, body: { amount: number; notes: string | null; requestId: string }): Observable<PaymentRow> {
+    return this.http.post<PaymentRow>(`${this.api}/Payments/${id}/gateway-refund`, body, { context: skipGlobalErrorDialog() });
   }
 
   reverse(id: number, reason: string): Observable<void> {

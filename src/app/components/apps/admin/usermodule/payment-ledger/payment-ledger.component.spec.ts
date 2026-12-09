@@ -149,4 +149,46 @@ describe('PaymentLedgerComponent recording a payment', () => {
       sent.flush('Stop here.', { status: 400, statusText: 'Bad Request' });
     });
   });
+
+  // Refunds through the payment gateway: money really leaves, so a retry must never send it twice.
+  describe('refunding through the payment gateway', () => {
+    const online = { paymentId: 7, eventsId: 12, kind: 'Payment', amount: 20000, status: 'Recorded', reference: 'pay_X', gatewayRefundable: true } as any;
+    const earlier = { paymentId: 8, kind: 'Refund', amount: 5000, status: 'Recorded', refundOfPaymentId: 7, gatewayRefundStatus: 'Processed' } as any;
+    const failed = { paymentId: 9, kind: 'Refund', amount: 3000, status: 'Reversed', refundOfPaymentId: 7, gatewayRefundStatus: 'Failed' } as any;
+    const send = () => { component.saveGatewayRefund(); return backend.expectOne(r => r.method === 'POST' && r.url === `${paymentsUrl}/7/gateway-refund`); };
+
+    beforeEach(() => {
+      component.ledger = { balance: 0, payments: [online, earlier, failed], plan: [] } as any;
+    });
+
+    it('offers what is left after the refunds that count, and keeps money that went back out of reach of Reverse', () => {
+      expect(component.gatewayLeft(online)).toBe(15000);   // the failed one does not count
+      component.openGatewayRefund(online, {});
+      expect(component.refundForm.value.amount).toBe(15000);
+      expect(component.canReverse(earlier)).toBeFalse();
+      expect(component.canReverse({ ...earlier, gatewayRefundStatus: 'Requested' })).toBeTrue();
+      expect(component.canReverse(online)).toBeTrue();
+    });
+
+    it('sends the same requestId when Send is pressed again after a lost answer, and says when the gateway has not answered', () => {
+      component.openGatewayRefund(online, {});
+      component.refundForm.patchValue({ amount: 1000 });
+
+      const first = send();
+      const key = first.request.body.requestId;
+      expect(key).toMatch(GUID);
+      expect(first.request.body.amount).toBe(1000);
+      first.flush(null, { status: 0, statusText: 'Unknown Error' });
+      backend.expectOne(`${paymentsUrl}/event/12`).flush({ balance: 0, payments: [online], plan: [] });
+
+      const retry = send();
+      expect(retry.request.body.requestId).toBe(key);
+      retry.flush({ ...earlier, paymentId: 10, amount: 1000, gatewayRefundStatus: 'Requested' }, { status: 200, statusText: 'OK' });
+      backend.expectOne(`${paymentsUrl}/event/12`).flush({ balance: 0, payments: [online], plan: [] });
+
+      expect(modal.dismissAll).toHaveBeenCalled();
+      expect(Swal.fire).toHaveBeenCalledWith(jasmine.objectContaining({ title: 'Waiting for the payment gateway' }));
+      expect(component.refundRequest.value).not.toBe(key);   // renewed after the success
+    });
+  });
 });

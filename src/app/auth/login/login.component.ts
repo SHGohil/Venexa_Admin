@@ -1,4 +1,6 @@
 import { Component, ChangeDetectionStrategy, inject } from "@angular/core";
+import { CommonModule } from "@angular/common";
+import { SharedModule } from "src/app/shared/shared.module";
 import { FormBuilder, Validators, FormGroup } from "@angular/forms";
 import { HttpErrorResponse } from "@angular/common/http";
 import { ActivatedRoute, Router } from "@angular/router";
@@ -16,7 +18,7 @@ type LoginMode = 'signin' | 'forgot' | 'reset';
     templateUrl: "./login.component.html",
     styleUrls: ["./login.component.scss"],
     changeDetection: ChangeDetectionStrategy.Eager,
-    standalone: false
+    imports: [CommonModule, SharedModule]
 })
 export class LoginComponent {
   private fb = inject(FormBuilder);

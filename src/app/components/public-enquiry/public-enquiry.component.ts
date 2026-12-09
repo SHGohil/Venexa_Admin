@@ -1,4 +1,6 @@
 import { PrototypeSkinService } from 'src/app/shared/services/prototype-skin.service';
+import { CommonModule } from '@angular/common';
+import { SharedModule } from 'src/app/shared/shared.module';
 import { environment } from 'src/environments/environment';
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { FormBuilder, Validators } from '@angular/forms';
@@ -15,7 +17,7 @@ function pad(n: number): string { return String(n).padStart(2, '0'); }
   selector: 'app-public-enquiry',
   templateUrl: './public-enquiry.component.html',
   styleUrls: ['./public-enquiry.component.scss'],
-  standalone: false,
+  imports: [CommonModule, SharedModule],
   changeDetection: ChangeDetectionStrategy.Eager,
 })
 export class PublicEnquiryComponent implements OnInit {

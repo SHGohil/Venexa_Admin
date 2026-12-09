@@ -5,7 +5,6 @@ import { NgModule } from "@angular/core";
 import { FormsModule, ReactiveFormsModule } from "@angular/forms";
 // import { DragulaModule } from "ng2-dragula";
 // Components
-import { FeatherIconsComponent } from "./components/feather-icons/feather-icons.component";
 import { HeaderComponent } from "./components/header/header.component";
 import { EmptyStateComponent } from "./components/empty-state/empty-state.component";
 import { PagerComponent } from "./components/pager/pager.component";
@@ -35,7 +34,6 @@ import { ToastContainerComponent } from "./components/toast-container/toast-cont
     PagerComponent,
     SidebarComponent,
     ContentComponent,
-    FeatherIconsComponent,
     LoaderComponent,
     TapToTopComponent,
     NotificationComponent,
@@ -57,6 +55,6 @@ import { ToastContainerComponent } from "./components/toast-container/toast-cont
   ],
   providers: [NavService, LayoutService, DecimalPipe],
   exports: [FormsModule, ReactiveFormsModule,
-    LoaderComponent, FeatherIconsComponent, TapToTopComponent, SvgIconComponent, StatusBadgeComponent, PageHeaderComponent, EmptyStateComponent, PagerComponent, EventCardCompactComponent, EventDetailComponent, ToastContainerComponent, ...A11Y_DIRECTIVES],
+    LoaderComponent, TapToTopComponent, SvgIconComponent, StatusBadgeComponent, PageHeaderComponent, EmptyStateComponent, PagerComponent, EventCardCompactComponent, EventDetailComponent, ToastContainerComponent, ...A11Y_DIRECTIVES],
 })
 export class SharedModule {}

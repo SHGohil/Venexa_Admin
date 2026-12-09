@@ -5,7 +5,6 @@ import localeEnIn from '@angular/common/locales/en-IN';
 import { HTTP_INTERCEPTORS, provideHttpClient, withInterceptorsFromDi, withXhr } from '@angular/common/http';
 import { AuthInterceptor } from './shared/interceptors/auth.interceptor';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
-import { BrowserAnimationsModule } from '@angular/platform-browser/animations';
 import { SharedModule } from "./shared/shared.module";
 import { AppRoutingModule } from './app-routing.module';
 // // for HttpClient import:
@@ -19,22 +18,15 @@ import { AdminGuard } from './shared/guard/admin.guard';
 import { PermissionService } from './shared/services/permission.service';
 
 import { AppComponent } from './app.component';
-import { LoginComponent } from './auth/login/login.component';
-import { PortalComponent } from './components/portal/portal.component';
-import { PublicEnquiryComponent } from './components/public-enquiry/public-enquiry.component';
 
 import { OVERLAY_DEFAULT_CONFIG, OverlayModule } from '@angular/cdk/overlay';
 
 @NgModule({ declarations: [
         AppComponent,
-        LoginComponent,
-        PublicEnquiryComponent,
-        PortalComponent,
     ],
     bootstrap: [AppComponent], imports: [BrowserModule,
         FormsModule,
         ReactiveFormsModule,
-        BrowserAnimationsModule,
         OverlayModule,
         SharedModule,
         AppRoutingModule,

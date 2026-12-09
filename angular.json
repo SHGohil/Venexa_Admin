@@ -39,7 +39,6 @@
             "allowedCommonJsDependencies": [
               "sweetalert2",
               "file-saver",
-              "feather-icons",
               "apexcharts",
               "apexcharts/dist/apexcharts.min.js"
             ],

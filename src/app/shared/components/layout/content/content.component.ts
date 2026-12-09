@@ -1,6 +1,5 @@
-import { AfterViewInit, Component, ChangeDetectionStrategy, DoCheck, ElementRef, Injector, ViewChild, afterNextRender, inject } from '@angular/core';
+import { Component, ChangeDetectionStrategy, DoCheck, ElementRef, Injector, ViewChild, afterNextRender, inject } from '@angular/core';
 import { ActivatedRoute } from '@angular/router'
-import * as feather from 'feather-icons';
 import { LayoutService } from '../../../services/layout.service';
 import { NavService } from '../../../services/nav.service';
 
@@ -11,7 +10,7 @@ import { NavService } from '../../../services/nav.service';
     changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
-export class ContentComponent implements AfterViewInit, DoCheck {
+export class ContentComponent implements DoCheck {
   private route = inject(ActivatedRoute);
   navServices = inject(NavService);
   layout = inject(LayoutService);
@@ -50,12 +49,6 @@ export class ContentComponent implements AfterViewInit, DoCheck {
       this.route.queryParams.subscribe((params) => {
         this.layout.config.settings.layout = params.layout ? params.layout : this.layout.config.settings.layout
       })
-  }
-
-  ngAfterViewInit() {
-    setTimeout(() => {
-      feather.replace();
-    });
   }
 
   get layoutClass() {

@@ -1,4 +1,6 @@
 import { PrototypeSkinService } from 'src/app/shared/services/prototype-skin.service';
+import { CommonModule } from '@angular/common';
+import { SharedModule } from 'src/app/shared/shared.module';
 import { environment } from 'src/environments/environment';
 import { inject, ChangeDetectionStrategy, ChangeDetectorRef, Component, OnDestroy, OnInit } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
@@ -22,7 +24,7 @@ function errorText(e: any, fallback: string): string {
   selector: 'app-portal',
   templateUrl: './portal.component.html',
   styleUrls: ['./portal.component.scss'],
-  standalone: false,
+  imports: [CommonModule, SharedModule],
   changeDetection: ChangeDetectionStrategy.Eager,
 })
 export class PortalComponent implements OnInit, OnDestroy {

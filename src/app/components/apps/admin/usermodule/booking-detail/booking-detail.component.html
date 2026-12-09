@@ -120,6 +120,13 @@
           </section>
         }
 
+        <!-- ===== final guest count ===== -->
+        @if (perm.has('invoices.view')) {
+          <section class="ui-card ui-card-pad" aria-label="Final guest count">
+            <app-event-final-count [eventId]="id" [canRecord]="perm.has('invoices.issue')" (counted)="countRecorded()"></app-event-final-count>
+          </section>
+        }
+
         <!-- ===== vendors and margin ===== -->
         @if (perm.has('vendors.view')) {
           <section class="ui-card ui-card-pad" aria-label="Vendors and margin">

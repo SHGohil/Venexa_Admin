@@ -1,0 +1,87 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { environment } from 'src/environments/environment';
+import { FinalCountState } from 'src/app/shared/services/final-counts.service';
+import { ToastService } from 'src/app/shared/services/toast.service';
+import { EventFinalCountComponent } from './event-final-count.component';
+
+describe('EventFinalCountComponent', () => {
+  const api = environment.backendAPIURL;
+  let component: EventFinalCountComponent;
+  let backend: HttpTestingController;
+  let toast: jasmine.SpyObj<ToastService>;
+
+  const state: FinalCountState = {
+    eventsId: 12, eventDate: '2026-12-08', quoteId: 3, quoteNumber: 'QT/2026-27/0003', quoteInvoiceNumber: 'INV/2026-27/0007',
+    lines: [
+      { quoteLineId: 31, description: 'Veg plate, Gold', unit: 'plate', perGuest: true, guaranteed: 500, quotedRate: 1200, gstRate: 5, served: null, extra: null, billedRate: null },
+      { quoteLineId: 32, description: 'Hall rent', unit: 'event', perGuest: false, guaranteed: 1, quotedRate: 100000, gstRate: 18, served: null, extra: null, billedRate: null },
+    ],
+    recorded: null, blocker: null,
+  };
+
+  beforeEach(() => {
+    toast = jasmine.createSpyObj<ToastService>('ToastService', ['success', 'error']);
+    TestBed.configureTestingModule({
+      imports: [EventFinalCountComponent],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]), { provide: ToastService, useValue: toast }],
+    });
+    component = TestBed.createComponent(EventFinalCountComponent).componentInstance;
+    component.eventId = 12;
+    component.canRecord = true;
+    component.state = state;
+    backend = TestBed.inject(HttpTestingController);
+  });
+
+  afterEach(() => backend.verify());
+
+  it('starts each per-guest line at its guarantee and asks for the other lines only when wanted', () => {
+    component.open();
+    expect(component.rows!.map(r => r.served)).toEqual([500, null]);
+    expect(component.visible(component.rows!).map(r => r.line.quoteLineId)).toEqual([31]);
+    component.showAll = true;
+    expect(component.visible(component.rows!).length).toBe(2);
+  });
+
+  it('shows the extra and the shortfall, and values the extra at the price given', () => {
+    component.open();
+    const plates = component.rows![0];
+    plates.served = 560;
+    expect(component.extra(plates)).toBe(60);
+    expect(component.extraValue).toBe(72000);
+    plates.rate = 1300;
+    expect(component.extraValue).toBe(78000);
+    plates.served = 450;
+    expect(component.extra(plates)).toBe(0);
+    expect(component.short(plates)).toBe(50);
+    expect(component.extraValue).toBe(0);
+  });
+
+  it('sends only the per-guest lines, with a price only where something was served over, and tells the page', () => {
+    const emitted: void[] = [];
+    component.counted.subscribe(() => emitted.push(undefined));
+    component.open();
+    component.rows![0].served = 520;
+    component.save();
+
+    const req = backend.expectOne(`${api}/FinalCounts`);
+    expect(req.request.body.lines).toEqual([{ quoteLineId: 31, served: 520, rate: 1200 }]);
+    expect(req.request.body.requestId).toBeTruthy();
+    req.flush({ ...state, recorded: { finalCountId: 1, recordedAt: '2026-12-09T10:00:00Z', notes: null, extraInvoiceId: 40, extraInvoiceNumber: 'INV/2026-27/0008', extraInvoiceStatus: 'Issued', shortfall: 0, extraUnits: 20 }, blocker: 'To count again, cancel the extra invoice INV/2026-27/0008 first.' });
+
+    expect(component.rows).toBeNull();
+    expect(toast.success).toHaveBeenCalledWith('Final count saved. Extra invoice INV/2026-27/0008 issued.');
+    expect(emitted.length).toBe(1);
+  });
+
+  it('keeps the form open with the API message when the count is refused', () => {
+    component.open();
+    component.save();
+    backend.expectOne(`${api}/FinalCounts`).flush('The final count is recorded on or after the event day.', { status: 409, statusText: 'Conflict' });
+    expect(component.rows).not.toBeNull();
+    expect(component.error).toBe('The final count is recorded on or after the event day.');
+    expect(component.saving).toBeFalse();
+  });
+});

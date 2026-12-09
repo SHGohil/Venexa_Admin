@@ -9,3 +9,9 @@
 .inv-total { font-weight: var(--fw-semibold, 600); }
 .inv-void td { color: var(--text-3); }
 .inv-void .inv-total { text-decoration: line-through; }
+
+// Bookings already held whose final guest count is still to be recorded.
+.inv-due-head { margin: 0; }
+.inv-due-list { margin: var(--space-2) 0 0; padding-left: 1.25rem; }
+.inv-due-list li + li { margin-top: var(--space-1); }
+.inv-due-more { margin: var(--space-1) 0 0; }

@@ -1,6 +1,18 @@
 <div class="ui-stack-lg">
   <app-page-header kicker="Finance" title="Invoices" subtitle="{{ loading || loadFailed ? '' : total + ' invoice' + (total === 1 ? '' : 's') }}"></app-page-header>
 
+  @if (countsDue.length) {
+    <div class="ui-card ui-card-pad inv-due" role="note" aria-label="Final counts to record">
+      <p class="inv-due-head"><b>Final guest count to record</b> for {{ countsDue.length }} booking{{ countsDue.length === 1 ? '' : 's' }} already held. Plates served over the guarantee are billed on an extra invoice.</p>
+      <ul class="inv-due-list">
+        @for (d of countsDue.slice(0, 8); track d.eventsId) {
+          <li><a [routerLink]="['/bookings', d.eventsId]">{{ d.guestName || 'Booking ' + d.eventsId }}</a> <span class="ui-faint ui-small">{{ d.eventDate | date:'dd MMM yyyy' }} · {{ d.quoteNumber }}</span></li>
+        }
+      </ul>
+      @if (countsDue.length > 8) { <p class="ui-small ui-faint inv-due-more">and {{ countsDue.length - 8 }} more</p> }
+    </div>
+  }
+
   <div class="ui-card inv-card">
     <div class="ui-tabs inv-tabs" role="tablist">
       @for (tab of tabs; track tab.value) {

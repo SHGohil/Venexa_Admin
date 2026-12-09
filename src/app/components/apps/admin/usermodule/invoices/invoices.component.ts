@@ -4,6 +4,7 @@ import { Router } from '@angular/router';
 import { Subject, catchError, debounceTime, distinctUntilChanged, of, switchMap } from 'rxjs';
 import { BillingService, InvoiceRow } from 'src/app/shared/services/billing.service';
 import { PermissionService } from 'src/app/shared/services/permission.service';
+import { FinalCountDue, FinalCountsService } from 'src/app/shared/services/final-counts.service';
 
 /** Tax invoices issued from accepted quotes. They are made from the Quotes screen and are never edited, only cancelled. */
 import { savedPageSize } from 'src/app/shared/components/pager/pager.component';
@@ -29,15 +30,22 @@ export class InvoicesComponent implements OnInit {
   loading = true;
   /** The list could not be loaded: say so, rather than "no invoices". */
   loadFailed = false;
+  /** Bookings held in the last 60 days, invoiced, with plates on the quote and no final count yet. */
+  countsDue: FinalCountDue[] = [];
 
   private readonly searchTyped$ = new Subject<string>();
   private readonly pageRequests$ = new Subject<number>();
   private readonly destroyRef = inject(DestroyRef);
+  private readonly finalCounts = inject(FinalCountsService);
 
   constructor(private billing: BillingService, private router: Router, private cdr: ChangeDetectorRef, public perm: PermissionService) {}
 
   ngOnInit(): void {
     // Only the newest request's answer is shown: switchMap drops an older search or tab still on its way.
+    // A reminder only: if it cannot be loaded, the list of invoices is shown all the same.
+    this.finalCounts.due().pipe(catchError(() => of([] as FinalCountDue[])), takeUntilDestroyed(this.destroyRef))
+      .subscribe(rows => { this.countsDue = rows; this.cdr.markForCheck(); });
+
     this.pageRequests$.pipe(
       switchMap(page => this.billing.invoices(this.status, this.search, page, this.pageSize).pipe(catchError(() => of(null)))),
       takeUntilDestroyed(this.destroyRef),

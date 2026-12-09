@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnDestroy, OnInit, TemplateRef, inject } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnDestroy, OnInit, TemplateRef, ViewChild, inject } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { Subscription, catchError, of } from 'rxjs';
 import { CalenderService, EditRule } from 'src/app/shared/services/calender.service';
@@ -7,6 +7,7 @@ import { BillingService, InvoiceRow } from 'src/app/shared/services/billing.serv
 import { BookingHistoryRow, BookingHistoryService } from 'src/app/shared/services/booking-history.service';
 import { PermissionService } from 'src/app/shared/services/permission.service';
 import { ModalService } from 'src/app/shared/services/modal.service';
+import { EventVendorCostsComponent } from '../event-vendor-costs/event-vendor-costs.component';
 
 /**
  * One booking on one page (Phase 07): what it is, where it stands, its money, follow-ups and history, and the actions the person
@@ -38,6 +39,8 @@ export class BookingDetailComponent implements OnInit, OnDestroy {
   ledger: EventLedger | null = null;
   ledgerFailed = false;
   invoices: InvoiceRow[] | null = null;
+  /** The margin there reads the booking's invoices, so a final count's extra invoice changes it. */
+  @ViewChild(EventVendorCostsComponent) private vendorCosts?: EventVendorCostsComponent;
   activity: BookingHistoryRow[] | null = null;
   activityFailed = false;
   private sub?: Subscription;
@@ -89,6 +92,12 @@ export class BookingDetailComponent implements OnInit, OnDestroy {
     if (this.perm.has('invoices.view')) {
       this.billing.invoicesForEvent(this.id).pipe(catchError(() => of(null))).subscribe(rows => { this.invoices = rows; this.cdr.markForCheck(); });
     }
+  }
+
+  /** A final count may have issued an extra invoice: the invoices and the money owed are read again. */
+  countRecorded(): void {
+    this.loadRest();
+    this.vendorCosts?.load();
   }
 
   /** The shared booking dialog: the same one the Calendar and the Daily Report open. */

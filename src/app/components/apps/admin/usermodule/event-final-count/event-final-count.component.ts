@@ -1,0 +1,98 @@
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, EventEmitter, Input, OnInit, Output, inject } from '@angular/core';
+import { DatePipe, DecimalPipe } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
+import { FinalCountLine, FinalCountState, FinalCountsService } from 'src/app/shared/services/final-counts.service';
+import { ToastService } from 'src/app/shared/services/toast.service';
+import { apiErrorText } from 'src/app/shared/utils/api-error';
+import { newRequestId } from 'src/app/shared/utils/request-id';
+
+interface CountRow { line: FinalCountLine; served: number | null; rate: number | null; }
+
+/**
+ * The final count after the event: plates (and any other line) served against the accepted quote. The quoted quantity is the
+ * guarantee: fewer served is billed at the guarantee and only recorded; more served goes on a separate extra invoice at the quoted
+ * price, which staff may change. Recording needs invoices.issue; the API checks every number.
+ */
+@Component({
+  selector: 'app-event-final-count',
+  templateUrl: './event-final-count.component.html',
+  styleUrls: ['./event-final-count.component.scss'],
+  imports: [DatePipe, DecimalPipe, FormsModule, RouterLink],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class EventFinalCountComponent implements OnInit {
+  @Input({ required: true }) eventId!: number;
+  /** invoices.issue: record the count (and so issue the extra invoice). */
+  @Input() canRecord = false;
+  /** A count was recorded: the booking's invoices and money may have changed. */
+  @Output() readonly counted = new EventEmitter<void>();
+
+  private readonly api = inject(FinalCountsService);
+  private readonly toast = inject(ToastService);
+  private readonly cdr = inject(ChangeDetectorRef);
+
+  state: FinalCountState | null = null;
+  failed = false;
+  rows: CountRow[] | null = null;
+  showAll = false;
+  notes = '';
+  requestId = '';
+  saving = false;
+  error: string | null = null;
+
+  ngOnInit(): void { this.load(); }
+
+  load(): void {
+    this.api.forEvent(this.eventId).subscribe({
+      next: s => { this.state = s; this.failed = false; this.cdr.markForCheck(); },
+      error: () => { this.failed = true; this.cdr.markForCheck(); },
+    });
+  }
+
+  get countedLines(): FinalCountLine[] { return this.state?.lines.filter(l => l.served !== null) ?? []; }
+  get hasPerGuest(): boolean { return !!this.state?.lines.some(l => l.perGuest); }
+
+  open(): void {
+    const s = this.state;
+    if (!s) return;
+    // Per-guest lines first and always; the rest (hours, extra decor) only when asked for.
+    this.rows = s.lines.map(line => ({ line, served: line.served ?? (line.perGuest ? line.guaranteed : null), rate: line.billedRate ?? line.quotedRate }));
+    this.showAll = !this.hasPerGuest;
+    this.notes = s.recorded?.notes ?? '';
+    this.requestId = newRequestId();
+    this.error = null;
+  }
+
+  close(): void { this.rows = null; this.error = null; }
+
+  visible(rows: CountRow[]): CountRow[] { return this.showAll ? rows : rows.filter(r => r.line.perGuest); }
+
+  extra(r: CountRow): number { return r.served !== null && r.served > r.line.guaranteed ? r.served - r.line.guaranteed : 0; }
+  short(r: CountRow): number { return r.served !== null && r.served < r.line.guaranteed ? r.line.guaranteed - r.served : 0; }
+
+  /** The extra plates before GST and discount, as a guide; the invoice is priced by the API. */
+  get extraValue(): number { return (this.rows ?? []).reduce((sum, r) => sum + this.extra(r) * (r.rate ?? 0), 0); }
+
+  save(): void {
+    const s = this.state;
+    if (!s || !this.rows || this.saving) return;
+    const lines = this.rows.filter(r => r.served !== null && r.served !== undefined && (r.line.perGuest || this.showAll))
+      .map(r => ({ quoteLineId: r.line.quoteLineId, served: Number(r.served), rate: this.extra(r) > 0 ? r.rate : null }));
+    if (!lines.length) { this.error = 'Give the number served for at least one line.'; return; }
+    this.saving = true;
+    this.error = null;
+    this.api.record({ eventsId: this.eventId, lines, notes: this.notes.trim() || null, requestId: this.requestId }).subscribe({
+      next: result => {
+        this.saving = false;
+        this.state = result;
+        this.rows = null;
+        const inv = result.recorded?.extraInvoiceNumber;
+        this.toast.success(inv ? `Final count saved. Extra invoice ${inv} issued.` : 'Final count saved.');
+        this.counted.emit();
+        this.cdr.markForCheck();
+      },
+      error: err => { this.saving = false; this.error = apiErrorText(err, 'The count could not be saved.'); this.cdr.markForCheck(); },
+    });
+  }
+}

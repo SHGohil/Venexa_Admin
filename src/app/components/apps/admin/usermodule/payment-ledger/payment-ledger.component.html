@@ -108,15 +108,27 @@
                         <div class="pl-what">{{ kindLabel(row.kind) }}@if (row.kind === 'Deposit' || row.kind === 'DepositRefund') { <span class="ui-tag pl-held">{{ row.kind === 'Deposit' ? 'held, not counted as paid' : 'deposit returned' }}</span> }@if (row.status === 'Reversed') { <app-fin-status status="Reversed"></app-fin-status> }</div>
                         <span class="ui-small ui-faint pl-block">{{ row.modeName }}@if (row.reference) { · {{ row.reference }} }@if (row.invoiceNumber) { · against {{ row.invoiceNumber }} }</span>
                         @if (row.status === 'Reversed') { <span class="ui-small ui-faint pl-block">Reason: {{ row.reverseReason }}</span> }
+                        @if (row.tdsAmount) {
+                          <span class="ui-small pl-block">TDS ₹{{ row.tdsAmount | number:'1.2-2' }} ({{ row.tdsSection }}) ·
+                            @if (row.tdsCertificateNumber) { certificate {{ row.tdsCertificateNumber }} of {{ row.tdsCertificateDate | date:'dd MMM yyyy' }} } @else { <span class="pl-pending">certificate pending</span> }
+                          </span>
+                        }
                       </td>
                       <td data-label="Receipt" class="pl-nowrap">
                         @if (row.receiptNumber) { <a [routerLink]="['/payments', row.paymentId, 'receipt']" target="_blank">{{ row.receiptNumber }}</a> } @else { — }
                       </td>
-                      <td data-label="Amount" class="ui-num ui-tabular pl-amt" [class.pl-out]="signed(row) < 0">{{ signed(row) < 0 ? '−' : '' }}₹{{ (signed(row) < 0 ? -signed(row) : signed(row)) | number:'1.2-2' }}</td>
+                      <td data-label="Amount" class="ui-num ui-tabular pl-amt" [class.pl-out]="signed(row) < 0">{{ signed(row) < 0 ? '−' : '' }}₹{{ (signed(row) < 0 ? -signed(row) : signed(row)) | number:'1.2-2' }}
+                        @if (row.tdsAmount) { <span class="ui-small ui-faint pl-block">+ ₹{{ row.tdsAmount | number:'1.2-2' }} TDS</span> }
+                      </td>
                       <td class="ui-actions-cell">
-                        @if (row.status === 'Recorded' && perm.has('payments.refund')) {
-                          <div class="ui-actions"><button type="button" class="ui-btn ui-btn-sm ui-btn-danger-text" (click)="reverse(row)">Reverse</button></div>
-                        }
+                        <div class="ui-actions">
+                          @if (row.status === 'Recorded' && row.tdsAmount && perm.has('payments.record')) {
+                            <button type="button" class="ui-btn ui-btn-sm" (click)="openCertificate(row, certDialog)">{{ row.tdsCertificateNumber ? 'Certificate' : 'Add certificate' }}</button>
+                          }
+                          @if (row.status === 'Recorded' && perm.has('payments.refund')) {
+                            <button type="button" class="ui-btn ui-btn-sm ui-btn-danger-text" (click)="reverse(row)">Reverse</button>
+                          }
+                        </div>
                       </td>
                     </tr>
                   }
@@ -200,8 +212,8 @@
         @if (form.value.kind === 'Deposit') { <span class="ui-help">A deposit is held for the customer and is not counted as paid.</span> }
       </div>
       <div class="ui-field">
-        <label for="plAmount">Amount (₹) <span class="ui-req" aria-hidden="true">*</span></label>
-        <input id="plAmount" class="ui-input" formControlName="amount" type="number" min="0.01" step="0.01">
+        <label for="plAmount">{{ withTds ? 'Amount that arrived' : 'Amount' }} (₹) <span class="ui-req" aria-hidden="true">*</span></label>
+        <input id="plAmount" class="ui-input" formControlName="amount" type="number" min="0" step="0.01" (input)="suggestTds()">
         @if (form.controls.amount.invalid && form.controls.amount.touched) { <span class="ui-err">Enter an amount.</span> }
       </div>
       <div class="ui-field">
@@ -226,6 +238,34 @@
           </select>
         </div>
       }
+      @if (form.value.kind === 'Payment') {
+        <div class="ui-field pl-wide">
+          <label class="pl-check" for="plTds"><input id="plTds" type="checkbox" formControlName="tds" (change)="suggestTds()"> The customer deducted TDS</label>
+        </div>
+        @if (withTds) {
+          <div class="ui-field">
+            <label for="plTdsSection">Section <span class="ui-req" aria-hidden="true">*</span></label>
+            <select id="plTdsSection" class="ui-select" formControlName="tdsSection" (change)="suggestTds()">
+              <option [ngValue]="null" disabled>Choose…</option>
+              @for (s of tdsSections; track $index) { <option [ngValue]="$index">{{ s.label }}</option> }
+            </select>
+          </div>
+          <div class="ui-field">
+            <label for="plTdsAmount">TDS deducted (₹) <span class="ui-req" aria-hidden="true">*</span></label>
+            <input id="plTdsAmount" class="ui-input" formControlName="tdsAmount" type="number" min="0" step="0.01">
+            <span class="ui-help">Suggested on the value before GST; enter what the customer actually deducted.</span>
+          </div>
+          <div class="ui-field">
+            <label for="plTdsTan">Customer's TAN</label>
+            <input id="plTdsTan" class="ui-input pl-upper" formControlName="tdsTan" maxlength="10" placeholder="HYDA12345B" autocomplete="off">
+            @if (form.controls.tdsTan.invalid) { <span class="ui-err">10 characters, like HYDA12345B.</span> }
+          </div>
+          <div class="ui-field">
+            <span class="ui-help">Credited to the customer</span>
+            <strong class="ui-tabular">₹{{ credited | number:'1.2-2' }}</strong>
+          </div>
+        }
+      }
       <div class="ui-field pl-wide">
         <label for="plRef">Reference</label>
         <input id="plRef" class="ui-input" formControlName="reference" maxlength="100" placeholder="Cheque number, UPI reference, bank transaction id">
@@ -239,6 +279,40 @@
   <div class="ui-modal-foot">
     <button type="button" class="ui-btn" (click)="modal.dismiss('cancel')">Cancel</button>
     <button type="button" class="ui-btn ui-btn-primary" (click)="saveRecord()" [disabled]="saving">{{ saving ? 'Saving…' : 'Save' }}</button>
+  </div>
+</ng-template>
+
+<ng-template #certDialog let-modal>
+  <div class="ui-modal-head">
+    <h6 class="ui-modal-title">TDS certificate (Form 16A)</h6>
+    <button type="button" class="ui-modal-x" aria-label="Close" (click)="modal.dismiss('Cross click')"></button>
+  </div>
+  <div class="ui-modal-body">
+    @if (certRow) {
+      <p class="ui-help">TDS of ₹{{ certRow.tdsAmount | number:'1.2-2' }} under section {{ certRow.tdsSection }}, receipt {{ certRow.receiptNumber }} of {{ certRow.receivedOn | date:'dd MMM yyyy' }}.</p>
+    }
+    <form [formGroup]="certForm" class="ui-formgrid">
+      <div class="ui-field">
+        <label for="plCertNo">Certificate number <span class="ui-req" aria-hidden="true">*</span></label>
+        <input id="plCertNo" class="ui-input" formControlName="number" maxlength="40" autocomplete="off">
+        @if (certForm.controls.number.invalid && certForm.controls.number.touched) { <span class="ui-err">Enter the certificate number.</span> }
+      </div>
+      <div class="ui-field">
+        <label for="plCertDate">Date on the certificate <span class="ui-req" aria-hidden="true">*</span></label>
+        <input id="plCertDate" class="ui-input" formControlName="date" type="date">
+        @if (certForm.controls.date.invalid && certForm.controls.date.touched) { <span class="ui-err">Enter the date.</span> }
+      </div>
+      <div class="ui-field">
+        <label for="plCertTan">Customer's TAN</label>
+        <input id="plCertTan" class="ui-input pl-upper" formControlName="tan" maxlength="10" placeholder="HYDA12345B" autocomplete="off">
+        @if (certForm.controls.tan.invalid) { <span class="ui-err">10 characters, like HYDA12345B.</span> }
+      </div>
+    </form>
+  </div>
+  <div class="ui-modal-foot">
+    @if (certRow?.tdsCertificateNumber) { <button type="button" class="ui-btn ui-btn-danger-text" (click)="saveCertificate(true)" [disabled]="saving">Mark pending</button> }
+    <button type="button" class="ui-btn" (click)="modal.dismiss('cancel')">Cancel</button>
+    <button type="button" class="ui-btn ui-btn-primary" (click)="saveCertificate()" [disabled]="saving">{{ saving ? 'Saving…' : 'Save' }}</button>
   </div>
 </ng-template>
 

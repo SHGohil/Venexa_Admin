@@ -42,6 +42,7 @@ export class AccountingSettingsComponent implements OnInit, HasUnsavedChanges {
     tallyDefaultReceiptLedger: ['', this.required],
     tallyDepositLedger: ['', this.required],
     tallyDebtorsGroup: ['', this.required],
+    tallyTdsLedger: ['', this.required],
   });
 
   constructor(private api: AccountingService, private toast: ToastService, private cdr: ChangeDetectorRef) {}
@@ -56,7 +57,7 @@ export class AccountingSettingsComponent implements OnInit, HasUnsavedChanges {
         this.form.reset({
           tallyCompany: s.tallyCompany ?? '', tallySalesLedger: s.tallySalesLedger, tallyCgstLedger: s.tallyCgstLedger, tallySgstLedger: s.tallySgstLedger,
           tallyIgstLedger: s.tallyIgstLedger, tallyRoundOffLedger: s.tallyRoundOffLedger, tallyDefaultReceiptLedger: s.tallyDefaultReceiptLedger,
-          tallyDepositLedger: s.tallyDepositLedger, tallyDebtorsGroup: s.tallyDebtorsGroup,
+          tallyDepositLedger: s.tallyDepositLedger, tallyDebtorsGroup: s.tallyDebtorsGroup, tallyTdsLedger: s.tallyTdsLedger,
         });
         this.modes = s.modes.map(m => ({ ...m, ledger: m.tallyLedger ?? '' }));
         this.loading = false;
@@ -73,7 +74,7 @@ export class AccountingSettingsComponent implements OnInit, HasUnsavedChanges {
     this.api.saveSettings({
       tallyCompany: v.tallyCompany ?? '', tallySalesLedger: v.tallySalesLedger!, tallyCgstLedger: v.tallyCgstLedger!, tallySgstLedger: v.tallySgstLedger!,
       tallyIgstLedger: v.tallyIgstLedger!, tallyRoundOffLedger: v.tallyRoundOffLedger!, tallyDefaultReceiptLedger: v.tallyDefaultReceiptLedger!,
-      tallyDepositLedger: v.tallyDepositLedger!, tallyDebtorsGroup: v.tallyDebtorsGroup!,
+      tallyDepositLedger: v.tallyDepositLedger!, tallyDebtorsGroup: v.tallyDebtorsGroup!, tallyTdsLedger: v.tallyTdsLedger!,
       modes: this.modes.map(m => ({ paymentModeId: m.paymentModeId, tallyLedger: m.ledger.trim() || null })),
     }).subscribe({
       next: () => { this.saving = false; this.form.markAsPristine(); this.toast.success('Saved', 'The next export uses these names.'); this.cdr.markForCheck(); },

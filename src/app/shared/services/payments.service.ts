@@ -11,10 +11,15 @@ export interface PaymentListRow {
   paymentId: number; eventsId: number; guestName: string | null; eventDate: string | null; invoiceNumber: string | null;
   kind: PaymentKind; amount: number; receivedOn: string; modeName: string; reference: string | null; receiptNumber: string | null;
   status: 'Recorded' | 'Reversed'; recordedByName: string | null;
+  /** TDS the customer deducted from this payment (on top of the amount that arrived). */
+  tdsAmount?: number;
 }
 
 /** One page of the period's rows; the totals are the whole period's rows that still count, whatever the kind filter. */
-export interface PaymentsPage { items: PaymentListRow[]; total: number; received: number; refunded: number; depositsHeld: number; }
+export interface PaymentsPage { items: PaymentListRow[]; total: number; received: number; refunded: number; depositsHeld: number; tdsDeducted?: number; }
+
+/** A section customers deduct TDS under, with the rate it usually carries (null: staff enter the amount). */
+export interface TdsSection { code: string; label: string; rate: number | null; }
 
 export interface PaymentMode {
   paymentModeId: number;
@@ -39,6 +44,15 @@ export interface PaymentRow {
   createdDate: string | null;
   reversedAt: string | null;
   reverseReason: string | null;
+  /** GST inside an advance (or its refund), when GST on advances applies. */
+  advanceTax?: number | null;
+  /** TDS the customer deducted; the customer is credited with amount + tdsAmount. 0 when none. */
+  tdsAmount?: number;
+  tdsSection?: string | null;
+  tdsDeductorTan?: string | null;
+  /** The customer's TDS certificate (Form 16A); null while it is pending. */
+  tdsCertificateNumber?: string | null;
+  tdsCertificateDate?: string | null;
 }
 
 export interface PlanStep {
@@ -68,6 +82,8 @@ export interface EventLedger {
   plan: PlanStep[];
   payments: PaymentRow[];
   credited: number;
+  /** The part of the bill before GST (subtotal / total), for suggesting TDS; null with no quote or invoice. */
+  taxableShare?: number | null;
 }
 
 export interface OutstandingRow {
@@ -105,6 +121,10 @@ export interface PaymentReceipt {
   billed: number;
   received: number;
   balance: number;
+  /** TDS the customer deducted from this payment, the section and the customer's TAN. */
+  tdsAmount?: number;
+  tdsSection?: string | null;
+  tdsDeductorTan?: string | null;
   /** For an advance (or its refund) that GST was worked out on: the place of supply and the tax inside it, by rate. */
   placeOfSupplyState?: string | null;
   placeOfSupplyName?: string | null;
@@ -133,6 +153,11 @@ export interface PaymentWrite {
    * key is already recorded, the API answers 200 with that payment, in the same shape as the 201, instead of recording another.
    */
   requestId?: string | null;
+  /** TDS the customer deducted from a payment, the section and rate it used, and its TAN. */
+  tdsAmount?: number | null;
+  tdsSection?: string | null;
+  tdsRate?: number | null;
+  tdsDeductorTan?: string | null;
 }
 
 export interface InstalmentWrite {
@@ -180,6 +205,15 @@ export class PaymentsService {
    *  `requestId`) both arrive here as the recorded row. */
   record(body: PaymentWrite): Observable<PaymentRow> {
     return this.http.post<PaymentRow>(`${this.api}/Payments`, body, { context: skipGlobalErrorDialog() });
+  }
+
+  tdsSections(): Observable<TdsSection[]> {
+    return this.http.get<TdsSection[]>(`${this.api}/Payments/tds-sections`);
+  }
+
+  /** The customer's TDS certificate (Form 16A) arrived; a blank number marks it pending again. */
+  saveTdsCertificate(id: number, body: { number: string | null; date: string | null; deductorTan: string | null }): Observable<void> {
+    return this.http.post<void>(`${this.api}/Payments/${id}/tds-certificate`, body, { context: skipGlobalErrorDialog() });
   }
 
   reverse(id: number, reason: string): Observable<void> {

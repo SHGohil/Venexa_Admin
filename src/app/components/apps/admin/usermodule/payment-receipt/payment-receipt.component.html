@@ -55,7 +55,12 @@
 
     <dl class="qp-totals pr-amount">
       <div class="qp-grand"><dt>{{ refund ? 'Amount refunded' : 'Amount received' }} (₹)</dt><dd>{{ receipt.amount | number:'1.2-2' }}</dd></div>
+      @if (receipt.tdsAmount) {
+        <div><dt>TDS deducted by you, section {{ receipt.tdsSection }}{{ receipt.tdsDeductorTan ? ' (TAN ' + receipt.tdsDeductorTan + ')' : '' }} (₹)</dt><dd>{{ receipt.tdsAmount | number:'1.2-2' }}</dd></div>
+        <div><dt>Credited to your account (₹)</dt><dd>{{ receipt.amount + receipt.tdsAmount | number:'1.2-2' }}</dd></div>
+      }
     </dl>
+    @if (receipt.tdsAmount) { <p class="pr-rule">Please send the TDS certificate (Form 16A) for this deduction.</p> }
 
     @if (taxed) {
       <section class="qp-text">

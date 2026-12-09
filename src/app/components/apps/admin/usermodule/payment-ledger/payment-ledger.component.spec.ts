@@ -109,4 +109,44 @@ describe('PaymentLedgerComponent recording a payment', () => {
     expect(refund.request.body.requestId).toBe(reopened);
     refund.flush('Refused for a reason.', { status: 400, statusText: 'Bad Request' });
   });
+
+  // TDS: the customer deducts the rate on the value before GST and pays the rest, so the suggestion is worked back from what arrived.
+  describe('with TDS deducted', () => {
+    const sections = [{ code: '194C', label: '194C 2%', rate: 2 }, { code: 'Other', label: 'Other', rate: null }];
+
+    beforeEach(() => {
+      component.tdsSections = sections;
+      component.ledger = { balance: 118000, payments: [], plan: [], taxableShare: 100000 / 118000 } as any;
+      component.openRecord({});
+    });
+
+    it('suggests 2% of the value before GST from the amount that arrived', () => {
+      // 1,18,000 billed (1,00,000 + GST): 2% of 1,00,000 is 2,000, so 1,16,000 arrives.
+      component.form.patchValue({ amount: 116000, tds: true, tdsSection: 0, paymentModeId: 1 });
+      component.suggestTds();
+      expect(component.form.value.tdsAmount).toBe(2000);
+      expect(component.credited).toBe(118000);
+
+      const sent = save();
+      expect(sent.request.body).toEqual(jasmine.objectContaining({ amount: 116000, tdsAmount: 2000, tdsSection: '194C', tdsRate: 2 }));
+      sent.flush('Stop here.', { status: 400, statusText: 'Bad Request' });
+    });
+
+    it('suggests nothing for a section with no usual rate, and will not save TDS without an amount', () => {
+      component.form.patchValue({ amount: 5000, tds: true, tdsSection: 1, tdsAmount: null, paymentModeId: 1 });
+      component.suggestTds();
+      expect(component.form.value.tdsAmount).toBeNull();
+      component.saveRecord();
+      backend.expectNone(r => r.method === 'POST');
+      expect(Swal.fire).toHaveBeenCalled();
+    });
+
+    it('sends no TDS once the box is unticked', () => {
+      component.form.patchValue({ amount: 5000, tds: false, tdsSection: 0, tdsAmount: 100, paymentModeId: 1 });
+      const sent = save();
+      expect(sent.request.body.tdsAmount).toBeNull();
+      expect(sent.request.body.tdsSection).toBeNull();
+      sent.flush('Stop here.', { status: 400, statusText: 'Bad Request' });
+    });
+  });
 });

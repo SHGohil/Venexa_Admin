@@ -46,6 +46,8 @@ export interface AccountingSettings {
   tallyDefaultReceiptLedger: string;
   tallyDepositLedger: string;
   tallyDebtorsGroup: string;
+  /** Where TDS customers deducted waits until it is set off ("TDS Receivable"). */
+  tallyTdsLedger: string;
   modes: AccountingMode[];
   calendarFeedOn: boolean;
   calendarFeedCreatedAt: string | null;
@@ -75,6 +77,11 @@ export class AccountingService {
   /** A spreadsheet for GST filing: every invoice and credit note (the register), or the figures added up by SAC code and rate (the summary). */
   gst(from: string, to: string, report: 'register' | 'summary'): Observable<Blob> {
     return this.http.get(`${this.api}/Accounting/gst`, { params: { from, to, report }, responseType: 'blob', context: skipGlobalErrorDialog() });
+  }
+
+  /** Every TDS customers deducted in these days, with its certificate (Form 16A) or "pending", to match against Form 26AS. */
+  tds(from: string, to: string): Observable<Blob> {
+    return this.http.get(`${this.api}/Accounting/tds`, { params: { from, to }, responseType: 'blob', context: skipGlobalErrorDialog() });
   }
 
   history(): Observable<AccountingHistoryRow[]> {

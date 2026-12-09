@@ -3,7 +3,7 @@ import { FormArray, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { BillingService, InvoiceRow } from 'src/app/shared/services/billing.service';
 import { ModalService } from 'src/app/shared/services/modal.service';
-import { EventLedger, PaymentKind, PaymentMode, PaymentRow, PaymentsService } from 'src/app/shared/services/payments.service';
+import { EventLedger, PaymentKind, PaymentMode, PaymentRow, PaymentsService, TdsSection } from 'src/app/shared/services/payments.service';
 import { PortalLinkRow, PortalLinkSent, PortalLogRow, PortalService, portalActionText } from 'src/app/shared/services/portal.service';
 import { PermissionService } from 'src/app/shared/services/permission.service';
 import { ToastService } from 'src/app/shared/services/toast.service';
@@ -51,14 +51,31 @@ export class PaymentLedgerComponent implements OnInit {
   private readonly fb = inject(FormBuilder);
   private eventId = 0;
 
+  /** Sections customers deduct TDS under (from the API), for the record dialog. */
+  tdsSections: TdsSection[] = [];
+
   readonly form = this.fb.group({
     kind: ['Payment' as PaymentKind, Validators.required],
-    amount: [null as number | null, [Validators.required, Validators.min(0.01)]],
+    // 0 is allowed only with TDS (a TDS-only entry); saveRecord checks that.
+    amount: [null as number | null, [Validators.required, Validators.min(0)]],
     receivedOn: [''],
     paymentModeId: [null as number | null, Validators.required],
     invoiceId: [null as number | null],
     reference: ['', Validators.maxLength(100)],
     notes: ['', Validators.maxLength(500)],
+    tds: [false],
+    /** Index into tdsSections: 194C appears twice, with two rates. */
+    tdsSection: [null as number | null],
+    tdsAmount: [null as number | null, Validators.min(0)],
+    tdsTan: ['', Validators.pattern(/^$|^[A-Za-z]{4}\d{5}[A-Za-z]$/)],
+  });
+
+  /** The payment whose TDS certificate (Form 16A) is being entered. */
+  certRow: PaymentRow | null = null;
+  readonly certForm = this.fb.group({
+    number: ['', [Validators.required, Validators.maxLength(40)]],
+    date: ['', Validators.required],
+    tan: ['', Validators.pattern(/^$|^[A-Za-z]{4}\d{5}[A-Za-z]$/)],
   });
 
   readonly steps = new FormArray<FormGroup>([]);
@@ -81,6 +98,7 @@ export class PaymentLedgerComponent implements OnInit {
     this.eventId = Number(this.route.snapshot.paramMap.get('id'));
     if (this.perm.has('payments.record')) {
       this.payments.modes().subscribe({ next: m => { this.modes = m; this.cdr.markForCheck(); } });
+      this.payments.tdsSections().subscribe({ next: s => { this.tdsSections = s; this.cdr.markForCheck(); } });
     }
     if (this.perm.has('invoices.view')) {
       this.billing.invoicesForEvent(this.eventId).subscribe({ next: i => { this.invoices = i.filter(x => x.status === 'Issued'); this.cdr.markForCheck(); } });
@@ -189,8 +207,60 @@ export class PaymentLedgerComponent implements OnInit {
     this.form.reset({
       kind, amount: kind === 'Payment' && this.ledger && this.ledger.balance > 0 ? this.ledger.balance : null,
       receivedOn: '', paymentModeId: null, invoiceId: null, reference: '', notes: '',
+      tds: false, tdsSection: null, tdsAmount: null, tdsTan: '',
     });
     this.modal.open(dialog, { size: 'md', watchInputs: true });
+  }
+
+  // ---- TDS --------------------------------------------------------------------------------------
+
+  /** TDS applies to a payment received with the box ticked. */
+  get withTds(): boolean {
+    return this.form.value.kind === 'Payment' && !!this.form.value.tds;
+  }
+
+  /** What the customer is credited with: what arrived plus the TDS it deducted. */
+  get credited(): number {
+    return (Number(this.form.value.amount) || 0) + (this.withTds ? Number(this.form.value.tdsAmount) || 0 : 0);
+  }
+
+  /**
+   * Suggests the TDS from what arrived: the customer deducts the rate on the value before GST (CBDT circular 23/2017), so on
+   * the gross that `taxableShare` of it is, and pays the rest. Rounded to the rupee, as deductors do. Staff can change it.
+   */
+  suggestTds(): void {
+    const section = this.tdsSections[this.form.value.tdsSection ?? -1];
+    const net = Number(this.form.value.amount) || 0;
+    if (!this.withTds || !section?.rate || net <= 0) { return; }
+    const share = (section.rate / 100) * (this.ledger?.taxableShare ?? 1);
+    this.form.patchValue({ tdsAmount: Math.round((share * net) / (1 - share)) });
+  }
+
+  openCertificate(row: PaymentRow, dialog: any): void {
+    this.certRow = row;
+    this.certForm.reset({ number: row.tdsCertificateNumber ?? '', date: (row.tdsCertificateDate ?? '').slice(0, 10), tan: row.tdsDeductorTan ?? '' });
+    this.modal.open(dialog, { size: 'md', watchInputs: true });
+  }
+
+  saveCertificate(clear = false): void {
+    if (!this.certRow) { return; }
+    if (!clear && this.certForm.invalid) {
+      this.certForm.markAllAsTouched();
+      return;
+    }
+    const v = this.certForm.getRawValue();
+    this.saving = true;
+    this.payments.saveTdsCertificate(this.certRow.paymentId, clear
+      ? { number: null, date: null, deductorTan: null }
+      : { number: (v.number ?? '').trim(), date: v.date || null, deductorTan: (v.tan ?? '').trim().toUpperCase() || null }).subscribe({
+      next: () => {
+        this.saving = false;
+        this.modal.dismissAll();
+        this.toast.success('Saved', clear ? 'The certificate is pending again.' : 'TDS certificate recorded.');
+        this.load();
+      },
+      error: error => { this.saving = false; this.showError(error); },
+    });
   }
 
   saveRecord(): void {
@@ -199,12 +269,27 @@ export class PaymentLedgerComponent implements OnInit {
       return;
     }
     const v = this.form.getRawValue();
+    const section = this.withTds ? this.tdsSections[v.tdsSection ?? -1] : undefined;
+    const tds = this.withTds ? Number(v.tdsAmount) || 0 : 0;
+    if (this.withTds && (!section || tds <= 0)) {
+      Swal.fire({ icon: 'warning', title: 'TDS details missing', text: 'Choose the section and enter the TDS the customer deducted, or untick the TDS box.' });
+      return;
+    }
+    if ((Number(v.amount) || 0) <= 0 && tds <= 0) {
+      this.form.controls.amount.setErrors({ min: true });
+      this.form.markAllAsTouched();
+      return;
+    }
     this.saving = true;
     this.payments.record({
       eventsId: this.eventId, kind: v.kind!, amount: Number(v.amount), paymentModeId: Number(v.paymentModeId),
       invoiceId: v.kind === 'Payment' && v.invoiceId ? Number(v.invoiceId) : null,
       receivedOn: v.receivedOn || null, reference: v.reference || null, notes: v.notes || null,
       requestId: this.recordRequest.value,   // the same on a retry of this form, so a lost answer never makes a second receipt
+      tdsAmount: tds > 0 ? tds : null,
+      tdsSection: section?.code ?? null,
+      tdsRate: section?.rate ?? null,
+      tdsDeductorTan: this.withTds ? (v.tdsTan ?? '').trim().toUpperCase() || null : null,
     }).subscribe({
       next: row => {
         this.recordRequest.renew();

@@ -129,6 +129,28 @@ export class AccountingComponent implements OnInit {
     });
   }
 
+  downloadingTds = false;
+
+  downloadTds(): void {
+    if (!this.rangeValid || this.downloadingTds) { return; }
+    this.downloadingTds = true;
+    this.error = null;
+    this.api.tds(this.from, this.to).subscribe({
+      next: blob => {
+        this.downloadingTds = false;
+        FileSaver.saveAs(blob, `tds_${this.from.replace(/-/g, '')}_${this.to.replace(/-/g, '')}.csv`);
+        this.toast.success('Downloaded', 'Open the file in Excel.');
+        this.cdr.markForCheck();
+      },
+      error: async e => {
+        this.downloadingTds = false;
+        const text = e?.error instanceof Blob ? await e.error.text() : null;
+        this.error = text && text.length < 300 ? text.replace(/^"|"$/g, '') : 'The file could not be made.';
+        this.cdr.markForCheck();
+      },
+    });
+  }
+
   formatName(format: string): string {
     return format === 'tally' ? 'Tally file' : 'Spreadsheet';
   }

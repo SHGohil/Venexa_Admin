@@ -80,6 +80,13 @@
         <button type="button" class="ui-btn" (click)="downloadGst('summary')" [disabled]="!!downloadingGst">{{ downloadingGst === 'summary' ? 'Preparing…' : 'Summary by SAC code and rate' }}</button>
       </div>
     </div>
+    <div class="ui-card acc-card">
+      <strong>TDS deducted by customers</strong>
+      <p class="ui-small ui-faint acc-note">Every TDS a customer deducted in these days, by quarter, with its certificate (Form 16A) or "Certificate pending", to match against Form 26AS and chase the missing ones.</p>
+      <div class="acc-actions">
+        <button type="button" class="ui-btn" (click)="downloadTds()" [disabled]="downloadingTds">{{ downloadingTds ? 'Preparing…' : 'TDS register (spreadsheet)' }}</button>
+      </div>
+    </div>
   }
 
   <section class="ui-card acc-hist" aria-label="Earlier downloads">

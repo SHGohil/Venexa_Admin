@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { forkJoin } from 'rxjs';
-import { BillingService, BusinessProfile } from 'src/app/shared/services/billing.service';
+import { BillingService, Letterhead } from 'src/app/shared/services/billing.service';
 import { PaymentReceipt, PaymentsService } from 'src/app/shared/services/payments.service';
 
 /** A receipt for money received, laid out for printing or saving as a PDF. */
@@ -19,13 +19,14 @@ export class PaymentReceiptComponent implements OnInit {
   private cdr = inject(ChangeDetectorRef);
 
   receipt: PaymentReceipt | null = null;
-  business: BusinessProfile | null = null;
+  business: Letterhead | null = null;
   loading = true;
   failed = false;
 
   ngOnInit(): void {
     const id = Number(this.route.snapshot.paramMap.get('id'));
-    forkJoin({ receipt: this.payments.receipt(id, true), business: this.billing.business(true) }).subscribe({
+    // The letterhead, not the business profile: that needs quotes.view, which someone who only sees payments lacks (review CON-8).
+    forkJoin({ receipt: this.payments.receipt(id, true), business: this.billing.letterhead(true) }).subscribe({
       next: ({ receipt, business }) => { this.receipt = receipt; this.business = business; this.loading = false; this.cdr.markForCheck(); },
       error: () => { this.failed = true; this.loading = false; this.cdr.markForCheck(); },
     });

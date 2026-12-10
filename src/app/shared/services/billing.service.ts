@@ -7,13 +7,18 @@ import { skipGlobalErrorDialog } from '../interceptors/http-error.context';
 /** The GST slabs a line may use. */
 export const GST_RATES = [0, 0.25, 3, 5, 12, 18, 28];
 
-/** What a printed function sheet's heading shows of the venue (GET Settings/letterhead). */
+/** What a printed function sheet's or payment receipt's heading shows of the venue (GET Settings/letterhead). */
 export interface Letterhead {
   tradeName: string | null;
   legalName: string | null;
   phone: string | null;
   city: string | null;
   pincode: string | null;
+  addressLine1?: string | null;
+  addressLine2?: string | null;
+  stateName?: string | null;
+  email?: string | null;
+  gstin?: string | null;
 }
 
 export interface BusinessProfile {
@@ -266,8 +271,8 @@ export class BillingService {
   }
 
   /** The venue's name, phone and town for a printed function sheet's heading; needs only functionsheets.view (review CON-1). */
-  letterhead(): Observable<Letterhead> {
-    return this.http.get<Letterhead>(`${this.api}/Settings/letterhead`);
+  letterhead(quiet = false): Observable<Letterhead> {
+    return this.http.get<Letterhead>(`${this.api}/Settings/letterhead`, quiet ? { context: skipGlobalErrorDialog() } : {});
   }
 
   saveBusiness(body: Partial<BusinessProfile>): Observable<void> {

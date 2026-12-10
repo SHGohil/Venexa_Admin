@@ -16,7 +16,7 @@
 
 | # | Item | Notes |
 |---|---|---|
-| 0.1 | Server, SQL Server (Standard or Azure SQL recommended; Express works but caps memory), the .NET 10 Hosting Bundle on the IIS server | **(not rehearsed: no server)** |
+| 0.1 | Server, SQL Server (Standard or Azure SQL recommended; Express works but caps memory), the .NET 10 Hosting Bundle on the IIS server, **10.0.16 or later** (earlier 10.0 runtimes have CVE-2026-128145, a denial of service; `dotnet --list-runtimes` shows the version) | **(not rehearsed: no server)** |
 | 0.2 | DNS for `<APP_HOST>` and `<API_HOST>`, and TLS certificates for both | DNS change needs approval |
 | 0.3 | A secrets store or IIS application-pool environment variables for the settings in §1 | Never in a file in the deployment folder |
 | 0.4 | Backup storage off the database server; a backup schedule (§6) | SQL Server Express has no SQL Agent: use Windows Task Scheduler with `sqlcmd` |

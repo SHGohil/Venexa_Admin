@@ -83,7 +83,7 @@ Then deploy the previous API and web app.
 |---|---|
 | **Database server lost or corrupt** | Restore the latest full backup plus the log backups to the point before the failure (needs the FULL recovery model, runbook §6); run `DBCC CHECKDB`; point the connection string at it; check `/health/ready`. **RPO** with 15-minute log backups: ≤ 15 minutes. **RTO:** measure it (go-live checklist D3) |
 | **Accidental data change** (wrong booking deleted, and so on) | Restore to a point in time **under another name**, copy the rows back after checking them. Never restore over the live database for a single record |
-| **API server lost** | New server, the .NET 10 Hosting Bundle, the API folder from the release artifact, the configuration from the secrets store. The API holds no state on disk except logs |
+| **API server lost** | New server, the .NET 10 Hosting Bundle (10.0.16 or later), the API folder from the release artifact, the configuration from the secrets store. The API holds no state on disk except logs |
 | **Background job failing** (messages, holds) | `Alerts:Email` receives a message; `/health/jobs` answers 503; `GET Audit/jobs` shows the detail. The API keeps serving: a failing job never takes `/health/ready` down |
 | **Bad payment webhook / Razorpay outage** | Payments only count through the signed webhook, idempotent on the gateway id. After an outage Razorpay retries webhooks; reconcile with the dashboard and the Payments list. Never enter an online payment by hand twice |
 | **Secrets leaked** | Rotate `Jwt:key` (signs everyone out), the database password, Razorpay keys and webhook secret, SMTP and WhatsApp tokens; restart the API |

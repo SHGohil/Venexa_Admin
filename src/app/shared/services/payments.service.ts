@@ -96,6 +96,8 @@ export interface EventLedger {
   credited: number;
   /** The part of the bill before GST (subtotal / total), for suggesting TDS; null with no quote or invoice. */
   taxableShare?: number | null;
+  /** The booking's version (base64), sent back when the booking is moved from this page so a stale move is refused. */
+  rowVersion?: string | null;
 }
 
 export interface OutstandingRow {

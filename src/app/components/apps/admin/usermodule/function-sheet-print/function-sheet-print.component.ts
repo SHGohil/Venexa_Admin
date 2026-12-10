@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, ChangeDetectorRef, Component, DestroyRef, OnIn
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
 import { forkJoin, map, of, switchMap } from 'rxjs';
-import { BillingService, BusinessProfile } from 'src/app/shared/services/billing.service';
+import { BillingService, Letterhead } from 'src/app/shared/services/billing.service';
 import { FunctionSheetsService, IssuedSheet, SheetBooking, SheetContent, SheetDetail } from 'src/app/shared/services/function-sheets.service';
 
 interface MenuSection {
@@ -27,7 +27,7 @@ export class FunctionSheetPrintComponent implements OnInit {
   private billing = inject(BillingService);
   private cdr = inject(ChangeDetectorRef);
 
-  business: BusinessProfile | null = null;
+  business: Letterhead | null = null;
   detail: SheetDetail | null = null;
   content: SheetContent | null = null;
   booking: SheetBooking | null = null;
@@ -51,7 +51,8 @@ export class FunctionSheetPrintComponent implements OnInit {
     this.failed = false;
     forkJoin({
       detail: this.sheets.get(this.eventId),
-      business: this.billing.business(),
+      // The letterhead, not the business profile: that needs quotes.view, which the Operations and Floor staff who print sheets lack.
+      business: this.billing.letterhead(),
       old: wanted ? this.sheets.version(this.eventId, wanted) : of(null),
     }).subscribe({
       next: ({ detail, business, old }) => {

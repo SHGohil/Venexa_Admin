@@ -22,6 +22,8 @@ export interface Menu {
   permission?: string;
   /** Shown to anyone holding at least one of these (the settings overview). */
   anyPermission?: string[];
+  /** Further permissions the page's data needs besides `permission`; the item is shown only with all of them (CON-4, CON-5). */
+  alsoPermission?: string[];
   /** Marked as the current page only on its own address, not on the pages under it. */
   exact?: boolean;
 }
@@ -126,7 +128,7 @@ export class NavService implements OnDestroy {
     { path: "/dashboard", title: "Dashboard", icon: "home", type: "link", active: true, permission: "dashboard.view" },
     { headTitle1: "Sales" },
     { path: "/daily-query", title: "New Enquiry", icon: "edit", type: "link", permission: "events.create" },
-    { path: "/daily-report", title: "Daily Report", icon: "bar-chart", type: "link", permission: "reports.view" },
+    { path: "/daily-report", title: "Daily Report", icon: "bar-chart", type: "link", permission: "reports.view", alsoPermission: ["events.view"] },
     { path: "/follow-ups", title: "Follow-ups", icon: "phone", type: "link", permission: "followups.view" },
     { path: "/customers", title: "Customers", icon: "users", type: "link", permission: "customers.view" },
     { path: "/assistant", title: "Assistant", icon: "star", type: "link", permission: "assist.use" },
@@ -170,7 +172,7 @@ export class NavService implements OnDestroy {
     { path: "/settings/accounting", title: "Accounting & Calendar", icon: "link", type: "link", permission: "settings.manage" },
     { path: "/settings/checklist", title: "Standard Checklist", icon: "list", type: "link", permission: "operations.view" },
     { path: "/settings/assistant", title: "Assistant Settings", icon: "sliders", type: "link", permission: "settings.manage" },
-    { path: "/settings/specials", title: "Special Dates", icon: "gift", type: "link", permission: "specialdates.view" },
+    { path: "/settings/specials", title: "Special Dates", icon: "gift", type: "link", permission: "specialdates.view", alsoPermission: ["calendar.view"] },
     { headTitle1: "Administration" },
     { path: "/settings/users", title: "Users", icon: "user", type: "link", permission: "users.view" },
     { path: "/settings/roles", title: "Roles", icon: "shield", type: "link", permission: "roles.manage" },
@@ -181,8 +183,9 @@ export class NavService implements OnDestroy {
   private buildMenu(): Menu[] {
     const visible: Menu[] = [];
     for (const item of this.allMenuItems) {
-      const allowed = item.anyPermission ? item.anyPermission.some(p => this.permissions.has(p))
-        : !item.permission || this.permissions.has(item.permission);
+      const allowed = (item.anyPermission ? item.anyPermission.some(p => this.permissions.has(p))
+        : !item.permission || this.permissions.has(item.permission))
+        && (item.alsoPermission ?? []).every(p => this.permissions.has(p));
       if (item.headTitle1 || allowed) {
         visible.push(item);
       }

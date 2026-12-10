@@ -19,6 +19,11 @@ export class PermissionGuard {
 
   canActivate(route: ActivatedRouteSnapshot): boolean | UrlTree {
     const required = route.data['permission'] as string | string[] | undefined;
+    // Further permissions the page's data needs, all of them: a page that opens and then fails every call helps nobody (CON-4, CON-5).
+    const also = (route.data['alsoPermission'] as string[] | undefined) ?? [];
+    if (!also.every(permission => this.permissions.has(permission))) {
+      return this.router.createUrlTree([this.permissions.homePath()]);
+    }
     if (!required) {
       return true;
     }

@@ -21,7 +21,7 @@ import { BookingTableComponent } from './booking-table/booking-table.component';
 const routes: Routes = [
     {path:'daily-query', title:'Daily query · Venexa', component:AddqueryComponent, canActivate:[PermissionGuard], data:{permission:'events.create'}},
     {path:'todays-events', title:"Today's events · Venexa", component:TodayseventsComponent, canActivate:[PermissionGuard], data:{permission:'reports.view'}},
-    {path:'daily-report', title:'Daily report · Venexa', component:DailyreportComponent, canActivate:[PermissionGuard], data:{permission:'reports.view'}},
+    {path:'daily-report', title:'Daily report · Venexa', component:DailyreportComponent, canActivate:[PermissionGuard], data:{permission:'reports.view', alsoPermission:['events.view']}},
     {path:'confirmed-events', title:'Confirmed events · Venexa', component:ConfirmedeventsComponent, canActivate:[PermissionGuard], data:{permission:'events.view'}},
     {path:'calendar', title:'Calendar · Venexa', component:CalenderdatesComponent, canActivate:[PermissionGuard], data:{permission:'calendar.view'}},
     {path:'bookings/:id', title:'Booking · Venexa', component:BookingDetailComponent, canActivate:[PermissionGuard], data:{permission:'events.view'}},

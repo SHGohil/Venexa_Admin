@@ -3,7 +3,8 @@
  * strip on each page. Titles and permissions are the menu's own (`NavService`); the sentence says what the screen changes.
  * The menu keeps its own order (the setup checklist's, T34). A new settings screen goes in the menu and here.
  */
-export interface SettingsLink { path: string; title: string; permission: string; icon: string; text: string; }
+/** `alsoPermission`: further permissions the page's data needs; the link shows only with all of them (CON-5). */
+export interface SettingsLink { path: string; title: string; permission: string; alsoPermission?: string[]; icon: string; text: string; }
 export interface SettingsGroup { name: string; text: string; links: SettingsLink[]; }
 
 export const SETTINGS_GROUPS: SettingsGroup[] = [
@@ -12,7 +13,7 @@ export const SETTINGS_GROUPS: SettingsGroup[] = [
     { path: '/settings/business', title: 'Business Profile', permission: 'settings.manage', icon: 'briefcase', text: 'Name, address, GST and PAN, logo, document numbers, quote validity and hold length, bank details.' },
     { path: '/settings/master-data', title: 'Master Data', permission: 'lookups.manage', icon: 'database', text: 'Venues, time slots, food and event types, payment modes, dishes, lead sources and lost reasons.' },
     { path: '/settings/rooms', title: 'Rooms', permission: 'lookups.manage', icon: 'layers', text: 'Halls sold in parts, and the setup and clearing-up time kept free around events.' },
-    { path: '/settings/specials', title: 'Special Dates', permission: 'specialdates.view', icon: 'gift', text: 'Festivals and peak days, marked on the calendar so sellers see them when quoting.' },
+    { path: '/settings/specials', title: 'Special Dates', permission: 'specialdates.view', alsoPermission: ['calendar.view'], icon: 'gift', text: 'Festivals and peak days, marked on the calendar so sellers see them when quoting.' },
     { path: '/settings/checklist', title: 'Standard Checklist', permission: 'operations.view', icon: 'list', text: 'The tasks every event needs, added to an event in one click.' },
   ] },
   { name: 'Prices and policies', text: 'What you charge and what is kept when a booking is cancelled.', links: [

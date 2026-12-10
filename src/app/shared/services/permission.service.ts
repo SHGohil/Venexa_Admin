@@ -61,7 +61,9 @@ export class PermissionService {
    * role with nothing ticked still lands somewhere that works instead of looping.
    */
   homePath(): string {
-    const order: [string, string][] = [
+    // A screen that needs several permissions names them all: the guard sends anyone without them here, so pointing back at it
+    // would loop (CON-4, CON-5).
+    const order: [string | string[], string][] = [
       ['dashboard.view', '/dashboard'],
       ['events.view', '/confirmed-events'],
       ['reports.view', '/todays-events'],
@@ -73,16 +75,16 @@ export class PermissionService {
       ['functionsheets.view', '/function-sheets'],
       ['followups.view', '/follow-ups'],
       ['customers.view', '/customers'],
-      ['reports.view', '/daily-report'],
+      [['reports.view', 'events.view'], '/daily-report'],
       ['events.create', '/daily-query'],
       ['users.view', '/settings/users'],
       ['roles.manage', '/settings/roles'],
       ['changerequests.view', '/settings/approvals'],
-      ['specialdates.view', '/settings/specials'],
+      [['specialdates.view', 'calendar.view'], '/settings/specials'],
       ['audit.view', '/settings/audit'],
       ['notifications.view', '/notification'],
     ];
-    return order.find(([permission]) => this.has(permission))?.[1] ?? '/resetpassword';
+    return order.find(([needed]) => (Array.isArray(needed) ? needed : [needed]).every(p => this.has(p)))?.[1] ?? '/resetpassword';
   }
 
   /** True when the user may edit events at all, directly or by sending a change request for approval. */

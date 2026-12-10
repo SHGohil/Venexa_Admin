@@ -18,7 +18,7 @@ export class SettingsHomeComponent {
 
   /** The groups with only the screens this person may open. */
   private readonly allowed: SettingsGroup[] = SETTINGS_GROUPS
-    .map(g => ({ ...g, links: g.links.filter(l => this.perm.has(l.permission)) }))
+    .map(g => ({ ...g, links: g.links.filter(l => this.perm.has(l.permission) && (l.alsoPermission ?? []).every(p => this.perm.has(p))) }))
     .filter(g => g.links.length);
 
   readonly total = this.allowed.reduce((n, g) => n + g.links.length, 0);

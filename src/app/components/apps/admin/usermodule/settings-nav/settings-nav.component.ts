@@ -31,5 +31,5 @@ export class SettingsNavComponent {
   readonly current = inject(Router).url.split('?')[0];
   private readonly found = SETTINGS_GROUPS.find(g => g.links.some(l => l.path === this.current));
   readonly group = this.found?.name ?? null;
-  readonly links = (this.found?.links ?? []).filter(l => this.perm.has(l.permission));
+  readonly links = (this.found?.links ?? []).filter(l => this.perm.has(l.permission) && (l.alsoPermission ?? []).every(p => this.perm.has(p)));
 }

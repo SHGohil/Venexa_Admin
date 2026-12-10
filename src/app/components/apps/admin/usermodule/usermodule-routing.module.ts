@@ -68,7 +68,7 @@ const routes: Routes = [
   { path: 'rooms', title: 'Rooms · Venexa', component: RoomsComponent, canActivate: [PermissionGuard], data: { permission: 'lookups.manage' } },
   { path: 'audit', title: 'Access log · Venexa', component: AuditComponent, canActivate: [PermissionGuard], data: { permission: 'audit.view' } },
   { path: 'approvals', title: 'Change requests · Venexa', component: ChangerequestComponent, canActivate: [PermissionGuard], data: { permission: 'changerequests.view' } },
-  { path: 'specials', title: 'Special dates · Venexa', component: SpecialdatesComponent, canActivate: [PermissionGuard], data: { permission: 'specialdates.view' } },
+  { path: 'specials', title: 'Special dates · Venexa', component: SpecialdatesComponent, canActivate: [PermissionGuard], data: { permission: 'specialdates.view', alsoPermission: ['calendar.view'] } },
 ];
 
 @NgModule({

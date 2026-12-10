@@ -58,7 +58,9 @@ export class EventFinalCountComponent implements OnInit {
     if (!s) return;
     // Per-guest lines first and always; the rest (hours, extra decor) only when asked for.
     this.rows = s.lines.map(line => ({ line, served: line.served ?? (line.perGuest ? line.guaranteed : null), rate: line.billedRate ?? line.quotedRate }));
-    this.showAll = !this.hasPerGuest;
+    // A recount replaces the whole count, so lines counted last time are shown again: hidden, they were dropped on save and the
+    // venue under-billed (review UI-2, 10 Dec 2026).
+    this.showAll = !this.hasPerGuest || s.lines.some(l => !l.perGuest && l.served !== null);
     this.notes = s.recorded?.notes ?? '';
     this.requestId = newRequestId();
     this.error = null;
@@ -77,7 +79,7 @@ export class EventFinalCountComponent implements OnInit {
   save(): void {
     const s = this.state;
     if (!s || !this.rows || this.saving) return;
-    const lines = this.rows.filter(r => r.served !== null && r.served !== undefined && (r.line.perGuest || this.showAll))
+    const lines = this.rows.filter(r => r.served !== null && r.served !== undefined && (r.line.perGuest || this.showAll || r.line.served !== null))
       .map(r => ({ quoteLineId: r.line.quoteLineId, served: Number(r.served), rate: this.extra(r) > 0 ? r.rate : null }));
     if (!lines.length) { this.error = 'Give the number served for at least one line.'; return; }
     this.saving = true;

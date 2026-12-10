@@ -76,6 +76,23 @@ describe('EventFinalCountComponent', () => {
     expect(emitted.length).toBe(1);
   });
 
+  // Review UI-2 (10 Dec 2026): a recount sent only the per-guest lines, and the API replaces the whole count, so lines counted last
+  // time (extra DJ hours) were dropped and the venue under-billed.
+  it('shows and sends again the other lines counted last time when counting again', () => {
+    component.state = { ...state, lines: [
+      { ...state.lines[0], served: 520, extra: 20, billedRate: 1200 },
+      { ...state.lines[1], served: 2, extra: 1, billedRate: 100000 },
+    ] };
+    component.open();
+    expect(component.showAll).toBeTrue();
+    expect(component.visible(component.rows!).length).toBe(2);
+    component.showAll = false;   // even if folded away again, the saved line goes with the recount
+    component.save();
+    const req = backend.expectOne(`${api}/FinalCounts`);
+    expect(req.request.body.lines.map((l: { quoteLineId: number }) => l.quoteLineId)).toEqual([31, 32]);
+    req.flush(state);
+  });
+
   it('keeps the form open with the API message when the count is refused', () => {
     component.open();
     component.save();

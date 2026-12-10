@@ -53,6 +53,12 @@ export class CreditNotesComponent implements OnInit {
   rows: Row[] = [];
   preview: CreditNotePreview | null = null;
   previewError: string | null = null;
+  /** The lines the preview on screen was worked out for. Issue sends only those, so it never issues figures nobody saw (UI-3). */
+  private previewedFor: string | null = null;
+  /** Bumped by every preview request, so a slow older answer cannot replace a newer one (UI-3). */
+  private previewSeq = 0;
+  /** The list could not be read: the sums below it are not shown as fact (UI-3). */
+  loadFailed = false;
   saving = false;
   error: string | null = null;
 
@@ -67,10 +73,13 @@ export class CreditNotesComponent implements OnInit {
 
   get credited(): number { return this.notes.reduce((s, n) => s + n.total, 0); }
   get remaining(): number { return Math.max(this.invoice.total - this.credited, 0); }
-  get canIssue(): boolean { return this.perm.has('invoices.credit') && this.invoice.status === 'Issued' && this.remaining > 0; }
+  get canIssue(): boolean { return this.perm.has('invoices.credit') && this.invoice.status === 'Issued' && this.remaining > 0 && !this.loadFailed; }
 
   load(): void {
-    this.api.forInvoice(this.invoice.invoiceId).subscribe({ next: n => { this.notes = n; this.cdr.markForCheck(); }, error: () => {} });
+    this.api.forInvoice(this.invoice.invoiceId).subscribe({
+      next: n => { this.notes = n; this.loadFailed = false; this.cdr.markForCheck(); },
+      error: () => { this.loadFailed = true; this.cdr.markForCheck(); },
+    });
   }
 
   // ---- issuing -----------------------------------------------------------------------------------------
@@ -79,6 +88,7 @@ export class CreditNotesComponent implements OnInit {
     this.reason = '';
     this.preview = null;
     this.previewError = null;
+    this.previewedFor = null;
     this.error = null;
     // every invoice line is offered, at nothing credited; raise the quantity of what is being credited
     this.rows = this.invoice.lines.map(l => ({
@@ -95,7 +105,11 @@ export class CreditNotesComponent implements OnInit {
 
   removeLine(i: number): void { this.rows.splice(i, 1); this.touch(); }
 
-  touch(): void { this.changed$.next(); }
+  touch(): void {
+    // What is on screen no longer matches the preview until the new one arrives, so Issue waits for it.
+    this.previewedFor = null;
+    this.changed$.next();
+  }
 
   private get active(): CreditLineWrite[] {
     return this.rows.filter(r => Number(r.quantity) > 0).map(r => ({
@@ -105,15 +119,24 @@ export class CreditNotesComponent implements OnInit {
   }
 
   get canSave(): boolean {
-    return !this.saving && this.reason.trim().length > 0 && !!this.preview && this.preview.fits && this.preview.totals.total > 0;
+    return !this.saving && this.reason.trim().length > 0 && !!this.preview && this.preview.fits && this.preview.totals.total > 0
+      && this.previewedFor !== null && this.previewedFor === JSON.stringify(this.active);
   }
 
   private refreshPreview(): void {
     const lines = this.active;
-    if (!lines.length) { this.preview = null; this.previewError = null; this.cdr.markForCheck(); return; }
+    const seq = ++this.previewSeq;
+    if (!lines.length) { this.preview = null; this.previewError = null; this.previewedFor = null; this.cdr.markForCheck(); return; }
+    const key = JSON.stringify(lines);
     this.api.preview(this.invoice.invoiceId, lines).subscribe({
-      next: p => { this.preview = p; this.previewError = null; this.cdr.markForCheck(); },
-      error: e => { this.preview = null; this.previewError = errorText(e, 'These figures could not be worked out.'); this.cdr.markForCheck(); },
+      next: p => {
+        if (seq !== this.previewSeq) { return; }
+        this.preview = p; this.previewError = null; this.previewedFor = key; this.cdr.markForCheck();
+      },
+      error: e => {
+        if (seq !== this.previewSeq) { return; }
+        this.preview = null; this.previewedFor = null; this.previewError = errorText(e, 'These figures could not be worked out.'); this.cdr.markForCheck();
+      },
     });
   }
 

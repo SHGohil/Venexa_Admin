@@ -1,0 +1,73 @@
+import { NO_ERRORS_SCHEMA } from '@angular/core';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed, fakeAsync, tick } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { environment } from 'src/environments/environment';
+import { ModalService } from 'src/app/shared/services/modal.service';
+import { PermissionService } from 'src/app/shared/services/permission.service';
+import { ToastService } from 'src/app/shared/services/toast.service';
+import { CreditNotesComponent } from './credit-notes.component';
+
+/** Review UI-3 (10 Dec 2026): the dialog could issue figures other than the ones it showed, and a failed load showed ₹0 credited as fact. */
+describe('CreditNotesComponent', () => {
+  const api = environment.backendAPIURL;
+  let component: CreditNotesComponent;
+  let backend: HttpTestingController;
+
+  const preview = (total: number) => ({
+    intraState: true, lines: [], totals: { subtotal: total, cgst: 0, sgst: 0, igst: 0, roundOff: 0, total }, remaining: 118000, fits: true, problem: null,
+  });
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      declarations: [CreditNotesComponent],
+      schemas: [NO_ERRORS_SCHEMA],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]),
+        { provide: ToastService, useValue: jasmine.createSpyObj<ToastService>('ToastService', ['success', 'error']) },
+        { provide: ModalService, useValue: jasmine.createSpyObj<ModalService>('ModalService', ['open', 'dismissAll']) },
+        { provide: PermissionService, useValue: { has: () => true } }],
+    });
+    component = TestBed.createComponent(CreditNotesComponent).componentInstance;
+    component.invoice = { invoiceId: 7, status: 'Issued', total: 118000, lines: [
+      { description: 'Hall rent', sacCode: '997212', unit: 'event', quantity: 1, unitPrice: 100000, discountPercent: 0, gstRate: 18 },
+    ] } as any;
+    backend = TestBed.inject(HttpTestingController);
+  });
+
+  afterEach(() => backend.verify());
+
+  it('ignores a slow older preview and issues only once the figures on screen are the previewed ones', fakeAsync(() => {
+    component.open();
+    component.reason = 'Goodwill';
+    component.rows[0].quantity = 1;
+    component.touch();
+    tick(300);
+    const first = backend.expectOne(`${api}/CreditNotes/preview`);
+    component.addLine();
+    component.rows[1].description = 'Extra discount';
+    component.rows[1].unitPrice = 5000;
+    component.touch();
+    tick(300);
+    const second = backend.expectOne(`${api}/CreditNotes/preview`);
+
+    second.flush(preview(123900));
+    first.flush(preview(118000));                 // arrives last, but is the older answer
+    expect(component.preview!.totals.total).toBe(123900);
+    expect(component.canSave).toBeTrue();
+
+    component.rows[1].unitPrice = 6000;           // changed after the preview: Issue waits for the new one
+    component.touch();
+    expect(component.canSave).toBeFalse();
+    tick(300);
+    backend.expectOne(`${api}/CreditNotes/preview`).flush(preview(125080));
+    expect(component.canSave).toBeTrue();
+  }));
+
+  it('says the credited amount is unknown when the list cannot be loaded, and offers no new credit note', () => {
+    component.ngOnInit();
+    backend.expectOne(r => r.url.startsWith(`${api}/CreditNotes`)).flush('down', { status: 500, statusText: 'Server Error' });
+    expect(component.loadFailed).toBeTrue();
+    expect(component.canIssue).toBeFalse();
+  });
+});

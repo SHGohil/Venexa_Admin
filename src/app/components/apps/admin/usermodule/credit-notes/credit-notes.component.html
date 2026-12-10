@@ -3,7 +3,9 @@
     <div><span class="ui-kicker">Against this invoice</span><h2>Credit notes</h2></div>
     @if (canIssue) { <button type="button" class="ui-btn ui-btn-sm" (click)="open()">Issue a credit note</button> }
   </header>
-  @if (!notes.length) {
+  @if (loadFailed) {
+    <div class="ui-note ui-danger" role="alert">The credit notes for this invoice could not be loaded, so what is credited so far is not known. <button type="button" class="ui-btn ui-btn-sm ui-btn-ghost" (click)="load()">Try again</button></div>
+  } @else if (!notes.length) {
     <app-empty-state icon="receipt" title="No credit notes" text="Issue one to take an amount off this invoice (a discount agreed afterwards, a service not delivered, a correction) without changing the invoice."></app-empty-state>
   } @else {
     <div class="ui-table-wrap">

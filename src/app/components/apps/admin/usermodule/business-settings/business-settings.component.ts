@@ -4,7 +4,7 @@ import { FormBuilder, Validators } from '@angular/forms';
 import { BillingService, StateRow } from 'src/app/shared/services/billing.service';
 import { ToastService } from 'src/app/shared/services/toast.service';
 import Swal from 'sweetalert2';
-import { of, switchMap } from 'rxjs';
+import { of, switchMap, tap } from 'rxjs';
 import { apiErrorText } from 'src/app/shared/utils/api-error';
 
 /** The venue's own details: printed on quotes and invoices, and its state decides CGST+SGST versus IGST. */
@@ -149,15 +149,21 @@ export class BusinessSettingsComponent implements OnInit, HasUnsavedChanges {
     const { advanceGst, advanceGstFrom, refundVoucherPrefix, eInvoice, eInvoiceFrom, ...value } = this.form.getRawValue();
     const eInvoiceDay = eInvoice ? eInvoiceFrom || null : null;
     this.saving = true;
+    // The parts already saved when a later one fails: the page says which, instead of "Could not save" for all (review UI-10).
+    const saved: string[] = [];
+    let step = 'e-invoicing';
     // The profile first: GST on advances and e-invoicing can only be switched on once the details they need are saved.
     (this.eInvoiceWasOn && !eInvoiceDay ? this.billing.saveEInvoice(null) : of(undefined)).pipe(
+      tap(() => { if (this.eInvoiceWasOn && !eInvoiceDay) { saved.push('e-invoicing switched off'); this.eInvoiceWasOn = false; } step = 'the business details'; }),
       switchMap(() => this.billing.saveBusiness({
         ...value,
         gstin: (value.gstin ?? '').toUpperCase(),
         pan: (value.pan ?? '').toUpperCase(),
         stateCode: value.stateCode || null,
       } as any)),
+      tap(() => { saved.push('the business details'); step = 'GST on advances and the refund voucher prefix'; }),
       switchMap(() => this.billing.saveAdvanceGst(advanceGst ? advanceGstFrom || null : null, (refundVoucherPrefix ?? 'RV').toUpperCase())),
+      tap(() => { saved.push('GST on advances and the refund voucher prefix'); step = 'e-invoicing'; }),
       switchMap(() => eInvoiceDay ? this.billing.saveEInvoice(eInvoiceDay) : of(undefined)),
     ).subscribe({
       next: () => {
@@ -169,9 +175,21 @@ export class BusinessSettingsComponent implements OnInit, HasUnsavedChanges {
       },
       error: error => {
         this.saving = false;
-        Swal.fire({ icon: 'error', title: 'Could not save', text: apiErrorText(error, 'Please check the details.') });
+        const reason = apiErrorText(error, 'Please check the details.');
+        if (saved.length > 0) {
+          // what was saved stays saved: only the rest needs another try
+          Swal.fire({ icon: 'warning', title: 'Partly saved', text: partlySavedText(saved, step, reason) });
+        } else {
+          Swal.fire({ icon: 'error', title: 'Could not save', text: reason });
+        }
         this.cdr.markForCheck();
       },
     });
   }
+}
+
+/** The message when some parts of the profile were saved before one failed (review UI-10). */
+export function partlySavedText(saved: string[], failed: string, reason: string): string {
+  const list = saved.length === 1 ? saved[0] : `${saved.slice(0, -1).join(', ')} and ${saved[saved.length - 1]}`;
+  return `Saved: ${list}. Not saved: ${failed}. ${reason}`;
 }

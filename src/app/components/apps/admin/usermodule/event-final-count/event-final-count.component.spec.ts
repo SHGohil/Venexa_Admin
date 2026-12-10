@@ -5,7 +5,7 @@ import { provideRouter } from '@angular/router';
 import { environment } from 'src/environments/environment';
 import { FinalCountState } from 'src/app/shared/services/final-counts.service';
 import { ToastService } from 'src/app/shared/services/toast.service';
-import { EventFinalCountComponent } from './event-final-count.component';
+import { EventFinalCountComponent, mayRecordFinalCount } from './event-final-count.component';
 
 describe('EventFinalCountComponent', () => {
   const api = environment.backendAPIURL;
@@ -100,5 +100,15 @@ describe('EventFinalCountComponent', () => {
     expect(component.rows).not.toBeNull();
     expect(component.error).toBe('The final count is recorded on or after the event day.');
     expect(component.saving).toBeFalse();
+  });
+});
+
+// Review CON-7 (10 Dec 2026): the Record button was shown for invoices.issue alone; the API also needs quotes.view.
+describe('mayRecordFinalCount', () => {
+  const role = (...keys: string[]) => (p: string) => keys.includes(p);
+  it('needs both invoices.issue and quotes.view', () => {
+    expect(mayRecordFinalCount(role('invoices.issue', 'quotes.view'))).toBeTrue();
+    expect(mayRecordFinalCount(role('invoices.issue'))).toBeFalse();
+    expect(mayRecordFinalCount(role('quotes.view'))).toBeFalse();
   });
 });

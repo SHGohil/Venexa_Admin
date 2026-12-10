@@ -12,7 +12,7 @@ interface CountRow { line: FinalCountLine; served: number | null; rate: number |
 /**
  * The final count after the event: plates (and any other line) served against the accepted quote. The quoted quantity is the
  * guarantee: fewer served is billed at the guarantee and only recorded; more served goes on a separate extra invoice at the quoted
- * price, which staff may change. Recording needs invoices.issue; the API checks every number.
+ * price, which staff may change. Recording needs invoices.issue and quotes.view; the API checks every number.
  */
 @Component({
   selector: 'app-event-final-count',
@@ -23,7 +23,7 @@ interface CountRow { line: FinalCountLine; served: number | null; rate: number |
 })
 export class EventFinalCountComponent implements OnInit {
   @Input({ required: true }) eventId!: number;
-  /** invoices.issue: record the count (and so issue the extra invoice). */
+  /** Whether the count may be recorded (and so the extra invoice issued): see `mayRecordFinalCount`. */
   @Input() canRecord = false;
   /** A count was recorded: the booking's invoices and money may have changed. */
   @Output() readonly counted = new EventEmitter<void>();
@@ -97,4 +97,12 @@ export class EventFinalCountComponent implements OnInit {
       error: err => { this.saving = false; this.error = apiErrorText(err, 'The count could not be saved.'); this.cdr.markForCheck(); },
     });
   }
+}
+
+/**
+ * Recording a final count issues an invoice from the booking's quote, so the API asks for invoices.issue and that the quotes can be
+ * seen. The button was shown for invoices.issue alone and failed with 404 for a role without quotes.view (review CON-7, 10 Dec 2026).
+ */
+export function mayRecordFinalCount(has: (permission: string) => boolean): boolean {
+  return has('invoices.issue') && has('quotes.view');
 }

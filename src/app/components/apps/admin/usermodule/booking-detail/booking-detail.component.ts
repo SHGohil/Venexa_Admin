@@ -8,6 +8,7 @@ import { BookingHistoryRow, BookingHistoryService } from 'src/app/shared/service
 import { PermissionService } from 'src/app/shared/services/permission.service';
 import { ModalService } from 'src/app/shared/services/modal.service';
 import { EventVendorCostsComponent } from '../event-vendor-costs/event-vendor-costs.component';
+import { mayRecordFinalCount } from '../event-final-count/event-final-count.component';
 
 /**
  * One booking on one page (Phase 07): what it is, where it stands, its money, follow-ups and history, and the actions the person
@@ -111,6 +112,7 @@ export class BookingDetailComponent implements OnInit, OnDestroy {
   }
 
   // ---- view helpers (no business rules: the status and every figure are the API's)
+  get canRecordFinalCount(): boolean { return mayRecordFinalCount(p => this.perm.has(p)); }
   get statusId(): number { return Number(this.event?.eventStatusId ?? 0); }
   get confirmed(): boolean { return this.statusId === 2; }
   /** Cancelled is Lost with the API's own reason "Booking cancelled" (BookingCancellations). */

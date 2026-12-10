@@ -13,6 +13,7 @@ import { LeadSource, LeadSourcesService } from 'src/app/shared/services/lead-sou
 import { LostReason, LostReasonsService } from 'src/app/shared/services/lost-reasons.service';
 import { localDayStart } from 'src/app/shared/utils/local-day';
 import { readStoredUser } from 'src/app/shared/services/auth-token';
+import { BookingHistoryService } from 'src/app/shared/services/booking-history.service';
 
 @Component({
     selector: 'app-calenderdates',
@@ -33,6 +34,7 @@ export class CalenderdatesComponent implements OnInit {
 
   /** What the signed-in user may do. Drives which buttons and forms are shown. */
   public perm = inject(PermissionService);
+  private bookings = inject(BookingHistoryService);
   private readonly destroyRef = inject(DestroyRef);
   private leadSourcesService = inject(LeadSourcesService);
   /** Lead sources for the edit dialog's "How did they hear of us?" list. */
@@ -437,7 +439,13 @@ private applyLatestMonth(): void {
 
   geteventdetails(id: number) {
     // A failed load left the read-only dialog empty, with nothing to close it on but the cross: show the row it was opened from.
-    this.service.getEventdetails(id).subscribe({
+    // Floor staff see the calendar without events.view, and every click raised a "Not allowed" pop-up (review CON-2, 10 Dec 2026):
+    // without it the row the calendar already has is shown, and a refusal is never a pop-up.
+    if (!this.perm.has('events.view')) {
+      if (this.editing?.eventsId === id) this.viewdails = this.editing;
+      return;
+    }
+    this.bookings.booking(id).subscribe({
       next: (apidata: any) => { if (this.editing?.eventsId === id) this.viewdails = apidata; },
       error: () => { if (this.editing?.eventsId === id) this.viewdails = this.editing; },
     });

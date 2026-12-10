@@ -38,8 +38,32 @@ export class PermissionService {
   /** Emits each time the permissions change (after load or clear), so menus can rebuild. */
   readonly changes$ = new BehaviorSubject<number>(0);
 
+  // Review UI-12 (10 Dec 2026): the permissions were read once at sign-in and kept for the whole session, so a role changed by an
+  // admin (a right added or taken away) showed only after signing out. They are now read again when the tab comes back into view,
+  // every few minutes while it is open, and after the API refuses a request as not allowed (the auth interceptor).
+  static readonly RefreshEvery = 5 * 60_000;
+  static readonly RefreshOnReturnAfter = 60_000;
+  private lastLoaded = 0;
+  private loading: Promise<void> | null = null;
+
   constructor() {
     this.restoreFromCache();
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') { void this.refreshIfOlderThan(PermissionService.RefreshOnReturnAfter); }
+      });
+      setInterval(() => {
+        if (document.visibilityState === 'visible') { void this.refreshIfOlderThan(PermissionService.RefreshEvery); }
+      }, PermissionService.RefreshEvery);
+    }
+  }
+
+  /** Reads the permissions again when the copy in use is older than `maxAgeMs`; one read at a time. */
+  refreshIfOlderThan(maxAgeMs: number): Promise<void> {
+    if (!readAuthToken() || Date.now() - this.lastLoaded < maxAgeMs) {
+      return Promise.resolve();
+    }
+    return this.load();
   }
 
   get roleName(): string {
@@ -93,17 +117,22 @@ export class PermissionService {
   }
 
   /** Asks the API who the user is and what they may do. Never throws: on failure the cached copy stays. */
-  async load(): Promise<void> {
+  load(): Promise<void> {
     if (!readAuthToken()) {
       this.clear();
-      return;
+      return Promise.resolve();
     }
+    this.loading ??= this.fetch().finally(() => { this.loading = null; });
+    return this.loading;
+  }
 
+  private async fetch(): Promise<void> {
     try {
       const me = await firstValueFrom(
         this.http.get<MeResponse>(`${environment.backendAPIURL}/me`, { context: skipGlobalErrorDialog() })
       );
       this.apply(me);
+      this.lastLoaded = Date.now();
       localStorage.setItem(PermissionService.CacheKey, JSON.stringify(me));
     } catch {
       // A 401 is handled by the auth interceptor (it signs out). Any other failure, such as the
@@ -113,6 +142,7 @@ export class PermissionService {
 
   /** Forgets the permissions. Called on sign-out. */
   clear(): void {
+    this.lastLoaded = 0;
     this.grants = new Map();
     this.role = '';
     try {

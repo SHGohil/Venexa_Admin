@@ -8,6 +8,7 @@ import { environment } from '../../../environments/environment';
 import { readAuthToken, saveRenewedToken, withRefreshLock } from '../services/auth-token';
 import { SessionService } from '../services/session.service';
 import { SKIP_GLOBAL_ERROR } from './http-error.context';
+import { PermissionService } from '../services/permission.service';
 
 /**
  * Attaches the bearer token to every call to our own API, renews the session on
@@ -74,6 +75,11 @@ export class AuthInterceptor implements HttpInterceptor {
         }
 
         if (isOwnApi) {
+          // Refused as not allowed: the role may have changed since the permissions were read, so the menu and the buttons are
+          // brought up to date (review UI-12). At most once every ten seconds, however many calls are refused together.
+          if (error.status === 403) {
+            void this.injector.get(PermissionService).refreshIfOlderThan(10_000);
+          }
           this.report(error, req.context.get(SKIP_GLOBAL_ERROR));
         }
 

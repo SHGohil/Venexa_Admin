@@ -92,7 +92,8 @@
         }
         @if (preview.totals.roundOff) { <div><span>Round off</span><b>₹{{ preview.totals.roundOff | number:'1.2-2' }}</b></div> }
         <div class="cn-grand"><span>Credit total</span><b>₹{{ preview.totals.total | number:'1.2-2' }}</b></div>
-        @if (!preview.fits) { <div class="ui-note ui-danger cn-error" role="alert">That is more than the ₹{{ preview.remaining | number:'1.2-2' }} still left to credit on this invoice.</div> }
+        @if (preview.problem) { <div class="ui-note ui-danger cn-error" role="alert">{{ preview.problem }}</div> }
+        @else if (!preview.fits) { <div class="ui-note ui-danger cn-error" role="alert">That is more than the ₹{{ preview.remaining | number:'1.2-2' }} still left to credit on this invoice.</div> }
       } @else if (previewError) {
         <div class="ui-note ui-danger cn-error" role="alert">{{ previewError }}</div>
       } @else {

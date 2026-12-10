@@ -34,6 +34,8 @@ export interface CreditNotePreview {
   totals: { subtotal: number; cgst: number; sgst: number; igst: number; roundOff: number; total: number };
   remaining: number;
   fits: boolean;
+  /** Why the lines do not fit the invoice's GST rates (a rate it does not have, or more than it charged at one); null when they do. */
+  problem?: string | null;
 }
 
 /** Credit notes: a document that takes an amount off an issued invoice. All the GST arithmetic is the API's. */

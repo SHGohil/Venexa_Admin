@@ -307,7 +307,7 @@
             @for (p of view.money.payments; track $index) {
               <li class="pt-row">
                 <span class="pt-row-main"><b>{{ p.receivedOn | date:'dd MMM yyyy' }}</b><span>{{ p.kind }} · {{ p.mode }}</span></span>
-                <span class="pt-row-amt" [class.pt-refund]="p.kind === 'Refund'">{{ p.kind === 'Refund' ? '−' : '' }}₹{{ p.amount | number:'1.2-2' }}</span>
+                <span class="pt-row-amt" [class.pt-refund]="p.kind === 'Refund'">{{ p.kind === 'Refund' ? '−' : '' }}₹{{ p.amount | number:'1.2-2' }}@if (p.tds) { <small class="pt-tds">+ ₹{{ p.tds | number:'1.2-2' }} TDS you deducted</small> }</span>
                 @if (p.receiptNumber) { <a class="pt-pdf pt-doclink" [href]="pdf('receipt', p.paymentId)" target="_blank" rel="noopener" [attr.aria-label]="'Receipt ' + p.receiptNumber + ', PDF'">Receipt {{ p.receiptNumber }}</a> } @else { <span></span> }
               </li>
             }

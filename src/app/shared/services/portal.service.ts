@@ -45,7 +45,8 @@ export interface PortalView {
   money: {
     billed: number; received: number; balance: number; overdue: number; status: string;
     plan: { label: string; amount: number; dueDate: string; state: string; unpaid: number }[];
-    payments: { paymentId: number; receivedOn: string; kind: string; amount: number; mode: string; receiptNumber: string | null }[];
+    /** `tds`: tax the customer deducted on that payment; it counts as received, so the rows add up to `received` with it (CON-6). */
+    payments: { paymentId: number; receivedOn: string; kind: string; amount: number; mode: string; receiptNumber: string | null; tds?: number }[];
   };
   functionSheet: { version: number; issuedAt: string; content: SheetContent; booking: SheetBooking } | null;
   canPay: boolean;

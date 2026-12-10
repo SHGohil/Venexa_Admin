@@ -190,5 +190,27 @@ describe('PaymentLedgerComponent recording a payment', () => {
       expect(Swal.fire).toHaveBeenCalledWith(jasmine.objectContaining({ title: 'Waiting for the payment gateway' }));
       expect(component.refundRequest.value).not.toBe(key);   // renewed after the success
     });
+
+    // Review UI-1 (10 Dec 2026): after the gateway refused, Send again reused the key, got the refused row back and said "Refund sent".
+    it('sends a new requestId after a refusal, and never calls a refused row a success', () => {
+      component.openGatewayRefund(online, {});
+      component.refundForm.patchValue({ amount: 1000 });
+
+      const first = send();
+      const key = first.request.body.requestId;
+      first.flush('The payment gateway refused the refund: try later', { status: 409, statusText: 'Conflict' });
+      backend.expectOne(`${paymentsUrl}/event/12`).flush({ balance: 0, payments: [online], plan: [] });
+      expect(Swal.fire).toHaveBeenCalledWith(jasmine.objectContaining({ title: 'Refund not made' }));
+      expect(component.refundRequest.value).not.toBe(key);
+
+      // An older API answers a repeat with the refused row: still a failure, and the dialog stays open.
+      (Swal.fire as jasmine.Spy).calls.reset();
+      const retry = send();
+      expect(retry.request.body.requestId).not.toBe(key);
+      retry.flush({ ...failed, paymentId: 11, amount: 1000, reverseReason: 'The payment gateway refused the refund: try later' }, { status: 200, statusText: 'OK' });
+      backend.expectOne(`${paymentsUrl}/event/12`).flush({ balance: 0, payments: [online], plan: [] });
+      expect(Swal.fire).toHaveBeenCalledWith(jasmine.objectContaining({ title: 'Refund not made', text: 'The payment gateway refused the refund: try later' }));
+      expect(modal.dismissAll).not.toHaveBeenCalled();
+    });
   });
 });

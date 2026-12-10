@@ -356,6 +356,12 @@ export class PaymentLedgerComponent implements OnInit {
       next: row => {
         this.refundRequest.renew();
         this.saving = false;
+        // A repeat of a request the gateway refused answers with that refused row (review UI-1, 10 Dec 2026): it is not a success.
+        if (row.status === 'Reversed' || row.gatewayRefundStatus === 'Failed') {
+          Swal.fire({ icon: 'error', title: 'Refund not made', text: row.reverseReason || 'The payment gateway refused this refund. No money was sent.' });
+          this.load();
+          return;
+        }
         this.modal.dismissAll();
         if (row.gatewayRefundStatus === 'Requested') {
           Swal.fire({
@@ -373,6 +379,11 @@ export class PaymentLedgerComponent implements OnInit {
       },
       error: error => {
         this.saving = false;
+        // A refusal (4xx) is an answer: the server kept that request as refused, so Send again must be a new request, or it would only
+        // get the refused one back. A lost answer (no status) or a server fault keeps the key, so a retry can never send the money twice.
+        if (error?.status >= 400 && error.status < 500) {
+          this.refundRequest.renew();
+        }
         Swal.fire({ icon: 'error', title: 'Refund not made', text: String(apiErrorText(error, 'Please check the amount.')) });
         this.load();   // a refusal is kept on record, reversed, with the gateway's reason
       },

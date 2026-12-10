@@ -27,6 +27,7 @@ const GATEWAY_REFUND_LABELS: Record<GatewayRefundStatus, string> = {
 /** Money for one event: what is owed, what came in, the instalment plan, and every entry with its receipt. */
 import { ClientPage } from 'src/app/shared/components/pager/pager.component';
 import { apiErrorText } from 'src/app/shared/utils/api-error';
+import { rupees, sumRupees } from 'src/app/shared/utils/format';
 @Component({
   selector: 'app-payment-ledger',
   templateUrl: './payment-ledger.component.html',
@@ -396,7 +397,7 @@ export class PaymentLedgerComponent implements OnInit {
     Swal.fire({
       icon: 'warning',
       title: 'Reverse this entry?',
-      text: `${this.kindLabel(row.kind)} of ₹${row.amount.toFixed(2)}. It stays on record, marked reversed, and stops counting.`,
+      text: `${this.kindLabel(row.kind)} of ${rupees(row.amount)}. It stays on record, marked reversed, and stops counting.`,
       input: 'text',
       inputPlaceholder: 'Reason',
       inputAttributes: { maxlength: '500' },
@@ -424,7 +425,7 @@ export class PaymentLedgerComponent implements OnInit {
   }
 
   get plannedTotal(): number {
-    return this.steps.controls.reduce((sum, c) => sum + (Number(c.value.amount) || 0), 0);
+    return sumRupees(this.steps.controls.map(c => Number(c.value.amount) || 0));
   }
 
   openPlan(dialog): void {

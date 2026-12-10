@@ -6,6 +6,7 @@ import { PermissionService } from 'src/app/shared/services/permission.service';
 import { ModalService } from 'src/app/shared/services/modal.service';
 import { ToastService } from 'src/app/shared/services/toast.service';
 import { apiErrorText } from 'src/app/shared/utils/api-error';
+import { rupees } from 'src/app/shared/utils/format';
 
 /**
  * The cancellation card on a booking's payments page: the record if it was cancelled, otherwise (for events.cancel) a "Cancel
@@ -122,11 +123,11 @@ export class CancelBookingComponent implements OnInit {
         this.record = r;
         this.modal.dismissAll();
         if (online && r.refundedOnline) {
-          this.toast.success('Booking cancelled', `₹${r.refundedOnline.toLocaleString('en-IN')} sent back through the payment gateway; ₹${r.chargeAmount.toLocaleString('en-IN')} kept.`);
+          this.toast.success('Booking cancelled', `${rupees(r.refundedOnline)} sent back through the payment gateway; ${rupees(r.chargeAmount)} kept.`);
         } else {
           this.toast.success('Booking cancelled', r.refundDue > 0
-            ? `₹${r.refundDue.toLocaleString('en-IN')} ${r.refundPaymentId ? 'refunded' : 'to refund'}; ₹${r.chargeAmount.toLocaleString('en-IN')} kept.`
-            : `₹${r.chargeAmount.toLocaleString('en-IN')} kept.`);
+            ? `${rupees(r.refundDue)} ${r.refundPaymentId ? 'refunded' : 'to refund'}; ${rupees(r.chargeAmount)} kept.`
+            : `${rupees(r.chargeAmount)} kept.`);
         }
         // The booking is cancelled either way; what the gateway did not send back is still to be refunded.
         if (r.onlineRefundProblem) {

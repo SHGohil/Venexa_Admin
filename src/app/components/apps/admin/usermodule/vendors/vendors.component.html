@@ -182,11 +182,11 @@
         </div>
         <div class="ui-table-wrap vn-detail">
           <table class="ui-table">
-            <thead><tr><th>Paid on</th><th>Vendor</th><th>PAN</th><th>Bill</th><th class="ui-num">Before GST</th><th class="ui-num">Paid</th><th class="ui-num">TDS</th><th>Section</th><th>Quarter</th></tr></thead>
+            <thead><tr><th>Deducted on</th><th>Paid on</th><th>Vendor</th><th>PAN</th><th>Bill</th><th class="ui-num">Before GST</th><th class="ui-num">Paid</th><th class="ui-num">TDS</th><th>Section</th><th>Quarter</th></tr></thead>
             <tbody>
               @for (r of tdsRows; track r.vendorPaymentId) {
                 <tr>
-                  <td>{{ r.paidOn | date:'dd MMM yyyy' }}</td><td>{{ r.vendorName }}</td><td [class.vn-loss]="!r.pan">{{ r.pan || 'No PAN' }}</td><td>{{ r.billNumber }}</td>
+                  <td>{{ r.deductedOn | date:'dd MMM yyyy' }}</td><td>{{ r.paidOn | date:'dd MMM yyyy' }}</td><td>{{ r.vendorName }}</td><td [class.vn-loss]="!r.pan">{{ r.pan || 'No PAN' }}</td><td>{{ r.billNumber }}</td>
                   <td class="ui-num ui-tabular">{{ r.billTaxable === null ? '' : (r.billTaxable | number:'1.2-2') }}</td><td class="ui-num ui-tabular">{{ r.paid | number:'1.2-2' }}</td>
                   <td class="ui-num ui-tabular">{{ r.tds | number:'1.2-2' }}</td><td>{{ r.section }}@if (r.rate !== null) { ({{ r.rate }}%) }</td><td>{{ r.quarter }}</td>
                 </tr>

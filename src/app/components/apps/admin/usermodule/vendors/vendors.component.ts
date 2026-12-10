@@ -68,8 +68,8 @@ export class VendorsComponent implements OnInit {
   get tdsMonths(): TdsMonth[] {
     const months = new Map<string, TdsMonth>();
     for (const r of this.tdsRows) {
-      const key = r.paidOn.slice(0, 7) + '|' + (r.section ?? '');
-      const m = months.get(key) ?? { month: r.paidOn.slice(0, 7) + '-01', section: r.section ?? '', tds: 0, payments: 0, depositDue: r.depositDue };
+      const key = r.deductedOn.slice(0, 7) + '|' + (r.section ?? '');
+      const m = months.get(key) ?? { month: r.deductedOn.slice(0, 7) + '-01', section: r.section ?? '', tds: 0, payments: 0, depositDue: r.depositDue };
       m.tds += r.tds;
       m.payments += 1;
       months.set(key, m);

@@ -149,6 +149,8 @@ export interface MarginRow {
 
 export interface TdsPayableRow {
   vendorPaymentId: number;
+  /** The bill's day when it came before the payment, otherwise the payment's: the TDS month, quarter and deposit date follow it. */
+  deductedOn: string;
   paidOn: string;
   vendorName: string;
   pan: string | null;

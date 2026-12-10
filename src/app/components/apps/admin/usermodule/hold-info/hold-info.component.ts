@@ -4,6 +4,7 @@ import { PermissionService } from 'src/app/shared/services/permission.service';
 import { ToastService } from 'src/app/shared/services/toast.service';
 import Swal from 'sweetalert2';
 import { apiErrorText } from 'src/app/shared/utils/api-error';
+import { localDay } from 'src/app/shared/utils/local-day';
 
 /**
  * Shown in the event edit dialogs while the status is Tentative: when the hold lapses, a button to extend
@@ -26,6 +27,8 @@ export class HoldInfoComponent implements OnChanges {
   @Input() venueIds: (number | string)[] | null = null;
   @Input() timeIds: (number | string)[] | null = null;
   @Input() date: string | Date | null = null;
+  /** The booking's last day, for one that runs over several days (review CON-11). */
+  @Input() endDate: string | Date | null = null;
 
   others: HoldRow[] = [];
   extending = false;
@@ -54,7 +57,7 @@ export class HoldInfoComponent implements OnChanges {
   }
 
   ngOnChanges(changes: SimpleChanges): void {
-    if (changes['status'] || changes['venueIds'] || changes['timeIds'] || changes['date'] || changes['eventId']) {
+    if (changes['status'] || changes['venueIds'] || changes['timeIds'] || changes['date'] || changes['endDate'] || changes['eventId']) {
       this.loadOthers();
     }
   }
@@ -66,7 +69,7 @@ export class HoldInfoComponent implements OnChanges {
       this.others = [];
       return;
     }
-    this.holds.others(venues, times, String(this.date), this.id).subscribe({
+    this.holds.others(venues, times, dayText(this.date), this.id, this.endDate ? dayText(this.endDate) : null).subscribe({
       next: rows => { this.others = rows; this.cdr.markForCheck(); },
       error: () => { this.others = []; this.cdr.markForCheck(); },
     });
@@ -95,4 +98,9 @@ export class HoldInfoComponent implements OnChanges {
       },
     });
   }
+}
+
+/** A day as "yyyy-mm-dd" from a form value: a Date (its local day) or a date string. */
+function dayText(value: string | Date): string {
+  return value instanceof Date ? localDay(value) : String(value).slice(0, 10);
 }

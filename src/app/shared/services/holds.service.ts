@@ -20,13 +20,19 @@ export class HoldsService {
 
   private readonly base = `${environment.backendAPIURL}/Events`;
 
-  /** Other active holds on the same venues, time slots and day. The lookup only warns; it never blocks. */
-  others(venueIds: (number | string)[], timeIds: (number | string)[], date: string, excludeId: number | null): Observable<HoldRow[]> {
-    const params = new HttpParams()
+  /**
+   * Other active holds on the same venues and time slots, on any day from `date` to `endDate`. The lookup only warns; it never
+   * blocks. The end day was never sent, so a booking over several days was checked against its first day only (review CON-11).
+   */
+  others(venueIds: (number | string)[], timeIds: (number | string)[], date: string, excludeId: number | null, endDate?: string | null): Observable<HoldRow[]> {
+    let params = new HttpParams()
       .set('venueIds', venueIds.join(','))
       .set('eventTimeIds', timeIds.join(','))
       .set('date', date.slice(0, 10))
       .set('excludeId', excludeId ?? 0);
+    if (endDate) {
+      params = params.set('endDate', endDate.slice(0, 10));
+    }
     return this.http.get<HoldRow[]>(`${this.base}/holds`, { params, context: skipGlobalErrorDialog() });
   }
 

@@ -42,7 +42,8 @@ export interface PublicEnquiryBody {
   message?: string | null;
   consent?: boolean;
   website?: string | null;
-  startedAt?: number;
+  /** The token from GET public/form, asked for when the page opened (SEC-1). */
+  formToken?: string | null;
 }
 
 export interface PublicSettings {
@@ -76,6 +77,11 @@ export class PublicEnquiryService {
 
   send(body: PublicEnquiryBody): Observable<{ status: string; reference: number | null }> {
     return this.http.post<{ status: string; reference: number | null }>(`${this.api}/public/enquiry`, body, { context: skipGlobalErrorDialog() });
+  }
+
+  /** A signed "page opened" token, sent back with the enquiry: the API's own time, which a script cannot set (SEC-1). */
+  form(): Observable<{ token: string }> {
+    return this.http.get<{ token: string }>(`${this.api}/public/form`, { context: skipGlobalErrorDialog() });
   }
 
   settings(quiet = false): Observable<PublicSettings> {

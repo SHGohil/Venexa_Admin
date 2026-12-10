@@ -28,7 +28,12 @@ export class PublicEnquiryComponent implements OnInit {
   readonly skin = inject(PrototypeSkinService);
 
   readonly weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-  readonly startedAt = Date.now();
+  /** When the page was opened, as the API's signed token (SEC-1); asked for again after each send and after an expired one. */
+  private formToken: string | null = null;
+
+  private loadToken(): void {
+    this.api.form().subscribe({ next: f => { this.formToken = f.token; }, error: () => { this.formToken = null; } });
+  }
 
   info: PublicInfo | null = null;
   loading = true;
@@ -63,6 +68,7 @@ export class PublicEnquiryComponent implements OnInit {
   notice: string | null = null;
 
   ngOnInit(): void {
+    this.loadToken();
     this.api.privacy().subscribe({ next: n => { this.notice = n.text; this.cdr.markForCheck(); }, error: () => {} });
     this.api.info().subscribe({
       next: info => {
@@ -184,16 +190,26 @@ export class PublicEnquiryComponent implements OnInit {
       this.error = 'Please check your details.';
       return;
     }
+    if (!this.formToken) {
+      // The page could not get its token when it opened: ask again, and let the person send in a moment.
+      this.loadToken();
+      this.error = 'Sorry, the form was not ready. Please wait a few seconds and send it again.';
+      return;
+    }
     const v = this.form.getRawValue();
+    const formToken = this.formToken;
     this.sending = true;
     this.api.send({
       name: v.name!.trim(), phone: v.phone!.trim(), email: v.email?.trim() || null, eventDate: this.date, venueId: this.venue.venueId,
       slotIds: this.slotIds, guests: v.guests ? Number(v.guests) : null, eventTypeId: v.eventTypeId ? Number(v.eventTypeId) : null,
-      message: v.message?.trim() || null, consent: !!v.consent, website: v.website || null, startedAt: this.startedAt,
+      message: v.message?.trim() || null, consent: !!v.consent, website: v.website || null, formToken,
     }).subscribe({
-      next: result => { this.sending = false; this.done = { reference: result.reference }; this.cdr.markForCheck(); },
+      next: result => { this.sending = false; this.done = { reference: result.reference }; this.loadToken(); this.cdr.markForCheck(); },
       error: error => {
         this.sending = false;
+        // 410: the page had been open too long, so fetch a new token. Other refusals keep it: it is spent only when an enquiry is
+        // made, and a new one would be too fresh for an immediate retry.
+        if (error?.status === 410) { this.formToken = null; this.loadToken(); }
         this.error = error?.status === 429 ? 'You have sent several enquiries already. Please try again later, or call us.'
           : apiErrorText(error, 'Sorry, we could not send that. Please try again, or call us.');
         if (error?.status === 409) { this.loadMonth(); }

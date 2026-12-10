@@ -38,7 +38,7 @@
         <div class="cb-grid">
           <div class="ui-field">
             <label for="cbPercent">Share kept (%)</label>
-            <input id="cbPercent" class="ui-input" type="number" min="0" max="100" [(ngModel)]="percent" (change)="repreview()">
+            <input id="cbPercent" class="ui-input" type="number" min="0" max="100" [(ngModel)]="percent" (change)="repreview()" (keyup.enter)="repreview()">
             @if (plan.policyPercent != null) {
               <span class="ui-small ui-faint">The policy says {{ plan.policyPercent | number:'1.0-2' }}%.@if (overridden) { <b> You are choosing a different amount; both are recorded.</b>}</span>
             } @else {
@@ -84,6 +84,6 @@
   </div>
   <div class="ui-modal-foot">
     <button type="button" class="ui-btn" (click)="modal.dismiss('cancel')">Keep the booking</button>
-    <button type="button" class="ui-btn ui-btn-danger" (click)="confirm()" [disabled]="saving || previewing || !plan || !!plan.cannotCancel">{{ saving ? 'Cancelling…' : 'Cancel the booking' }}</button>
+    <button type="button" class="ui-btn ui-btn-danger" (click)="confirm()" [disabled]="saving || previewing || stale || !plan || !!plan.cannotCancel">{{ saving ? 'Cancelling…' : 'Cancel the booking' }}</button>
   </div>
 </ng-template>

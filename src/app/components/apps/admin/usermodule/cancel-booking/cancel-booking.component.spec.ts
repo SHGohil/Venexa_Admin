@@ -62,4 +62,29 @@ describe('CancelBookingComponent refunding through the payment gateway', () => {
     sent.flush({ ...record, refundedOnline: 0, onlineRefundProblem: null });
     expect(toast.warning).not.toHaveBeenCalled();
   });
+
+  // Review UI-4 (10 Dec 2026): after the share kept was changed, Confirm still cancelled against the old refund figures, and an online
+  // refund cannot be taken back.
+  it('will not cancel while the figures on screen are for another share kept, and shows only the newest figures', () => {
+    const plan = (chargePercent: number, refundEstimate: number) => ({ eventsId: 12, chargePercent, refundEstimate, policyPercent: 10, cannotCancel: null } as any);
+    component.plan = plan(10, 27000);
+    component.reason = 'Family emergency';
+    component.refundModeId = 'online';
+    component.percent = 50;
+    expect(component.stale).toBeTrue();
+
+    component.confirm();
+    backend.expectNone(r => r.method === 'POST' && r.url === url);
+    const first = backend.expectOne(r => r.method === 'GET' && r.url.startsWith(`${url}/preview`));
+    component.percent = 60;
+    component.repreview();
+    const second = backend.expectOne(r => r.method === 'GET' && r.url.startsWith(`${url}/preview`));
+    second.flush(plan(60, 12000));
+    first.flush(plan(50, 15000));            // the older answer arrives last and is ignored
+    expect(component.plan!.chargePercent).toBe(60);
+    expect(component.stale).toBeFalse();
+
+    component.confirm();
+    backend.expectOne(r => r.method === 'POST' && r.url === url).flush({ ...record, refundedOnline: 12000, onlineRefundProblem: null });
+  });
 });

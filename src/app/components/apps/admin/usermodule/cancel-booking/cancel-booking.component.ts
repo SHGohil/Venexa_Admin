@@ -43,6 +43,8 @@ export class CancelBookingComponent implements OnInit {
   /** How the refund is given now: a payment mode, 'online' (back through the payment gateway), or null (later). */
   refundModeId: number | 'online' | null = null;
   previewing = false;
+  /** Bumped by every preview request, so only the newest answer is shown (UI-4). */
+  private previewSeq = 0;
   saving = false;
   error: string | null = null;
 
@@ -63,17 +65,19 @@ export class CancelBookingComponent implements OnInit {
     this.refundModeId = null;
     this.plan = null;
     this.previewing = true;
+    const seq = ++this.previewSeq;
     if (this.perm.has('payments.refund') && !this.modes.length) {
       this.payments.modes().subscribe(m => { this.modes = m.filter(x => x.isActive); this.cdr.markForCheck(); });
     }
     this.api.preview(this.eventId).subscribe({
       next: p => {
+        if (seq !== this.previewSeq) return;
         this.plan = p;
         this.percent = p.chargePercent;
         this.previewing = false;
         this.cdr.markForCheck();
       },
-      error: (e: HttpErrorResponse) => { this.previewing = false; this.error = this.text(e); this.cdr.markForCheck(); },
+      error: (e: HttpErrorResponse) => { if (seq !== this.previewSeq) return; this.previewing = false; this.error = this.text(e); this.cdr.markForCheck(); },
     });
     this.modal.open(dialog, { size: 'lg', watchInputs: true });
   }
@@ -81,10 +85,21 @@ export class CancelBookingComponent implements OnInit {
   /** The figures again for another share kept (the API works them out). */
   repreview(): void {
     if (this.percent == null || this.percent < 0 || this.percent > 100) return;
+    const seq = ++this.previewSeq;
+    this.previewing = true;
+    this.error = null;
     this.api.preview(this.eventId, this.percent).subscribe({
-      next: p => { this.plan = p; this.cdr.markForCheck(); },
-      error: (e: HttpErrorResponse) => { this.error = this.text(e); this.cdr.markForCheck(); },
+      next: p => { if (seq !== this.previewSeq) return; this.plan = p; this.previewing = false; this.cdr.markForCheck(); },
+      error: (e: HttpErrorResponse) => { if (seq !== this.previewSeq) return; this.previewing = false; this.error = this.text(e); this.cdr.markForCheck(); },
     });
+  }
+
+  /**
+   * The share typed is not the one the figures on screen were worked out for. Confirming then cancelled with a refund nobody saw,
+   * and an online refund cannot be taken back (review UI-4, 10 Dec 2026), so the button waits for the new figures.
+   */
+  get stale(): boolean {
+    return !!this.plan && (this.percent == null || Number(this.percent) !== Number(this.plan.chargePercent));
   }
 
   get overridden(): boolean {
@@ -95,6 +110,7 @@ export class CancelBookingComponent implements OnInit {
     this.error = null;
     if (!this.reason.trim()) { this.error = 'Say why the booking is cancelled.'; return; }
     if (this.percent == null || this.percent < 0 || this.percent > 100) { this.error = 'The share kept is a percentage from 0 to 100.'; return; }
+    if (this.previewing || this.stale) { this.error = 'The figures are being worked out again for that share. Check them, then cancel.'; this.repreview(); return; }
     this.saving = true;
     const online = this.refundModeId === 'online';
     this.api.cancel(this.eventId, {

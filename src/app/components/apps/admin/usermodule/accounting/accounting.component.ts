@@ -9,6 +9,7 @@ function iso(d: Date): string { return `${d.getFullYear()}-${pad(d.getMonth() + 
 
 /** What goes to the accountant: pick the days, see what is in them, download a Tally file or a spreadsheet. */
 import { ClientPage } from 'src/app/shared/components/pager/pager.component';
+import { Latest } from 'src/app/shared/utils/latest';
 @Component({
   selector: 'app-accounting',
   templateUrl: './accounting.component.html',
@@ -29,6 +30,7 @@ export class AccountingComponent implements OnInit {
   preview: AccountingPreview | null = null;
   history: AccountingHistoryRow[] = [];
   loading = false;
+  private readonly check$ = new Latest();
   error: string | null = null;
   downloading: 'tally' | 'csv' | null = null;
 
@@ -73,10 +75,10 @@ export class AccountingComponent implements OnInit {
   // ---- loading -------------------------------------------------------------------------------------
 
   check(): void {
-    if (!this.rangeValid) { this.preview = null; this.error = this.from && this.to ? 'The end date is before the start date.' : null; this.cdr.markForCheck(); return; }
+    if (!this.rangeValid) { this.check$.stop(); this.preview = null; this.error = this.from && this.to ? 'The end date is before the start date.' : null; this.cdr.markForCheck(); return; }
     this.loading = true;
     this.error = null;
-    this.api.preview(this.from, this.to).subscribe({
+    this.check$.run(this.api.preview(this.from, this.to), {   // the answer for the dates chosen last (review UI-9)
       next: p => { this.preview = p; this.loading = false; this.cdr.markForCheck(); },
       error: e => { this.preview = null; this.loading = false; this.error = this.message(e, 'These days could not be checked.'); this.cdr.markForCheck(); },
     });

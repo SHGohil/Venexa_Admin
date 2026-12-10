@@ -15,6 +15,7 @@ import Swal from 'sweetalert2';
 /** Quotes: build an offer from the rate card with GST, send it, and record the customer's answer. */
 import { savedPageSize } from 'src/app/shared/components/pager/pager.component';
 import { apiErrorText } from 'src/app/shared/utils/api-error';
+import { Latest } from 'src/app/shared/utils/latest';
 @Component({
   selector: 'app-quotes',
   templateUrl: './quotes.component.html',
@@ -72,6 +73,7 @@ export class QuotesComponent implements OnInit {
   /** Event choice dialog. */
   eventTerm = '';
   eventChoices: EventChoice[] = [];
+  private readonly eventSearch = new Latest();
 
   private readonly fb = inject(FormBuilder);
   readonly form = this.fb.group({
@@ -217,7 +219,8 @@ export class QuotesComponent implements OnInit {
   }
 
   private findEvents(term: string): void {
-    this.billing.eventSearch(term).subscribe({ next: c => { this.eventChoices = c; this.cdr.markForCheck(); }, error: () => {} });
+    // the answer for what was typed last (review UI-9)
+    this.eventSearch.run(this.billing.eventSearch(term), { next: c => { this.eventChoices = c; this.cdr.markForCheck(); }, error: () => {} });
   }
 
   startFor(choice: EventChoice, editor): void {

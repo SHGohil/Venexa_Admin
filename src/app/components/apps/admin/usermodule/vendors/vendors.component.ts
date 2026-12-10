@@ -11,6 +11,7 @@ import { forkJoin } from 'rxjs';
 import { MarginRow, TdsPayableRow, VendorAdvanceRow, VendorBillRow, VendorReport, VendorRow, VendorsService, VendorWrite } from 'src/app/shared/services/vendors.service';
 import { apiErrorText } from 'src/app/shared/utils/api-error';
 import { localDay } from 'src/app/shared/utils/local-day';
+import { Latest } from 'src/app/shared/utils/latest';
 
 type Tab = 'vendors' | 'dues' | 'margin' | 'tds';
 
@@ -39,6 +40,7 @@ export class VendorsComponent implements OnInit {
   ];
   tab: Tab = 'vendors';
   loading = false;
+  private readonly list = new Latest();
   failed: string | null = null;
 
   categories: string[] = [];
@@ -93,11 +95,12 @@ export class VendorsComponent implements OnInit {
     this.failed = null;
     const fail = (e: unknown) => { this.loading = false; this.failed = apiErrorText(e, 'This list could not be loaded.'); this.cdr.markForCheck(); };
     const ok = () => { this.loading = false; this.cdr.markForCheck(); };
+    // one answer at a time, for the tab, search and dates asked for last (review UI-9)
     switch (this.tab) {
-      case 'vendors': this.api.list(this.search.trim(), this.showOff).subscribe({ next: v => { this.vendors = v; ok(); }, error: fail }); break;
-      case 'dues': forkJoin([this.api.dues(), this.api.advances()]).subscribe({ next: ([d, a]) => { this.dues = d; this.advances = a; ok(); }, error: fail }); break;
-      case 'margin': this.api.margin(this.from, this.to).subscribe({ next: m => { this.margins = m; ok(); }, error: fail }); break;
-      case 'tds': this.api.tds(this.from, this.to).subscribe({ next: t => { this.tdsRows = t; ok(); }, error: fail }); break;
+      case 'vendors': this.list.run(this.api.list(this.search.trim(), this.showOff), { next: v => { this.vendors = v; ok(); }, error: fail }); break;
+      case 'dues': this.list.run(forkJoin([this.api.dues(), this.api.advances()]), { next: ([d, a]) => { this.dues = d; this.advances = a; ok(); }, error: fail }); break;
+      case 'margin': this.list.run(this.api.margin(this.from, this.to), { next: m => { this.margins = m; ok(); }, error: fail }); break;
+      case 'tds': this.list.run(this.api.tds(this.from, this.to), { next: t => { this.tdsRows = t; ok(); }, error: fail }); break;
     }
   }
 

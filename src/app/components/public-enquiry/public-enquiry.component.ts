@@ -6,6 +6,7 @@ import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit, inject }
 import { FormBuilder, Validators } from '@angular/forms';
 import { PublicAvailability, PublicDay, PublicEnquiryService, PublicInfo, PublicSlot, PublicVenue } from 'src/app/shared/services/public-enquiry.service';
 import { apiErrorText } from 'src/app/shared/utils/api-error';
+import { Latest } from 'src/app/shared/utils/latest';
 
 function pad(n: number): string { return String(n).padStart(2, '0'); }
 
@@ -138,10 +139,14 @@ export class PublicEnquiryComponent implements OnInit {
     this.loadMonth();
   }
 
+  /** One month's answer at a time: a slow answer for the month left behind must not fill in the month now shown (review UI-7). */
+  private readonly month = new Latest();
+
   private loadMonth(): void {
-    if (!this.venue) { return; }
+    if (!this.venue) { this.month.stop(); return; }
     this.loadingMonth = true;
-    this.api.availability(this.venue.venueId, this.monthKey).subscribe({
+    this.availability = null;   // the days of the month left behind are not shown under this month's name while it loads
+    this.month.run(this.api.availability(this.venue.venueId, this.monthKey), {
       next: availability => { this.availability = availability; this.loadingMonth = false; this.cdr.markForCheck(); },
       error: () => { this.availability = null; this.loadingMonth = false; this.cdr.markForCheck(); },
     });

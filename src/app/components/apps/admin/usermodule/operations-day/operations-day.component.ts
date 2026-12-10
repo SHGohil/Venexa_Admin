@@ -3,6 +3,7 @@ import { OperationsService, OpsDay, OpsRunItem, OpsTask } from 'src/app/shared/s
 import { PermissionService } from 'src/app/shared/services/permission.service';
 import { ToastService } from 'src/app/shared/services/toast.service';
 import Swal from 'sweetalert2';
+import { Latest } from 'src/app/shared/utils/latest';
 
 function pad(n: number): string { return String(n).padStart(2, '0'); }
 function iso(d: Date): string { return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; }
@@ -40,12 +41,18 @@ export class OperationsDayComponent implements OnInit, OnDestroy {
     }, 30_000);
   }
 
-  ngOnDestroy(): void { if (this.clock) { clearInterval(this.clock); } }
+  ngOnDestroy(): void { if (this.clock) { clearInterval(this.clock); } this.day.stop(); }
+
+  /** One day's answer at a time (review UI-8). */
+  private readonly day = new Latest();
 
   load(): void {
+    // The cards on screen belong to the day they were loaded for: on another day they go,
+    // rather than stand under the new date until it answers (review UI-8). A refresh of the same day keeps them.
+    if (this.data && this.data.date.slice(0, 10) !== this.date) { this.data = null; }
     this.loading = !this.data;
     this.failed = false;
-    this.api.day(this.date, this.mine).subscribe({
+    this.day.run(this.api.day(this.date, this.mine), {
       next: d => { this.data = d; this.loading = false; this.cdr.markForCheck(); },
       error: () => { this.loading = false; this.failed = true; this.cdr.markForCheck(); },
     });

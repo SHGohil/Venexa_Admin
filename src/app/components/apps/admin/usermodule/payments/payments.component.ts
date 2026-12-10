@@ -7,6 +7,7 @@ import { PermissionService } from 'src/app/shared/services/permission.service';
 
 /** Who still owes money and who is overdue, worst first, plus a way to open any event's ledger. */
 import { ClientPage } from 'src/app/shared/components/pager/pager.component';
+import { Latest } from 'src/app/shared/utils/latest';
 @Component({
   selector: 'app-payments',
   templateUrl: './payments.component.html',
@@ -24,6 +25,7 @@ export class PaymentsComponent implements OnInit {
   pg = new ClientPage();
   rows: OutstandingRow[] = [];
   loading = true;
+  private readonly search = new Latest();
   /** The list could not be loaded: said as such, never shown as "nothing is due". */
   failed = false;
   /** Display filter over the API's own payment status (no status is worked out here). */
@@ -67,9 +69,9 @@ export class PaymentsComponent implements OnInit {
   }
 
   private find(term: string): void {
-    if (term.trim().length < 2) { this.choices = []; this.cdr.markForCheck(); return; }
+    if (term.trim().length < 2) { this.search.stop(); this.choices = []; this.searching = false; this.cdr.markForCheck(); return; }
     this.searching = true;
-    this.payments.eventSearch(term.trim()).subscribe({
+    this.search.run(this.payments.eventSearch(term.trim()), {   // the answer for what was typed last (review UI-9)
       next: choices => { this.choices = choices; this.searching = false; this.cdr.markForCheck(); },
       error: () => { this.searching = false; this.cdr.markForCheck(); },
     });

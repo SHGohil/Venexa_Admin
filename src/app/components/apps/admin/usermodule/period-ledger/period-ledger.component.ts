@@ -5,6 +5,7 @@ import { savedPageSize } from 'src/app/shared/components/pager/pager.component';
 import { PaymentKind, PaymentsPage, PaymentsService } from 'src/app/shared/services/payments.service';
 import { CreditNotesPage, CreditNotesService } from 'src/app/shared/services/credit-notes.service';
 import { apiErrorText } from 'src/app/shared/utils/api-error';
+import { Latest } from 'src/app/shared/utils/latest';
 
 /**
  * G-08: the money of a period across bookings, for a day's cash-up without opening each booking.
@@ -33,6 +34,7 @@ export class PeriodLedgerComponent implements OnInit {
   paid: PaymentsPage | null = null;
   credited: CreditNotesPage | null = null;
   loading = false;
+  private readonly list = new Latest();
   error: string | null = null;
 
   readonly kinds: { value: PaymentKind | ''; label: string }[] = [
@@ -90,12 +92,13 @@ export class PeriodLedgerComponent implements OnInit {
       this.error = apiErrorText(e, 'The list could not be loaded.');
       this.cdr.markForCheck();
     };
+    // one list's answer at a time, whichever tab, dates or page asked for it last (review UI-9)
     if (this.mode === 'credits') {
-      this.credits.period(this.from, this.to, this.page, this.pageSize).subscribe({
+      this.list.run(this.credits.period(this.from, this.to, this.page, this.pageSize), {
         next: r => { this.credited = r; this.loading = false; this.cdr.markForCheck(); }, error: fail,
       });
     } else {
-      this.payments.period(this.from, this.to, this.kind, this.page, this.pageSize).subscribe({
+      this.list.run(this.payments.period(this.from, this.to, this.kind, this.page, this.pageSize), {
         next: r => { this.paid = r; this.loading = false; this.cdr.markForCheck(); }, error: fail,
       });
     }

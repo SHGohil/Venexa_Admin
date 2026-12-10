@@ -9,7 +9,7 @@ import { PermissionService } from 'src/app/shared/services/permission.service';
 import { ToastService } from 'src/app/shared/services/toast.service';
 import { forkJoin } from 'rxjs';
 import { MarginRow, TdsPayableRow, VendorAdvanceRow, VendorBillRow, VendorReport, VendorRow, VendorsService, VendorWrite } from 'src/app/shared/services/vendors.service';
-import { apiErrorText } from 'src/app/shared/utils/api-error';
+import { apiErrorText, apiErrorTextAsync } from 'src/app/shared/utils/api-error';
 import { localDay } from 'src/app/shared/utils/local-day';
 import { Latest } from 'src/app/shared/utils/latest';
 
@@ -134,7 +134,7 @@ export class VendorsComponent implements OnInit {
   download(report: VendorReport): void {
     this.api.csv(report, this.from, this.to).subscribe({
       next: blob => FileSaver.saveAs(blob, report === 'dues' || report === 'advances' ? `vendor_${report}_${this.to}.csv` : `${report === 'tds' ? 'tds_payable' : 'event_margin'}_${this.from}_${this.to}.csv`),
-      error: e => this.toast.error('Not downloaded', apiErrorText(e, 'The file could not be made.')),
+      error: async e => this.toast.error('Not downloaded', await apiErrorTextAsync(e, 'The file could not be made.')),
     });
   }
 

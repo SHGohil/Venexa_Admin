@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import * as FileSaver from 'file-saver';
 import { BillingService, EInvoiceKind, EInvoiceStatus } from 'src/app/shared/services/billing.service';
 import { ToastService } from 'src/app/shared/services/toast.service';
+import { apiErrorText, apiErrorTextAsync } from 'src/app/shared/utils/api-error';
 
 /**
  * E-invoicing for one invoice or credit note: while its IRN is pending, download it as the IRP's JSON (typing in what the
@@ -60,8 +61,7 @@ export class EInvoicePanelComponent {
       },
       error: async e => {
         this.downloading = false;
-        const text = e?.error instanceof Blob ? (await e.error.text()).replace(/^"|"$/g, '') : null;
-        this.problem = text && text.length < 1500 ? text : 'The e-invoice could not be made.';
+        this.problem = await apiErrorTextAsync(e, 'The e-invoice could not be made.', 1500);
         this.askAddress = this.askAddress || /PIN code|city or town/.test(this.problem);
         this.cdr.markForCheck();
       },
@@ -126,7 +126,7 @@ export class EInvoicePanelComponent {
       },
       error: e => {
         this.saving = false;
-        this.error = typeof e?.error === 'string' && e.error.length < 500 ? e.error : 'The IRN could not be recorded.';
+        this.error = apiErrorText(e, 'The IRN could not be recorded.', 500);   // a validation failure is an object (review CON-12)
         this.cdr.markForCheck();
       },
     });

@@ -10,6 +10,7 @@ function iso(d: Date): string { return `${d.getFullYear()}-${pad(d.getMonth() + 
 /** What goes to the accountant: pick the days, see what is in them, download a Tally file or a spreadsheet. */
 import { ClientPage } from 'src/app/shared/components/pager/pager.component';
 import { Latest } from 'src/app/shared/utils/latest';
+import { apiErrorTextAsync } from 'src/app/shared/utils/api-error';
 @Component({
   selector: 'app-accounting',
   templateUrl: './accounting.component.html',
@@ -105,8 +106,7 @@ export class AccountingComponent implements OnInit {
       error: async e => {
         this.downloading = null;
         // an error body arrives as a blob here; read the API's own sentence out of it
-        const text = e?.error instanceof Blob ? await e.error.text() : null;
-        this.error = text && text.length < 300 ? text.replace(/^"|"$/g, '') : 'The file could not be made.';
+        this.error = await apiErrorTextAsync(e, 'The file could not be made.');
         this.cdr.markForCheck();
       },
     });
@@ -127,8 +127,7 @@ export class AccountingComponent implements OnInit {
       },
       error: async e => {
         this.downloadingGst = null;
-        const text = e?.error instanceof Blob ? await e.error.text() : null;
-        this.error = text && text.length < 300 ? text.replace(/^"|"$/g, '') : 'The file could not be made.';
+        this.error = await apiErrorTextAsync(e, 'The file could not be made.');
         this.cdr.markForCheck();
       },
     });
@@ -150,8 +149,7 @@ export class AccountingComponent implements OnInit {
       },
       error: async e => {
         this.downloadingEInvoices = false;
-        const text = e?.error instanceof Blob ? await e.error.text() : null;
-        this.error = text && text.length < 1500 ? text.replace(/^"|"$/g, '') : 'The file could not be made.';
+        this.error = await apiErrorTextAsync(e, 'The file could not be made.', 1500);
         this.cdr.markForCheck();
       },
     });
@@ -170,8 +168,7 @@ export class AccountingComponent implements OnInit {
       },
       error: async e => {
         this.downloadingTds = false;
-        const text = e?.error instanceof Blob ? await e.error.text() : null;
-        this.error = text && text.length < 300 ? text.replace(/^"|"$/g, '') : 'The file could not be made.';
+        this.error = await apiErrorTextAsync(e, 'The file could not be made.');
         this.cdr.markForCheck();
       },
     });

@@ -29,8 +29,12 @@ export class MasterDataComponent implements OnInit {
 
   /** Page of the entries on screen (rows per page is chosen under the list). */
   pg = new ClientPage();
-  readonly lists = MASTER_LISTS;
-  active: MasterList = MASTER_LISTS[0];
+  /** The lists this person may read: a tab whose data the API would refuse is not offered (CON-3). */
+  readonly lists = MASTER_LISTS.filter(l => !l.viewPermission || this.perm.has(l.viewPermission));
+  active: MasterList = this.lists[0];
+
+  /** Whether the list on screen may be changed by this person, with the permission its API asks for. */
+  get canManage(): boolean { return this.perm.has(this.active.managePermission ?? 'lookups.manage'); }
   rows: any[] = [];
   /** The rows the search leaves; set when the list loads or the search changes, never rebuilt by a getter. */
   shown: any[] = [];

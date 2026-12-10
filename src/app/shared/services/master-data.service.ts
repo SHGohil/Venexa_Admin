@@ -23,6 +23,12 @@ export interface MasterList {
   /** Food types use PUT and DELETE; the rest use POST {id} and POST {id}/delete. */
   restVerbs?: boolean;
   hint: string;
+  /**
+   * The permissions the API asks for this list, when they are not the master-data ones (lookups.view to read, lookups.manage to
+   * change). The Dishes tab was offered under lookups.manage while its API wants the function-sheet permissions (review CON-3).
+   */
+  viewPermission?: string;
+  managePermission?: string;
 }
 
 export const MASTER_LISTS: MasterList[] = [
@@ -56,6 +62,7 @@ export const MASTER_LISTS: MasterList[] = [
   },
   {
     key: 'dishes', label: 'Dishes', singular: 'dish', endpoint: 'MenuItems', idField: 'menuItemId', nameField: 'name',
+    viewPermission: 'functionsheets.view', managePermission: 'functionsheets.manage',
     fields: [{ key: 'category', label: 'Course', placeholder: 'Starter, Main course, Dessert' }],
     hint: 'Dishes and packages to pick from when writing a function sheet. Sheets keep the dish name, so changing this list never alters one.',
   },

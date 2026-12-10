@@ -18,7 +18,7 @@
         @if (rows.length > 6) {
           <input class="ui-input md-search" type="search" [(ngModel)]="search" [placeholder]="'Search ' + active.label.toLowerCase()" [attr.aria-label]="'Search ' + active.label.toLowerCase()">
         }
-        @if (perm.has('lookups.manage')) {
+        @if (canManage) {
           <button class="ui-btn ui-btn-primary" (click)="openNew(dialog)">+ Add {{ active.singular }}</button>
         }
       </div>
@@ -45,7 +45,7 @@
                   @if (row.isActive === false) { <span class="ui-badge ui-neutral">Retired</span> } @else { <span class="ui-badge ui-confirmed">In use</span> }
                 </td>
                 <td class="ui-actions-cell">
-                  @if (perm.has('lookups.manage')) {
+                  @if (canManage) {
                     <span class="md-actions">
                       <button type="button" class="ui-btn ui-btn-sm" (click)="openEdit(row, dialog)" [attr.aria-label]="'Edit ' + nameOf(row)">Edit</button>
                       <button type="button" class="ui-btn ui-btn-sm ui-btn-ghost" (click)="toggle(row)" [attr.aria-label]="(row.isActive === false ? 'Bring back ' : 'Retire ') + nameOf(row)">{{ row.isActive === false ? 'Bring back' : 'Retire' }}</button>

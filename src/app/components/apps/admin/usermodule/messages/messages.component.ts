@@ -67,13 +67,29 @@ export class MessagesComponent implements OnInit {
   ngOnInit(): void {
     this.loadOutbox(1);
     this.api.templates().subscribe({ next: t => { this.templates = t; this.cdr.markForCheck(); } });
+    this.loadSettings();
+  }
+
+  /** The settings could not be loaded: the Settings tab said nothing at all. */
+  settingsFailed = false;
+
+  loadSettings(): void {
+    this.settingsFailed = false;
     this.api.settings().subscribe({
       next: s => {
         this.settings = s;
         this.settingsForm.reset({ messagesEnabled: s.messagesEnabled, ownerPhone: s.ownerPhone ?? '', quietStartHour: s.quietStartHour, quietEndHour: s.quietEndHour, functionSheetPhones: s.functionSheetPhones ?? '' });
+        if (!this.canChange) { this.settingsForm.controls.quietStartHour.disable(); this.settingsForm.controls.quietEndHour.disable(); }
         this.cdr.markForCheck();
       },
+      error: () => { this.settingsFailed = true; this.cdr.markForCheck(); },
     });
+  }
+
+  /** An hour as the rest of the app writes times: 9 pm, 12 am. */
+  hourLabel(h: number): string {
+    const n = Number(h);
+    return `${n % 12 === 0 ? 12 : n % 12} ${n < 12 ? 'am' : 'pm'}`;
   }
 
   get pageCount(): number {

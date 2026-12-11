@@ -39,12 +39,12 @@
         }
         @if (!loading && !loadFailed && !rows.length) {
           <tbody>
-            <tr><td colspan="7" class="ui-empty">
+            <tr><td colspan="7">
               @switch (view) {
-                @case ('today') { Nothing is due today. }
-                @case ('overdue') { Nothing is overdue. }
-                @case ('upcoming') { Nothing is planned yet. Add a follow-up from an enquiry. }
-                @default { Nothing has been completed yet. }
+                @case ('today') { <app-empty-state icon="check-circle" title="Nothing is due today" text="Follow-ups due later are under Upcoming."></app-empty-state> }
+                @case ('overdue') { <app-empty-state icon="check-circle" title="Nothing is overdue" text="Every follow-up is on time."></app-empty-state> }
+                @case ('upcoming') { <app-empty-state icon="calender" title="Nothing is planned" text="Add a follow-up from an enquiry: open it from the Daily Report."></app-empty-state> }
+                @default { <app-empty-state icon="clock" title="Nothing completed yet" text="Follow-ups marked done are listed here with their outcome."></app-empty-state> }
               }
             </td></tr>
           </tbody>
@@ -58,9 +58,9 @@
                   <div class="ui-small ui-faint">{{ row.phonenumber || '' }}</div>
                 </td>
                 <td data-label="Contact by"><span class="ui-tag">{{ typeLabel(row.type) }}</span></td>
-                <td data-label="What to do">{{ (view === 'done' ? row.doneNote : row.note) || '—' }}</td>
+                <td [attr.data-label]="view === 'done' ? 'Outcome' : 'What to do'">{{ (view === 'done' ? row.doneNote : row.note) || '—' }}</td>
                 <td data-label="Event date" class="ui-tabular">{{ row.eventDate ? (row.eventDate | date:'dd MMM yyyy') : '—' }}</td>
-                <td data-label="Due" class="ui-tabular">
+                <td [attr.data-label]="view === 'done' ? 'Done' : 'Due'" class="ui-tabular">
                   @if (view === 'done') { {{ row.doneAt | date:'dd MMM yyyy' }} }
                   @else { {{ row.dueDate | date:'dd MMM yyyy' }} @if (row.isOverdue) { <span class="ui-badge ui-lost fu-badge-late">Overdue</span> } }
                 </td>
@@ -138,6 +138,8 @@
       <div class="ui-field">
         <label for="fuDueDate">Due day <span class="ui-req" aria-hidden="true">*</span></label>
         <input id="fuDueDate" class="ui-input" type="date" formControlName="dueDate" [min]="todayIso">
+        @if (rescheduleForm.controls.dueDate.touched && rescheduleForm.controls.dueDate.invalid) { <span class="ui-err">Choose the day it is due.</span> }
+        @else if (rescheduleInPast) { <span class="ui-err">Choose today or a later day.</span> }
       </div>
       <div class="ui-field">
         <label for="fuType">Contact by</label>

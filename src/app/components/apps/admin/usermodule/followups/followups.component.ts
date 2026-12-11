@@ -139,8 +139,14 @@ export class FollowupsComponent implements OnInit {
     });
   }
 
+  /** A day before today: the date box's minimum is only a hint to the picker, and a typed date got past it. */
+  get rescheduleInPast(): boolean {
+    const d = this.rescheduleForm.controls.dueDate.value;
+    return !!d && d < this.todayIso;
+  }
+
   saveReschedule(): void {
-    if (!this.current || this.rescheduleForm.invalid) {
+    if (!this.current || this.rescheduleForm.invalid || this.rescheduleInPast) {
       this.rescheduleForm.markAllAsTouched();
       return;
     }

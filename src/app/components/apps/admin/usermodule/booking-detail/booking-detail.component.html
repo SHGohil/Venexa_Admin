@@ -22,7 +22,7 @@
       @if (perm.has('payments.view')) {
         <a class="ui-btn" [routerLink]="['/payments/event', id]">Payments and documents</a>
       }
-      @if (perm.canEditEvents && !confirmed) {
+      @if (perm.canEditEvents && !confirmed && rule?.canEdit !== false) {
         <button type="button" class="ui-btn ui-btn-primary" (click)="edit(editDialog)">{{ rule?.needsApproval ? 'Request a change' : 'Edit booking' }}</button>
       }
     </app-page-header>
@@ -147,7 +147,7 @@
         <section class="ui-card ui-panel" aria-label="Actions">
           <header class="ui-card-head"><div><span class="ui-kicker">Do next</span><h2>Actions</h2></div></header>
           <div class="bd-actions">
-            @if (perm.canEditEvents && !confirmed) {
+            @if (perm.canEditEvents && !confirmed && rule?.canEdit !== false) {
               <button type="button" class="ui-btn ui-btn-block" (click)="edit(editDialog)">{{ rule?.needsApproval ? 'Request a change…' : 'Edit booking…' }}</button>
             }
             @if (statusId !== 3) {

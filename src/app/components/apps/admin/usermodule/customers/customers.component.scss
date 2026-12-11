@@ -8,7 +8,7 @@
 
 .cu-wide { grid-column: 1 / -1; }
 
-.cu-req { color: var(--lost); margin-left: 2px; }
+.cu-req { color: var(--lost-ink); margin-left: 2px; }
 
 .cu-heading { margin: 1.25rem 0 0.5rem; }
 
@@ -21,4 +21,4 @@
 
 /* the privacy actions sit on the left of the footer, apart from Save */
 .cu-privacy { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-right: auto; }
-.cu-danger { color: var(--lost); }
+.cu-danger { color: var(--lost-ink); }

@@ -103,9 +103,10 @@
             <!-- standalone: this checkbox is a plain component property, not a control on `form`. Without it Angular throws
             NG01350 and the whole screen fails to render. -->
             <div class="ui-check aq-all">
-              <input type="checkbox" class="ui-switch" role="switch" id="totalVenue" [(ngModel)]="isAllVenueSelected" [ngModelOptions]="{standalone: true}" (click)="getValue($event.target.checked)">
+              <input type="checkbox" class="ui-switch" role="switch" id="totalVenue" [(ngModel)]="isAllVenueSelected" [ngModelOptions]="{standalone: true}" #allSwitch (click)="getValue(allSwitch.checked, allSwitch)">
               <label class="ui-check-label" for="totalVenue">All venues</label>
             </div>
+            @if (allVenuesNeedsDate && !form.controls.eventDate.value) { <span class="ui-err" role="alert">Choose the date first: which venues are free depends on it.</span> }
           </div>
         </div>
 
@@ -121,7 +122,7 @@
           <label for="eventTypeId">Type of event</label>
           <select class="ui-select" formControlName="eventTypeId" id="eventTypeId">
             <option selected value="">Select type</option>
-            @for (item of typedata; track item) {
+            @for (item of typedata; track item.eventTypeId) {
               <option value="{{item.eventTypeId}}">{{item.eventTypeName}}</option>
             }
           </select>

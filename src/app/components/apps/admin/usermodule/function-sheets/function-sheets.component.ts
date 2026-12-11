@@ -51,7 +51,8 @@ export class FunctionSheetsComponent implements OnInit {
   }
 
   get show(): string { return this.group; }
-  set show(key: string) { this.group = key; this.refilter(); }
+  // Another group starts on its first page: page 3 of a long group showed an empty page 3 of a short one.
+  set show(key: string) { this.group = key; this.pg.reset(); this.refilter(); }
 
   private matches(row: SheetListRow, key: string): boolean {
     if (key === 'all') { return true; }

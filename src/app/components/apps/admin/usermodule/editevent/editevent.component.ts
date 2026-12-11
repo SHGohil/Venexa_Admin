@@ -141,6 +141,7 @@ export class EditeventComponent implements OnInit {
     this.form.controls.eventDate.disable({ emitEvent: false });
     this.applyStatusRules();
     this.form.controls.eventStatusId.valueChanges.subscribe(() => this.applyStatusRules());
+    this.lockIfReadOnly();
 
     // The pick lists: one failing leaves that list empty rather than the whole dialog broken.
     const safe = (source: Observable<any>) => source.pipe(catchError(() => of([])));
@@ -166,6 +167,7 @@ export class EditeventComponent implements OnInit {
     if (e.eventsId) {
       this.calendar.editRule(e.eventsId).pipe(catchError(() => of(null))).subscribe(rule => {
         this.rule = rule;
+        this.lockIfReadOnly();
         this.cdr.markForCheck();
       });
     }
@@ -187,6 +189,11 @@ export class EditeventComponent implements OnInit {
   /** A confirmed booking is not changed from this dialog (as before): it is cancelled or changed through approvals. */
   get readOnly(): boolean {
     return this.savedStatus === 2 || this.rule?.canEdit === false;
+  }
+
+  /** A booking that cannot be changed here shows its fields locked: they could be typed in, and Save then did nothing. */
+  private lockIfReadOnly(): void {
+    if (this.readOnly) { this.form.disable({ emitEvent: false }); }
   }
 
   /** The save will be filed for approval rather than applied. */

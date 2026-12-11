@@ -1,5 +1,10 @@
 <div class="ui-stack-lg">
   <app-page-header title="Special dates" subtitle="Year {{currentYear}} &middot; {{selectedThisYear}} date{{selectedThisYear === 1 ? '' : 's'}} selected">
+    <div class="sd-years" role="group" aria-label="Year shown">
+      <button type="button" class="ui-btn ui-btn-ghost ui-btn-sm" (click)="showYear(-1)" [disabled]="!canGoBack || calendarLoading" [attr.aria-label]="'Show ' + (currentYear - 1)">‹ {{ currentYear - 1 }}</button>
+      <b class="sd-year" aria-live="polite">{{ currentYear }}</b>
+      <button type="button" class="ui-btn ui-btn-ghost ui-btn-sm" (click)="showYear(1)" [disabled]="!canGoOn || calendarLoading" [attr.aria-label]="'Show ' + (currentYear + 1)">{{ currentYear + 1 }} ›</button>
+    </div>
     @if (perm.has('specialdates.manage')) {
       <button type="button" class="ui-btn ui-btn-primary" [disabled]="!canSave" (click)="post()">{{ saving ? 'Saving…' : 'Save' }}</button>
     }

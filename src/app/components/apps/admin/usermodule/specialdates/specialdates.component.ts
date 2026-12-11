@@ -128,7 +128,35 @@ export class SpecialdatesComponent implements OnInit {
       // and appending put each date in the array twice, so the header count doubled and
       // the next save would have posted every date twice.
       this.selectedDates = Array.from(new Set(apidata.map((c: any) => c.date)));
+      this.savedKey = this.datesKey();
     } });
+  }
+
+  // ---- the year shown ----------------------------------------------------------------------------------------------
+  // Only the current year could be shown, so in December next year's festival dates could not be marked (UI review, 11 Dec 2026).
+
+  private readonly thisYear = new Date().getFullYear();
+  /** What was last loaded or saved, to tell whether ticks are waiting for Save. */
+  private savedKey = '';
+  private datesKey(): string { return [...this.selectedDates].sort().join(','); }
+  get unsaved(): boolean { return !this.datesLoading && this.datesKey() !== this.savedKey; }
+  get canGoBack(): boolean { return this.currentYear > this.thisYear - 1; }
+  get canGoOn(): boolean { return this.currentYear < this.thisYear + 2; }
+
+  /** Shows the year before or after. The server saves one year at a time, so ticks not yet saved are saved or dropped first. */
+  showYear(delta: number): void {
+    const year = this.currentYear + delta;
+    if (year < this.thisYear - 1 || year > this.thisYear + 2 || this.saving) { return; }
+    const go = () => { this.currentYear = year; this.getcalederdates(year); };
+    if (!this.unsaved) { go(); return; }
+    Swal.fire({
+      icon: 'question', titleText: `The changes to ${this.currentYear} are not saved`,
+      text: 'Stay to save them first, or leave them out and look at another year.',
+      showDenyButton: true,
+      confirmButtonText: 'Stay here', denyButtonText: 'Leave them out',
+    }).then(r => {
+      if (r.isDenied) { this.selectedDates = this.savedKey ? this.savedKey.split(',') : []; go(); }
+    });
   }
   
   getFormattedDate(date: string): string {

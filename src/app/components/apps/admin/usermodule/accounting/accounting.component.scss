@@ -3,7 +3,7 @@
 .acc-card { padding: 1.25rem; }
 .acc-range { display: flex; flex-wrap: wrap; gap: 1rem; align-items: flex-end; }
 .acc-quick { display: flex; flex-wrap: wrap; gap: 0.5rem; }
-.acc-error { margin-top: 0.8rem; padding: 0.6rem 0.8rem; border: 1px solid var(--lost); border-radius: var(--r-md); color: var(--lost); }
+.acc-error { margin-top: 0.8rem; padding: 0.6rem 0.8rem; border: 1px solid var(--lost); border-radius: var(--r-md); color: var(--lost-ink); }
 .acc-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: 1rem; }
 .acc-stat { padding: 1rem 1.25rem; display: flex; flex-direction: column; gap: 0.25rem; strong { font-size: 1.5rem; font-variant-numeric: tabular-nums; } }
 .acc-warn { padding: 0.9rem 1.25rem; border-color: var(--tentative); }

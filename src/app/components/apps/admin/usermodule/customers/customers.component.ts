@@ -101,8 +101,17 @@ export class CustomersComponent implements OnInit {
     this.pageRequests$.next(page);
   }
 
+  /** A customer is being opened: a second click (or Enter) opened the drawer twice. */
+  private opening = false;
+
   openCustomer(row: CustomerRow, dialog): void {
-    this.customers.get(row.customerId).subscribe(detail => {
+    if (this.opening) { return; }
+    this.opening = true;
+    this.customers.get(row.customerId).subscribe({ error: () => {
+      this.opening = false;
+      this.toast.error('Could not open the customer', 'Please try again.');
+    }, next: detail => {
+      this.opening = false;
       this.detail = detail; this.epg.reset();
       this.consents = [];
       this.privacy.consents(detail.customerId).subscribe({ next: c => { this.consents = c; this.cdr.markForCheck(); }, error: () => {} });
@@ -117,7 +126,7 @@ export class CustomersComponent implements OnInit {
       // An anonymised customer is a record of what happened, not a person: nothing to edit.
       if (detail.anonymisedAt) this.form.disable(); else this.form.enable();
       this.modal.open(dialog, { size: 'drawer', watchInputs: true });
-    });
+    } });
   }
 
   /** Where a consent change came from, in words. */

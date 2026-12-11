@@ -1,7 +1,7 @@
 <div class="ui-stack-lg">
   <app-page-header title="Customers" subtitle="{{ loading || loadFailed ? '' : total + ' customer' + (total === 1 ? '' : 's') }}">
     @if (perm.has('customers.manage')) {
-      <button class="ui-btn ui-btn-primary" (click)="openNew(dialog)">+ Add customer</button>
+      <button type="button" class="ui-btn ui-btn-primary" (click)="openNew(dialog)">+ Add customer</button>
     }
   </app-page-header>
 

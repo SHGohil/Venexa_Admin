@@ -106,6 +106,9 @@
     </div>
   }
 
+  @if (tab === 'settings' && settingsFailed) {
+    <div class="ui-card"><app-empty-state tone="error" title="The messaging settings could not be loaded" text="Nothing is shown, so nothing can be saved over them by mistake."><button type="button" class="ui-btn" (click)="loadSettings()">Try again</button></app-empty-state></div>
+  }
   @if (tab === 'settings' && settings) {
     <div class="ui-card ms-settings">
       <form [formGroup]="settingsForm" class="ui-form-section">
@@ -122,16 +125,16 @@
         </div>
         <div class="ui-field">
           <label for="msQuietStart">No customer messages from</label>
-          <select id="msQuietStart" class="ui-select" formControlName="quietStartHour">
-            @for (h of hours; track h) { <option [ngValue]="h">{{ h }}:00</option> }
+          <select id="msQuietStart" class="ui-select" formControlName="quietStartHour" aria-describedby="msQuietHelp">
+            @for (h of hours; track h) { <option [ngValue]="h">{{ hourLabel(h) }}</option> }
           </select>
         </div>
         <div class="ui-field">
-          <label for="msQuietEnd">until</label>
-          <select id="msQuietEnd" class="ui-select" formControlName="quietEndHour">
-            @for (h of hours; track h) { <option [ngValue]="h">{{ h }}:00</option> }
+          <label for="msQuietEnd">Until</label>
+          <select id="msQuietEnd" class="ui-select" formControlName="quietEndHour" aria-describedby="msQuietHelp">
+            @for (h of hours; track h) { <option [ngValue]="h">{{ hourLabel(h) }}</option> }
           </select>
-          <span class="ui-help">India time. Messages queued in these hours go out when they end.</span>
+          <span id="msQuietHelp" class="ui-help">India time. Messages queued in these hours go out when they end.</span>
         </div>
         <div class="ui-field ms-wide">
           <label for="msSheet">Tell these numbers when a function sheet is issued</label>

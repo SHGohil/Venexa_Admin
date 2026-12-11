@@ -2,7 +2,7 @@
 
 .pr-num { text-align: right; white-space: nowrap; }
 .pr-wide { grid-column: 1 / -1; }
-.pr-req { color: var(--lost); margin-left: 2px; }
+.pr-req { color: var(--lost-ink); margin-left: 2px; }
 .pr-off td, .pr-off .pr-lines { color: var(--text-2); }
 .pr-note { max-width: 70ch; margin: 0; }
 .pr-spacer { flex: 1; }

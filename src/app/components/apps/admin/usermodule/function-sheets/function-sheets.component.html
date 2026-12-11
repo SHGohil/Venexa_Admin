@@ -1,5 +1,5 @@
 <div class="ui-stack-lg fs">
-  <app-page-header title="Function sheets" subtitle="{{ loading ? '' : rows.length + ' confirmed booking' + (rows.length === 1 ? '' : 's') + (attention ? ' · ' + attention + ' need attention' : '') }}"></app-page-header>
+  <app-page-header title="Function sheets" subtitle="{{ loading ? '' : rows.length + ' confirmed booking' + (rows.length === 1 ? '' : 's') + (attention ? ' · ' + attention + (attention === 1 ? ' needs' : ' need') + ' attention' : '') }}"></app-page-header>
 
   <div class="ui-card fs-card">
     <div class="ui-card-head fs-head">
@@ -33,7 +33,7 @@
         }
         @if (!loading && failed) {
           <tbody><tr><td colspan="6">
-            <app-empty-state icon="search" title="The sheets could not be loaded" text="Please check your connection and try again."><button type="button" class="ui-btn" (click)="load()">Try again</button></app-empty-state>
+            <app-empty-state tone="error" title="The sheets could not be loaded" text="Please check your connection and try again."><button type="button" class="ui-btn" (click)="load()">Try again</button></app-empty-state>
           </td></tr></tbody>
         }
         @if (!loading && !failed && !rows.length) {

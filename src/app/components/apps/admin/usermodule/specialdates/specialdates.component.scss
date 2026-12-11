@@ -1,2 +1,4 @@
 :host { display: block; }
 .sd-note { margin: 0; }
+.sd-years { display: inline-flex; align-items: center; gap: var(--space-2, .5rem); }
+.sd-year { font-variant-numeric: tabular-nums; min-width: 3.5ch; text-align: center; }

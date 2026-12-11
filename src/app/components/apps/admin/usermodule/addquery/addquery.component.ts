@@ -155,7 +155,8 @@ export class AddqueryComponent implements OnInit {
     }
   }
 
-  getValue(value:any){
+  getValue(value:any, switchBox?: HTMLInputElement){
+     this.allVenuesNeedsDate = false;
      if(this.form.controls.eventDate.value){
       this.isAllVenueSelected= value;
       if(this.isAllVenueSelected){
@@ -176,9 +177,16 @@ export class AddqueryComponent implements OnInit {
 
      }
      else{
+      // No date yet: the switch stays off (it showed "on" while nothing was chosen) and the page says why.
+      this.isAllVenueSelected = false;
+      if (switchBox) { switchBox.checked = false; }
+      this.allVenuesNeedsDate = true;
       this.form.controls.eventDate.markAsTouched();
      }
   }
+
+  /** "All venues" was switched on before a date was chosen. */
+  allVenuesNeedsDate = false;
 
 
 
@@ -414,7 +422,10 @@ onSelectTime(event: any) {
   /** Clears the form and everything the venue and time pickers remembered, without reloading the page. */
   private resetForm() {
     this.autoExecutive = this.ownName;
-    this.form.reset({ followUpType: 'call', personName: this.ownName });
+    // The selects go back to their first choice ("Select type", "Not recorded", "Me"): reset alone left them blank.
+    this.form.reset({ followUpType: 'call', personName: this.ownName, eventTypeId: '', leadSourceId: '', ownerUserId: null, messageOptIn: false,
+      eventsId: '', eventDate: '', eventEndDate: '', guestName: '', phonenumber: '', venueIds: '', eventTimeIds: '', comment: '', guestCount: '', budget: '', followUpDate: '' });
+    this.allVenuesNeedsDate = false;
     this.availDate$.next('');
     this.knownCustomer = null;
     this.selectedVenueIds = [];
@@ -435,7 +446,7 @@ onSelectTime(event: any) {
     if (Array.isArray(first) && first[0]) {
       return String(first[0]);
     }
-    return body?.title || 'The query could not be saved. Please try again.';
+    return body?.title || 'The enquiry could not be saved. Please try again.';
   }
 
   /** Picking an owner fills in the attending executive unless a name was typed by hand; "Me" puts the signed-in person back. */
@@ -503,7 +514,7 @@ onSelectTime(event: any) {
         const followUpType = val.followUpType || 'call';
         // Stay on the page: reloading it threw the success message away before it could be read.
         this.resetForm();
-        this.toast.success('Success', 'Event Added Successfully');
+        this.toast.success('Saved', 'The enquiry is added.');
 
         // The first follow-up, if one was asked for. The enquiry is already saved, so a problem here is
         // reported on its own instead of undoing the enquiry.
@@ -522,7 +533,7 @@ onSelectTime(event: any) {
         this.saving = false;
         Swal.fire({
           icon: 'error',
-          title: 'Oops...',
+          title: 'The enquiry was not saved',
           text: this.errorText(error),
         });
       },

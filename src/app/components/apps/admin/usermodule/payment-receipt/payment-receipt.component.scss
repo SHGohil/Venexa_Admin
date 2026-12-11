@@ -116,3 +116,12 @@
 .pr-tax th:first-child, .pr-tax td:first-child { text-align: left; }
 .pr-tax th { font-weight: 600; }
 .pr-rule { font-size: .85em; color: var(--text-muted, #6b7280); }
+
+// On a phone the sheet was 342px wide and its line table 580px, so the amounts on the right were cut off (the sheet hides
+// overflow for the cancelled stamp). The table scrolls sideways on its own; the heading and the parties stack (UI review, 11 Dec 2026).
+@media screen and (max-width: 700px) {
+  .qp-sheet { padding: 1rem; }
+  .qp-head, .qp-parties { flex-wrap: wrap; }
+  .qp-title { text-align: left; }
+  .qp-table { display: block; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+}

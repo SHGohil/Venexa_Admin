@@ -96,9 +96,9 @@
         <tbody>
           @for (a of liveAdvances; track a.payment.vendorPaymentId) {
             <tr>
-              <td>{{ a.vendorName }}</td>
-              <td>{{ a.payment.paidOn | date:'dd MMM yyyy' }} by {{ a.payment.mode }}@if (a.payment.reference) { ({{ a.payment.reference }}) }@if (a.payment.tdsAmount > 0) { <div class="ui-small ui-faint">TDS {{ a.payment.tdsAmount | number:'1.2-2' }} under {{ a.payment.tdsSection }}</div> }</td>
-              <td class="ui-num ui-tabular">{{ a.payment.amount + a.payment.tdsAmount | number:'1.2-2' }}</td>
+              <td data-label="Vendor">{{ a.vendorName }}</td>
+              <td data-label="Paid">{{ a.payment.paidOn | date:'dd MMM yyyy' }} by {{ a.payment.mode }}@if (a.payment.reference) { ({{ a.payment.reference }}) }@if (a.payment.tdsAmount > 0) { <div class="ui-small ui-faint">TDS {{ a.payment.tdsAmount | number:'1.2-2' }} under {{ a.payment.tdsSection }}</div> }</td>
+              <td data-label="Paid + TDS" class="ui-num ui-tabular">{{ a.payment.amount + a.payment.tdsAmount | number:'1.2-2' }}</td>
               <td class="evc-row-actions">
                 @if (canManage) {
                   <button type="button" class="ui-btn ui-btn-sm" (click)="openApply(a)" [disabled]="!billsFor(a.vendorId).length" [attr.title]="billsFor(a.vendorId).length ? null : 'Record this vendor\'s bill first'">Count against a bill</button>
@@ -136,13 +136,13 @@
         <tbody>
           @for (b of live; track b.vendorBillId) {
             <tr>
-              <td>{{ b.vendorName }}<div class="ui-small ui-faint">{{ b.category }}@if (b.description) { · {{ b.description }} }</div></td>
-              <td>{{ b.billNumber }}<div class="ui-small ui-faint">{{ b.billDate | date:'dd MMM yyyy' }}</div></td>
-              <td class="ui-num ui-tabular">{{ b.taxable | number:'1.2-2' }}</td>
-              <td class="ui-num ui-tabular">{{ b.gst | number:'1.2-2' }}</td>
-              <td class="ui-num ui-tabular">{{ b.total | number:'1.2-2' }}</td>
-              <td class="ui-num ui-tabular">{{ b.paid | number:'1.2-2' }}@if (b.tds > 0) { <div class="ui-small ui-faint">incl. TDS {{ b.tds | number:'1.2-2' }}</div> }</td>
-              <td class="ui-num ui-tabular" [class.evc-owed]="b.due > 0">{{ b.due | number:'1.2-2' }}</td>
+              <td data-label="Vendor">{{ b.vendorName }}<div class="ui-small ui-faint">{{ b.category }}@if (b.description) { · {{ b.description }} }</div></td>
+              <td data-label="Bill">{{ b.billNumber }}<div class="ui-small ui-faint">{{ b.billDate | date:'dd MMM yyyy' }}</div></td>
+              <td data-label="Before GST" class="ui-num ui-tabular">{{ b.taxable | number:'1.2-2' }}</td>
+              <td data-label="GST" class="ui-num ui-tabular">{{ b.gst | number:'1.2-2' }}</td>
+              <td data-label="Total" class="ui-num ui-tabular">{{ b.total | number:'1.2-2' }}</td>
+              <td data-label="Paid + TDS" class="ui-num ui-tabular">{{ b.paid | number:'1.2-2' }}@if (b.tds > 0) { <div class="ui-small ui-faint">incl. TDS {{ b.tds | number:'1.2-2' }}</div> }</td>
+              <td data-label="Owed" class="ui-num ui-tabular" [class.evc-owed]="b.due > 0">{{ b.due | number:'1.2-2' }}</td>
               <td class="evc-row-actions">
                 @if (canManage && b.due > 0) { <button type="button" class="ui-btn ui-btn-sm" (click)="openPay(b)">Pay</button> }
                 @if (canManage && !hasPayments(b)) { <button type="button" class="ui-btn ui-btn-sm ui-btn-ghost" (click)="openUndo('bill', b.vendorBillId)">Cancel</button> }

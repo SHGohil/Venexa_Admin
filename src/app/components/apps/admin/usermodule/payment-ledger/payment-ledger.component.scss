@@ -80,4 +80,5 @@
 .pl-act-ip { white-space: nowrap; }
 .pl-check { display: inline-flex; align-items: center; gap: var(--space-2, .5rem); font-weight: 500; cursor: pointer; }
 .pl-upper { text-transform: uppercase; }
-.pl-pending { color: var(--warning-text, #92400e); font-weight: 500; }
+/* --warning-text was never defined, so the brown fallback was used, unreadable on the dark theme. */
+.pl-pending { color: var(--tentative-ink); font-weight: 500; }

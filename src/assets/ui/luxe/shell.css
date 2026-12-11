@@ -153,6 +153,9 @@ html.vx-luxe .vx-help-note { margin-top: .25rem; border-top: 1px solid var(--vx-
   html.vx-luxe .vx-top .ui-searchbtn { min-width: 0; width: 40px; box-shadow: none; margin-right: 0; }
   html.vx-luxe .vx-top .ui-breadcrumb li:not(:last-child) { display: none; }
   html.vx-luxe .vx-top .ui-breadcrumb li:last-child::before { display: none; }
+  /* The page's name takes two lines rather than being cut ("Accounts Expor…" with every header button on a 375px phone). */
+  html.vx-luxe .vx-top .ui-breadcrumb ol { white-space: normal; }
+  html.vx-luxe .vx-top .ui-breadcrumb [aria-current] { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; line-height: 1.15; font-size: .8125rem; }
   html.vx-luxe .vx-top { gap: .15rem; padding: 0 .75rem; }
   html.vx-luxe .vx-top .ui-account { padding: .2rem; margin-left: .15rem; }
 }

@@ -6,7 +6,7 @@
       <p class="inv-due-head"><b>Final guest count to record</b> for {{ countsDue.length }} booking{{ countsDue.length === 1 ? '' : 's' }} already held. Plates served over the guarantee are billed on an extra invoice.</p>
       <ul class="inv-due-list">
         @for (d of countsDue.slice(0, 8); track d.eventsId) {
-          <li><a [routerLink]="['/bookings', d.eventsId]">{{ d.guestName || 'Booking ' + d.eventsId }}</a> <span class="ui-faint ui-small">{{ d.eventDate | date:'dd MMM yyyy' }} · {{ d.quoteNumber }}</span></li>
+          <li><a [routerLink]="['/bookings', d.eventsId]">{{ d.guestName || 'Booking ' + d.eventsId }}</a> <span class="ui-faint ui-small inv-due-when">{{ d.eventDate | date:'dd MMM yyyy' }} · {{ d.quoteNumber }}</span></li>
         }
       </ul>
       @if (countsDue.length > 8) { <p class="ui-small ui-faint inv-due-more">and {{ countsDue.length - 8 }} more</p> }

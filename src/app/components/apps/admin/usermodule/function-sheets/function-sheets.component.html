@@ -60,7 +60,7 @@
                     @if (row.issuedVersion) { <span class="fs-ver">version {{ row.issuedVersion }} issued</span> }
                   </span>
                 </td>
-                <td class="fs-go"><span class="ui-btn ui-btn-sm ui-btn-ghost" aria-hidden="true">{{ row.state === 'Not started' ? 'Start' : 'Open' }} ›</span></td>
+                <td data-label="Open" class="fs-go"><span class="ui-btn ui-btn-sm ui-btn-ghost" aria-hidden="true">{{ row.state === 'Not started' ? 'Start' : 'Open' }} ›</span></td>
               </tr>
             }
           </tbody>

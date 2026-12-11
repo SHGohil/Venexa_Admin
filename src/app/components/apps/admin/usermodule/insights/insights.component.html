@@ -125,7 +125,7 @@
               @for (m of report.months; track m.month) {
                 <tr><td data-label="Month"><b>{{ m.label }}</b></td><td data-label="Invoiced" class="in-num" [class.in-neg]="m.billed < 0">{{ inr(m.billed) }}</td><td data-label="Received" class="in-num" [class.in-neg]="m.received < 0">{{ inr(m.received) }}</td></tr>
               }
-              <tr class="in-total"><td><b>Total</b></td><td class="in-num"><b>{{ inr(report.totalBilled) }}</b></td><td class="in-num"><b>{{ inr(report.totalReceived) }}</b></td></tr>
+              <tr class="in-total"><td data-label="Month"><b>Total</b></td><td data-label="Invoiced, less credit notes" class="in-num"><b>{{ inr(report.totalBilled) }}</b></td><td data-label="Received, less refunds" class="in-num"><b>{{ inr(report.totalReceived) }}</b></td></tr>
             </tbody>
           </table>
         </div>

@@ -13,11 +13,8 @@
 .dr-k-lost { background: var(--lost); }
 .dr-mix { margin-top: var(--space-2, 0.5rem); }
 .dr-fail { margin: var(--space-4, 1rem) var(--card-pad, 1.25rem); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3, 0.75rem); }
-@media (max-width: 600px) {
-  .dr-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .dr-stats > div:nth-child(4) { border-left: 0; padding-left: 0; }
-  .dr-stats > div:nth-child(n + 4) { border-top: 1px solid var(--border-subtle, var(--border)); }
-}
+// On a phone the five figures go two to a row, by the design system's rule for a stats strip. The three-across rule that was
+// here lost to the design system's own grid, so all five sat in one row and their labels ran into each other.
 
 .dr-list { padding: 0; }
 .dr-tabs { padding: 0 calc(var(--card-pad, 1.25rem) - 0.75rem); }

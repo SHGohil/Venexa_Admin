@@ -33,6 +33,10 @@
               </button></li>
             }
           </ul>
+        } @else if (searching) {
+          <p class="ui-small ui-faint pay-find-note" role="status">Searching…</p>
+        } @else if (noMatch) {
+          <p class="ui-small pay-find-note" [class.ui-err]="searchFailed" role="status">{{ searchFailed ? 'The search did not work. Please try again.' : 'No booking matches "' + term.trim() + '".' }}</p>
         }
       </div>
     </div>

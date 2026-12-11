@@ -12,7 +12,7 @@
       <app-fin-status [status]="quote.status"></app-fin-status>
     </div>
     <div class="ui-docbar-actions">
-      <app-document-actions kind="quote" [id]="quote.quoteId" label="quote"></app-document-actions>
+      <app-document-actions kind="quote" [id]="quote.quoteId" [number]="quote.number" label="quote"></app-document-actions>
       <button type="button" class="ui-btn ui-btn-primary" (click)="print()">Print / Save as PDF</button>
     </div>
   </div>

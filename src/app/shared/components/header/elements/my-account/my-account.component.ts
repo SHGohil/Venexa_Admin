@@ -78,13 +78,21 @@ export class MyAccountComponent {
     this.detailsError = null;
     this.currentPassword = '';
     this.modal.open(template, { size: 'sm', isDirty: () => this.detailsDirty && !this.savingDetails });
-    this.http.get<any>(`${environment.backendAPIURL}/me/details`).subscribe(d => {
-      this.details = d;
-      this.email = d.email ?? '';
-      this.mobile = d.mobileNumber ?? '';
-      this.cdr.markForCheck();
+    this.detailsLoadFailed = false;
+    this.http.get<any>(`${environment.backendAPIURL}/me/details`).subscribe({
+      next: d => {
+        this.details = d;
+        this.email = d.email ?? '';
+        this.mobile = d.mobileNumber ?? '';
+        this.cdr.markForCheck();
+      },
+      // It kept its loading placeholder for good, with Save off and nothing said.
+      error: () => { this.detailsLoadFailed = true; this.cdr.markForCheck(); },
     });
   }
+
+  /** My details could not be loaded. */
+  detailsLoadFailed = false;
 
   saveDetails(ref: ModalRef): void {
     if (!this.details || this.savingDetails) { return; }

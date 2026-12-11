@@ -104,7 +104,7 @@
                 @for (day of onecalendarData.days; track day.date) {
                   <td class="cal-cell" data-cell tabindex="-1" uiKeyClick (click)="onclickdata(day, onecalendarData.month)"
                       [class.cal-td-today]="isToday(day.date)" [class.cal-td-selected]="isSelected(day.date)" [class.cal-td-past]="isPast(day.date)"
-                      [title]="day.events.length > 0 ? day.events.length + ' event(s)' : null"
+                      [title]="cellCount(day, venue) ? cellCount(day, venue) + (cellCount(day, venue) === 1 ? ' booking' : ' bookings') : null"
                       [attr.aria-label]="cellLabel(day, venue)">
                     @if (cellStatus(day, venue); as status) {
                       <span class="cal-cell-dot cal-st-{{ status }}" aria-hidden="true"></span>

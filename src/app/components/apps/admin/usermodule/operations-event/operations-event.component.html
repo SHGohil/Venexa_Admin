@@ -141,7 +141,7 @@
         <ul class="oe-tasks">
           @for (t of openTasks; track t.eventTaskId) {
             <li [class.oe-late]="t.overdue">
-              <button type="button" class="oe-box" (click)="tick(t)" [disabled]="!canTick" [attr.aria-label]="'Mark done: ' + t.title"></button>
+              <button type="button" class="oe-box" (click)="tick(t)" [disabled]="!canTick || busy.has(t.eventTaskId)" [attr.aria-label]="'Mark done: ' + t.title"></button>
               <div class="oe-task">
                 <b>{{ t.title }}</b>
                 <span class="oe-task-meta">
@@ -163,7 +163,7 @@
           }
           @for (t of doneTasks; track t.eventTaskId) {
             <li class="oe-done">
-              <button type="button" class="oe-box oe-box-on" (click)="tick(t)" [disabled]="!canTick" [attr.aria-label]="'Mark not done: ' + t.title"></button>
+              <button type="button" class="oe-box oe-box-on" (click)="tick(t)" [disabled]="!canTick || busy.has(t.eventTaskId)" [attr.aria-label]="'Mark not done: ' + t.title"></button>
               <div class="oe-task">
                 <b>{{ t.title }}</b>
                 <span class="oe-task-meta">done @if (t.doneAt) { {{ t.doneAt | date:'dd MMM, h:mm a' }} }@if (t.doneByName) { by {{ t.doneByName }} }</span>

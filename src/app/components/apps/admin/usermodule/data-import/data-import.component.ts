@@ -50,7 +50,12 @@ export class DataImportComponent implements OnInit {
   }
 
   onFile(input: HTMLInputElement): void {
-    this.file = input.files?.[0] ?? null;
+    const chosen = input.files?.[0] ?? null;
+    // Cleared once it is kept, so choosing the same file again (after fixing it, or after changing the tab) is noticed:
+    // the browser sends no change for a file name it already has. Cancelling the picker keeps the file that was chosen.
+    input.value = '';
+    if (!chosen) { return; }
+    this.file = chosen;
     this.report = null;
     this.error = null;
   }

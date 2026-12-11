@@ -328,11 +328,10 @@ noofdays(val: string): number {
     });
   }
   onNameChange(value) {
-    this.seleted_value=value;
-    // "All sales executives" is the empty choice: it means no filter (it used to keep only events with no executive, i.e. none).
-    this.reportdata = !this.seleted_value
-      ? this.filtered_data
-      : this.filtered_data.filter((report) => report.personName === this.seleted_value);
+    // "All sales executives" is the empty choice: it means no filter. The filter itself is applied in filteredRows with the hall
+    // and the search: done here on the loaded list, it was lost on the next tab, date search or save, while the select still
+    // showed the executive (UI review, 11 Dec 2026).
+    this.seleted_value = value ?? '';
   }
   /** The History tab: events before today, newest first. */
   fullhistory(id) {
@@ -355,7 +354,7 @@ noofdays(val: string): number {
   }
 
   filterData() {
-     this.seleted_value='';
+    if (this.searching) { return; }
     // Said beside the dates, not in a pop-up. One day is a valid range (from and to are inclusive on the server).
     this.rangeError = null;
     if (!this.startDate || !this.endDate) {
@@ -374,14 +373,20 @@ noofdays(val: string): number {
     // The server finds the events in the range for this tab's status. The History tab keeps to past
     // events; the other tabs search every date, as the range search always has.
     const day = (value: any) => String(value).slice(0, 10);
+    // A failed load before must not leave "could not be loaded" over the new answer; the list shows its loading state meanwhile.
+    this.listFailed = false;
+    this.reportdata = null;
+    this.searching = true;
     this.service.getDailyquery(this.statusid ?? 0, {
       from: day(this.startDate),
       to: day(this.endDate),
       when: this.activeTab == 'history' ? 'past' : undefined,
     }).subscribe({
       next: (apidata: any[]) => {
+        this.searching = false;
         this.filtered_data = apidata;
         this.searched = true;
+        this.uniqueNames = this.uniqueExecutives(apidata);
         this.reportdata = [...apidata].sort((a, b) => {
           const dateA = new Date(a.eventDate);
           const dateB = new Date(b.eventDate);
@@ -394,9 +399,11 @@ noofdays(val: string): number {
           return dateA.getTime() - dateB.getTime();
         });
       },
-      error: () => { this.reportdata = []; this.filtered_data = []; this.listFailed = true; },
+      error: () => { this.searching = false; this.reportdata = []; this.filtered_data = []; this.listFailed = true; },
     });
   }
+  /** A date search is on its way (the button waits, so it is not sent twice). */
+  searching = false;
   clearFilter() {
     this.startDate = '';
     this.endDate = '';
@@ -405,7 +412,7 @@ noofdays(val: string): number {
     this.search = '';
     this.hallId = null;
     this.pg.reset();
-    this.setActiveTab('all');
+    this.setActiveTab(this.activeTab);   // stays on the tab it was on ("Clear all" on Confirmed used to jump to Enquiries)
   }
 getStatus(){
   this.service.getEventStatus().subscribe((apidata)=>{
@@ -447,7 +454,7 @@ geteventdetails(id: number) {
   async exportToExcel(): Promise<void> {
     // What is on the screen: this tab, the executive, hall and search filters (every matching row, not only the first page).
     const exportData = this.filteredRows.map(event => ({
-      Date:new Date(event?.eventDate),
+      Date: event?.eventDate ? new Date(event.eventDate) : '',   // an enquiry with no date yet was exported as 01 Jan 1970
       Name: event?.personName,
       Guest: event?.guestName,
       Venue: Array.isArray(event?.venuelist)
@@ -533,11 +540,12 @@ this.reportdata = [...todayRecords, ...futureThisMonth, ...futureOtherMonths];
   /** The tab's rows after the executive, hall and search filters, in the chosen order. */
   get filteredRows(): any[] {
     const src = this.reportdata ?? [];
-    const key = [this.search.trim().toLowerCase(), this.hallId, this.sort, this.activeTab, this.searched].join('|');
+    const key = [this.search.trim().toLowerCase(), this.hallId, this.seleted_value, this.sort, this.activeTab, this.searched].join('|');
     if (this.cache && this.cache.src === src && this.cache.key === key) return this.cache.rows;
     const term = this.search.trim().toLowerCase();
     const digits = term.replace(/\D/g, '');
     let rows = src.filter((e: any) =>
+      (!this.seleted_value || e.personName === this.seleted_value) &&
       (!this.hallId || (e.venuelist ?? []).some((v: any) => v.venueId === this.hallId)) &&
       (!term || (e.guestName ?? '').toLowerCase().includes(term) || (digits.length >= 3 && String(e.phonenumber ?? '').includes(digits))));
     // The order is always applied here: the server's order is not the one shown, and clearing the executive filter used to

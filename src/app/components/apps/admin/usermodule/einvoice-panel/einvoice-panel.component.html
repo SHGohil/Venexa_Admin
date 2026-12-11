@@ -41,7 +41,7 @@
 } @else if (status === 'Registered') {
   <section class="ui-card ei-card ei-done no-print" [attr.aria-label]="'E-invoice for ' + number">
     <span class="ui-kicker">E-invoice · {{ number }}</span>
-    <p class="ei-text"><b>Registered on the IRP</b>@if (ackNumber) { , ack {{ ackNumber }} }@if (ackDate) { on {{ ackDate | date:'dd MMM yyyy, HH:mm' }} }.</p>
+    <p class="ei-text"><b>Registered on the IRP</b>@if (ackNumber) { , ack {{ ackNumber }} }@if (ackDate) { on {{ ackDate | date:'dd MMM yyyy, h:mm a' }} }.</p>
     <p class="ui-small ui-faint ei-mono ei-text">IRN {{ irn }}</p>
   </section>
 }

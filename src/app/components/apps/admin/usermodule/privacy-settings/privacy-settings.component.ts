@@ -63,15 +63,21 @@ export class PrivacySettingsComponent implements OnInit {
   loadDue(): void {
     this.dueFailed = false;
     this.api.due().subscribe({
-      next: d => { this.due = d; this.chosen = new Set(d.map(x => this.key(x))); this.cdr.markForCheck(); },
+      // Every row starts ticked, except one the person unticked to keep: a reload (after a save or a removal) ticked those
+      // again, ready for a removal that cannot be undone.
+      next: d => { this.due = d; this.chosen = new Set(d.map(x => this.key(x)).filter(k => !this.kept.has(k))); this.cdr.markForCheck(); },
       error: () => { this.due = []; this.dueFailed = true; this.cdr.markForCheck(); },
     });
   }
 
   key(row: RetentionDue): string { return `${row.kind}:${row.id}`; }
 
+  /** Rows unticked on purpose, remembered while the page is open. */
+  private readonly kept = new Set<string>();
+
   toggle(row: RetentionDue, on: boolean): void {
-    if (on) this.chosen.add(this.key(row)); else this.chosen.delete(this.key(row));
+    const k = this.key(row);
+    if (on) { this.chosen.add(k); this.kept.delete(k); } else { this.chosen.delete(k); this.kept.add(k); }
   }
 
   /** Start the notice from the default wording, to edit it rather than write it from nothing. */

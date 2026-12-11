@@ -11,6 +11,7 @@ import Swal from 'sweetalert2';
 /** Who has to be contacted, and when: today's list, what is overdue, what is coming, and what is done. */
 import { savedPageSize } from 'src/app/shared/components/pager/pager.component';
 import { apiErrorText } from 'src/app/shared/utils/api-error';
+import { Latest } from 'src/app/shared/utils/latest';
 @Component({
   selector: 'app-followups',
   templateUrl: './followups.component.html',
@@ -79,11 +80,15 @@ export class FollowupsComponent implements OnInit {
     this.load(1);
   }
 
+  /** One answer of each kind at a time: a slower answer for the tab left behind showed under the tab now open. */
+  private readonly listCall = new Latest();
+  private readonly summaryCall = new Latest();
+
   load(page: number): void {
     this.loading = true;
     this.loadFailed = false;
-    this.followUps.summary().subscribe({ next: s => { this.summary = s; this.cdr.markForCheck(); }, error: () => {} });
-    this.followUps.list(this.view, page, this.pageSize).subscribe({
+    this.summaryCall.run(this.followUps.summary(), { next: s => { this.summary = s; this.cdr.markForCheck(); }, error: () => {} });
+    this.listCall.run(this.followUps.list(this.view, page, this.pageSize), {
       next: result => {
         this.rows = result.items;
         this.total = result.total;

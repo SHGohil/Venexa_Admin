@@ -134,6 +134,7 @@
             <option value="">Choose…</option>
             @for (c of categories; track c) { <option [value]="c">{{ c }}</option> }
           </select>
+          @if (ruleForm.controls.category.touched && !ruleForm.controls.category.value) { <span class="ui-err">Choose a category.</span> }
         </div>
       } @else if (ruleForm.controls.appliesTo.value === 'item') {
         <div class="ui-field">
@@ -142,6 +143,7 @@
             <option [ngValue]="null">Choose…</option>
             @for (item of items; track item.rateItemId) { <option [ngValue]="item.rateItemId">{{ item.name }}</option> }
           </select>
+          @if (ruleForm.controls.rateItemId.touched && ruleForm.controls.rateItemId.value == null) { <span class="ui-err">Choose an item.</span> }
         </div>
       }
       <div class="ui-field">
@@ -149,6 +151,7 @@
         <input id="prPercent" class="ui-input" type="number" step="0.5" formControlName="percent">
         <span class="ui-small">+20 raises prices by a fifth; -10 takes a tenth off.</span>
         @if (ruleForm.controls.percent.invalid && ruleForm.controls.percent.touched) { <span class="ui-err">Enter a change between -90 and 500.</span> }
+        @else if (ruleForm.controls.percent.touched && ruleForm.controls.percent.value !== null && +ruleForm.controls.percent.value === 0) { <span class="ui-err">Enter a change other than 0: a rule of 0% changes nothing.</span> }
       </div>
       <div class="ui-check pr-wide">
         <input class="ui-check-input" type="checkbox" id="prActive" formControlName="isActive">
@@ -194,7 +197,7 @@
                 <td data-label="Rate card item">
                   <select class="ui-select" [attr.aria-label]="'Rate card item of line ' + (i + 1)" [value]="line.value.rateItemId ?? ''" (change)="linkItem(i, $any($event.target).value)">
                     <option value="">None (own price)</option>
-                    @for (item of items; track item.rateItemId) { <option [value]="item.rateItemId">{{ item.name }}</option> }
+                    @for (item of items; track item.rateItemId) { <option [value]="item.rateItemId" [selected]="item.rateItemId === line.value.rateItemId">{{ item.name }}</option> }
                   </select>
                 </td>
                 <td data-label="Description"><input class="ui-input" formControlName="description" maxlength="300" [attr.aria-label]="'Description of line ' + (i + 1)"></td>

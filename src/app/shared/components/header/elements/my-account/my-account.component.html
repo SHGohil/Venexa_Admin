@@ -12,7 +12,7 @@
     <button type="button" class="ui-dd-item ui-dd-link" (click)="openDetails(detailsDialog)"><app-svg-icon icon="user" aria-hidden="true"></app-svg-icon>My details</button>
     <button type="button" class="ui-dd-item ui-dd-link" (click)="changepassword()"><app-svg-icon icon="key" aria-hidden="true"></app-svg-icon>Change password</button>
     <div class="ui-menu-sep" role="separator"></div>
-    <button type="button" class="ui-dd-item ui-dd-link ui-account-out" (click)="logoutFunc()"><app-svg-icon icon="log-out" aria-hidden="true"></app-svg-icon>Log out</button>
+    <button type="button" class="ui-dd-item ui-dd-link ui-account-out" (click)="logoutFunc()"><app-svg-icon icon="log-out" aria-hidden="true"></app-svg-icon>Sign out</button>
   </div>
 </div>
 
@@ -24,7 +24,9 @@
   </div>
   <form (ngSubmit)="saveDetails(modal)">
    <div class="ui-modal-body ma-form">
-    @if (!details) {
+    @if (detailsLoadFailed) {
+      <div class="ui-note ui-danger" role="alert">Your details could not be loaded. Close this and try again.</div>
+    } @else if (!details) {
       <div class="ui-skeleton" style="height: 140px;"></div>
     } @else {
       <div class="ui-field">
@@ -33,7 +35,7 @@
         <span class="ui-help">Only an administrator can change it.</span>
       </div>
       <div class="ui-field">
-        <label for="maEmail">E-mail</label>
+        <label for="maEmail">Email</label>
         <input id="maEmail" class="ui-input" type="email" name="email" [(ngModel)]="email" maxlength="200" autocomplete="email">
         <span class="ui-help">Password-reset codes are sent here.</span>
       </div>

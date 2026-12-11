@@ -57,11 +57,14 @@ export class AccountingSettingsComponent implements OnInit, HasUnsavedChanges {
 
   ngOnInit(): void { this.load(); }
 
-  load(): void {
+  /** `feedOnly`: after the calendar link changes only what is said about the link is refreshed, so account names typed and
+   *  not saved yet stay (they were silently put back to the saved ones). */
+  load(feedOnly = false): void {
     this.failed = false;
     this.api.settings(true).subscribe({
       next: s => {
         this.info = s;
+        if (feedOnly) { this.cdr.markForCheck(); return; }
         this.form.reset({
           tallyCompany: s.tallyCompany ?? '', tallySalesLedger: s.tallySalesLedger, tallyCgstLedger: s.tallyCgstLedger, tallySgstLedger: s.tallySgstLedger,
           tallyIgstLedger: s.tallyIgstLedger, tallyRoundOffLedger: s.tallyRoundOffLedger, tallyDefaultReceiptLedger: s.tallyDefaultReceiptLedger,
@@ -104,7 +107,7 @@ export class AccountingSettingsComponent implements OnInit, HasUnsavedChanges {
     const make = () => {
       this.feedBusy = true;
       this.api.newCalendarFeed().subscribe({
-        next: r => { this.feedBusy = false; this.feedUrl = this.api.feedUrl(r.token); this.load(); },
+        next: r => { this.feedBusy = false; this.feedUrl = this.api.feedUrl(r.token); this.load(true); },
         error: () => { this.feedBusy = false; this.cdr.markForCheck(); },
       });
     };
@@ -116,7 +119,7 @@ export class AccountingSettingsComponent implements OnInit, HasUnsavedChanges {
   feedOff(): void {
     Swal.fire({ title: 'Switch the calendar link off?', text: 'Subscribed calendars stop updating.', icon: 'warning', showCancelButton: true, confirmButtonText: 'Switch off', cancelButtonText: 'Keep it on', customClass: { confirmButton: 'ui-swal-danger' } }).then(r => {
       if (!r.isConfirmed) { return; }
-      this.api.calendarFeedOff().subscribe({ next: () => { this.feedUrl = null; this.toast.success('Done', 'The calendar link is off.'); this.load(); } });
+      this.api.calendarFeedOff().subscribe({ next: () => { this.feedUrl = null; this.toast.success('Done', 'The calendar link is off.'); this.load(true); }, error: () => this.cdr.markForCheck() });
     });
   }
 

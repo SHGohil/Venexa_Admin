@@ -9,7 +9,7 @@ import { Subscription } from 'rxjs';
 
 /**
  * The header's account and notification menus (`.ui-dd`): they opened only on hover or keyboard focus, so a tap on a phone could
- * leave Log out out of reach. Now the button opens and closes the menu (and says so with aria-expanded), and Esc, a click elsewhere,
+ * leave Sign out out of reach. Now the button opens and closes the menu (and says so with aria-expanded), and Esc, a click elsewhere,
  * choosing an item or moving focus away closes it.
  */
 @Directive({ selector: '.ui-dd', standalone: false })

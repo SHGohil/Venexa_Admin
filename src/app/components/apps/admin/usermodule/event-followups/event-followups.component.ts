@@ -32,6 +32,8 @@ export class EventFollowupsComponent implements OnChanges {
 
   rows: FollowUpRow[] = [];
   loading = false;
+  /** The follow-ups could not be loaded (it said "Nothing planned yet"). */
+  loadFailed = false;
   saving = false;
 
   private readonly fb = inject(FormBuilder);
@@ -64,9 +66,10 @@ export class EventFollowupsComponent implements OnChanges {
       return;
     }
     this.loading = true;
+    this.loadFailed = false;
     this.followUps.forEvent(id).subscribe({
       next: rows => { this.rows = rows; this.loading = false; this.cdr.markForCheck(); },
-      error: () => { this.rows = []; this.loading = false; this.cdr.markForCheck(); },
+      error: () => { this.rows = []; this.loading = false; this.loadFailed = true; this.cdr.markForCheck(); },
     });
   }
 

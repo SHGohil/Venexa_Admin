@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, HostListener, OnInit, inject } from '@angular/core';
+import { HasUnsavedChanges, warnOnUnload } from 'src/app/shared/guard/unsaved-changes.guard';
 import { HttpErrorResponse } from '@angular/common/http';
 import { CancellationBand, CancellationsService } from 'src/app/shared/services/cancellations.service';
 import { ToastService } from 'src/app/shared/services/toast.service';
@@ -19,7 +20,7 @@ interface BandRow { daysBefore: number | null; chargePercent: number | null; }
   standalone: false,
   changeDetection: ChangeDetectionStrategy.Eager,
 })
-export class CancellationSettingsComponent implements OnInit {
+export class CancellationSettingsComponent implements OnInit, HasUnsavedChanges {
   private api = inject(CancellationsService);
   private toast = inject(ToastService);
   private cdr = inject(ChangeDetectorRef);
@@ -33,12 +34,20 @@ export class CancellationSettingsComponent implements OnInit {
 
   ngOnInit(): void { this.load(); }
 
+  /** What was last loaded or saved: leaving with other steps asks first, as the other settings screens do. */
+  private savedKey = '[]';
+  private get key(): string { return JSON.stringify(this.rows.map(r => [r.daysBefore, r.chargePercent])); }
+  hasUnsavedChanges(): boolean { return !this.loading && !this.failed && !this.saving && this.key !== this.savedKey; }
+  @HostListener('window:beforeunload', ['$event'])
+  onBeforeUnload(event: BeforeUnloadEvent): void { warnOnUnload(event, this.hasUnsavedChanges()); }
+
   load(): void {
     this.loading = true;
     this.failed = false;
     this.api.policy(true).subscribe({
       next: bands => {
         this.rows = bands.map(b => ({ daysBefore: b.daysBefore, chargePercent: b.chargePercent }));
+        this.savedKey = this.key;
         this.loading = false;
         this.cdr.markForCheck();
       },
@@ -64,7 +73,8 @@ export class CancellationSettingsComponent implements OnInit {
     const bands = this.validBands().sort((a, b) => b.daysBefore - a.daysBefore);
     return bands.map((b, i) => {
       const upper = i === 0 ? null : bands[i - 1].daysBefore - 1;
-      const when = upper == null ? `${b.daysBefore} or more days before` : b.daysBefore === upper ? `${b.daysBefore} days before` : `${b.daysBefore} to ${upper} days before`;
+      const d = (n: number) => `${n} ${n === 1 ? 'day' : 'days'}`;
+      const when = upper == null ? `${d(b.daysBefore)} or more before` : b.daysBefore === upper ? `${d(b.daysBefore)} before` : `${b.daysBefore} to ${upper} days before`;
       return `${when}: ${b.chargePercent}% kept`;
     });
   }
@@ -85,6 +95,7 @@ export class CancellationSettingsComponent implements OnInit {
     this.api.savePolicy(this.validBands()).subscribe({
       next: () => {
         this.saving = false;
+        this.savedKey = this.key;
         this.toast.success('Saved', this.rows.length ? 'The cancellation policy is saved.' : 'There is no cancellation policy now.');
         this.cdr.markForCheck();
       },

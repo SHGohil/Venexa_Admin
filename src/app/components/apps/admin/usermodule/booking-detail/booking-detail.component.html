@@ -172,10 +172,13 @@
         </section>
 
         <!-- ===== cancellation (shows the Cancelled card once done) ===== -->
+        <!-- Only for someone who may cancel, or once it is cancelled: for anyone else the card was a heading over nothing. -->
+        @if (perm.has('events.cancel') || cancelled) {
         <section class="ui-card ui-panel bd-cancel" aria-label="Cancellation">
           <header class="ui-card-head"><div><span class="ui-kicker">If plans change</span><h2>Cancellation</h2></div></header>
           <app-cancel-booking [eventId]="id" (cancelled)="load()"></app-cancel-booking>
         </section>
+        }
 
         <!-- ===== history ===== -->
         <section class="ui-card ui-panel" aria-label="History">

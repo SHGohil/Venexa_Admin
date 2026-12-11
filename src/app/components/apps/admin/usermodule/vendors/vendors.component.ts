@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnDestroy, OnInit, inject } from '@angular/core';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -29,7 +29,7 @@ export interface TdsMonth { month: string; section: string; tds: number; payment
   imports: [DatePipe, DecimalPipe, FormsModule, RouterLink, SharedModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class VendorsComponent implements OnInit {
+export class VendorsComponent implements OnInit, OnDestroy {
   private readonly api = inject(VendorsService);
   private readonly toast = inject(ToastService);
   private readonly cdr = inject(ChangeDetectorRef);
@@ -45,6 +45,13 @@ export class VendorsComponent implements OnInit {
 
   categories: string[] = [];
   search = '';
+  /** The vendor search runs as you type, like every other list (it ran only on Enter, and nothing said so). */
+  private typing?: ReturnType<typeof setTimeout>;
+  typed(): void {
+    clearTimeout(this.typing);
+    this.typing = setTimeout(() => this.load(), 300);
+  }
+  ngOnDestroy(): void { clearTimeout(this.typing); }
   showOff = false;
   vendors: VendorRow[] = [];
   form: (VendorWrite & { vendorId: number | null }) | null = null;

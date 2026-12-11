@@ -191,7 +191,7 @@
                 <h3 id="ptRespondTitle">{{ respondKind === 'changes' ? 'Ask for changes' : 'Decline this quote' }}</h3>
                 <div class="ui-field">
                   <label for="ptRespondMessage">{{ respondKind === 'changes' ? 'What would you like changed?' : 'Tell us why (optional)' }}</label>
-                  <textarea id="ptRespondMessage" class="ui-input" name="respondMessage" rows="4" maxlength="1000" [(ngModel)]="respondMessage"></textarea>
+                  <textarea id="ptRespondMessage" class="ui-textarea" name="respondMessage" rows="4" maxlength="1000" [(ngModel)]="respondMessage"></textarea>
                 </div>
                 <div class="ui-field">
                   <label for="ptRespondName">Your full name</label>

@@ -163,8 +163,8 @@
   </form>
 
   <div class="ui-modal-foot">
-    <button class="ui-btn" (click)="cancel()">Cancel</button>
-    <button class="ui-btn ui-btn-primary" (click)="postUser(userForm.value)">Save</button>
+    <button type="button" class="ui-btn" (click)="cancel()">Cancel</button>
+    <button type="button" class="ui-btn ui-btn-primary" (click)="postUser(userForm.value)" [disabled]="saving">{{ saving ? 'Saving…' : 'Save' }}</button>
   </div>
 </ng-template>
 

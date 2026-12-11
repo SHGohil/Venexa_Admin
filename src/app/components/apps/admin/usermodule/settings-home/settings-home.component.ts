@@ -22,6 +22,14 @@ export class SettingsHomeComponent {
     .filter(g => g.links.length);
 
   readonly total = this.allowed.reduce((n, g) => n + g.links.length, 0);
+
+  /** Counted from what this person may open: it said "2 screens you can open, in five groups" above a single group. */
+  readonly subtitle = (() => {
+    const words = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'];
+    const groups = this.allowed.length;
+    const screens = `${this.total} ${this.total === 1 ? 'screen' : 'screens'} you can open`;
+    return groups > 1 ? `${screens}, in ${words[groups] ?? groups} groups` : screens;
+  })();
   shown: SettingsGroup[] = this.allowed;
   private term = '';
 

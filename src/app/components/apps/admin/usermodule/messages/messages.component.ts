@@ -152,10 +152,11 @@ export class MessagesComponent implements OnInit {
     });
   }
 
-  toggleTemplate(template: MessageTemplate): void {
+  toggleTemplate(template: MessageTemplate, box?: HTMLInputElement): void {
     this.api.saveTemplate(template.messageTemplateId, { body: template.body, providerTemplateName: template.providerTemplateName, isEnabled: !template.isEnabled }).subscribe({
       next: () => { template.isEnabled = !template.isEnabled; this.cdr.markForCheck(); },
-      error: error => this.showError(error),
+      // Not saved: the switch goes back. The model did not change, so Angular would leave the switch showing the wrong state.
+      error: error => { if (box) { box.checked = template.isEnabled; } this.showError(error); },
     });
   }
 
@@ -172,7 +173,16 @@ export class MessagesComponent implements OnInit {
       messagesEnabled: !!v.messagesEnabled, ownerPhone: v.ownerPhone || null,
       quietStartHour: Number(v.quietStartHour), quietEndHour: Number(v.quietEndHour), functionSheetPhones: v.functionSheetPhones || null,
     }).subscribe({
-      next: () => { this.saving = false; this.toast.success('Saved', 'Messaging settings updated.'); this.cdr.markForCheck(); },
+      next: () => {
+        this.saving = false;
+        // The banner at the top reads these: it said "switched off" after switching messaging on, until the page was reloaded.
+        if (this.settings) {
+          this.settings = { ...this.settings, messagesEnabled: !!v.messagesEnabled, ownerPhone: v.ownerPhone || null,
+            quietStartHour: Number(v.quietStartHour), quietEndHour: Number(v.quietEndHour), functionSheetPhones: v.functionSheetPhones || null };
+        }
+        this.toast.success('Saved', 'Messaging settings updated.');
+        this.cdr.markForCheck();
+      },
       error: error => { this.saving = false; this.showError(error); },
     });
   }

@@ -4,6 +4,8 @@
 
     @if (loading) {
       <div class="ui-skeleton" style="height: 40px;"></div>
+    } @else if (loadFailed) {
+      <p class="ui-small ui-err ef-none" role="alert">The follow-ups could not be loaded. <button type="button" class="ui-btn ui-btn-sm ui-btn-ghost" (click)="load()">Try again</button></p>
     } @else if (!rows.length) {
       <p class="ui-small ui-faint ef-none">Nothing planned yet.</p>
     } @else {
@@ -24,7 +26,8 @@
     }
 
     @if (canAdd && perm.has('followups.manage')) {
-      <form class="ef-form" [formGroup]="form" (ngSubmit)="add()">
+      <!-- (submit) stops here: this form sits inside the booking edit form, and a submit reaching that one saved the whole booking. -->
+      <form class="ef-form" [formGroup]="form" (ngSubmit)="add()" (submit)="$event.stopPropagation()">
         <input class="ui-input" type="date" formControlName="dueDate" [min]="todayIso" aria-label="Follow-up day">
         <select class="ui-select" formControlName="type" aria-label="Contact by">
           @for (t of types; track t.value) { <option [value]="t.value">{{ t.label }}</option> }

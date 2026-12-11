@@ -58,7 +58,8 @@
           <span class="cr-compare-val">{{viewdails.personName}}</span>
           <span class="cr-compare-val cr-compare-val-new">{{changedetails.personName}}</span>
         </div>
-        <div class="cr-compare-row" [class.cr-changed]="fieldChanged(viewdails.createdDate, changedetails.createdDate)">
+        <!-- Never marked as changed: a request cannot change when the enquiry was entered; the request's own date is not an edit. -->
+        <div class="cr-compare-row">
           <span class="cr-compare-field">Entry date</span>
           <span class="cr-compare-val">{{viewdails.createdDate|date:"dd MMM yyyy"}}</span>
           <span class="cr-compare-val cr-compare-val-new">{{changedetails.createdDate|date:"dd MMM yyyy"}}</span>
@@ -130,7 +131,6 @@
             }
           </span>
         </div>
-        @if (activeTab !== 'all') {
           <div class="cr-compare-row" [class.cr-changed]="fieldChanged(viewdails.eventStatusName, changedetails.eventStatusName)">
             <span class="cr-compare-field">Status</span>
             <span class="cr-compare-val">{{viewdails.eventStatusName}}</span>
@@ -165,7 +165,6 @@
             <span class="cr-compare-val">{{viewdails.comment}}</span>
             <span class="cr-compare-val cr-compare-val-new">{{changedetails.comment}}</span>
           </div>
-        }
       </div>
     }
   </div>

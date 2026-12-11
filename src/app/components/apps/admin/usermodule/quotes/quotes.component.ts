@@ -195,10 +195,13 @@ export class QuotesComponent implements OnInit {
     });
   }
 
+  /** One list answer at a time: a slower answer for the tab or search left behind showed under the new one (UI review, 11 Dec 2026). */
+  private readonly list = new Latest();
+
   load(page: number): void {
     this.loading = true;
     this.loadFailed = false;
-    this.billing.quotes(this.status, this.search, page, this.pageSize).subscribe({
+    this.list.run(this.billing.quotes(this.status, this.search, page, this.pageSize), {
       next: result => { this.rows = result.items; this.total = result.total; this.page = page; this.loading = false; this.cdr.markForCheck(); },
       error: () => { this.loading = false; this.loadFailed = true; this.cdr.markForCheck(); },
     });
@@ -390,12 +393,24 @@ export class QuotesComponent implements OnInit {
     });
   }
 
+  /** Asked first: one click fixed what the customer owes (accepted), or closed the quote (declined). */
   accept(): void {
-    this.move('accept', 'Quote accepted.');
+    if (!this.quote) { return; }
+    const total = Number(this.quote.total).toLocaleString('en-IN', { style: 'currency', currency: 'INR' });
+    Swal.fire({
+      icon: 'question', titleText: `Mark ${this.quote.number} as accepted?`,
+      text: `The customer then owes ${total} for this booking, and the quote can no longer be revised.`,
+      showCancelButton: true, confirmButtonText: 'Customer accepted', cancelButtonText: 'Not yet',
+    }).then(a => { if (a.isConfirmed) { this.move('accept', 'Quote accepted.'); } });
   }
 
   reject(): void {
-    this.move('reject', 'Quote marked as rejected.');
+    if (!this.quote) { return; }
+    Swal.fire({
+      icon: 'warning', titleText: `Mark ${this.quote.number} as declined?`,
+      text: 'The quote is closed. It can still be revised into a new version afterwards.',
+      showCancelButton: true, confirmButtonText: 'Customer declined', cancelButtonText: 'Not yet', customClass: { confirmButton: 'ui-swal-danger' },
+    }).then(a => { if (a.isConfirmed) { this.move('reject', 'Quote marked as rejected.'); } });
   }
 
   private move(action: 'send' | 'accept' | 'reject', message: string): void {

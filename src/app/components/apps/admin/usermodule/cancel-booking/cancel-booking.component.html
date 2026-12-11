@@ -30,7 +30,7 @@
         <p class="ui-err" role="alert">{{ plan.cannotCancel }}</p>
       } @else {
         <p class="ui-small ui-faint cb-lead">
-          {{ plan.guestName }}@if (plan.eventDate) {, {{ plan.eventDate | date:'dd MMM yyyy' }}}@if (plan.daysBefore != null) { ({{ plan.daysBefore }} days away)}.
+          {{ plan.guestName }}@if (plan.eventDate) {, {{ plan.eventDate | date:'dd MMM yyyy' }}}@if (plan.daysBefore != null) { ({{ plan.daysBefore === 0 ? 'today' : plan.daysBefore < 0 ? (-plan.daysBefore === 1 ? '1 day ago' : -plan.daysBefore + ' days ago') : plan.daysBefore === 1 ? '1 day away' : plan.daysBefore + ' days away' }})}.
           The halls are released, sent or signed agreements are voided, the customer's links are switched off, the payment plan is
           removed and open follow-ups are closed. This cannot be undone: a new booking would be made instead.
         </p>

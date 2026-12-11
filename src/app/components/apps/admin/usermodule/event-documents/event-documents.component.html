@@ -2,11 +2,13 @@
   <section class="ui-card ed-card" aria-label="Booking agreement">
     <header class="ui-card-head ed-head">
       <div><span class="ui-kicker">E-sign</span><h2>Booking agreement</h2></div>
-      @if (canManage && !hasOpen) { <button type="button" class="ui-btn ui-btn-sm" (click)="create()" [disabled]="busy">Write the agreement</button> }
+      @if (canManage && !hasOpen && !loading && !failed) { <button type="button" class="ui-btn ui-btn-sm" (click)="create()" [disabled]="busy">Write the agreement</button> }
     </header>
     @if (error) { <div class="ui-note ui-danger ed-error" role="alert">{{ error }}</div> }
     @if (loading) {
       <div class="ed-pad"><div class="ui-skeleton" style="height: 64px;"></div></div>
+    } @else if (failed) {
+      <app-empty-state tone="error" title="The agreements could not be loaded" text="Please try again."><button type="button" class="ui-btn" (click)="loading = true; load()">Try again</button></app-empty-state>
     } @else if (!agreements.length) {
       <app-empty-state icon="file" title="No agreement yet" text="Once the customer has accepted a quote, write one from your template and send it; the customer signs it on their booking page."></app-empty-state>
     }

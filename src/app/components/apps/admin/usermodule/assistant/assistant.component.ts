@@ -78,13 +78,30 @@ export class AssistantComponent implements OnInit {
   }
 
   ngOnInit(): void {
-    this.api.status().subscribe({ next: s => { this.status = s; this.cdr.markForCheck(); } });
-    this.api.attention().subscribe({
-      next: a => { this.attention = a; this.loadingAttention = false; this.cdr.markForCheck(); },
-      error: () => { this.loadingAttention = false; this.cdr.markForCheck(); },
+    this.api.status().subscribe({
+      next: s => { this.status = s; this.cdr.markForCheck(); },
+      error: () => { this.statusFailed = true; this.cdr.markForCheck(); },
     });
+    this.loadAttention();
     const id = Number(this.route.snapshot.paramMap.get('id'));
     if (id) { this.choose({ eventsId: id, guestName: null }); }
+  }
+
+  /** Whether the assistant is on could not be found out: the Ask buttons stay off, and the page says why. */
+  statusFailed = false;
+  /** The attention list could not be loaded (it showed "Nothing is slipping" instead). */
+  attentionFailed = false;
+  /** The History tab is loading, or could not be loaded (it showed "Nothing asked yet" for both). */
+  loadingHistory = false;
+  historyFailed = false;
+
+  loadAttention(): void {
+    this.loadingAttention = true;
+    this.attentionFailed = false;
+    this.api.attention().subscribe({
+      next: a => { this.attention = a; this.loadingAttention = false; this.cdr.markForCheck(); },
+      error: () => { this.attention = []; this.attentionFailed = true; this.loadingAttention = false; this.cdr.markForCheck(); },
+    });
   }
 
   get canAsk(): boolean { return !!this.status?.enabled && !!this.status?.ready; }
@@ -104,6 +121,7 @@ export class AssistantComponent implements OnInit {
     this.term = '';
     this.summary = null; this.steps = []; this.reply = null; this.replyText = ''; this.quote = null; this.quoteMade = null; this.history = []; this.hpg.reset(); this.error = null;
     this.tab = 'summary';
+    this.busy = false;   // an answer still on its way for the booking left behind is dropped when it comes (run)
     window.scrollTo({ top: 0, behavior: 'smooth' });
     this.cdr.markForCheck();
   }
@@ -112,8 +130,19 @@ export class AssistantComponent implements OnInit {
     this.tab = tab;
     this.error = null;
     if (tab === 'history' && this.selected) {
-      this.api.history(this.selected.eventsId).subscribe({ next: h => { this.history = h; this.hpg.reset(); this.cdr.markForCheck(); }, error: () => { this.history = []; this.hpg.reset(); this.cdr.markForCheck(); } });
+      this.loadHistory();
     }
+  }
+
+  loadHistory(): void {
+    if (!this.selected) { return; }
+    const id = this.selected.eventsId;
+    this.loadingHistory = true;
+    this.historyFailed = false;
+    this.api.history(id).subscribe({
+      next: h => { if (this.selected?.eventsId !== id) { return; } this.history = h; this.hpg.reset(); this.loadingHistory = false; this.cdr.markForCheck(); },
+      error: () => { if (this.selected?.eventsId !== id) { return; } this.history = []; this.hpg.reset(); this.loadingHistory = false; this.historyFailed = true; this.cdr.markForCheck(); },
+    });
   }
 
   // ---- asking -----------------------------------------------------------------------------------------------------------
@@ -121,9 +150,12 @@ export class AssistantComponent implements OnInit {
   private run<T>(call: import('rxjs').Observable<T>, done: (r: T) => void): void {
     this.busy = true;
     this.error = null;
+    // The answer belongs to the booking it was asked about. Another booking chosen meanwhile drops it: it used to appear under
+    // the new booking, where "Add as follow-up" or "Make a draft quote" then saved it on the wrong one.
+    const askedFor = this.selected?.eventsId;
     call.subscribe({
-      next: r => { this.busy = false; done(r); this.cdr.markForCheck(); },
-      error: e => { this.busy = false; this.error = errorText(e, 'The assistant could not answer. Please try again.'); this.cdr.markForCheck(); },
+      next: r => { if (this.selected?.eventsId !== askedFor) { return; } this.busy = false; done(r); this.cdr.markForCheck(); },
+      error: e => { if (this.selected?.eventsId !== askedFor) { return; } this.busy = false; this.error = errorText(e, 'The assistant could not answer. Please try again.'); this.cdr.markForCheck(); },
     });
   }
 

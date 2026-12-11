@@ -83,6 +83,7 @@
           <option [value]="'' + item.eventStatusId">{{ item.eventStatusName }}</option>
         }
       </select>
+      @if (form.controls.eventStatusId.invalid && form.controls.eventStatusId.touched) { <span class="ui-err">Choose a status.</span> }
     </div>
 
     <div class="ui-field ee-wide">
@@ -104,11 +105,13 @@
     <div class="ui-field">
       <label for="ee-guestCount">Expected guests</label>
       <input id="ee-guestCount" class="ui-input" type="number" min="1" max="100000" inputmode="numeric" formControlName="guestCount">
+      @if (form.controls.guestCount.invalid && form.controls.guestCount.touched) { <span class="ui-err">Enter at least 1 guest, or leave it blank.</span> }
     </div>
 
     <div class="ui-field">
       <label for="ee-budget">Budget (₹)</label>
       <input id="ee-budget" class="ui-input" type="number" min="0" inputmode="decimal" formControlName="budget">
+      @if (form.controls.budget.invalid && form.controls.budget.touched) { <span class="ui-err">The budget cannot be below zero.</span> }
     </div>
 
     <div class="ui-field ee-wide">

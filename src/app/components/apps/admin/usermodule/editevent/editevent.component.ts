@@ -1,4 +1,4 @@
-import { Component, ChangeDetectionStrategy, ChangeDetectorRef, EventEmitter, Input, OnInit, Output, inject } from '@angular/core';
+import { Component, ChangeDetectionStrategy, ChangeDetectorRef, ElementRef, EventEmitter, Input, OnInit, Output, inject } from '@angular/core';
 import { AbstractControl, FormControl, FormGroup, ValidationErrors, Validators } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Observable, forkJoin, of } from 'rxjs';
@@ -89,6 +89,7 @@ export class EditeventComponent implements OnInit {
   error: string | null = null;
 
   private calendar = inject(CalenderService);
+  private hostRef = inject<ElementRef<HTMLElement>>(ElementRef);
   private eventsData = inject(EventDataService);
   private reports = inject(ReportsService);
   private leadSourcesService = inject(LeadSourcesService);
@@ -220,6 +221,9 @@ export class EditeventComponent implements OnInit {
     // An Open enquiry can be saved as it is (the Daily Report used to refuse it without saying why).
     if (this.form.invalid || this.status == null) {
       this.form.markAllAsTouched();
+      this.cdr.markForCheck();
+      // Save is in the dialog's footer, outside the form, so nothing showed where the mistake was: go to the first one.
+      setTimeout(() => this.hostRef.nativeElement.querySelector<HTMLElement>('.ng-invalid:is(input, select, textarea), ng-select.ng-invalid input')?.focus());
       return;
     }
 

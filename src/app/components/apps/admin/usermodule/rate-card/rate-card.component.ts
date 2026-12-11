@@ -120,7 +120,7 @@ export class RateCardComponent implements OnInit {
     Swal.fire({
       icon: 'warning',
       titleText: `Delete "${item.name}"?`,
-      text: 'Quotes already made keep their own copy. To stop offering it without deleting, untick Active instead.',
+      text: 'Quotes already made keep their own copy. To stop offering it without deleting, untick Offered now instead.',
       showCancelButton: true,
       confirmButtonText: 'Delete',
       customClass: { confirmButton: 'ui-swal-danger' },   // destructive (Phase 08.1, I9)

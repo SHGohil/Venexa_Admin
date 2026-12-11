@@ -99,7 +99,9 @@ export class PortalComponent implements OnInit, OnDestroy {
         this.amount = v.suggestedAmount;
         this.cdr.markForCheck();
       },
-      error: () => { this.unavailable = true; this.loading = false; this.cdr.markForCheck(); },
+      // A refresh after accepting, signing or paying that fails once keeps the page as it was: only a first load that fails
+      // means the link cannot be used ("This page is not available" replaced a page the customer had just paid on).
+      error: () => { if (!this.view) { this.unavailable = true; } this.loading = false; this.cdr.markForCheck(); },
     });
   }
 
@@ -322,7 +324,14 @@ export class PortalComponent implements OnInit, OnDestroy {
             this.cdr.markForCheck();
           }
         },
-        error: () => { if (tries >= 20) { this.stopPolling(); this.paying = false; this.cdr.markForCheck(); } },
+        error: () => {
+          if (tries >= 20) {
+            this.stopPolling();
+            this.paying = false;
+            this.payMessage = 'We have not heard back from the bank yet. If money was taken it will show here shortly; no need to pay again.';
+            this.cdr.markForCheck();
+          }
+        },
       });
     };
     this.poll = setInterval(check, 3000);

@@ -94,7 +94,7 @@
         <input class="ui-input" type="date" id="endDate" [(ngModel)]="endDate" [min]="startDate">
       </div>
       <div class="dr-range-actions">
-        <button type="button" class="ui-btn ui-btn-primary" (click)="filterData()">Search dates</button>
+        <button type="button" class="ui-btn ui-btn-primary" (click)="filterData()" [disabled]="searching">{{ searching ? 'Searching…' : 'Search dates' }}</button>
         @if (searched || narrowed || startDate || endDate) {
           <button type="button" class="ui-btn ui-btn-ghost" (click)="clearFilter()">Clear all</button>
         }
@@ -125,7 +125,7 @@
       } @else if (activeTab === 'history') {
         <app-empty-state icon="calender" title="No past bookings here" text="Bookings in this tab that are already over appear here."></app-empty-state>
       } @else {
-        <app-empty-state icon="calender" title="Nothing coming up here" text="No upcoming bookings in this tab. Earlier ones are under History, or search a date range."></app-empty-state>
+        <app-empty-state icon="calender" title="Nothing coming up here" text="No upcoming bookings in this tab. Search a date range to see earlier ones."></app-empty-state>
       }
     } @else {
       <app-booking-table [rows]="shownRows" [daysOpen]="activeTab === 'all' || activeTab === 'tentative'" (open)="onviewdeails($event, content)"></app-booking-table>

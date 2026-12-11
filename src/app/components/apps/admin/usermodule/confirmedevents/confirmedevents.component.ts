@@ -35,11 +35,17 @@ export class ConfirmedeventsComponent implements OnInit {
 {
   this.viewdails = null;   // not the previous booking's details while this one loads
   this.modalService.open(content, { size: 'lg'})
-this.geteventdetails(val.eventsId)
+this.geteventdetails(val.eventsId, val)
 }
-geteventdetails(id: number) {
-  this.service.getEventdetails(id).subscribe((apidata: any) => {
-    this.viewdails = apidata;
+/** The booking being opened: a slower answer for the one opened before must not replace it. */
+private detailsFor: number | null = null;
+
+geteventdetails(id: number, row?: any) {
+  this.detailsFor = id;
+  // A failed load shows what the list row already has, not a skeleton for good (as the Daily Report does).
+  this.service.getEventdetails(id).subscribe({
+    next: (apidata: any) => { if (this.detailsFor === id) this.viewdails = apidata; },
+    error: () => { if (this.detailsFor === id) this.viewdails = row ?? null; },
   });
  }
   /** Loads one page of confirmed events (the server pages them; the total comes from X-Total-Count). */

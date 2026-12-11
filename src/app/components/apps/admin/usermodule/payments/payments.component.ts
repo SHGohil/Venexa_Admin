@@ -69,13 +69,20 @@ export class PaymentsComponent implements OnInit {
   }
 
   private find(term: string): void {
-    if (term.trim().length < 2) { this.search.stop(); this.choices = []; this.searching = false; this.cdr.markForCheck(); return; }
+    if (term.trim().length < 2) { this.search.stop(); this.choices = []; this.searching = false; this.answeredFor = null; this.cdr.markForCheck(); return; }
     this.searching = true;
-    this.search.run(this.payments.eventSearch(term.trim()), {   // the answer for what was typed last (review UI-9)
-      next: choices => { this.choices = choices; this.searching = false; this.cdr.markForCheck(); },
-      error: () => { this.searching = false; this.cdr.markForCheck(); },
+    this.searchFailed = false;
+    const asked = term.trim();
+    this.search.run(this.payments.eventSearch(asked), {   // the answer for what was typed last (review UI-9)
+      next: choices => { this.choices = choices; this.searching = false; this.answeredFor = asked; this.cdr.markForCheck(); },
+      error: () => { this.choices = []; this.searching = false; this.searchFailed = true; this.answeredFor = asked; this.cdr.markForCheck(); },
     });
   }
+
+  /** What the last answer was for: "No booking matches" is said only for what is in the box now, not while typing. */
+  answeredFor: string | null = null;
+  searchFailed = false;
+  get noMatch(): boolean { return !this.searching && !this.choices.length && this.answeredFor !== null && this.answeredFor === this.term.trim(); }
 
   open(eventId: number): void {
     this.router.navigate(['/payments/event', eventId]);

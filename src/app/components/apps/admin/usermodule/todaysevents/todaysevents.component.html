@@ -2,7 +2,7 @@
   <div class="ui-stack-lg">
     <app-page-header title="Today's Events" subtitle="{{currentDate}}{{ count == null ? '' : ' &middot; ' + (count === 1 ? '1 booking' : count + ' bookings') }}">
       @if (perm.has('events.create')) {
-        <button class="ui-btn ui-btn-primary" (click)="adddailyquery()">New enquiry</button>
+        <a routerLink="/daily-query" class="ui-btn ui-btn-primary">New enquiry</a>
       }
     </app-page-header>
 
@@ -32,6 +32,4 @@
   </div>
 </ng-template>
 
-@if (!showtab) {
-  <app-addquery></app-addquery>
-}
+<!-- "New enquiry" opens the enquiry page itself, as the dashboard does, instead of swapping the form into this page. -->

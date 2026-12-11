@@ -18,7 +18,7 @@
               <td data-label="Date" class="ui-tabular">{{ n.creditDate | date:'dd MMM yyyy' }}</td>
               <td data-label="Reason">{{ n.reason }}</td>
               <td data-label="Amount" class="ui-num ui-tabular"><b>₹{{ n.total | number:'1.2-2' }}</b></td>
-              <td class="ui-actions-cell"><app-document-actions kind="creditnote" [id]="n.creditNoteId" label="credit note"></app-document-actions></td>
+              <td class="ui-actions-cell"><app-document-actions kind="creditnote" [id]="n.creditNoteId" [number]="n.number" label="credit note"></app-document-actions></td>
             </tr>
           }
         </tbody>
@@ -47,8 +47,10 @@
     <p class="ui-help cn-intro">Raise the quantity of anything being credited, or add a line of your own (for example a goodwill discount). GST is worked out the same way as on the invoice. At most ₹{{ remaining | number:'1.2-2' }} can still be credited.</p>
 
     <div class="ui-field">
-      <label for="cnReason">Why is this being credited?</label>
-      <input id="cnReason" class="ui-input" [(ngModel)]="reason" maxlength="300" placeholder="For example: Discount agreed after the booking">
+      <label for="cnReason">Why is this being credited? <span class="ui-req" aria-hidden="true">*</span></label>
+      <input id="cnReason" class="ui-input" [(ngModel)]="reason" maxlength="300" placeholder="For example: Discount agreed after the booking" aria-required="true" aria-describedby="cnReasonHelp">
+      <!-- Issue credit note waits for a reason: said here, or the button looked broken. -->
+      @if (preview && !reason.trim()) { <span id="cnReasonHelp" class="ui-err">Give a reason to issue the credit note: it is printed on it.</span> }
     </div>
 
     <div class="ui-table-wrap">

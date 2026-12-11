@@ -11,7 +11,7 @@
     <!-- ===== vendors ===== -->
     @if (tab === 'vendors') {
       <div class="ui-card-head vn-head">
-        <input type="search" class="ui-input vn-search" aria-label="Search vendors" placeholder="Search by name, phone, GSTIN or what they supply" [(ngModel)]="search" (keyup.enter)="load()" (search)="load()">
+        <input type="search" class="ui-input vn-search" aria-label="Search vendors" placeholder="Search by name, phone, GSTIN or what they supply" [(ngModel)]="search" (ngModelChange)="typed()" (keyup.enter)="load()" (search)="load()">
         <label class="vn-check"><input type="checkbox" [(ngModel)]="showOff" (ngModelChange)="load()"> Show switched-off vendors</label>
         @if (canManage && !form) { <button type="button" class="ui-btn ui-btn-primary" (click)="add()">Add a vendor</button> }
       </div>
@@ -53,11 +53,11 @@
             <tbody>
               @for (v of vendors; track v.vendorId) {
                 <tr [class.vn-off]="!v.isActive">
-                  <td>{{ v.name }}<div class="ui-small ui-faint">{{ v.category }}@if (!v.isActive) { · switched off }</div></td>
-                  <td>{{ v.contactName }}<div class="ui-small ui-faint">{{ v.phone }}@if (v.email) { · {{ v.email }} }</div></td>
-                  <td class="ui-small">{{ v.gstin || 'Not registered' }}<div class="ui-faint">{{ v.pan || 'No PAN' }}</div></td>
-                  <td class="ui-num ui-tabular">{{ v.bills }}<div class="ui-small ui-faint">₹{{ v.billed | number:'1.2-2' }}</div></td>
-                  <td class="ui-num ui-tabular">₹{{ v.owed | number:'1.2-2' }}@if (v.advances > 0) { <div class="ui-small ui-faint">₹{{ v.advances | number:'1.2-2' }} advanced, no bill yet</div> }</td>
+                  <td data-label="Vendor">{{ v.name }}<div class="ui-small ui-faint">{{ v.category }}@if (!v.isActive) { · switched off }</div></td>
+                  <td data-label="Contact">{{ v.contactName }}<div class="ui-small ui-faint">{{ v.phone }}@if (v.email) { · {{ v.email }} }</div></td>
+                  <td data-label="GSTIN / PAN" class="ui-small">{{ v.gstin || 'Not registered' }}<div class="ui-faint">{{ v.pan || 'No PAN' }}</div></td>
+                  <td data-label="Bills" class="ui-num ui-tabular">{{ v.bills }}<div class="ui-small ui-faint">₹{{ v.billed | number:'1.2-2' }}</div></td>
+                  <td data-label="Still owed" class="ui-num ui-tabular">₹{{ v.owed | number:'1.2-2' }}@if (v.advances > 0) { <div class="ui-small ui-faint">₹{{ v.advances | number:'1.2-2' }} advanced, no bill yet</div> }</td>
                   <td class="vn-row-actions">@if (canManage) { <button type="button" class="ui-btn ui-btn-sm ui-btn-ghost" (click)="edit(v)">Change</button> }</td>
                 </tr>
               }
@@ -85,13 +85,13 @@
             <tbody>
               @for (d of dues; track d.vendorBillId) {
                 <tr>
-                  <td>{{ d.vendorName }}<div class="ui-small ui-faint">{{ d.category }}</div></td>
-                  <td>{{ d.billNumber }}<div class="ui-small ui-faint">{{ d.billDate | date:'dd MMM yyyy' }}</div></td>
-                  <td><a [routerLink]="['/bookings', d.eventsId]">{{ d.guestName || ('Booking ' + d.eventsId) }}</a><div class="ui-small ui-faint">{{ d.eventDate | date:'dd MMM yyyy' }}</div></td>
-                  <td class="ui-num ui-tabular">{{ ageOf(d.billDate) }}</td>
-                  <td class="ui-num ui-tabular">{{ d.total | number:'1.2-2' }}</td>
-                  <td class="ui-num ui-tabular">{{ d.paid + d.tds | number:'1.2-2' }}</td>
-                  <td class="ui-num ui-tabular vn-strong">{{ d.due | number:'1.2-2' }}</td>
+                  <td data-label="Vendor">{{ d.vendorName }}<div class="ui-small ui-faint">{{ d.category }}</div></td>
+                  <td data-label="Bill">{{ d.billNumber }}<div class="ui-small ui-faint">{{ d.billDate | date:'dd MMM yyyy' }}</div></td>
+                  <td data-label="Booking"><a [routerLink]="['/bookings', d.eventsId]">{{ d.guestName || ('Booking ' + d.eventsId) }}</a><div class="ui-small ui-faint">{{ d.eventDate | date:'dd MMM yyyy' }}</div></td>
+                  <td data-label="Days" class="ui-num ui-tabular">{{ ageOf(d.billDate) }}</td>
+                  <td data-label="Total" class="ui-num ui-tabular">{{ d.total | number:'1.2-2' }}</td>
+                  <td data-label="Paid + TDS" class="ui-num ui-tabular">{{ d.paid + d.tds | number:'1.2-2' }}</td>
+                  <td data-label="Owed" class="ui-num ui-tabular vn-strong">{{ d.due | number:'1.2-2' }}</td>
                 </tr>
               }
             </tbody>
@@ -109,11 +109,11 @@
             <tbody>
               @for (a of advances; track a.payment.vendorPaymentId) {
                 <tr>
-                  <td>{{ a.vendorName }}</td>
-                  <td>{{ a.payment.paidOn | date:'dd MMM yyyy' }}<div class="ui-small ui-faint">{{ a.payment.mode }}@if (a.payment.reference) { · {{ a.payment.reference }} }</div></td>
-                  <td><a [routerLink]="['/bookings', a.eventsId]">{{ a.guestName || ('Booking ' + a.eventsId) }}</a><div class="ui-small ui-faint">{{ a.eventDate | date:'dd MMM yyyy' }}</div></td>
-                  <td class="ui-num ui-tabular">{{ ageOf(a.payment.paidOn) }}</td>
-                  <td class="ui-num ui-tabular vn-strong">{{ a.payment.amount + a.payment.tdsAmount | number:'1.2-2' }}</td>
+                  <td data-label="Vendor">{{ a.vendorName }}</td>
+                  <td data-label="Paid">{{ a.payment.paidOn | date:'dd MMM yyyy' }}<div class="ui-small ui-faint">{{ a.payment.mode }}@if (a.payment.reference) { · {{ a.payment.reference }} }</div></td>
+                  <td data-label="Booking"><a [routerLink]="['/bookings', a.eventsId]">{{ a.guestName || ('Booking ' + a.eventsId) }}</a><div class="ui-small ui-faint">{{ a.eventDate | date:'dd MMM yyyy' }}</div></td>
+                  <td data-label="Days" class="ui-num ui-tabular">{{ ageOf(a.payment.paidOn) }}</td>
+                  <td data-label="Paid + TDS" class="ui-num ui-tabular vn-strong">{{ a.payment.amount + a.payment.tdsAmount | number:'1.2-2' }}</td>
                 </tr>
               }
             </tbody>
@@ -146,12 +146,12 @@
             <tbody>
               @for (m of margins; track m.eventsId) {
                 <tr>
-                  <td><a [routerLink]="['/bookings', m.eventsId]">{{ m.guestName || ('Booking ' + m.eventsId) }}</a></td>
-                  <td>{{ m.eventDate | date:'dd MMM yyyy' }}</td>
-                  <td class="ui-num ui-tabular">{{ m.revenue | number:'1.2-2' }}<div class="ui-small ui-faint">{{ m.revenueBasis }}</div></td>
-                  <td class="ui-num ui-tabular">{{ m.cost | number:'1.2-2' }}</td>
-                  <td class="ui-num ui-tabular" [class.vn-loss]="m.margin < 0">{{ m.margin | number:'1.2-2' }}</td>
-                  <td class="ui-num ui-tabular">{{ m.marginPercent === null ? '–' : (m.marginPercent | number:'1.1-1') }}</td>
+                  <td data-label="Booking"><a [routerLink]="['/bookings', m.eventsId]">{{ m.guestName || ('Booking ' + m.eventsId) }}</a></td>
+                  <td data-label="Event date">{{ m.eventDate | date:'dd MMM yyyy' }}</td>
+                  <td data-label="Income" class="ui-num ui-tabular">{{ m.revenue | number:'1.2-2' }}<div class="ui-small ui-faint">{{ m.revenueBasis }}</div></td>
+                  <td data-label="Vendor cost" class="ui-num ui-tabular">{{ m.cost | number:'1.2-2' }}</td>
+                  <td data-label="Margin" class="ui-num ui-tabular" [class.vn-loss]="m.margin < 0">{{ m.margin | number:'1.2-2' }}</td>
+                  <td data-label="%" class="ui-num ui-tabular">{{ m.marginPercent === null ? '–' : (m.marginPercent | number:'1.1-1') }}</td>
                 </tr>
               }
             </tbody>
@@ -175,7 +175,7 @@
             <thead><tr><th>Month</th><th>Section</th><th class="ui-num">Payments</th><th class="ui-num">TDS</th><th>Deposit by</th></tr></thead>
             <tbody>
               @for (m of tdsMonths; track m.month + m.section) {
-                <tr><td>{{ m.month | date:'MMM yyyy' }}</td><td>{{ m.section }}</td><td class="ui-num ui-tabular">{{ m.payments }}</td><td class="ui-num ui-tabular vn-strong">{{ m.tds | number:'1.2-2' }}</td><td>{{ m.depositDue | date:'dd MMM yyyy' }}</td></tr>
+                <tr><td data-label="Month">{{ m.month | date:'MMM yyyy' }}</td><td data-label="Section">{{ m.section }}</td><td data-label="Payments" class="ui-num ui-tabular">{{ m.payments }}</td><td data-label="TDS" class="ui-num ui-tabular vn-strong">{{ m.tds | number:'1.2-2' }}</td><td data-label="Deposit by">{{ m.depositDue | date:'dd MMM yyyy' }}</td></tr>
               }
             </tbody>
           </table>
@@ -186,9 +186,9 @@
             <tbody>
               @for (r of tdsRows; track r.vendorPaymentId) {
                 <tr>
-                  <td>{{ r.deductedOn | date:'dd MMM yyyy' }}</td><td>{{ r.paidOn | date:'dd MMM yyyy' }}</td><td>{{ r.vendorName }}</td><td [class.vn-loss]="!r.pan">{{ r.pan || 'No PAN' }}</td><td>{{ r.billNumber }}</td>
-                  <td class="ui-num ui-tabular">{{ r.billTaxable === null ? '' : (r.billTaxable | number:'1.2-2') }}</td><td class="ui-num ui-tabular">{{ r.paid | number:'1.2-2' }}</td>
-                  <td class="ui-num ui-tabular">{{ r.tds | number:'1.2-2' }}</td><td>{{ r.section }}@if (r.rate !== null) { ({{ r.rate }}%) }</td><td>{{ r.quarter }}</td>
+                  <td data-label="Deducted on">{{ r.deductedOn | date:'dd MMM yyyy' }}</td><td data-label="Paid on">{{ r.paidOn | date:'dd MMM yyyy' }}</td><td data-label="Vendor">{{ r.vendorName }}</td><td data-label="PAN" [class.vn-loss]="!r.pan">{{ r.pan || 'No PAN' }}</td><td data-label="Bill">{{ r.billNumber }}</td>
+                  <td data-label="Before GST" class="ui-num ui-tabular">{{ r.billTaxable === null ? '' : (r.billTaxable | number:'1.2-2') }}</td><td data-label="Paid" class="ui-num ui-tabular">{{ r.paid | number:'1.2-2' }}</td>
+                  <td data-label="TDS" class="ui-num ui-tabular">{{ r.tds | number:'1.2-2' }}</td><td data-label="Section">{{ r.section }}@if (r.rate !== null) { ({{ r.rate }}%) }</td><td data-label="Quarter">{{ r.quarter }}</td>
                 </tr>
               }
             </tbody>

@@ -1,3 +1,4 @@
+import { Latest } from 'src/app/shared/utils/latest';
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { AuditRow, AuditService } from 'src/app/shared/services/audit.service';
 
@@ -44,10 +45,13 @@ export class AuditComponent implements OnInit {
     this.load(1);
   }
 
+  /** One page answer at a time: a slower answer for the filter left behind showed under the new one. */
+  private readonly latest = new Latest();
+
   load(page: number): void {
     this.loading = true;
     this.failed = false;
-    this.audit.page(page, this.pageSize, this.filter).subscribe({
+    this.latest.run(this.audit.page(page, this.pageSize, this.filter), {
       next: result => {
         this.rows = result.items;
         this.total = result.total;

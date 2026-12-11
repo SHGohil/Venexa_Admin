@@ -187,7 +187,7 @@ else{
     guestName:val.guestName,
     phonenumber:val.phonenumber,
     venueIds:val.venueIds,
-    eventTypeId:val.eventType.eventTypeId,
+    eventTypeId:val.eventType?.eventTypeId ?? null,   // a request with no event type made Approve throw
     eventTimeIds:val.eventTimeIds,
     eventStatusId:val.eventStatusId,
     eventFoodtypeId:val.eventFoodtypeId,

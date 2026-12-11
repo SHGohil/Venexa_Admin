@@ -5,6 +5,7 @@ import { ModalService } from 'src/app/shared/services/modal.service';
 import { PermissionService } from 'src/app/shared/services/permission.service';
 import { ToastService } from 'src/app/shared/services/toast.service';
 import Swal from 'sweetalert2';
+import { Latest } from 'src/app/shared/utils/latest';
 
 /**
  * One screen for the reference lists the booking forms draw on (venues, time slots, food types, event types,
@@ -58,10 +59,13 @@ export class MasterDataComponent implements OnInit {
     this.load();
   }
 
+  /** One list answer at a time: a slower answer for the list left behind showed under this one, with blank names. */
+  private readonly latest = new Latest();
+
   load(): void {
     this.loading = true;
     this.failed = false;
-    this.api.list(this.active).subscribe({
+    this.latest.run(this.api.list(this.active), {
       next: rows => { this.rows = rows; this.filter(); this.loading = false; this.cdr.markForCheck(); },
       error: () => { this.rows = []; this.filter(); this.failed = true; this.loading = false; this.cdr.markForCheck(); },
     });

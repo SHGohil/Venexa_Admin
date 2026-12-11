@@ -33,6 +33,8 @@ export class DocumentActionsComponent {
 
   /** The words shown in the dialog: "quote", "invoice"... */
   @Input() label = 'document';
+  /** The document's own number (INV/2026-27/0012), used for the file name: the customer and the accountant know it, not the id. */
+  @Input() number: string | null | undefined = null;
 
   @ViewChild('mailDialog') mailDialog!: TemplateRef<unknown>;
 
@@ -50,7 +52,8 @@ export class DocumentActionsComponent {
     this.docs.pdf(this.kind, this.id).subscribe({
       next: blob => {
         this.downloading = false;
-        FileSaver.saveAs(blob, `${this.label.replace(/\s+/g, '_')}_${this.id}.pdf`);
+        const name = this.number ? this.number.replace(/[\\/:*?"<>|\s]+/g, '-') : `${this.label.replace(/\s+/g, '_')}_${this.id}`;
+        FileSaver.saveAs(blob, `${name}.pdf`);
         this.cdr.markForCheck();
       },
       error: () => { this.downloading = false; Swal.fire({ icon: 'error', title: 'Could not download', text: 'The PDF could not be made. Please try again.' }); this.cdr.markForCheck(); },

@@ -79,10 +79,15 @@ export class ResetpasswordComponent implements OnInit {
   //   return '';
   // }
 
+  /** The change is on its way: a second click sent it again, which failed once the first had changed the password. */
+  saving = false;
+
   resetpassword(val) {
+    if (this.saving) { return; }
     this.isFormValidating = true;
 
     if (this.resetForm.valid) {
+      this.saving = true;
       this.rservice.reset(this.userid, val.currentPassword, val.password).subscribe({
         next: () => {
           // The password changed, so the current token no longer reflects reality.
@@ -95,6 +100,7 @@ export class ResetpasswordComponent implements OnInit {
           // Previously the failure branch was silent: a wrong current password
           // looked identical to a successful change.
           this.isFormValidating = false;
+          this.saving = false;
           Swal.fire({
             icon: 'error',
             title: 'Could not change password',

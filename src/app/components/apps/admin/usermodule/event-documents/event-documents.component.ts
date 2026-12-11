@@ -35,6 +35,8 @@ export class EventDocumentsComponent implements OnInit {
   agreements: AgreementRow[] = [];
   log: DocumentLogRow[] = [];
   loading = true;
+  /** The agreements could not be loaded: "No agreement yet" and "Write the agreement" would have been wrong. */
+  failed = false;
   busy = false;
   error: string | null = null;
 
@@ -49,7 +51,8 @@ export class EventDocumentsComponent implements OnInit {
 
   load(): void {
     if (this.perm.has('agreements.view')) {
-      this.docs.agreements(this.eventId).subscribe({ next: a => { this.agreements = a; this.loading = false; this.cdr.markForCheck(); }, error: () => { this.loading = false; this.cdr.markForCheck(); } });
+      this.failed = false;
+      this.docs.agreements(this.eventId).subscribe({ next: a => { this.agreements = a; this.loading = false; this.cdr.markForCheck(); }, error: () => { this.loading = false; this.failed = true; this.cdr.markForCheck(); } });
     } else { this.loading = false; }
     if (this.perm.has('documents.send')) {
       this.docs.log(this.eventId).subscribe({ next: l => { this.log = l; this.cdr.markForCheck(); }, error: () => {} });

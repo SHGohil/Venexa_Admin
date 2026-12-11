@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, HostListener, OnInit, inject } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, DestroyRef, HostListener, OnInit, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
 import { LAYOUT_STYLES, OperationsService, OpsLayout, OpsPack, OpsPerson, OpsTask, OpsStaffClash, TaskPriority } from 'src/app/shared/services/operations.service';
 import { PermissionService } from 'src/app/shared/services/permission.service';
@@ -63,10 +64,22 @@ export class OperationsEventComponent implements OnInit, HasUnsavedChanges {
   private staffSnap = '';
   private layoutSnap = '';
 
+  private destroyRef = inject(DestroyRef);
+
   ngOnInit(): void {
-    this.eventId = Number(this.route.snapshot.paramMap.get('id'));
     this.api.people().subscribe({ next: p => { this.people = p; this.cdr.markForCheck(); } });
-    this.load();
+    // The roster clash warning links to the other booking on this same page: the router keeps the component, so the page must
+    // follow the address, or it kept showing (and saving to) the first booking.
+    this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(params => {
+      const id = Number(params.get('id'));
+      if (id === this.eventId) { return; }
+      this.eventId = id;
+      this.pack = null;
+      this.loading = true;
+      this.failed = false;
+      this.cdr.markForCheck();
+      this.load();
+    });
   }
 
   get canManage(): boolean { return this.perm.has('operations.manage'); }
@@ -82,22 +95,37 @@ export class OperationsEventComponent implements OnInit, HasUnsavedChanges {
     });
   }
 
-  private load(): void {
+  /** Reloads the page. `saved` is the list just saved: its copy is replaced; any other list with changes not saved yet keeps them. */
+  private load(saved?: 'run' | 'staff' | 'layout'): void {
     this.loadClashes();
-    this.api.pack(this.eventId).subscribe({
-      next: p => { this.apply(p); this.loading = false; this.cdr.markForCheck(); },
+    const id = this.eventId;
+    this.api.pack(id).subscribe({
+      next: p => { if (id !== this.eventId) { return; } this.apply(p, saved); this.loading = false; this.cdr.markForCheck(); },
       error: () => { this.failed = true; this.loading = false; this.cdr.markForCheck(); },
     });
   }
 
-  private apply(p: OpsPack): void {
+  private apply(p: OpsPack, saved?: 'run' | 'staff' | 'layout'): void {
+    // A task saved, ticked or deleted reloads the page: a run of show, roster or layout being edited must not be thrown away by it.
+    const keepRun = this.runDirty && saved !== 'run';
+    const keepStaff = this.staffDirty && saved !== 'staff';
+    const keepLayout = this.layoutDirty && saved !== 'layout';
     this.pack = p;
-    this.run = p.runOfShow.map(r => ({ day: r.day.slice(0, 10), startTime: r.startTime, endTime: r.endTime ?? '', title: r.title, notes: r.notes ?? '', ownerUserId: r.ownerUserId }));
-    this.staff = p.staff.map(s => ({ userId: s.userId, name: s.userId ? '' : (s.name ?? ''), roleLabel: s.roleLabel, shiftStart: s.shiftStart ?? '', shiftEnd: s.shiftEnd ?? '', notes: s.notes ?? '' }));
-    if (p.layout) { this.layout = { ...p.layout }; }
-    this.runSnap = JSON.stringify(this.run);
-    this.staffSnap = JSON.stringify(this.staff);
-    this.layoutSnap = this.layoutKey();
+    const run = p.runOfShow.map(r => ({ day: r.day.slice(0, 10), startTime: r.startTime, endTime: r.endTime ?? '', title: r.title, notes: r.notes ?? '', ownerUserId: r.ownerUserId }));
+    const staff = p.staff.map(s => ({ userId: s.userId, name: s.userId ? '' : (s.name ?? ''), roleLabel: s.roleLabel, shiftStart: s.shiftStart ?? '', shiftEnd: s.shiftEnd ?? '', notes: s.notes ?? '' }));
+    this.runSnap = JSON.stringify(run);
+    this.staffSnap = JSON.stringify(staff);
+    if (!keepRun) { this.run = run; }
+    if (!keepStaff) { this.staff = staff; }
+    if (!keepLayout) {
+      if (p.layout) { this.layout = { ...p.layout }; }
+      this.layoutSnap = this.layoutKey();
+    } else {
+      const local = this.layout;
+      if (p.layout) { this.layout = { ...p.layout }; }
+      this.layoutSnap = this.layoutKey();
+      this.layout = local;
+    }
   }
 
   get runDirty(): boolean { return !!this.pack && JSON.stringify(this.run) !== this.runSnap; }
@@ -149,7 +177,7 @@ export class OperationsEventComponent implements OnInit, HasUnsavedChanges {
     this.api.saveRunOfShow(this.eventId, this.run.map(r => ({
       day: r.day || undefined, startTime: r.startTime, endTime: r.endTime || null, title: r.title, notes: r.notes || null, ownerUserId: r.ownerUserId,
     } as any))).subscribe({
-      next: () => { this.saving = false; this.toast.success('Saved', 'The run of show is updated.'); this.load(); },
+      next: () => { this.saving = false; this.toast.success('Saved', 'The run of show is updated.'); this.load('run'); },
       error: e => this.fail(e, 'Please check the lines.'),
     });
   }
@@ -179,11 +207,15 @@ export class OperationsEventComponent implements OnInit, HasUnsavedChanges {
     });
   }
 
+  /** Tasks being ticked: a second click before the first answer would send the opposite and leave the task where it was. */
+  readonly busy = new Set<number>();
+
   tick(task: OpsTask): void {
-    if (!this.canTick) { return; }
+    if (!this.canTick || this.busy.has(task.eventTaskId)) { return; }
+    this.busy.add(task.eventTaskId);
     this.api.setDone(task.eventTaskId, !task.done).subscribe({
-      next: u => { Object.assign(task, { done: u.done, doneAt: u.doneAt, doneByName: u.doneByName, overdue: u.overdue }); this.cdr.markForCheck(); },
-      error: e => this.fail(e, 'Could not update the task.'),
+      next: u => { this.busy.delete(task.eventTaskId); Object.assign(task, { done: u.done, doneAt: u.doneAt, doneByName: u.doneByName, overdue: u.overdue }); this.cdr.markForCheck(); },
+      error: e => { this.busy.delete(task.eventTaskId); this.fail(e, 'Could not update the task.'); },
     });
   }
 
@@ -219,7 +251,7 @@ export class OperationsEventComponent implements OnInit, HasUnsavedChanges {
     this.api.saveStaff(this.eventId, this.staff.map(s => ({
       userId: s.userId, name: s.userId ? null : s.name, roleLabel: s.roleLabel, shiftStart: s.shiftStart || null, shiftEnd: s.shiftEnd || null, notes: s.notes || null,
     }))).subscribe({
-      next: () => { this.saving = false; this.toast.success('Saved', 'The roster is updated.'); this.load(); },
+      next: () => { this.saving = false; this.toast.success('Saved', 'The roster is updated.'); this.load('staff'); },
       error: e => this.fail(e, 'Please check the roster.'),
     });
   }
@@ -233,7 +265,7 @@ export class OperationsEventComponent implements OnInit, HasUnsavedChanges {
       style: l.style, tables: Number(l.tables) || 0, seatsPerTable: Number(l.seatsPerTable) || 0, buffetStations: Number(l.buffetStations) || 0,
       hasStage: l.hasStage, hasDanceFloor: l.hasDanceFloor, notes: l.notes || null,
     }).subscribe({
-      next: () => { this.saving = false; this.toast.success('Saved', 'The layout is updated.'); this.load(); },
+      next: () => { this.saving = false; this.toast.success('Saved', 'The layout is updated.'); this.load('layout'); },
       error: e => this.fail(e, 'Please check the layout.'),
     });
   }

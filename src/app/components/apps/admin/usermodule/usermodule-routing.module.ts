@@ -60,7 +60,7 @@ const routes: Routes = [
   { path: 'checklist', title: 'Standard checklist · Venexa', component: ChecklistSettingsComponent, canActivate: [PermissionGuard], canDeactivate: [unsavedChangesGuard], data: { permission: 'operations.view' } },
   { path: 'portal', title: 'Customer portal · Venexa', component: PortalSettingsComponent, canActivate: [PermissionGuard], canDeactivate: [unsavedChangesGuard], data: { permission: 'settings.manage' } },
   { path: 'automations', title: 'Automations · Venexa', component: AutomationSettingsComponent, canActivate: [PermissionGuard], canDeactivate: [unsavedChangesGuard], data: { permission: 'settings.manage' } },
-  { path: 'cancellation', title: 'Cancellation policy · Venexa', component: CancellationSettingsComponent, canActivate: [PermissionGuard], data: { permission: 'settings.manage' } },
+  { path: 'cancellation', title: 'Cancellation policy · Venexa', component: CancellationSettingsComponent, canActivate: [PermissionGuard], canDeactivate: [unsavedChangesGuard], data: { permission: 'settings.manage' } },
   { path: 'privacy', title: 'Privacy · Venexa', component: PrivacySettingsComponent, canActivate: [PermissionGuard], data: { permission: 'settings.manage' } },
   { path: 'import', title: 'Import from Excel · Venexa', component: DataImportComponent, canActivate: [PermissionGuard], data: { permission: 'settings.manage' } },
   { path: 'setup', title: 'Getting set up · Venexa', component: SetupChecklistComponent, canActivate: [PermissionGuard], data: { permission: 'settings.manage' } },

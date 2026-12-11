@@ -1,6 +1,9 @@
 <div class="ui-stack-lg">
   <app-page-header title="Assistant" subtitle="Suggestions for you to edit and decide. Nothing is sent or saved until you do it yourself."></app-page-header>
 
+  @if (statusFailed) {
+    <div class="ui-note ui-warn" role="status">Could not check whether the assistant is switched on, so asking it is off for now. Reload the page to try again. The list of enquiries that need attention below still works.</div>
+  }
   @if (status && !canAsk) {
     <div class="ui-note ui-warn" role="status">
       @if (!status.ready) { The assistant is not set up on this server, so drafts are not available. }
@@ -20,6 +23,8 @@
     </header>
     @if (loadingAttention) {
       <div class="as-pad"><div class="ui-skeleton" style="height: 90px;"></div></div>
+    } @else if (attentionFailed) {
+      <app-empty-state tone="error" title="The list could not be loaded" text="Nothing can be said about which enquiries are slipping until it loads."><button type="button" class="ui-btn" (click)="loadAttention()">Try again</button></app-empty-state>
     } @else if (!attention.length) {
       <app-empty-state icon="check-circle" title="Nothing is slipping" text="Every open enquiry has a plan and recent activity."></app-empty-state>
     } @else {
@@ -192,7 +197,11 @@
       <!-- history -->
       @if (tab === 'history') {
         <div class="as-body">
-          @if (!history.length) {
+          @if (loadingHistory) {
+            <p class="ui-faint ui-small" role="status">Loading…</p>
+          } @else if (historyFailed) {
+            <app-empty-state tone="error" title="The history could not be loaded" text="Please try again."><button type="button" class="ui-btn" (click)="loadHistory()">Try again</button></app-empty-state>
+          } @else if (!history.length) {
             <app-empty-state icon="clock" title="Nothing asked yet" text="Every suggestion for this booking is listed here with what was done with it."></app-empty-state>
           } @else {
             <ul class="as-list">

@@ -217,7 +217,13 @@ this.flag=2;
 cancel(){
   this.modalService.dismissAll();
 }
+/** A save is on its way: a second click on Save posted the user twice (a duplicate, or an error over the success). */
+saving = false;
+
 postUser(val){
+  if (this.saving) { return; }
+  // Typed spaces are not part of a name, a phone number or an email address.
+  val = { ...val, userName: (val.userName ?? '').trim(), mobileNumber: (val.mobileNumber ?? '').trim(), email: (val.email ?? '').trim() };
   if(this.userForm.invalid){
     
     this.userForm.markAllAsTouched();
@@ -236,15 +242,17 @@ postUser(val){
       createdDate:new Date(),
       
     }
+    this.saving = true;
     this.userservice.postusers(0,obj).subscribe(apidata=>{
+      this.saving = false;
       this.modalService.dismissAll();
       this.userForm.reset();
       this.getusers();
-      this.toast.success('Success', 'User Added Successfully');
+      this.toast.success('Saved', 'The user is added.');
       },
       
       error => {
-         
+        this.saving = false;
         // The auth interceptor already shows the server's own explanation (for example "A user with that
         // name or email already exists."), so no second, generic dialog here.
       
@@ -284,15 +292,18 @@ const obj={
       modifiedDate:new Date(),
 }
 
+this.saving = true;
 this.userservice.postusers(val.userId,obj).subscribe(apidata=>{
+  this.saving = false;
   this.modalService.dismissAll();
       this.userForm.reset();
       this.getusers();
-      this.toast.success('Success', 'User Updated Successfully');
+      this.toast.success('Saved', 'The user is updated.');
 
 },
 
 error => {
+        this.saving = false;
         // The auth interceptor already shows the server's own explanation (for example "A user with that
         // name or email already exists."), so no second, generic dialog here.
 })

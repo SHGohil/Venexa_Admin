@@ -62,7 +62,7 @@
                 @for (m of modes; track m.paymentModeId) {
                   <tr [class.as-off]="!m.isActive">
                     <td data-label="Payment mode">{{ m.name }}@if (!m.isActive) { <span class="ui-badge ui-neutral as-retired">Retired</span> }</td>
-                    <td data-label="Account in Tally"><input class="ui-input" [name]="'mode' + m.paymentModeId" [(ngModel)]="m.ledger" [ngModelOptions]="{standalone: true}" maxlength="200" [placeholder]="form.value.tallyDefaultReceiptLedger || 'Default bank account'" [attr.aria-label]="'Account for ' + m.name"></td>
+                    <td data-label="Account in Tally"><input class="ui-input" [name]="'mode' + m.paymentModeId" [(ngModel)]="m.ledger" (ngModelChange)="form.markAsDirty()" [ngModelOptions]="{standalone: true}" maxlength="200" [placeholder]="form.value.tallyDefaultReceiptLedger || 'Default bank account'" [attr.aria-label]="'Account for ' + m.name"></td>
                   </tr>
                 } @empty {
                   <tr><td colspan="2" class="ui-help">No payment modes yet. They are added under Master Data.</td></tr>

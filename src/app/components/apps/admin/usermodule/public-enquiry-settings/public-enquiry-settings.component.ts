@@ -67,6 +67,7 @@ export class PublicEnquirySettingsComponent implements OnInit, HasUnsavedChanges
 
   toggle(id: number): void {
     if (this.chosen.has(id)) { this.chosen.delete(id); } else { this.chosen.add(id); }
+    this.form.markAsDirty();   // a venue ticked or unticked is a change too: leaving used to drop it without a warning
   }
 
   copy(text: string): void {

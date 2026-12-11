@@ -36,3 +36,9 @@
   &:hover, &:focus-visible { background: var(--hover, var(--surface-2)); }
 }
 @media (max-width: 700px) { .pay-find { flex-basis: 100%; } }
+// Said under the finder while it searches, or when nothing matches (it used to show nothing at all).
+.pay-find-note {
+  position: absolute; z-index: var(--z-dropdown, 20); top: calc(100% + 4px); left: 0; right: 0; margin: 0;
+  padding: var(--space-2, 0.5rem) var(--space-3, 0.75rem);
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md, 10px); box-shadow: var(--shadow-md, var(--shadow-2));
+}

@@ -158,10 +158,10 @@ test.describe('keyboard and screen readers', () => {
     await expect(account).toHaveAttribute('aria-expanded', 'false');
     await account.click();
     await expect(account).toHaveAttribute('aria-expanded', 'true');
-    await expect(page.getByRole('button', { name: 'Log out' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(account).toHaveAttribute('aria-expanded', 'false');
-    await expect(page.getByRole('button', { name: 'Log out' })).toBeHidden();
+    await expect(page.getByRole('button', { name: 'Sign out' })).toBeHidden();
 
     // on a phone the menu is a drawer: the button says whether it is open, and Esc closes it
     await page.setViewportSize({ width: 390, height: 844 });

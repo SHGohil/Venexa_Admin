@@ -13,7 +13,7 @@
     </div>
     <div class="ui-docbar-actions">
       @if (perm.has('payments.view')) { <a class="ui-btn" [routerLink]="['/payments/event', invoice.eventsId]">Payments</a> }
-      <app-document-actions kind="invoice" [id]="invoice.invoiceId" label="invoice"></app-document-actions>
+      <app-document-actions kind="invoice" [id]="invoice.invoiceId" [number]="invoice.number" label="invoice"></app-document-actions>
       <button type="button" class="ui-btn ui-btn-primary" (click)="print()">Print / Save as PDF</button>
       @if (invoice.status === 'Issued' && perm.has('invoices.cancel') && (!invoice.irn || invoice.irnCancellable)) {
         <button type="button" class="ui-btn ui-btn-danger-text" (click)="cancel()" [disabled]="working">Cancel invoice</button>
@@ -56,7 +56,7 @@
         <div>
           <div><b>IRN:</b> <span class="iv-irn-code">{{ invoice.irn }}</span></div>
           @if (invoice.irnAckNumber) { <div><b>Ack no:</b> {{ invoice.irnAckNumber }}</div> }
-          @if (invoice.irnAckDate) { <div><b>Ack date:</b> {{ invoice.irnAckDate | date:'dd MMM yyyy, HH:mm' }}</div> }
+          @if (invoice.irnAckDate) { <div><b>Ack date:</b> {{ invoice.irnAckDate | date:'dd MMM yyyy, h:mm a' }}</div> }
         </div>
         @if (qrUrl) { <img class="iv-qr" [src]="qrUrl" alt="E-invoice QR code"> }
       </section>

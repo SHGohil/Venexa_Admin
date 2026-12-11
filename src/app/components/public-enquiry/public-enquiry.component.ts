@@ -128,6 +128,7 @@ export class PublicEnquiryComponent implements OnInit {
   chooseVenue(venue: PublicVenue): void {
     this.venue = venue;
     this.date = null;
+    this.chosenBusy = [];
     this.slotIds = [];
     this.loadMonth();
   }
@@ -155,16 +156,19 @@ export class PublicEnquiryComponent implements OnInit {
   choose(day: PublicDay): void {
     if (day.status === 'busy' || day.status === 'past') { return; }
     this.date = this.dayKey(day);
+    this.chosenBusy = [...day.busySlotIds];
     this.slotIds = [];
     this.error = null;
   }
 
-  get chosenDay(): PublicDay | null {
-    return this.availability?.days.find(d => this.dayKey(d) === this.date) ?? null;
-  }
+  /**
+   * The times already taken on the chosen day, kept from when it was chosen. Looked up in the month on screen instead, they were
+   * lost as soon as the visitor looked at another month: every time of the chosen day then showed as free and could be picked.
+   */
+  private chosenBusy: number[] = [];
 
   isBusy(slot: PublicSlot): boolean {
-    return !!this.chosenDay?.busySlotIds.includes(slot.eventTimeId);
+    return this.chosenBusy.includes(slot.eventTimeId);
   }
 
   toggleSlot(slot: PublicSlot): void {

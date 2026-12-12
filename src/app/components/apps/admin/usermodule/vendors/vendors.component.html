@@ -186,7 +186,7 @@
             <tbody>
               @for (r of tdsRows; track r.vendorPaymentId) {
                 <tr>
-                  <td data-label="Deducted on">{{ r.deductedOn | date:'dd MMM yyyy' }}</td><td data-label="Paid on">{{ r.paidOn | date:'dd MMM yyyy' }}</td><td data-label="Vendor">{{ r.vendorName }}</td><td data-label="PAN" [class.vn-loss]="!r.pan">{{ r.pan || 'No PAN' }}</td><td data-label="Bill">{{ r.billNumber }}</td>
+                  <td data-label="Deducted on">{{ r.deductedOn | date:'dd MMM yyyy' }}@if (r.enteredLate) {<br><span class="vn-loss">Entered {{ r.reportedOn | date:'dd MMM' }}, after its month: check the deposit date</span>}</td><td data-label="Paid on">{{ r.paidOn | date:'dd MMM yyyy' }}</td><td data-label="Vendor">{{ r.vendorName }}</td><td data-label="PAN" [class.vn-loss]="!r.pan">{{ r.pan || 'No PAN' }}</td><td data-label="Bill">{{ r.billNumber }}</td>
                   <td data-label="Before GST" class="ui-num ui-tabular">{{ r.billTaxable === null ? '' : (r.billTaxable | number:'1.2-2') }}</td><td data-label="Paid" class="ui-num ui-tabular">{{ r.paid | number:'1.2-2' }}</td>
                   <td data-label="TDS" class="ui-num ui-tabular">{{ r.tds | number:'1.2-2' }}</td><td data-label="Section">{{ r.section }}@if (r.rate !== null) { ({{ r.rate }}%) }</td><td data-label="Quarter">{{ r.quarter }}</td>
                 </tr>

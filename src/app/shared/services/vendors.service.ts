@@ -163,6 +163,10 @@ export interface TdsPayableRow {
   rate: number | null;
   quarter: string;
   depositDue: string;
+  /** The day whose report the row belongs to: the deducted day, or the day the payment was entered when later. */
+  reportedOn: string;
+  /** Entered in a later month than it was deducted, so its deposit date has probably passed. */
+  enteredLate: boolean;
 }
 
 export type VendorReport = 'dues' | 'advances' | 'margin' | 'tds';

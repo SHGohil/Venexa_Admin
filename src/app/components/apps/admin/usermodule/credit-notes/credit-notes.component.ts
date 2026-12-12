@@ -6,6 +6,7 @@ import { CreditLineWrite, CreditNotePreview, CreditNoteRow, CreditNotesService }
 import { ModalService } from 'src/app/shared/services/modal.service';
 import { PermissionService } from 'src/app/shared/services/permission.service';
 import { ToastService } from 'src/app/shared/services/toast.service';
+import { newRequestId } from 'src/app/shared/utils/request-id';
 
 function errorText(e: any, fallback: string): string {
   const body = e?.error;
@@ -84,7 +85,11 @@ export class CreditNotesComponent implements OnInit {
 
   // ---- issuing -----------------------------------------------------------------------------------------
 
+  /** One id per opened dialog: Issue clicked again after a lost answer gets back the note already issued, not a second one (review N-FE-7). */
+  private requestId = newRequestId();
+
   open(): void {
+    this.requestId = newRequestId();
     this.reason = '';
     this.preview = null;
     this.previewError = null;
@@ -144,7 +149,7 @@ export class CreditNotesComponent implements OnInit {
     if (!this.canSave) { return; }
     this.saving = true;
     this.error = null;
-    this.api.issue(this.invoice.invoiceId, this.reason.trim(), this.active).subscribe({
+    this.api.issue(this.invoice.invoiceId, this.reason.trim(), this.active, this.requestId).subscribe({
       next: r => {
         this.saving = false;
         this.modal.dismissAll();

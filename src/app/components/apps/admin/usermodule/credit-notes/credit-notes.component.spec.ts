@@ -64,6 +64,38 @@ describe('CreditNotesComponent', () => {
     expect(component.canSave).toBeTrue();
   }));
 
+  // Review N-FE-7 (12 Dec 2026): Issue clicked again after a lost answer issued a second numbered credit note.
+  it('sends the same request id when Issue is tried again in one dialog, and a new one for the next dialog', fakeAsync(() => {
+    const issue = () => {
+      component.save();
+      return backend.expectOne(r => r.method === 'POST' && r.url === `${api}/CreditNotes`);
+    };
+    component.open();
+    component.reason = 'Goodwill';
+    component.rows[0].quantity = 1;
+    component.touch();
+    tick(300);
+    backend.expectOne(`${api}/CreditNotes/preview`).flush(preview(118000));
+
+    const first = issue();
+    const id = first.request.body.requestId;
+    expect(id).toBeTruthy();
+    first.flush('timeout', { status: 504, statusText: 'Gateway Timeout' });
+    const retry = issue();
+    expect(retry.request.body.requestId).toBe(id);
+    retry.flush('timeout', { status: 504, statusText: 'Gateway Timeout' });
+
+    component.open();
+    component.reason = 'Another';
+    component.rows[0].quantity = 1;
+    component.touch();
+    tick(300);
+    backend.expectOne(`${api}/CreditNotes/preview`).flush(preview(118000));
+    const next = issue();
+    expect(next.request.body.requestId).not.toBe(id);
+    next.flush('timeout', { status: 504, statusText: 'Gateway Timeout' });
+  }));
+
   it('says the credited amount is unknown when the list cannot be loaded, and offers no new credit note', () => {
     component.ngOnInit();
     backend.expectOne(r => r.url.startsWith(`${api}/CreditNotes`)).flush('down', { status: 500, statusText: 'Server Error' });

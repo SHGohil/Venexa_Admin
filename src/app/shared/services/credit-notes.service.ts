@@ -65,7 +65,8 @@ export class CreditNotesService {
     return this.http.post<CreditNotePreview>(`${this.api}/preview`, { invoiceId, lines }, this.own);
   }
 
-  issue(invoiceId: number, reason: string, lines: CreditLineWrite[]): Observable<{ note: CreditNoteRow }> {
-    return this.http.post<{ note: CreditNoteRow }>(this.api, { invoiceId, reason, lines }, this.own);
+  /** The same requestId on a retry returns the credit note already issued (200) instead of issuing another. */
+  issue(invoiceId: number, reason: string, lines: CreditLineWrite[], requestId?: string): Observable<{ note: CreditNoteRow }> {
+    return this.http.post<{ note: CreditNoteRow }>(this.api, { invoiceId, reason, lines, requestId }, this.own);
   }
 }

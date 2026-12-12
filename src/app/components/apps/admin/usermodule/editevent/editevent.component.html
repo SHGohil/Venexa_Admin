@@ -2,7 +2,7 @@
   @if (readOnly) {
     <p class="ui-note ee-note" role="note">A confirmed booking is not changed here. Move it to another date below, cancel it from its payments page, or ask for a change through Approvals.</p>
   }
-  @if (event?.eventsId && event?.eventStatusId !== 3) {
+  @if (event?.eventsId && event?.eventStatusId !== 3 && !undated) {
     <div class="ee-move">
       <span class="ui-help">The first day is not changed in this form: move the booking instead.</span>
       <app-move-booking [eventId]="event.eventsId" [rowVersion]="rowVersion" [compact]="true" (moved)="saved.emit('moved')"></app-move-booking>
@@ -62,8 +62,13 @@
     </div>
 
     <div class="ui-field">
-      <label for="ee-eventDate">First day <span class="ui-req" aria-hidden="true">*</span></label>
+      <label for="ee-eventDate">First day @if (!undated || status === 1 || status === 2) {<span class="ui-req" aria-hidden="true">*</span>}</label>
       <input id="ee-eventDate" class="ui-input" type="date" formControlName="eventDate">
+      @if (undated && form.controls.eventDate.invalid && form.controls.eventDate.touched) {
+        <span class="ui-err">A tentative or confirmed booking needs its first day.</span>
+      } @else if (undated) {
+        <span class="ui-help">No date yet. Choose one when the guest fixes it; after that, change it with Move booking.</span>
+      }
     </div>
 
     <div class="ui-field">

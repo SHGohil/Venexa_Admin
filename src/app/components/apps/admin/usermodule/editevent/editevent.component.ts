@@ -102,6 +102,9 @@ export class EditeventComponent implements OnInit {
   /** People the booking can be given to (only loaded for someone who may assign bookings). */
   owners: OwnerChoice[] = [];
   newOwner: number | null = null;
+
+  /** Saved without a date: the first day can be chosen here, and there is nothing to move yet. */
+  undated = false;
   changingOwner = false;
 
   /** The dialog this form sits in (ModalService hands its handle over as DIALOG_DATA); null when used outside a dialog. */
@@ -138,7 +141,9 @@ export class EditeventComponent implements OnInit {
       comment: (e.comment ?? '').trim(),
     });
     // The first day is shown but not changed here, as on both screens before; the last day can be (multi-day bookings).
-    this.form.controls.eventDate.disable({ emitEvent: false });
+    // An enquiry saved without a date is given one here: Move booking needs a date to move from (review N-UI-1).
+    this.undated = !day(e.eventDate);
+    if (!this.undated) this.form.controls.eventDate.disable({ emitEvent: false });
     this.applyStatusRules();
     this.form.controls.eventStatusId.valueChanges.subscribe(() => this.applyStatusRules());
     this.lockIfReadOnly();
@@ -214,6 +219,12 @@ export class EditeventComponent implements OnInit {
     lost.setValidators(this.status === 3 && this.savedStatus !== 3 ? Validators.required : null);
     food.updateValueAndValidity({ emitEvent: false });
     lost.updateValueAndValidity({ emitEvent: false });
+    // An undated enquiry may stay undated while Open or Lost; a hold or a confirmed booking needs its day.
+    if (this.undated) {
+      const date = this.form.controls.eventDate;
+      date.setValidators(this.status === 1 || this.status === 2 ? Validators.required : null);
+      date.updateValueAndValidity({ emitEvent: false });
+    }
   }
 
   onPhoneInput(event: Event): void {
@@ -239,9 +250,10 @@ export class EditeventComponent implements OnInit {
     const payload: any = {
       eventsId: this.event.eventsId,
       rowVersion: this.rowVersion,
-      eventDate: v.eventDate,
+      // No date is sent as null: '' was refused, so an undated enquiry could never be saved (review N-UI-1).
+      eventDate: v.eventDate || null,
       // The last day is sent as it is: the Daily Report used to send the first day here, cutting every multi-day booking to one.
-      eventEndDate: v.eventEndDate || v.eventDate,
+      eventEndDate: v.eventEndDate || v.eventDate || null,
       personName: v.personName?.trim(),
       guestName: v.guestName?.trim(),
       phonenumber: v.phonenumber?.trim(),

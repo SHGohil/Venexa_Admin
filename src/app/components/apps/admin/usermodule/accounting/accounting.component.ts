@@ -69,8 +69,10 @@ export class AccountingComponent implements OnInit {
     return !!this.from && !!this.to && this.from <= this.to;
   }
 
+  /** Nothing at all to export. A month with only credit notes or vendor entries used to count as empty and hid the download (review N-FE-1). */
   get empty(): boolean {
-    return !!this.preview && this.preview.invoices + this.preview.cancelledInvoices + this.preview.receipts + this.preview.payouts === 0;
+    const p = this.preview;
+    return !!p && p.invoices + p.cancelledInvoices + p.receipts + p.payouts + (p.creditNotes ?? 0) + (p.vendorBills ?? 0) + (p.vendorPayments ?? 0) === 0;
   }
 
   // ---- loading -------------------------------------------------------------------------------------

@@ -32,8 +32,12 @@ export class PublicEnquiryComponent implements OnInit {
   /** When the page was opened, as the API's signed token (SEC-1); asked for again after each send and after an expired one. */
   private formToken: string | null = null;
 
+  /** When the token arrived: the API takes a form sent within 2.5 s of it for a bot, says "received" and saves nothing. */
+  private tokenAt = 0;
+  static readonly TokenMinAgeMs = 3000;
+
   private loadToken(): void {
-    this.api.form().subscribe({ next: f => { this.formToken = f.token; }, error: () => { this.formToken = null; } });
+    this.api.form().subscribe({ next: f => { this.formToken = f.token; this.tokenAt = Date.now(); }, error: () => { this.formToken = null; } });
   }
 
   info: PublicInfo | null = null;
@@ -205,15 +209,35 @@ export class PublicEnquiryComponent implements OnInit {
       this.error = 'Sorry, the form was not ready. Please wait a few seconds and send it again.';
       return;
     }
+    // A second enquiry sent straight after the first, with the token fetched a moment ago, was answered "received" and dropped, while
+    // the page said thank you (review P-1, 12 Dec 2026): wait until the token is old enough.
+    this.sending = true;
+    const wait = PublicEnquiryComponent.TokenMinAgeMs - (Date.now() - this.tokenAt);
+    if (wait > 0) { setTimeout(() => this.post(), wait); } else { this.post(); }
+  }
+
+  private post(): void {
     const v = this.form.getRawValue();
     const formToken = this.formToken;
-    this.sending = true;
+    if (!this.venue || !formToken) { this.sending = false; this.cdr.markForCheck(); return; }
     this.api.send({
       name: v.name!.trim(), phone: v.phone!.trim(), email: v.email?.trim() || null, eventDate: this.date, venueId: this.venue.venueId,
       slotIds: this.slotIds, guests: v.guests ? Number(v.guests) : null, eventTypeId: v.eventTypeId ? Number(v.eventTypeId) : null,
       message: v.message?.trim() || null, consent: !!v.consent, website: v.website || null, formToken,
     }).subscribe({
-      next: result => { this.sending = false; this.done = { reference: result.reference }; this.loadToken(); this.cdr.markForCheck(); },
+      next: result => {
+        this.sending = false;
+        if (result?.reference == null) {
+          // The answer the API gives what it takes for a bot: nothing was saved, so do not say thank you. A new token, then send again.
+          this.formToken = null;
+          this.loadToken();
+          this.error = 'Sorry, that did not go through. Please wait a few seconds and send it again.';
+        } else {
+          this.done = { reference: result.reference };
+          this.loadToken();
+        }
+        this.cdr.markForCheck();
+      },
       error: error => {
         this.sending = false;
         // 410: the page had been open too long, so fetch a new token. Other refusals keep it: it is spent only when an enquiry is

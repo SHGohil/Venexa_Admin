@@ -1,6 +1,6 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { TestBed } from '@angular/core/testing';
+import { TestBed, discardPeriodicTasks, fakeAsync, tick } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { environment } from 'src/environments/environment';
 import { PublicEnquiryComponent } from './public-enquiry.component';
@@ -12,6 +12,7 @@ import { PublicEnquiryComponent } from './public-enquiry.component';
  */
 describe('PublicEnquiryComponent form token', () => {
   const api = environment.backendAPIURL;
+  const age = PublicEnquiryComponent.TokenMinAgeMs;
   let component: PublicEnquiryComponent;
   let backend: HttpTestingController;
 
@@ -30,7 +31,8 @@ describe('PublicEnquiryComponent form token', () => {
 
   afterEach(() => backend.verify());
 
-  it('sends the token, keeps it after an ordinary refusal and fetches a new one when the page had been open too long', () => {
+  it('sends the token, keeps it after an ordinary refusal and fetches a new one when the page had been open too long', fakeAsync(() => {
+    tick(age);
     component.send();
     let post = backend.expectOne(`${api}/public/enquiry`);
     expect(post.request.body.formToken).toBe('first');
@@ -44,11 +46,28 @@ describe('PublicEnquiryComponent form token', () => {
     post.flush('This page had been open too long.', { status: 410, statusText: 'Gone' });
     backend.expectOne(`${api}/public/form`).flush({ token: 'second' });
 
+    tick(age);
     component.send();
     post = backend.expectOne(`${api}/public/enquiry`);
     expect(post.request.body.formToken).toBe('second');
     post.flush({ status: 'received', reference: 9 });
     backend.expectOne(`${api}/public/form`).flush({ token: 'third' });   // ready for another enquiry
     expect(component.done).toEqual({ reference: 9 });
-  });
+    discardPeriodicTasks();
+  }));
+
+  // Review P-1 (12 Dec 2026): sent within 2.5 s of the token, the API answers "received" with no reference and saves nothing, and the
+  // page said thank you.
+  it('waits until the token is old enough, and does not say thank you for an answer with no reference', fakeAsync(() => {
+    component.send();
+    expect(component.sending).toBeTrue();
+    backend.expectNone(`${api}/public/enquiry`);
+    tick(age);
+    const post = backend.expectOne(`${api}/public/enquiry`);
+    post.flush({ status: 'received', reference: null });
+    expect(component.done).toBeNull();
+    expect(component.error).toContain('did not go through');
+    backend.expectOne(`${api}/public/form`).flush({ token: 'second' });
+    discardPeriodicTasks();
+  }));
 });

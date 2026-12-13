@@ -11,29 +11,31 @@
  * a full page reload.
  */
 export function readAuthToken(): string {
-  if (typeof window === 'undefined' || !window.localStorage) {
-    return '';
-  }
-
-  const raw = localStorage.getItem('user');
-  if (!raw) {
-    return '';
-  }
-
   try {
-    return JSON.parse(raw)?.token ?? '';
+    const raw = browserStorage()?.getItem('user');
+    return raw ? JSON.parse(raw)?.token ?? '' : '';
   } catch {
     return '';
   }
 }
 
-/** The saved login response (`{ token, userdata }`), or null when nothing readable is stored. Never throws. */
-export function readStoredUser(): any | null {
-  if (typeof window === 'undefined' || !window.localStorage) {
+/**
+ * localStorage, or null where there is none. A page embedded in another site (the enquiry form in the venue's website) with
+ * third-party storage blocked, as in Incognito, throws on merely reading `window.localStorage`: that took the start-up
+ * permission check down with it and left the form blank (review P-2, 13 Dec 2026).
+ */
+export function browserStorage(): Storage | null {
+  try {
+    return typeof window === 'undefined' ? null : window.localStorage ?? null;
+  } catch {
     return null;
   }
+}
+
+/** The saved login response (`{ token, userdata }`), or null when nothing readable is stored. Never throws. */
+export function readStoredUser(): any | null {
   try {
-    return JSON.parse(localStorage.getItem('user') ?? 'null');
+    return JSON.parse(browserStorage()?.getItem('user') ?? 'null');
   } catch {
     return null;
   }
@@ -47,10 +49,11 @@ export function readStoredUser(): any | null {
  */
 export function saveRenewedToken(token: string): void {
   try {
-    const user = JSON.parse(localStorage.getItem('user') ?? '{}');
+    const storage = browserStorage();
+    const user = JSON.parse(storage?.getItem('user') ?? '{}');
     user.token = token;
     delete user.refreshToken;
-    localStorage.setItem('user', JSON.stringify(user));
+    storage?.setItem('user', JSON.stringify(user));
   } catch {
     // Unreadable saved login: the next request will 401 and sign the user out.
   }

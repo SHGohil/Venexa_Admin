@@ -1,5 +1,6 @@
 import { Injectable, inject } from "@angular/core";
 import { ActivatedRouteSnapshot, RouterStateSnapshot, Router, UrlTree } from "@angular/router";
+import { browserStorage } from "../services/auth-token";
 
 /**
  * Blocks routes for signed-out users.
@@ -65,25 +66,25 @@ function isMalformed(token: string): boolean {
  * older build - so a parse failure is treated as signed out rather than thrown.
  */
 function readStoredUser(): any | null {
-  if (typeof window === "undefined" || !window.localStorage) {
-    return null;
-  }
-
-  const raw = localStorage.getItem("user");
-  if (!raw) {
+  const storage = browserStorage();   // null where the browser refuses storage: signed out
+  if (!storage) {
     return null;
   }
 
   try {
+    const raw = storage.getItem("user");
+    if (!raw) {
+      return null;
+    }
     const user = JSON.parse(raw);
     // A refresh token saved by an older build: it belongs in the HttpOnly cookie only.
     if (user && user.refreshToken) {
       delete user.refreshToken;
-      localStorage.setItem("user", JSON.stringify(user));
+      storage.setItem("user", JSON.stringify(user));
     }
     return user;
   } catch {
-    localStorage.removeItem("user");
+    try { storage.removeItem("user"); } catch { /* storage unavailable */ }
     return null;
   }
 }

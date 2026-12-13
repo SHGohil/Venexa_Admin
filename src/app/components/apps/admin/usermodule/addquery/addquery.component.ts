@@ -221,10 +221,17 @@ gettype(){
 }
 
 geteventtime(){
+  const ask = ++this.slotsAsk;
   this.service.geteventtype().subscribe(apidata=>{
-    this.timedata= apidata;
+    if (ask === this.slotsAsk) { this.timedata = apidata; }
   })
 }
+
+/**
+ * Counts slot-list requests, so only the latest one is shown. Changing the date twice quickly sent two requests, and the answer for
+ * the first date could arrive last and show its slots under the second date (review N-UI-7, 13 Dec 2026).
+ */
+private slotsAsk = 0;
 
 /** What is missing, said beside the Save button. */
 missingNote: string | null = null;
@@ -245,8 +252,10 @@ loadSlots() {
     this.geteventtime();
     return;
   }
+  const ask = ++this.slotsAsk;
   forkJoin({ all: this.service.geteventtype(), free: this.service.getonTime(date, venues) }).subscribe({
     next: ({ all, free }: any) => {
+      if (ask !== this.slotsAsk) { return; }   // a later date or venue was chosen meanwhile
       const freeIds = new Set((free ?? []).map((t: any) => t.eventTimeId));
       this.timedata = (all ?? []).filter((t: any) => t.isActive !== false)
         .map((t: any) => freeIds.has(t.eventTimeId) ? t : { ...t, eventTimeName: `${t.eventTimeName} (booked)`, disabled: true });
@@ -261,7 +270,11 @@ loadSlots() {
         : 'Slots already booked on that date at these venues are marked and cannot be picked.';
     },
     // A failed check must not read as "everything is free": say so, and offer the slots without marking any.
-    error: () => { this.slotsNote = 'Could not check which slots are free on that date. Check the Calendar before promising one.'; this.geteventtime(); },
+    error: () => {
+      if (ask !== this.slotsAsk) { return; }
+      this.slotsNote = 'Could not check which slots are free on that date. Check the Calendar before promising one.';
+      this.geteventtime();
+    },
   });
 }
 

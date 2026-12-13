@@ -1,4 +1,6 @@
 import { TestBed } from '@angular/core/testing';
+import { FormControl, FormGroup } from '@angular/forms';
+import { Subject, of } from 'rxjs';
 import { ActivatedRoute, Router } from '@angular/router';
 import { BookingOwnerService } from 'src/app/shared/services/booking-owner.service';
 import { CustomersService } from 'src/app/shared/services/customers.service';
@@ -44,5 +46,27 @@ describe('AddqueryComponent (new enquiry)', () => {
   it('keeps the signed-in user as the one who created the enquiry', () => {
     localStorage.setItem('user', JSON.stringify({ token: 't', userdata: { userId: 12 } }));
     expect(TestBed.createComponent(AddqueryComponent).componentInstance.loginid).toBe(12);
+  });
+
+  // Review N-UI-7 (13 Dec 2026): the free-slot answer for an earlier date could arrive last and show its slots under the date chosen after.
+  it('shows the slots for the date chosen last, whichever answer arrives first', () => {
+    const answers: Record<string, Subject<any[]>> = { '2027-01-10': new Subject(), '2027-01-11': new Subject() };
+    TestBed.overrideProvider(EventDataService, { useValue: {
+      geteventtype: () => of([{ eventTimeId: 1, eventTimeName: 'Morning' }, { eventTimeId: 2, eventTimeName: 'Evening' }]),
+      getonTime: (date: string) => answers[date].asObservable(),
+    } });
+    localStorage.setItem('user', JSON.stringify({ token: 't', userdata: { userId: 12 } }));
+    const component = TestBed.createComponent(AddqueryComponent).componentInstance;
+    component.form = new FormGroup({ eventDate: new FormControl(''), eventTimeIds: new FormControl([]) });   // ngOnInit is not run
+    component.venueIdsString = '6';
+
+    component.form.controls.eventDate.setValue('2027-01-10');
+    component.loadSlots();
+    component.form.controls.eventDate.setValue('2027-01-11');
+    component.loadSlots();
+    answers['2027-01-11'].next([{ eventTimeId: 2 }]); answers['2027-01-11'].complete();   // the 11th: only the evening is free
+    answers['2027-01-10'].next([{ eventTimeId: 1 }, { eventTimeId: 2 }]); answers['2027-01-10'].complete();   // the 10th answers late
+
+    expect(component.timedata.map((t: any) => t.eventTimeName)).toEqual(['Morning (booked)', 'Evening']);
   });
 });

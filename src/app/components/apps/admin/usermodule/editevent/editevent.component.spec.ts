@@ -64,6 +64,16 @@ describe('EditeventComponent with an enquiry that has no date yet', () => {
     expect(sent.request.body).toEqual(jasmine.objectContaining({ eventDate: '2027-02-14', eventEndDate: '2027-02-14', eventStatusId: 1 }));
   });
 
+  // Review N-UI-4 (13 Dec 2026): extending the hold changed the booking, and the form's next save was refused as someone else's change.
+  it('saves with the version the booking has after its hold was extended', () => {
+    open(enquiry('2027-03-01T00:00:00', 1));
+    component.onHoldExtended({ holdExpiresAt: '2027-02-20T00:00:00Z', rowVersion: 'BBBB' });
+
+    component.save();
+    const sent = backend.expectOne(r => r.method === 'POST' && r.url === saveUrl);
+    expect(sent.request.body).toEqual(jasmine.objectContaining({ rowVersion: 'BBBB' }));
+  });
+
   it('keeps the first day locked on a booking that already has one', () => {
     open(enquiry('2027-03-01T00:00:00'));
     expect(component.undated).toBeFalse();

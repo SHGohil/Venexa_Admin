@@ -84,7 +84,7 @@
           <section class="ui-card ui-panel" aria-label="Hold">
             <header class="ui-card-head"><div><span class="ui-kicker">Tentative</span><h2>The hold on this date</h2></div></header>
             <p class="ui-help bd-help">A hold only warns colleagues; it never blocks the slot. The first booking to be confirmed gets it.</p>
-            <app-hold-info [status]="1" [savedStatus]="1" [eventId]="id" [holdExpiresAt]="event.holdExpiresAt ?? null" [venueIds]="venueIds" [timeIds]="timeIds" [date]="day" [endDate]="event.eventEndDate ?? null"></app-hold-info>
+            <app-hold-info [status]="1" [savedStatus]="1" [eventId]="id" [holdExpiresAt]="event.holdExpiresAt ?? null" [venueIds]="venueIds" [timeIds]="timeIds" [date]="day" [endDate]="event.eventEndDate ?? null" (extended)="load()"></app-hold-info>
           </section>
         }
 

@@ -163,7 +163,7 @@
     <h3 class="ee-sec ee-wide">Hold, follow-ups and notes</h3>
     <app-hold-info class="ee-wide" [status]="status" [savedStatus]="savedStatus" [eventId]="event?.eventsId" [holdExpiresAt]="event?.holdExpiresAt ?? null"
       [venueIds]="form.controls.venueIds.value" [timeIds]="form.controls.eventTimeIds.value" [date]="form.controls.eventDate.value"
-      [endDate]="form.controls.eventEndDate.value"></app-hold-info>
+      [endDate]="form.controls.eventEndDate.value" (extended)="onHoldExtended($event)"></app-hold-info>
     <app-event-followups class="ee-wide" [eventId]="event?.eventsId" [canAdd]="status !== 2 && status !== 3"></app-event-followups>
 
     <div class="ui-field ee-wide">

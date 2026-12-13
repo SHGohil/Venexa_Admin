@@ -36,7 +36,7 @@ export class HoldsService {
     return this.http.get<HoldRow[]>(`${this.base}/holds`, { params, context: skipGlobalErrorDialog() });
   }
 
-  extend(eventId: number, days?: number): Observable<{ holdExpiresAt: string }> {
+  extend(eventId: number, days?: number): Observable<{ holdExpiresAt: string; rowVersion?: string | null }> {
     return this.http.post<{ holdExpiresAt: string }>(`${this.base}/${eventId}/hold/extend`, days ? { days } : {});
   }
 }

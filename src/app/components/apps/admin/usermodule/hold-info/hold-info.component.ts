@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, Input, OnChanges, SimpleChanges, inject } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, EventEmitter, Input, OnChanges, Output, SimpleChanges, inject } from '@angular/core';
 import { HoldRow, HoldsService } from 'src/app/shared/services/holds.service';
 import { PermissionService } from 'src/app/shared/services/permission.service';
 import { ToastService } from 'src/app/shared/services/toast.service';
@@ -29,6 +29,9 @@ export class HoldInfoComponent implements OnChanges {
   @Input() date: string | Date | null = null;
   /** The booking's last day, for one that runs over several days (review CON-11). */
   @Input() endDate: string | Date | null = null;
+  /** The hold was extended: its new end, and the booking's new version. Extending changes the booking, so a form still holding the
+   *  old version was refused as "changed by someone else" on its next save (review N-UI-4, 13 Dec 2026). */
+  @Output() extended = new EventEmitter<{ holdExpiresAt: string; rowVersion?: string | null }>();
 
   others: HoldRow[] = [];
   extending = false;
@@ -85,6 +88,7 @@ export class HoldInfoComponent implements OnChanges {
       next: result => {
         this.extending = false;
         this.holdExpiresAt = result.holdExpiresAt;
+        this.extended.emit(result);
         this.toast.success('Hold extended', 'It now lasts until ' + new Date(result.holdExpiresAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) + '.');
         this.cdr.markForCheck();
       },

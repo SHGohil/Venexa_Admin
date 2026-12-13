@@ -85,6 +85,12 @@ export class EditeventComponent implements OnInit {
   rule: EditRule | null = null;
   protected rowVersion: string | null = null;
 
+  /** Extending the hold changed the booking: keep its new version, so Save is not refused as someone else's change (review N-UI-4). */
+  onHoldExtended(result: { holdExpiresAt: string; rowVersion?: string | null }): void {
+    if (result.rowVersion) { this.rowVersion = result.rowVersion; }
+    if (this.event) { this.event = { ...this.event, holdExpiresAt: result.holdExpiresAt }; }
+  }
+
   saving = false;
   error: string | null = null;
 

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, DestroyRef, Input, OnInit, TemplateRef, ViewChild, inject } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, DestroyRef, EventEmitter, Input, OnInit, Output, TemplateRef, ViewChild, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subject, debounceTime } from 'rxjs';
 import { InvoiceDetail } from 'src/app/shared/services/billing.service';
@@ -46,6 +46,8 @@ export class CreditNotesComponent implements OnInit {
   /** Page of the credit notes on screen (rows per page is chosen under the list). */
   pg = new ClientPage();
   @Input({ required: true }) invoice!: InvoiceDetail;
+  /** A credit note was issued: the page around it reloads its figures, or "Left to pay" stayed as before it (review N-FE-6). */
+  @Output() issued = new EventEmitter<CreditNoteRow>();
   @ViewChild('issueDialog') issueDialog!: TemplateRef<unknown>;
 
   readonly gstRates = [0, 0.25, 3, 5, 12, 18, 28];
@@ -155,6 +157,7 @@ export class CreditNotesComponent implements OnInit {
         this.modal.dismissAll();
         this.toast.success('Credit note issued', `${r.note.number} takes ₹${r.note.total.toLocaleString('en-IN', { minimumFractionDigits: 2 })} off this invoice.`);
         this.load();
+        this.issued.emit(r.note);
       },
       error: e => { this.saving = false; this.error = errorText(e, 'The credit note could not be issued.'); this.cdr.markForCheck(); },
     });

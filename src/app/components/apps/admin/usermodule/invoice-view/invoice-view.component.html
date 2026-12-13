@@ -156,5 +156,5 @@
     </section>
   }
 
-  <app-credit-notes [invoice]="invoice"></app-credit-notes>
+  <app-credit-notes [invoice]="invoice" (issued)="reload()"></app-credit-notes>
 }

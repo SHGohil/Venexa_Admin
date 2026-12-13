@@ -96,6 +96,24 @@ describe('CreditNotesComponent', () => {
     next.flush('timeout', { status: 504, statusText: 'Gateway Timeout' });
   }));
 
+  // Review N-FE-6 (13 Dec 2026): the invoice page kept its old "Left to pay" after a credit note, until it was reloaded by hand.
+  it('tells the page around it once a credit note is issued, so it reloads its figures', fakeAsync(() => {
+    const issued: any[] = [];
+    component.issued.subscribe(n => issued.push(n));
+    component.open();
+    component.reason = 'Goodwill';
+    component.rows[0].quantity = 1;
+    component.touch();
+    tick(300);
+    backend.expectOne(`${api}/CreditNotes/preview`).flush(preview(118000));
+
+    component.save();
+    backend.expectOne(r => r.method === 'POST' && r.url === `${api}/CreditNotes`).flush({ note: { number: 'CN-1', total: 118000 } });
+    backend.match(r => r.method === 'GET').forEach(r => r.flush([]));   // the panel's own list reloads too
+
+    expect(issued.map(n => n.number)).toEqual(['CN-1']);
+  }));
+
   it('says the credited amount is unknown when the list cannot be loaded, and offers no new credit note', () => {
     component.ngOnInit();
     backend.expectOne(r => r.url.startsWith(`${api}/CreditNotes`)).flush('down', { status: 500, statusText: 'Server Error' });

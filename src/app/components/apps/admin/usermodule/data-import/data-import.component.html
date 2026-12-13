@@ -57,7 +57,7 @@
           <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>
           <div class="im-drop-text">
             @if (file) { <b class="im-name">{{ file.name }}</b><span class="ui-help">{{ (file.size / 1024) | number:'1.0-0' }} KB</span> }
-            @else { <b>No file chosen</b><span class="ui-help">.xlsx or .csv</span> }
+            @else { <b>No file chosen</b><span class="ui-help">.xlsx or .csv. {{ limitsText }}</span> }
           </div>
           <label class="ui-btn" for="imFile">{{ file ? 'Choose another file' : 'Choose a file (.xlsx or .csv)' }}</label>
           <input id="imFile" #fileInput class="im-file" type="file" accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" (change)="onFile(fileInput)">

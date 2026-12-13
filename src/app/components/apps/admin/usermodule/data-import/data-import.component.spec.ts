@@ -1,0 +1,47 @@
+import { TestBed } from '@angular/core/testing';
+import { throwError } from 'rxjs';
+import { ImportService } from 'src/app/shared/services/import.service';
+import { ToastService } from 'src/app/shared/services/toast.service';
+import { DataImportComponent } from './data-import.component';
+
+/**
+ * Review A4 (13 Dec 2026): the limits of an import file were never shown, and a file over 5 MB got a generic error from the server.
+ */
+describe('DataImportComponent file limits', () => {
+  let page: DataImportComponent;
+  let api: jasmine.SpyObj<ImportService>;
+
+  const choose = (file: File) => page.onFile({ files: [file], value: 'x' } as unknown as HTMLInputElement);
+
+  beforeEach(() => {
+    api = jasmine.createSpyObj<ImportService>('ImportService', ['columns', 'run', 'template']);
+    TestBed.configureTestingModule({
+      declarations: [DataImportComponent],
+      providers: [{ provide: ImportService, useValue: api }, { provide: ToastService, useValue: jasmine.createSpyObj('ToastService', ['success']) }],
+    });
+    TestBed.overrideTemplate(DataImportComponent, '');
+    page = TestBed.createComponent(DataImportComponent).componentInstance;   // ngOnInit is not run
+  });
+
+  it('says the limits', () => {
+    expect(page.limitsText).toBe('Up to 5,000 rows and 5 MB in one file.');
+  });
+
+  it('refuses a file over 5 MB before sending it, and says why', () => {
+    choose(new File([new Uint8Array(DataImportComponent.MaxBytes + 1)], 'bookings.xlsx'));
+
+    expect(page.file).toBeNull();
+    expect(page.error).toContain('at most 5 MB');
+    page.run(false);
+    expect(api.run).not.toHaveBeenCalled();
+  });
+
+  it('explains a file the server refused as too large', () => {
+    choose(new File(['Name,Phone\n'], 'bookings.csv'));
+    api.run.and.returnValue(throwError(() => ({ status: 413 })));
+
+    page.run(false);
+
+    expect(page.error).toContain('too large');
+  });
+});

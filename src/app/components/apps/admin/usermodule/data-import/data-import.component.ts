@@ -49,14 +49,24 @@ export class DataImportComponent implements OnInit {
     return this.kinds.find(k => k.kind === this.kind)?.hint ?? '';
   }
 
+  /** The API's limits, said on the page: a larger file got a generic error and the row limit was never shown (review A4). */
+  static readonly MaxBytes = 5 * 1024 * 1024;
+  static readonly MaxRows = 5000;
+  readonly limitsText = `Up to ${DataImportComponent.MaxRows.toLocaleString('en-IN')} rows and 5 MB in one file.`;
+
   onFile(input: HTMLInputElement): void {
     const chosen = input.files?.[0] ?? null;
     // Cleared once it is kept, so choosing the same file again (after fixing it, or after changing the tab) is noticed:
     // the browser sends no change for a file name it already has. Cancelling the picker keeps the file that was chosen.
     input.value = '';
     if (!chosen) { return; }
-    this.file = chosen;
     this.report = null;
+    if (chosen.size > DataImportComponent.MaxBytes) {
+      this.file = null;
+      this.error = `${chosen.name} is ${(chosen.size / 1024 / 1024).toFixed(1)} MB; a file can be at most 5 MB. Split it into smaller files.`;
+      return;
+    }
+    this.file = chosen;
     this.error = null;
   }
 
@@ -84,7 +94,9 @@ export class DataImportComponent implements OnInit {
       },
       error: (e: HttpErrorResponse) => {
         this.busy = false;
-        this.error = apiErrorText(e, 'The file could not be checked. Please try again.');
+        this.error = e.status === 413
+          ? 'The file is too large: a file can be at most 5 MB. Split it into smaller files.'
+          : apiErrorText(e, 'The file could not be checked. Please try again.');
         this.cdr.markForCheck();
       },
     });

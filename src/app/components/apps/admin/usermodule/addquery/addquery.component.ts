@@ -1,4 +1,4 @@
-import { Component, OnInit, ChangeDetectionStrategy, DestroyRef, inject } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy, DestroyRef, HostListener, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subject, catchError, debounceTime, distinctUntilChanged, forkJoin, map, of, switchMap } from 'rxjs';
 import { CustomerRow, CustomersService } from 'src/app/shared/services/customers.service';
@@ -13,6 +13,7 @@ import { ToastService } from 'src/app/shared/services/toast.service';
 import Swal from 'sweetalert2';
 import { BookingOwnerService, OwnerChoice } from 'src/app/shared/services/booking-owner.service';
 import { readStoredUser } from 'src/app/shared/services/auth-token';
+import { HasUnsavedChanges, confirmDiscard, warnOnUnload } from 'src/app/shared/guard/unsaved-changes.guard';
 
 @Component({
     selector: 'app-addquery',
@@ -21,7 +22,7 @@ import { readStoredUser } from 'src/app/shared/services/auth-token';
     changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
-export class AddqueryComponent implements OnInit {
+export class AddqueryComponent implements OnInit, HasUnsavedChanges {
   router = inject(Router);
   private fb = inject(FormBuilder);
   private service = inject(EventDataService);
@@ -428,7 +429,21 @@ onSelectTime(event: any) {
 
   this.timeIdesString = this.selectedTimeIds.join(',');
 }
-  onclickcancel(){
+  /**
+   * An enquiry being typed: something entered by hand, or a customer's name, phone or note. Leaving the page or pressing Cancel
+   * threw it away without a word (review N-UI-9, 13 Dec 2026). A date or venue brought over from the Calendar alone is not counted.
+   */
+  hasUnsavedChanges(): boolean {
+    if (!this.form || this.saving) { return false; }
+    const v = this.form.getRawValue();
+    return this.form.dirty || [v.guestName, v.phonenumber, v.comment].some(x => String(x ?? '').trim() !== '');
+  }
+
+  @HostListener('window:beforeunload', ['$event'])
+  onBeforeUnload(event: BeforeUnloadEvent): void { warnOnUnload(event, this.hasUnsavedChanges()); }
+
+  async onclickcancel(){
+    if (this.hasUnsavedChanges() && !(await confirmDiscard('The details typed for this enquiry will be cleared.'))) { return; }
     this.resetForm();
   }
 

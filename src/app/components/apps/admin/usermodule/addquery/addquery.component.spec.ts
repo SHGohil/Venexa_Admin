@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { FormControl, FormGroup } from '@angular/forms';
 import { Subject, of } from 'rxjs';
+import Swal from 'sweetalert2';
 import { ActivatedRoute, Router } from '@angular/router';
 import { BookingOwnerService } from 'src/app/shared/services/booking-owner.service';
 import { CustomersService } from 'src/app/shared/services/customers.service';
@@ -46,6 +47,22 @@ describe('AddqueryComponent (new enquiry)', () => {
   it('keeps the signed-in user as the one who created the enquiry', () => {
     localStorage.setItem('user', JSON.stringify({ token: 't', userdata: { userId: 12 } }));
     expect(TestBed.createComponent(AddqueryComponent).componentInstance.loginid).toBe(12);
+  });
+
+  // Review N-UI-9 (13 Dec 2026): leaving New Enquiry or pressing Cancel threw a half-typed enquiry away without a word.
+  it('counts a typed enquiry as unsaved, and Cancel then asks before clearing it', async () => {
+    localStorage.setItem('user', JSON.stringify({ token: 't', userdata: { userId: 12 } }));
+    const component = TestBed.createComponent(AddqueryComponent).componentInstance;
+    component.form = new FormGroup({ guestName: new FormControl(''), phonenumber: new FormControl(''), comment: new FormControl('') });   // ngOnInit is not run
+    expect(component.hasUnsavedChanges()).toBeFalse();
+
+    component.form.controls.guestName.setValue('Ravi');
+    expect(component.hasUnsavedChanges()).toBeTrue();
+
+    const fire = spyOn(Swal, 'fire').and.resolveTo({ isConfirmed: false } as any);   // Stay
+    await component.onclickcancel();
+    expect(fire).toHaveBeenCalled();
+    expect(component.form.controls.guestName.value).toBe('Ravi');
   });
 
   // Review N-UI-7 (13 Dec 2026): the free-slot answer for an earlier date could arrive last and show its slots under the date chosen after.

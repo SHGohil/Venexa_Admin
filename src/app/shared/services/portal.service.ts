@@ -7,7 +7,8 @@ import { SheetBooking, SheetContent } from './function-sheets.service';
 
 // ---- what the customer sees --------------------------------------------------------------------
 
-export interface PortalLine { description: string; quantity: number; unit: string | null; unitPrice: number; gstRate: number; amount: number; }
+/** amount includes GST; taxable is before it (the lines add up to the Subtotal); discountPercent is the line's discount (review P-5). */
+export interface PortalLine { description: string; quantity: number; unit: string | null; unitPrice: number; gstRate: number; amount: number; discountPercent?: number; taxable?: number; }
 
 export interface PortalQuote {
   quoteId: number;

@@ -127,15 +127,17 @@
 
         <div class="pt-lines" role="table" aria-label="Quote lines">
           <div class="pt-line pt-line-head" role="row">
-            <span role="columnheader">Item</span><span role="columnheader" class="pt-num">Qty</span><span role="columnheader" class="pt-num">Rate</span><span role="columnheader" class="pt-num">GST</span><span role="columnheader" class="pt-num">Amount (₹)</span>
+            <span role="columnheader">Item</span><span role="columnheader" class="pt-num">Qty</span><span role="columnheader" class="pt-num">Rate</span><span role="columnheader" class="pt-num">GST</span><span role="columnheader" class="pt-num">Before GST (₹)</span>
           </div>
           @for (l of q.lines; track $index) {
             <div class="pt-line" role="row">
               <span role="cell" class="pt-line-item">{{ l.description }}</span>
               <span role="cell" class="pt-num pt-line-qty"><span class="pt-k">Qty </span>{{ l.quantity }} {{ l.unit }}</span>
-              <span role="cell" class="pt-num pt-line-rate"><span class="pt-k">× ₹</span>{{ l.unitPrice | number:'1.2-2' }}</span>
+              <span role="cell" class="pt-num pt-line-rate"><span class="pt-k">× ₹</span>{{ l.unitPrice | number:'1.2-2' }}
+                @if (l.discountPercent) { <small class="pt-line-disc">less {{ l.discountPercent }}%</small> }</span>
               <span role="cell" class="pt-num pt-line-gst"><span class="pt-k">GST </span>{{ l.gstRate }}%</span>
-              <span role="cell" class="pt-num pt-line-amt"><b>{{ l.amount | number:'1.2-2' }}</b></span>
+              <!-- Before GST, so the lines add up to the Subtotal and GST is added once, below it (review P-5, 13 Dec 2026). -->
+              <span role="cell" class="pt-num pt-line-amt"><b>{{ (l.taxable ?? l.amount) | number:'1.2-2' }}</b></span>
             </div>
           }
         </div>
@@ -148,7 +150,7 @@
           @if (q.roundOff) { <div><dt>Round off</dt><dd>{{ q.roundOff | number:'1.2-2' }}</dd></div> }
           <div class="pt-grand"><dt>Total (₹)</dt><dd>{{ q.total | number:'1.2-2' }}</dd></div>
         </dl>
-        <p class="pt-taxnote">Amounts in rupees. GST is shown line by line and in the totals, as worked out by the venue's system.</p>
+        <p class="pt-taxnote">Amounts in rupees. Each line is shown after its discount and before GST; GST is added in the totals.</p>
 
         @if (q.terms) { <div class="pt-terms"><b>Terms</b><p>{{ q.terms }}</p></div> }
         @if (q.notes) { <p class="pt-notes">{{ q.notes }}</p> }

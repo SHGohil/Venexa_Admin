@@ -25,6 +25,11 @@
         </li>
       }
     </ul>
+    @if (status().failed.length) { <p class="ui-small ui-faint">Could not check {{ failedText(status().failed) }} just now.</p> }
+  } @else if (status().loading) {
+    <p class="ui-help" role="status">Checking what needs attention…</p>
+  } @else if (status().failed.length) {
+    <p class="ui-err" role="alert">Could not check {{ failedText(status().failed) }} just now. Reload the page to try again.</p>
   } @else {
     <div class="db-calm">
       <span class="db-calm-mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>

@@ -14,4 +14,10 @@ export class DashAttentionComponent {
   readonly items = input.required<Attention[]>();
   /** Raise the list as an alert (background work failing). */
   readonly urgent = input(false);
+  /** Whether its checks have answered: "All in order" only once they all have (review N-FE-14). */
+  readonly status = input<{ loading: boolean; failed: string[] }>({ loading: false, failed: [] });
+
+  failedText(failed: string[]): string {
+    return failed.length === 1 ? failed[0] : failed.slice(0, -1).join(', ') + ' and ' + failed[failed.length - 1];
+  }
 }

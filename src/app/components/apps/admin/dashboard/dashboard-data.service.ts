@@ -390,6 +390,23 @@ export class DashboardDataService {
     return sentence.charAt(0).toUpperCase() + sentence.slice(1) + '.';
   });
 
+  /**
+   * Whether the checks behind "Needs attention" have answered: the panel said "All in order" while they were still loading and when
+   * they had failed (review N-FE-14, 13 Dec 2026). Lists what could not be checked, for the person's own permissions only.
+   */
+  readonly attentionStatus = computed<{ loading: boolean; failed: string[] }>(() => {
+    const checks: [boolean, Load<unknown>, string][] = [
+      [this.can.followUps, this.followUpSummary(), 'follow-ups'],
+      [this.can.payments, this.dues(), 'overdue payments'],
+      [this.can.events, this.bookings(), 'lapsing holds'],
+    ];
+    const mine = checks.filter(([can]) => can);
+    return {
+      loading: mine.some(([, l]) => l.state === 'loading'),
+      failed: mine.filter(([, l]) => l.state === 'error').map(([, , name]) => name),
+    };
+  });
+
   readonly attention = computed<Attention[]>(() => {
     const list: Attention[] = [];
     const jobs = this.failingJobs();

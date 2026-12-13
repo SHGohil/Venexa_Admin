@@ -96,7 +96,7 @@
       @if (can.reports) {
         <app-dash-revenue class="db-revenue" [report]="data.trend()" (retry)="data.loadTrend()"></app-dash-revenue>
       }
-      <app-dash-attention class="db-attn" [items]="data.attention()" [urgent]="data.failingJobs().length > 0"></app-dash-attention>
+      <app-dash-attention class="db-attn" [items]="data.attention()" [urgent]="data.failingJobs().length > 0" [status]="data.attentionStatus()"></app-dash-attention>
     </div>
     <div class="db-col">
       @if (can.events) {

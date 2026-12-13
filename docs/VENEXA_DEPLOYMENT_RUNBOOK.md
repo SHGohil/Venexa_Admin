@@ -149,8 +149,10 @@ Remove-Item Env:VENEXA_ADMIN_PASSWORD
    - `index.html` served with `Cache-Control: no-cache`;
    - hashed `*.js`/`*.css` served with a one-year immutable cache;
    - gzip or Brotli on;
-   - a Content-Security-Policy allowing `self`, the API host, `fonts.googleapis.com`, `fonts.gstatic.com`, Razorpay's checkout script if used, and the hash of the one inline script in `index.html`;
-   - `X-Frame-Options: DENY`, except allow framing for `/` if the enquiry page is embedded on the venue's website (the page is `/#/enquire`, so the frame rule applies to `index.html`).
+   - **no `script-src` from the host.** The production build writes its own Content-Security-Policy into `index.html` (`autoCsp` in `angular.json`): `script-src 'strict-dynamic'` with a hash of every inline script, which changes with each build. A host `script-src` (for example one with "the hash of the inline script") would block Angular's own loaders and give a blank page. The host sends only:
+     `Content-Security-Policy: object-src 'none'; base-uri 'self'; frame-ancestors <the venue's website, e.g. https://www.venue.example>`
+     Use `frame-ancestors 'none'` when the enquiry page is not embedded anywhere;
+   - no `X-Frame-Options` header: `frame-ancestors` above decides framing, and `DENY` would stop the enquiry page (`/#/enquire`, served by `index.html`) from showing on the venue's website.
 5. **Routing:** none needed. The app uses hash URLs (`/#/…`).
 
 ## 6. Backups (from the first day)
@@ -167,7 +169,7 @@ Remove-Item Env:VENEXA_ADMIN_PASSWORD
 | 1 | `GET https://<API_HOST>/health/live`, `/health/ready`, `/health/jobs` | 200 Healthy |
 | 2 | `GET https://<API_HOST>/api/Users` with no token | 401 |
 | 3 | `GET https://<API_HOST>/swagger/index.html` | 404 |
-| 4 | Response headers | Include `Strict-Transport-Security`, `X-Frame-Options: DENY`, `Content-Security-Policy` |
+| 4 | Response headers | API: `Strict-Transport-Security`, `X-Frame-Options: DENY`, `Content-Security-Policy`. Staff app: `Strict-Transport-Security` and the host CSP of section 5 (`frame-ancestors`, no `script-src`); the page opens with no CSP errors in the browser console |
 | 5 | Staff sign-in | The dashboard loads; the browser console shows no failed `/api` calls |
 | 6 | Open each area once | Calendar, Daily Report, Payments, Invoices, Day Operations, Business Reports, Settings → Users |
 | 7 | Create a test enquiry, then delete it | Use an agreed test name |

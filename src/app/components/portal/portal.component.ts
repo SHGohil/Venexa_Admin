@@ -62,6 +62,11 @@ export class PortalComponent implements OnInit, OnDestroy {
   payError: string | null = null;
   payMessage: string | null = null;
   private poll: any = null;
+  /** A payment the gateway took and the bank has not confirmed yet. Pay stays locked meanwhile, across a reload of the tab too:
+   *  after the one-minute wait the button came back and invited a second payment (review P-4, 12 Dec 2026). */
+  awaitingBank = false;
+  /** How long a remembered attempt is still worth checking after a reload; the gateway answers well within this. */
+  static readonly AttemptMemoryMs = 30 * 60 * 1000;
 
   /** The venue's privacy notice (DPDP). */
   notice: string | null = null;
@@ -87,6 +92,26 @@ export class PortalComponent implements OnInit, OnDestroy {
     this.api.privacy().subscribe({ next: n => { this.notice = n.text; this.cdr.markForCheck(); }, error: () => {} });
     this.token = this.route.snapshot.paramMap.get('token') ?? '';
     this.load();
+    const pending = this.rememberedAttempt();
+    if (pending != null) { this.awaitingBank = true; this.waitForPayment(pending); }
+  }
+
+  private get attemptKey(): string { return `venexa.portal.attempt.${this.token}`; }
+
+  private rememberedAttempt(): number | null {
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(this.attemptKey) ?? 'null') as { attemptId: number; at: number } | null;
+      if (saved && Date.now() - saved.at < PortalComponent.AttemptMemoryMs) { return saved.attemptId; }
+      sessionStorage.removeItem(this.attemptKey);
+    } catch { /* storage blocked or the value is not ours: nothing to resume */ }
+    return null;
+  }
+
+  private rememberAttempt(attemptId: number | null): void {
+    try {
+      if (attemptId == null) { sessionStorage.removeItem(this.attemptKey); }
+      else if (this.rememberedAttempt() !== attemptId) { sessionStorage.setItem(this.attemptKey, JSON.stringify({ attemptId, at: Date.now() })); }
+    } catch { /* storage blocked: the lock then lasts until the tab is reloaded */ }
   }
 
   ngOnDestroy(): void { this.stopPolling(); }
@@ -189,7 +214,7 @@ export class PortalComponent implements OnInit, OnDestroy {
   }
 
   get canStartPayment(): boolean {
-    return !!this.view && this.amount != null && this.amount > 0 && this.amount <= this.view.money.balance && !this.paying;
+    return !!this.view && this.amount != null && this.amount > 0 && this.amount <= this.view.money.balance && !this.paying && !this.awaitingBank;
   }
 
   accept(): void {
@@ -299,6 +324,8 @@ export class PortalComponent implements OnInit, OnDestroy {
   /** The gateway tells our server, not this page, that money arrived; so ask the server until it has heard (about a minute). */
   private waitForPayment(attemptId: number): void {
     this.payMessage = 'Confirming your payment…';
+    this.awaitingBank = true;
+    this.rememberAttempt(attemptId);
     this.cdr.markForCheck();
     let tries = 0;
     this.stopPolling();
@@ -309,18 +336,22 @@ export class PortalComponent implements OnInit, OnDestroy {
           if (a.status === 'Paid') {
             this.stopPolling();
             this.paying = false;
+            this.awaitingBank = false;
+            this.rememberAttempt(null);
             this.payMessage = 'Thank you, your payment has been received.';
             this.load();
           } else if (a.status === 'Failed') {
             this.stopPolling();
             this.paying = false;
+            this.awaitingBank = false;
+            this.rememberAttempt(null);
             this.payMessage = null;
             this.payError = 'The payment did not go through. You have not been charged; please try again.';
             this.cdr.markForCheck();
           } else if (tries >= 20) {
             this.stopPolling();
             this.paying = false;
-            this.payMessage = 'We have not heard back from the bank yet. If money was taken it will show here shortly; no need to pay again.';
+            this.payMessage = 'We have not heard back from the bank yet. If money was taken it will show here shortly; no need to pay again. Payment stays paused on this page until the bank answers: reload the page in a few minutes to check.';
             this.cdr.markForCheck();
           }
         },
@@ -328,7 +359,7 @@ export class PortalComponent implements OnInit, OnDestroy {
           if (tries >= 20) {
             this.stopPolling();
             this.paying = false;
-            this.payMessage = 'We have not heard back from the bank yet. If money was taken it will show here shortly; no need to pay again.';
+            this.payMessage = 'We have not heard back from the bank yet. If money was taken it will show here shortly; no need to pay again. Payment stays paused on this page until the bank answers: reload the page in a few minutes to check.';
             this.cdr.markForCheck();
           }
         },

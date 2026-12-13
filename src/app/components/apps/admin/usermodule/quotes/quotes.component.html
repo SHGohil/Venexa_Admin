@@ -162,7 +162,17 @@
             @for (line of lines; track $index; let i = $index) {
               <tr>
                 @if (editable) {
-                  <td data-label="Description"><input class="ui-input" [(ngModel)]="line.description" (ngModelChange)="linesChanged()" maxlength="300" aria-label="Description"></td>
+                  <td data-label="Description">
+                    <input class="ui-input" [(ngModel)]="line.description" (ngModelChange)="linesChanged()" maxlength="300" aria-label="Description">
+                    <!-- The HSN/SAC code and unit print on the invoice and the e-invoice needs the code; a custom line had no way to give
+                         them (review N-UI-5, 13 Dec 2026). Lines from the rate card arrive with both filled in. -->
+                    <div class="qt-codes">
+                      <input class="ui-input qt-sac" [(ngModel)]="line.sacCode" (ngModelChange)="linesChanged()" maxlength="20" inputmode="numeric"
+                        placeholder="HSN/SAC" [attr.aria-label]="'HSN or SAC code, line ' + (i + 1)">
+                      <input class="ui-input qt-unit" [(ngModel)]="line.unit" (ngModelChange)="linesChanged()" maxlength="30"
+                        placeholder="Unit" [attr.aria-label]="'Unit, line ' + (i + 1)">
+                    </div>
+                  </td>
                   <td data-label="Qty" class="qt-num"><input class="ui-input qt-small" type="number" min="0" step="any" [(ngModel)]="line.quantity" (ngModelChange)="linesChanged()" aria-label="Quantity"></td>
                   <td data-label="Price (₹)" class="qt-num"><input class="ui-input qt-med" type="number" min="0" step="0.01" [(ngModel)]="line.unitPrice" (ngModelChange)="linesChanged()" aria-label="Price"></td>
                   <td data-label="Disc %" class="qt-num"><input class="ui-input qt-small" type="number" min="0" max="100" step="any" [(ngModel)]="line.discountPercent" (ngModelChange)="linesChanged()" aria-label="Discount percent"></td>

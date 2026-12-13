@@ -310,7 +310,7 @@ export class QuotesComponent implements OnInit {
       customerAddress: v.customerAddress,
       notes: v.notes,
       terms: v.terms,
-      lines: this.lines.map(l => ({ ...l, quantity: Number(l.quantity), unitPrice: Number(l.unitPrice), discountPercent: Number(l.discountPercent || 0), gstRate: Number(l.gstRate) })),
+      lines: this.lines.map(l => ({ ...l, sacCode: (l.sacCode ?? '').trim() || null, unit: (l.unit ?? '').trim() || 'event', quantity: Number(l.quantity), unitPrice: Number(l.unitPrice), discountPercent: Number(l.discountPercent || 0), gstRate: Number(l.gstRate) })),
     };
   }
 

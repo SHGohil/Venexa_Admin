@@ -101,6 +101,21 @@ describe('QuotesComponent (quote editor)', () => {
     expect(billing.quote).toHaveBeenCalledTimes(2);
   });
 
+  // Review N-UI-5 (13 Dec 2026): a custom line had no HSN/SAC code or unit, so the invoice printed without them and the e-invoice was refused.
+  it('sends the HSN/SAC code and unit typed on a custom line', () => {
+    billing.updateQuote.and.returnValue(throwError(() => ({ status: 500 })));
+    component.form.patchValue({ validUntil: '2026-12-31' });
+    component.addCustomLine();
+    Object.assign(component.lines[1], { description: 'Valet parking', sacCode: ' 998599 ', unit: 'car', unitPrice: 500 });
+    Object.assign(component.lines[0], { unit: '  ' });
+
+    component.save();
+
+    const sent = billing.updateQuote.calls.mostRecent().args[1] as any;
+    expect(sent.lines[1]).toEqual(jasmine.objectContaining({ sacCode: '998599', unit: 'car' }));
+    expect(sent.lines[0]).toEqual(jasmine.objectContaining({ sacCode: null, unit: 'event' }));   // blank: no code, the usual unit
+  });
+
   it('leaves a failed save to the app-wide error dialog and is ready to try again', () => {
     const fire = spyOn(Swal, 'fire');
     billing.updateQuote.and.returnValue(throwError(() => ({ status: 500, error: { title: 'An unexpected error occurred.' } })));

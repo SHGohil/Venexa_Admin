@@ -375,6 +375,7 @@
     </div>
   </div>
   <div class="ui-modal-foot">
+    @if (planError) { <p class="ui-err pl-plan-err" role="alert">{{ planError }}</p> }
     <button type="button" class="ui-btn" (click)="modal.dismiss('cancel')">Cancel</button>
     <button type="button" class="ui-btn ui-btn-primary" (click)="savePlan()" [disabled]="saving">{{ saving ? 'Saving…' : 'Save plan' }}</button>
   </div>

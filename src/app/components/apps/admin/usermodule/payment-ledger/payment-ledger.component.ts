@@ -428,7 +428,11 @@ export class PaymentLedgerComponent implements OnInit {
     return sumRupees(this.steps.controls.map(c => Number(c.value.amount) || 0));
   }
 
+  /** Said beside Save plan when a row is incomplete. Save used to do nothing visible: the new plan opens with two blank rows (review N-FE-8). */
+  planError: string | null = null;
+
   openPlan(dialog): void {
+    this.planError = null;
     this.steps.clear();
     for (const step of this.ledger?.plan ?? []) {
       this.steps.push(this.newStep(step.label, step.amount, step.dueDate.slice(0, 10)));
@@ -446,13 +450,18 @@ export class PaymentLedgerComponent implements OnInit {
 
   removeStep(index: number): void {
     this.steps.removeAt(index);
+    if (this.planError && this.steps.valid) { this.planError = null; }
   }
 
   savePlan(): void {
     if (this.steps.invalid) {
-      this.steps.markAllAsTouched();
+      this.steps.markAllAsTouched();   // the fields left wrong are outlined
+      const blank = this.steps.controls.findIndex(c => c.invalid);
+      this.planError = `Instalment ${blank + 1}: give each instalment a name, an amount above zero and a due date, or remove it.`;
+      this.cdr.markForCheck();
       return;
     }
+    this.planError = null;
     this.saving = true;
     this.payments.savePlan(this.eventId, this.steps.controls.map(c => ({
       label: String(c.value.label).trim(), amount: Number(c.value.amount), dueDate: c.value.dueDate,

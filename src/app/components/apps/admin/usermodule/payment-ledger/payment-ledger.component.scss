@@ -82,3 +82,4 @@
 .pl-upper { text-transform: uppercase; }
 /* --warning-text was never defined, so the brown fallback was used, unreadable on the dark theme. */
 .pl-pending { color: var(--tentative-ink); font-weight: 500; }
+.pl-plan-err { margin: 0 auto 0 0; align-self: center; }

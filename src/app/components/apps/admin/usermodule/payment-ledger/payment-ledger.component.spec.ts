@@ -73,6 +73,19 @@ describe('PaymentLedgerComponent recording a payment', () => {
   const fill = () => component.form.patchValue({ kind: 'Payment', amount: 5000, paymentModeId: 1 });
   const save = () => { component.saveRecord(); return backend.expectOne(r => r.method === 'POST' && r.url === paymentsUrl); };
 
+  // Review N-FE-8 (13 Dec 2026): the new plan opens with two blank rows, and Save then did nothing anyone could see.
+  it('says which instalment is incomplete instead of saving the plan silently', () => {
+    component.openPlan({});
+    component.steps.at(0).patchValue({ amount: 20000, dueDate: '2027-01-10' });   // the Advance row is complete; Final payment is blank
+
+    component.savePlan();
+
+    backend.expectNone(r => r.method === 'POST' || r.method === 'PUT');
+    expect(component.planError).toContain('Instalment 2');
+    component.removeStep(1);
+    expect(component.planError).toBeNull();
+  });
+
   it('sends the same requestId when Save is pressed again after a failed attempt', () => {
     component.openRecord({});
     fill();

@@ -16,6 +16,12 @@ export class AdminGuard {
   router = inject(Router);
 
 
+  /** Whether a usable sign-in is stored: the same test the guard applies, for routes that only choose where to send someone. */
+  static isSignedIn(): boolean {
+    const user = readStoredUser();
+    return !!user && !!user.token && !isMalformed(user.token);
+  }
+
   canActivate(next: ActivatedRouteSnapshot, state: RouterStateSnapshot): boolean | UrlTree {
     const user = this.readUser();
 
@@ -37,32 +43,9 @@ export class AdminGuard {
     return true;
   }
 
-  /**
-   * localStorage can hold anything - a half-written value, or "undefined" from an
-   * older build - so a parse failure is treated as signed out rather than thrown.
-   */
+  /** The stored sign-in, or null (see readStoredUser). */
   private readUser(): any | null {
-    if (typeof window === "undefined" || !window.localStorage) {
-      return null;
-    }
-
-    const raw = localStorage.getItem("user");
-    if (!raw) {
-      return null;
-    }
-
-    try {
-      const user = JSON.parse(raw);
-      // A refresh token saved by an older build: it belongs in the HttpOnly cookie only.
-      if (user && user.refreshToken) {
-        delete user.refreshToken;
-        localStorage.setItem("user", JSON.stringify(user));
-      }
-      return user;
-    } catch {
-      localStorage.removeItem("user");
-      return null;
-    }
+    return readStoredUser();
   }
 }
 
@@ -74,5 +57,33 @@ function isMalformed(token: string): boolean {
     return typeof JSON.parse(json).exp !== "number";
   } catch {
     return true;
+  }
+}
+
+/**
+ * localStorage can hold anything - a half-written value, or "undefined" from an
+ * older build - so a parse failure is treated as signed out rather than thrown.
+ */
+function readStoredUser(): any | null {
+  if (typeof window === "undefined" || !window.localStorage) {
+    return null;
+  }
+
+  const raw = localStorage.getItem("user");
+  if (!raw) {
+    return null;
+  }
+
+  try {
+    const user = JSON.parse(raw);
+    // A refresh token saved by an older build: it belongs in the HttpOnly cookie only.
+    if (user && user.refreshToken) {
+      delete user.refreshToken;
+      localStorage.setItem("user", JSON.stringify(user));
+    }
+    return user;
+  } catch {
+    localStorage.removeItem("user");
+    return null;
   }
 }

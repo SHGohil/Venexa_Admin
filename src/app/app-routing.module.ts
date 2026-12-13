@@ -7,8 +7,11 @@ import { AdminGuard } from './shared/guard/admin.guard';
 
 const routes: Routes = [
   {
+    // The site's own address, and (through '**' below) any address that is not a page: home for someone signed in, the sign-in
+    // page for anyone else. A signed-in person was always sent to sign in again (review N-UI-6, 13 Dec 2026). The dashboard's own
+    // permission guard sends someone without it to the first screen they may open.
     path: '',
-    redirectTo: '/auth/login',
+    redirectTo: () => AdminGuard.isSignedIn() ? '/dashboard' : '/auth/login',
     pathMatch: 'full'
   },
   {
@@ -46,8 +49,10 @@ const routes: Routes = [
     children: content
   },
   {
+    // Straight to the same place as the root: Angular does not follow a second redirect after this one, so pointing at '' landed
+    // on the guarded screens' empty path instead (review N-UI-6).
     path: '**',
-    redirectTo: ''
+    redirectTo: () => AdminGuard.isSignedIn() ? '/dashboard' : '/auth/login'
   }
 ];
 

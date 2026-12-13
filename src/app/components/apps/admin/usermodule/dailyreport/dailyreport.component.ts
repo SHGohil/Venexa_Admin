@@ -441,7 +441,17 @@ onviewdeails(item,content)
 onEventSaved() {
   this.modalService.dismissAll();
   this.editing = null;
-  this.getreport(this.currentstate);
+  this.reloadList();
+}
+
+/**
+ * Loads again what is on screen: the date search when one ran, the History tab, or the upcoming tab. A save on the History tab or in
+ * search results reloaded the upcoming list in their place, so the row just edited vanished (review N-UI-3, 13 Dec 2026).
+ */
+reloadList() {
+  if (this.searched) { this.filterData(); }
+  else if (this.activeTab == 'history') { this.fullhistory(this.statusid); }
+  else { this.getreport(this.currentstate); }
 }
 
 geteventdetails(id: number) {

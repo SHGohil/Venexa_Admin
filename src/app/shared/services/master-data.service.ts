@@ -47,14 +47,16 @@ export const MASTER_LISTS: MasterList[] = [
     hint: 'Parts of the day a venue can be booked for (breakfast, lunch, dinner…).',
   },
   {
-    key: 'food', label: 'Food types', singular: 'food type', endpoint: 'EventFoodtypes', idField: 'eventFoodtypeId', nameField: 'eventFoodtypeName',
+    key: 'food', label: 'Food types (packages)', singular: 'food type', endpoint: 'EventFoodtypes', idField: 'eventFoodtypeId', nameField: 'eventFoodtypeName',
     fields: [], restVerbs: true,
-    hint: 'Menu styles offered with a booking (veg, non-veg, Jain, buffet…).',
+    // The two hints were the wrong way round to how the API uses the lists: event types are the menu choice the website form
+    // offers customers, food types the packages (review A2, 13 Dec 2026). The data import's Menu and Package columns agree.
+    hint: 'The packages you sell with a booking (silver, gold, buffet…). A booking needs one to be confirmed. The Package column of a bookings import.',
   },
   {
-    key: 'types', label: 'Event types', singular: 'event type', endpoint: 'EventTypes', idField: 'eventTypeId', nameField: 'eventTypeName',
+    key: 'types', label: 'Event types (menus)', singular: 'event type', endpoint: 'EventTypes', idField: 'eventTypeId', nameField: 'eventTypeName',
     fields: [{ key: 'description', label: 'Description' }],
-    hint: 'Kinds of event (wedding, reception, corporate…).',
+    hint: 'The menu choice of a booking (Veg, Non-veg, Jain…). The website enquiry form offers these to customers as their menu preference; one named "Set up day" is kept for your own planning. The Menu column of a bookings import.',
   },
   {
     key: 'modes', label: 'Payment modes', singular: 'payment mode', endpoint: 'PaymentModes', idField: 'paymentModeId', nameField: 'name',

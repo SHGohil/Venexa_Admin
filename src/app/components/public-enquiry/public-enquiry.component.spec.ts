@@ -70,4 +70,19 @@ describe('PublicEnquiryComponent form token', () => {
     backend.expectOne(`${api}/public/form`).flush({ token: 'second' });
     discardPeriodicTasks();
   }));
+
+  // Review P-3 (13 Dec 2026): a failed load said "Enquiries are not open online right now" whatever the cause.
+  it('says enquiries are closed only on a 404, and offers to try again after any other failure', () => {
+    component.info = null as any;
+    component.loadInfo();
+    backend.expectOne(`${api}/public/info`).flush('busy', { status: 429, statusText: 'Too Many Requests' });
+    expect(component.loadFailed).toBeTrue();
+    expect(component.unavailable).toBeFalse();
+
+    component.loadInfo();
+    backend.expectOne(`${api}/public/info`).flush('off', { status: 404, statusText: 'Not Found' });
+    expect(component.unavailable).toBeTrue();
+    expect(component.loadFailed).toBeFalse();
+  });
 });
+

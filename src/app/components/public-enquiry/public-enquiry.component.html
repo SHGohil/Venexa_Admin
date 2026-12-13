@@ -12,6 +12,12 @@
 <main class="pe">
   @if (loading) {
     <div class="ui-skeleton" style="height: 360px; border-radius: var(--r-lg);"></div>
+  } @else if (loadFailed && !info) {
+    <div class="ui-card pe-card pe-center" role="alert">
+      <h1 class="pe-center-title">The enquiry form could not be loaded just now.</h1>
+      <p>Check your connection and try again, or contact the venue directly.</p>
+      <button type="button" class="ui-btn ui-btn-primary" (click)="loadInfo()">Try again</button>
+    </div>
   } @else if (unavailable || !info) {
     <div class="ui-card pe-card pe-center">
       <h1 class="pe-center-title">Enquiries are not open online right now.</h1>

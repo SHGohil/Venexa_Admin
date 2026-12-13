@@ -39,6 +39,9 @@ export class PortalComponent implements OnInit, OnDestroy {
   view: PortalView | null = null;
   loading = true;
   unavailable = false;
+  /** The first load failed for some other reason than a link that is gone (weak signal, busy server): offered again, not
+   *  called expired. Every failure said "the link may have expired" (review P-3, 13 Dec 2026). */
+  loadFailed = false;
 
   acceptName = '';
   acceptAgree = false;
@@ -117,6 +120,7 @@ export class PortalComponent implements OnInit, OnDestroy {
   ngOnDestroy(): void { this.stopPolling(); }
 
   load(): void {
+    this.loadFailed = false;
     this.api.view(this.token).subscribe({
       next: v => {
         this.view = v;
@@ -126,8 +130,20 @@ export class PortalComponent implements OnInit, OnDestroy {
       },
       // A refresh after accepting, signing or paying that fails once keeps the page as it was: only a first load that fails
       // means the link cannot be used ("This page is not available" replaced a page the customer had just paid on).
-      error: () => { if (!this.view) { this.unavailable = true; } this.loading = false; this.cdr.markForCheck(); },
+      error: e => {
+        if (!this.view) {
+          if (e?.status === 404 || e?.status === 410) { this.unavailable = true; } else { this.loadFailed = true; }
+        }
+        this.loading = false;
+        this.cdr.markForCheck();
+      },
     });
+  }
+
+  /** Try again, after a first load that failed. */
+  retryLoad(): void {
+    this.loading = true;
+    this.load();
   }
 
   // ---- what the customer sees first -------------------------------------------------------------------------------------

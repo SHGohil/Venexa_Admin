@@ -43,6 +43,8 @@ export class PublicEnquiryComponent implements OnInit {
   info: PublicInfo | null = null;
   loading = true;
   unavailable = false;
+  /** The page could not be loaded for some other reason than enquiries being switched off (review P-3): offered again. */
+  loadFailed = false;
 
   venue: PublicVenue | null = null;
   year = new Date().getFullYear();
@@ -75,6 +77,13 @@ export class PublicEnquiryComponent implements OnInit {
   ngOnInit(): void {
     this.loadToken();
     this.api.privacy().subscribe({ next: n => { this.notice = n.text; this.cdr.markForCheck(); }, error: () => {} });
+    this.loadInfo();
+  }
+
+  /** What the page needs to draw itself. Only a 404 means enquiries are switched off; any other failure offers Try again. */
+  loadInfo(): void {
+    this.loading = true;
+    this.loadFailed = false;
     this.api.info().subscribe({
       next: info => {
         this.info = info;
@@ -82,7 +91,11 @@ export class PublicEnquiryComponent implements OnInit {
         if (info.venues.length === 1) { this.chooseVenue(info.venues[0]); }
         this.cdr.markForCheck();
       },
-      error: () => { this.unavailable = true; this.loading = false; this.cdr.markForCheck(); },
+      error: e => {
+        if (e?.status === 404) { this.unavailable = true; } else { this.loadFailed = true; }
+        this.loading = false;
+        this.cdr.markForCheck();
+      },
     });
   }
 

@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed, fakeAsync, tick, discardPeriodicTasks } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap } from '@angular/router';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import { PortalComponent } from './portal.component';
 import { PortalService } from 'src/app/shared/services/portal.service';
 
@@ -83,4 +83,22 @@ describe('PortalComponent payment lock', () => {
     expect(api.attempt).not.toHaveBeenCalled();
     expect(sessionStorage.getItem(`venexa.portal.attempt.${token}`)).toBeNull();
   }));
+
+  // Review P-3 (13 Dec 2026): any failed first load (weak signal, busy server) said the link may have expired, with no way to try again.
+  it('calls the link gone only when the server says so, and otherwise offers to try again', () => {
+    api.view.and.returnValue(throwError(() => ({ status: 503 })));
+    const page = create().componentInstance;
+    expect(page.loadFailed).toBeTrue();
+    expect(page.unavailable).toBeFalse();
+
+    api.view.and.returnValue(of(view));
+    page.retryLoad();
+    expect(page.view).toBe(view);
+    expect(page.loadFailed).toBeFalse();
+
+    api.view.and.returnValue(throwError(() => ({ status: 404 })));
+    const gone = create().componentInstance;
+    expect(gone.unavailable).toBeTrue();
+    expect(gone.loadFailed).toBeFalse();
+  });
 });

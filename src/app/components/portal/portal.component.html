@@ -1,5 +1,13 @@
 @if (loading) {
   <main class="pt pt-narrow"><div class="ui-skeleton" style="height: 360px; border-radius: var(--r-lg);"></div></main>
+} @else if (loadFailed && !view) {
+  <main class="pt pt-narrow">
+    <div class="ui-card pt-card pt-center" role="alert">
+      <h1 class="pt-gone-title">Your booking page could not be opened just now.</h1>
+      <p>Check your connection and try again. If it keeps happening, please contact the venue.</p>
+      <button type="button" class="ui-btn ui-btn-primary" (click)="retryLoad()">Try again</button>
+    </div>
+  </main>
 } @else if (unavailable || !view) {
   <main class="pt pt-narrow">
     <div class="ui-card pt-card pt-center">

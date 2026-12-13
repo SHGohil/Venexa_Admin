@@ -26,23 +26,35 @@ export class SessionService {
   private readonly permissions = inject(PermissionService);
   private readonly http = inject(HttpClient);
 
-  /** Resolves once the sign-in page is shown. */
-  signOut(options: SignOutOptions = {}): Promise<boolean> {
+  /**
+   * Resolves true once the sign-in page is shown. The deliberate Sign out goes to the sign-in page first and ends the session only
+   * when it got there: a screen with unsaved changes asks first, and "Stay" now keeps the person signed in on that screen. The
+   * session used to be cleared before asking, so Stay left a screen whose every call failed (review N-UI-8, 13 Dec 2026). A
+   * session that has already ended (renewal failed, password changed) is cleared at once, as before.
+   */
+  async signOut(options: SignOutOptions = {}): Promise<boolean> {
     if (options.retireOnServer) {
+      const left = await this.router.navigate(['/auth/login']);
+      if (!left) { return false; }   // the person chose to stay
       // Sent before the saved login is removed, so the interceptor still attaches the token; the browser sends the HttpOnly
       // refresh cookie and the API retires it. The person is signed out here whatever the answer.
       this.http.post(`${environment.backendAPIURL}/Login/logout`, {}, { withCredentials: true }).subscribe({ error: () => {} });
+      this.clearSession();
+      return true;
     }
 
-    for (const key of SESSION_KEYS) {
-      try { localStorage.removeItem(key); } catch { /* storage unavailable: nothing to remove */ }
-    }
-    this.permissions.clear();   // the copy in memory too, so the menu empties at once
-
+    this.clearSession();
     const returnUrl = SessionService.comingBackTo(options.returnUrl);
     return returnUrl
       ? this.router.navigate(['/auth/login'], { queryParams: { returnUrl } })
       : this.router.navigate(['/auth/login']);
+  }
+
+  private clearSession(): void {
+    for (const key of SESSION_KEYS) {
+      try { localStorage.removeItem(key); } catch { /* storage unavailable: nothing to remove */ }
+    }
+    this.permissions.clear();   // the copy in memory too, so the menu empties at once
   }
 
   /**

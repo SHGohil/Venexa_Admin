@@ -63,6 +63,17 @@ describe('SessionService.signOut', () => {
     logout.flush(null);
   });
 
+  // Review N-UI-8 (13 Dec 2026): Sign out on a screen with unsaved changes, then "Stay", left a signed-out screen whose calls all failed.
+  it('keeps the session when the person chooses to stay on a screen with unsaved changes', async () => {
+    router.navigate.and.resolveTo(false);   // the unsaved-changes guard: Stay
+
+    expect(await session.signOut({ retireOnServer: true })).toBeFalse();
+
+    backend.expectNone(`${environment.backendAPIURL}/Login/logout`);
+    expect(localStorage.getItem('user')).not.toBeNull();
+    expect(permissions.has('users.manage')).toBeTrue();
+  });
+
   it('signs out locally even when the server call fails', async () => {
     await session.signOut({ retireOnServer: true });
     backend.expectOne(`${environment.backendAPIURL}/Login/logout`).flush(null, { status: 0, statusText: 'Unknown Error' });

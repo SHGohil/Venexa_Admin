@@ -63,6 +63,8 @@ export interface PortalView {
   otherBookings?: { guestName: string | null; eventDate: string | null; eventEndDate: string | null; venues: string[]; status: string; stillToPay: number }[];
   /** Whether the customer gets WhatsApp updates; null when there is no customer record to hold the choice. */
   messagesOn: boolean | null;
+  /** The venue's cancellation steps, most days first; empty when it has none (review GL-15). */
+  cancellation?: { daysBefore: number; chargePercent: number }[];
 }
 
 export interface PortalAgreement {

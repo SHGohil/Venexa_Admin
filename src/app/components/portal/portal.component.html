@@ -290,6 +290,17 @@
               <button type="button" class="ui-btn ui-btn-primary pt-go" (click)="pay()" [disabled]="!canStartPayment">{{ paying ? 'Please wait…' : 'Pay now' }}</button>
             </div>
             <span class="pt-fine" id="ptAmountHelp">Up to ₹{{ view.money.balance | number:'1.2-2' }}. UPI, cards and net banking. Your card or bank details never reach us.</span>
+            <div class="pt-policy">
+              <b>Before you pay</b>
+              @if (cancellationLines.length) {
+                <p>If the booking is cancelled, {{ view.business }} keeps part of its value:</p>
+                <ul>@for (line of cancellationLines; track line) { <li>{{ line }}</li> }</ul>
+              } @else {
+                <p>Ask {{ view.business }} how cancellations and refunds work before you pay.</p>
+              }
+              <p>@if (view.quote?.terms) { The terms on your quote also apply. }
+                Questions about a payment or a refund: @if (view.phone || view.email) { {{ view.business }}@if (view.phone) {, {{ view.phone }}}@if (view.email) {, {{ view.email }}}. } @else { contact {{ view.business }}. }</p>
+            </div>
             @if (view.gateway === 'simulated') { <span class="ui-badge ui-tentative pt-test">Test mode: no real money moves</span> }
             @if (payMessage) { <div class="ui-note pt-ok" role="status">{{ payMessage }}</div> }
             @if (payError) { <div class="ui-note ui-danger pt-error" role="alert">{{ payError }}</div> }

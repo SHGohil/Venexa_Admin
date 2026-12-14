@@ -101,6 +101,10 @@
   input { margin-top: 3px; flex: none; }
 }
 .pt-go { min-height: 48px; font-size: .9375rem; justify-self: start; padding-left: var(--space-6, 1.5rem); padding-right: var(--space-6, 1.5rem); }
+.pt-policy { padding: var(--space-3, .75rem); border-radius: var(--radius-md, 10px); background: var(--surface); border: 1px solid var(--border); font-size: .8125rem; line-height: 1.5;
+  b { display: block; margin-bottom: 2px; font-size: .75rem; text-transform: uppercase; letter-spacing: .06em; color: var(--text-2); }
+  p { margin: 0; } ul { margin: 2px 0 4px; padding-left: 1.1rem; }
+}
 .pt-fine { margin: 0; font-size: .75rem; color: var(--text-2); line-height: 1.5; code { font-size: .75rem; } }
 .pt-ok { margin: 0; background: var(--confirmed-soft, var(--hover)); border-color: color-mix(in srgb, var(--confirmed) 30%, transparent); color: var(--confirmed-ink, var(--text)); font-weight: 600; }
 .pt-info { margin: 0; }

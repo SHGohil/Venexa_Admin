@@ -101,4 +101,24 @@ describe('PortalComponent payment lock', () => {
     expect(gone.unavailable).toBeTrue();
     expect(gone.loadFailed).toBeFalse();
   });
+
+  // Review GL-15 (12 Dec 2026): the pay step said nothing about what a cancellation keeps.
+  it('puts the venue cancellation policy into plain words beside Pay now', () => {
+    const page = create().componentInstance;
+    page.view = { ...view, cancellation: [{ daysBefore: 7, chargePercent: 50 }, { daysBefore: 30, chargePercent: 10 }] } as any;
+    expect(page.cancellationLines).toEqual([
+      'Cancelled 30 or more days before: 10% of the booking value is kept',
+      'Cancelled 7 or more days before: 50% of the booking value is kept',
+      'Cancelled less than 7 days before: the full value is kept',
+    ]);
+
+    page.view = { ...view, cancellation: [{ daysBefore: 15, chargePercent: 0 }, { daysBefore: 0, chargePercent: 100 }] } as any;
+    expect(page.cancellationLines).toEqual([
+      'Cancelled 15 or more days before: nothing is kept',
+      'Cancelled later than that, up to the event day: the full value is kept',
+    ]);
+
+    page.view = { ...view, cancellation: [] } as any;
+    expect(page.cancellationLines).toEqual([]);   // the page asks the customer to check with the venue
+  });
 });

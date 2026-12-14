@@ -229,6 +229,23 @@ export class PortalComponent implements OnInit, OnDestroy {
     return `${fmt(e.eventDate)} to ${fmt(e.eventEndDate)}`;
   }
 
+  /**
+   * The venue's cancellation policy in plain words, shown beside Pay now (review GL-15): the pay step said nothing about what a
+   * cancellation keeps. A step keeps its percentage when the booking is cancelled at least that many days ahead; later than every
+   * step keeps everything (CancellationPolicy.PercentFor).
+   */
+  get cancellationLines(): string[] {
+    const bands = [...(this.view?.cancellation ?? [])].sort((a, b) => b.daysBefore - a.daysBefore);
+    const kept = (p: number) => p <= 0 ? 'nothing is kept' : p >= 100 ? 'the full value is kept' : `${p}% of the booking value is kept`;
+    const lines = bands.map((b, i) => {
+      if (b.daysBefore > 0) return `Cancelled ${b.daysBefore} or more days before: ${kept(b.chargePercent)}`;
+      return i > 0 ? `Cancelled later than that, up to the event day: ${kept(b.chargePercent)}` : `Cancelled up to the event day: ${kept(b.chargePercent)}`;
+    });
+    const last = bands[bands.length - 1];
+    if (last && last.daysBefore > 0) lines.push(`Cancelled less than ${last.daysBefore} days before: the full value is kept`);
+    return lines;
+  }
+
   get canStartPayment(): boolean {
     return !!this.view && this.amount != null && this.amount > 0 && this.amount <= this.view.money.balance && !this.paying && !this.awaitingBank;
   }

@@ -9,6 +9,7 @@ import { ModalService } from 'src/app/shared/services/modal.service';
 import { PermissionService } from 'src/app/shared/services/permission.service';
 import { ToastService } from 'src/app/shared/services/toast.service';
 import Swal from 'sweetalert2';
+import { Router } from '@angular/router';
 
 /** The Customers screen: find a customer, see everything they have booked, correct their details. */
 import { savedPageSize } from 'src/app/shared/components/pager/pager.component';
@@ -27,6 +28,21 @@ export class CustomersComponent implements OnInit {
   private toast = inject(ToastService);
   private cdr = inject(ChangeDetectorRef);
   perm = inject(PermissionService);
+  private readonly router = inject(Router);
+
+  /** A booking of this customer, on its own page (the drawer listed them with no way in: review, UI improvement 8). */
+  openBooking(eventsId: number): void {
+    if (!this.perm.has('events.view')) { return; }
+    this.modal.dismissAll();
+    this.router.navigate(['/bookings', eventsId]);
+  }
+
+  /** New Enquiry with this customer's name and number filled in. */
+  newEnquiry(): void {
+    if (!this.detail) { return; }
+    this.modal.dismissAll();
+    this.router.navigate(['/daily-query'], { queryParams: { name: this.detail.name || null, phone: this.detail.phone || null } });
+  }
 
   /** Page of the bookings of this customer on screen (rows per page is chosen under the list). */
   epg = new ClientPage();

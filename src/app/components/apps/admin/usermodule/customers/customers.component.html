@@ -112,7 +112,12 @@
     }
 
     @if (detail) {
-      <h6 class="cu-heading">Events booked ({{ detail.events.length }})</h6>
+      <div class="cu-events-head">
+        <h6 class="cu-heading">Events booked ({{ detail.events.length }})</h6>
+        @if (perm.has('events.create') && !detail.anonymisedAt) {
+          <button type="button" class="ui-btn ui-btn-sm ui-btn-outline" (click)="newEnquiry()">New enquiry for this customer</button>
+        }
+      </div>
       @if (!detail.events.length) {
         <p class="ui-small ui-faint">No events to show.</p>
       } @else {
@@ -121,7 +126,8 @@
             <thead><tr><th>Date</th><th>Status</th><th>Venue</th><th>Guests</th><th>Budget</th></tr></thead>
             <tbody>
               @for (event of epg.rows(detail.events); track event.eventsId) {
-                <tr>
+                <tr [class.ui-clickable]="perm.has('events.view')" [attr.tabindex]="perm.has('events.view') ? 0 : null" (click)="openBooking(event.eventsId)" (keydown.enter)="openBooking(event.eventsId)"
+                    [attr.aria-label]="perm.has('events.view') ? 'Open the booking of ' + (event.eventDate ? (event.eventDate | date:'dd MMM yyyy') : 'no date') : null">
                   <td data-label="Date">{{ event.eventDate ? (event.eventDate | date:'dd MMM yyyy') : '—' }}</td>
                   <td data-label="Status"><app-status-badge [eventStatusId]="event.eventStatusId"></app-status-badge></td>
                   <td data-label="Venue">{{ event.venues || '—' }}</td>

@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { FormControl, FormGroup } from '@angular/forms';
 import { Subject, of } from 'rxjs';
 import Swal from 'sweetalert2';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
 import { BookingOwnerService } from 'src/app/shared/services/booking-owner.service';
 import { CustomersService } from 'src/app/shared/services/customers.service';
 import { EventDataService } from 'src/app/shared/services/event-data.service';
@@ -106,5 +106,29 @@ describe('AddqueryComponent (new enquiry)', () => {
 
     component.addAnother();
     expect(component.lastSaved).toBeNull();
+  });
+});
+
+// Review, UI improvement 8 (14 Dec 2026): "New enquiry for this customer" on a customer's record opens this form with them filled in.
+describe('AddqueryComponent from a customer record', () => {
+  it('fills the guest name and phone from the address', () => {
+    localStorage.setItem('user', JSON.stringify({ token: 't', userdata: { userId: 12 } }));
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: Router, useValue: {} },
+        { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap({ name: ' Asha Rao ', phone: '98110 00001' }) } } },
+        { provide: EventDataService, useValue: {} }, { provide: ToastService, useValue: {} }, { provide: CustomersService, useValue: {} },
+        { provide: FollowUpsService, useValue: {} }, { provide: LeadSourcesService, useValue: {} },
+        { provide: PermissionService, useValue: { has: () => true } }, { provide: BookingOwnerService, useValue: {} },
+        { provide: BillingService, useValue: {} },
+      ],
+    });
+    TestBed.overrideComponent(AddqueryComponent, { set: { template: '', styleUrls: [] } });
+    const component = TestBed.createComponent(AddqueryComponent).componentInstance;
+    component.form = new FormGroup({ eventDate: new FormControl(''), venueIds: new FormControl(''), phonenumber: new FormControl(''), guestName: new FormControl('') }) as any;
+    (component as any).prefillFromCalendar();
+    expect(component.form.value.phonenumber).toBe('9811000001');
+    expect(component.form.value.guestName).toBe('Asha Rao');
+    localStorage.removeItem('user');
   });
 });

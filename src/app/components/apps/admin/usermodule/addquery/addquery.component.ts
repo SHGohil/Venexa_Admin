@@ -169,6 +169,11 @@ export class AddqueryComponent implements OnInit, HasUnsavedChanges {
       this.form.controls.eventDate.setValue(date);
       this.eventDate = date;
     }
+    // From a customer's record ("New enquiry for this customer", review UI improvement 8): their name and number.
+    const phone = (q.get('phone') ?? '').replace(/[^\d+]/g, '').slice(0, 15);
+    if (phone) { this.form.controls.phonenumber.setValue(phone); this.phoneTyped$.next(phone.replace(/\D/g, '')); }
+    const name = (q.get('name') ?? '').trim().slice(0, 200);
+    if (name) { this.form.controls.guestName.setValue(name); }
     const venue = Number(q.get('venue'));
     if (Number.isInteger(venue) && venue > 0) {
       this.selectedVenueIds = [venue];

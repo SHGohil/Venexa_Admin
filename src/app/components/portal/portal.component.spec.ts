@@ -197,4 +197,12 @@ describe('PortalComponent pay choices and receipt', () => {
     c.dismissPaid();
     expect(sessionStorage.getItem(`venexa.portal.paid.${token}`)).toBeNull();
   });
+
+  // UI improvement 13: the share paid, for the bar under the next step
+  it('works out the share of the booking paid, and none before anything is billed', () => {
+    expect(page({ money: { billed: 80000, received: 30000, balance: 50000, overdue: 0, plan: [], payments: [] } }).paidShare).toBe(37);
+  });
+  it('has no bar before anything is billed', () => {
+    expect(page({ money: { billed: 0, received: 0, balance: 0, overdue: 0, plan: [], payments: [] } }).paidShare).toBeNull();
+  });
 });

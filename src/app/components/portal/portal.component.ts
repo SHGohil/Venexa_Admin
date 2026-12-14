@@ -228,6 +228,13 @@ export class PortalComponent implements OnInit, OnDestroy {
     return out;
   }
 
+  /** How much of the booking is paid, 0 to 100, for the bar under the next step; null before anything is billed. */
+  get paidShare(): number | null {
+    const m = this.view?.money;
+    if (!m || !(m.billed > 0)) { return null; }
+    return Math.max(0, Math.min(100, Math.floor((m.received / m.billed) * 100)));
+  }
+
   /** The parts of this page, for the links at the top (only those that are there). */
   get sections(): { id: string; label: string }[] {
     const v = this.view;

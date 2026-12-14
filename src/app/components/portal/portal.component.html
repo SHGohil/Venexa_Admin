@@ -50,10 +50,18 @@
 
     <!-- what waits for the customer -->
     <section class="ui-card pt-todo" aria-labelledby="ptTodoTitle">
-      <h2 id="ptTodoTitle" class="pt-todo-title">{{ actions.length ? 'What needs your attention' : 'Nothing needs your attention' }}</h2>
-      @if (actions.length) {
+      <h2 id="ptTodoTitle" class="pt-todo-title">{{ actions.length ? 'Your next step' : 'Nothing needs your attention' }}</h2>
+      @if (actions[0]; as first) {
+        <!-- the one thing to do now, as the page's main button (review, UI improvement 13); anything else waits under it -->
+        <button type="button" class="ui-btn ui-btn-primary pt-next" [class.pt-next-urgent]="first.urgent" (click)="go(first.target)">
+          <span class="pt-next-text"><b>{{ first.title }}</b><span>{{ first.detail }}</span></span>
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"></polyline></svg>
+        </button>
+      }
+      @if (actions.length > 1) {
+        <p class="pt-then">Then:</p>
         <ul class="pt-actions">
-          @for (a of actions; track a.key) {
+          @for (a of actions.slice(1); track a.key) {
             <li>
               <button type="button" class="pt-action" [class.pt-urgent]="a.urgent" (click)="go(a.target)">
                 <span class="pt-action-mark" aria-hidden="true"></span>
@@ -63,8 +71,16 @@
             </li>
           }
         </ul>
-      } @else {
+      } @else if (!actions.length) {
         <p class="pt-todo-none">Everything is up to date. We will be in touch as your event comes closer.</p>
+      }
+      @if (paidShare !== null) {
+        <div class="pt-paidbar">
+          <div class="pt-paidbar-words"><span>Paid <b>₹{{ view.money.received | number:'1.2-2' }}</b> of ₹{{ view.money.billed | number:'1.2-2' }}</span><span>{{ paidShare }}%</span></div>
+          <div class="pt-paidbar-track" role="progressbar" aria-label="Share of the booking paid" aria-valuemin="0" aria-valuemax="100" [attr.aria-valuenow]="paidShare">
+            <span class="pt-paidbar-fill" [style.width.%]="paidShare"></span>
+          </div>
+        </div>
       }
     </section>
 

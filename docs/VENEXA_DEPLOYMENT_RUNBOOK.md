@@ -70,8 +70,37 @@ UNION ALL SELECT 'orphan histories', COUNT(*) FROM EventHistories h WHERE NOT EX
 UNION ALL SELECT 'orphan notifications', COUNT(*) FROM EventNotifications n WHERE n.EventId IS NOT NULL AND NOT EXISTS (SELECT 1 FROM Events e WHERE e.EventsId = n.EventId)
 UNION ALL SELECT 'bad status ids', COUNT(*) FROM Events e WHERE EventStatusId IS NOT NULL AND NOT EXISTS (SELECT 1 FROM EventStatuses s WHERE s.EventStatusId = e.EventStatusId)
 UNION ALL SELECT 'users with missing role', COUNT(*) FROM Users u WHERE RoleId IS NOT NULL AND NOT EXISTS (SELECT 1 FROM Roles r WHERE r.RolesId = u.RoleId)
-UNION ALL SELECT 'duplicate user names', COUNT(*) FROM (SELECT UserName FROM Users GROUP BY UserName HAVING COUNT(*) > 1) d;
+UNION ALL SELECT 'duplicate user names', COUNT(*) FROM (SELECT UserName FROM Users WHERE UserName IS NOT NULL GROUP BY UserName HAVING COUNT(*) > 1) d
+-- The migration of 30 Oct makes user names and e-mails unique (blank ones too) and caps them at 100 / 256 characters:
+UNION ALL SELECT 'duplicate user e-mails', COUNT(*) FROM (SELECT Email FROM Users WHERE Email IS NOT NULL GROUP BY Email HAVING COUNT(*) > 1) d
+UNION ALL SELECT 'user names over 100', COUNT(*) FROM Users WHERE DATALENGTH(UserName) / 2 > 100
+UNION ALL SELECT 'user e-mails over 256', COUNT(*) FROM Users WHERE DATALENGTH(Email) / 2 > 256
+-- The migration of 07 Dec caps these enquiry fields:
+UNION ALL SELECT 'event text too long', COUNT(*) FROM Events WHERE DATALENGTH(GuestName) / 2 > 200 OR DATALENGTH(PersonName) / 2 > 200
+  OR DATALENGTH(Phonenumber) / 2 > 50 OR DATALENGTH(VenueIds) / 2 > 200 OR DATALENGTH(EventTimeIds) / 2 > 200 OR DATALENGTH(Comment) / 2 > 4000
+-- The migration of 30 Oct links event and food types (0 is turned into "not chosen" first):
+UNION ALL SELECT 'events with a missing event type', COUNT(*) FROM Events e WHERE ISNULL(e.EventTypeId, 0) <> 0 AND NOT EXISTS (SELECT 1 FROM EventTypes t WHERE t.EventTypeId = e.EventTypeId)
+UNION ALL SELECT 'events with a missing food type', COUNT(*) FROM Events e WHERE ISNULL(e.EventFoodtypeId, 0) <> 0 AND NOT EXISTS (SELECT 1 FROM EventFoodtypes f WHERE f.EventFoodtypeId = e.EventFoodtypeId)
+UNION ALL SELECT 'requests with a missing event type', COUNT(*) FROM EventChangeRequests c WHERE ISNULL(c.EventTypeId, 0) <> 0 AND NOT EXISTS (SELECT 1 FROM EventTypes t WHERE t.EventTypeId = c.EventTypeId)
+UNION ALL SELECT 'requests with a missing food type', COUNT(*) FROM EventChangeRequests c WHERE ISNULL(c.EventFoodtypeId, 0) <> 0 AND NOT EXISTS (SELECT 1 FROM EventFoodtypes f WHERE f.EventFoodtypeId = c.EventFoodtypeId);
 ```
+
+Each failing row stops the migration part-way: fix the rows first (merge or rename duplicate accounts with the venue, shorten the
+text, set a missing type to NULL), then run the checks again.
+
+**Which clock the old server used (before migrating an older live database).** The `AuditTimestampsToUtc` migration (30 Oct)
+assumes the old API wrote its "created" and "changed" times in India time and moves every one back 5 h 30 m. If the old server ran
+on UTC, that would make every old time 5 h 30 m wrong. Check on the **old** server, and compare with the newest saved time:
+
+```powershell
+Get-TimeZone            # expect "India Standard Time" (UTC+05:30)
+```
+```sql
+SELECT TOP 5 EventsId, CreatedDate, ModifiedDate FROM Events ORDER BY EventsId DESC;   -- CreatedDate should be the local time the latest enquiries were taken
+SELECT SYSDATETIMEOFFSET() AS db_server_now;   -- the database server's own clock and offset
+```
+
+If the old server was **not** on India time, do not migrate: the migration needs a change for that server first.
 
 **On an older live database**, `HANDOFF.md` step 2 also lists checks for tables the migrations later remove (`EventBookings`). Run those too if the tables exist.
 

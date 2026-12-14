@@ -19,11 +19,15 @@ export class AuditService {
   private http = inject(HttpClient);
 
 
-  page(page: number, pageSize: number, action: string): Observable<{ items: AuditRow[]; total: number }> {
+  /** `who`, `from` and `to` narrow the log to one person and to Indian calendar days, both included (review, UI improvement 17). */
+  page(page: number, pageSize: number, action: string, filter: { who?: number | null; from?: string; to?: string } = {}): Observable<{ items: AuditRow[]; total: number }> {
     let params = new HttpParams().set('page', page).set('pageSize', pageSize);
     if (action) {
       params = params.set('action', action);
     }
+    if (filter.who) { params = params.set('actorUserId', filter.who); }
+    if (filter.from) { params = params.set('from', filter.from); }
+    if (filter.to) { params = params.set('to', filter.to); }
     return this.http.get<AuditRow[]>(`${environment.backendAPIURL}/Audit`, { params, observe: 'response' }).pipe(
       map(res => ({ items: res.body ?? [], total: Number(res.headers.get('X-Total-Count') ?? 0) }))
     );

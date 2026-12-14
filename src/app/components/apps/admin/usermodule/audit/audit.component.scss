@@ -7,3 +7,9 @@
 .al-target { white-space: nowrap; }
 .al-details { color: var(--text-2); max-width: 28rem; }
 .al-page { align-self: center; color: var(--text-2); font-variant-numeric: tabular-nums; }
+
+/* UI improvement 17: who and when, and a sentence per entry */
+.al-filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-3, .75rem); padding: 0 var(--space-4, 1rem) var(--space-3, .75rem); .ui-field { margin: 0; } }
+.al-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 8px; vertical-align: 1px; background: var(--vx-text-3, var(--text-3)); }
+.al-dot.ui-lost { background: var(--lost); }
+.al-dot.ui-open { background: var(--open, var(--primary)); }

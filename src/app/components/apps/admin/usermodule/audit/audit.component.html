@@ -9,31 +9,52 @@
           <button type="button" [attr.aria-pressed]="filter === f.value" (click)="setFilter(f.value)">{{ f.label }}</button>
         }
       </div>
-      <p class="ui-help al-note">Who changed which role, permission or user, and when. Newest first. Entries cannot be edited or removed.</p>
+      <p class="ui-help al-note">Who changed what, and when. Newest first. Entries cannot be edited or removed.</p>
+    </div>
+    <!-- who and when (review, UI improvement 17) -->
+    <div class="al-filters">
+      @if (people.length) {
+        <div class="ui-field">
+          <label for="alWho">Who</label>
+          <select id="alWho" class="ui-select ui-select-sm" [(ngModel)]="who" (ngModelChange)="applyFilters()">
+            <option [ngValue]="null">Everyone</option>
+            @for (p of people; track p.userId) { <option [ngValue]="p.userId">{{ p.userName }}</option> }
+          </select>
+        </div>
+      }
+      <div class="ui-field">
+        <label for="alFrom">From</label>
+        <input id="alFrom" class="ui-input ui-input-sm" type="date" [(ngModel)]="from" (ngModelChange)="applyFilters()" [max]="to || null">
+      </div>
+      <div class="ui-field">
+        <label for="alTo">To</label>
+        <input id="alTo" class="ui-input ui-input-sm" type="date" [(ngModel)]="to" (ngModelChange)="applyFilters()" [min]="from || null">
+      </div>
+      @if (filtering) { <button type="button" class="ui-btn ui-btn-sm ui-btn-ghost" (click)="clearFilters()">Clear</button> }
+      @if (rangeBackwards) { <span class="ui-err" role="alert">The first day comes after the last day.</span> }
     </div>
 
     <div class="ui-table-wrap">
       <table class="ui-table al-table">
         <thead>
-          <tr><th>When</th><th>Who</th><th>What</th><th>Target</th><th>Details</th></tr>
+          <tr><th>When</th><th>What happened</th><th>Details</th></tr>
         </thead>
         @if (loading) {
-          <tbody><tr><td colspan="5"><div class="ui-skeleton" style="height: 120px;"></div></td></tr></tbody>
+          <tbody><tr><td colspan="3"><div class="ui-skeleton" style="height: 120px;"></div></td></tr></tbody>
         }
         @if (!loading && failed) {
-          <tbody><tr><td colspan="5"><app-empty-state icon="search" title="The log could not be loaded" text="Please check your connection and try again."><button type="button" class="ui-btn" (click)="load(page)">Try again</button></app-empty-state></td></tr></tbody>
+          <tbody><tr><td colspan="3"><app-empty-state icon="search" title="The log could not be loaded" text="Please check your connection and try again."><button type="button" class="ui-btn" (click)="load(page)">Try again</button></app-empty-state></td></tr></tbody>
         }
         @if (!loading && !failed && !rows.length) {
-          <tbody><tr><td colspan="5"><app-empty-state icon="eye" title="Nothing recorded yet" text="Changes to roles, permissions and users appear here as they happen."></app-empty-state></td></tr></tbody>
+          <tbody><tr><td colspan="3">@if (filtering) { <app-empty-state icon="search" title="Nothing matches" text="No change was recorded for this choice. Clear the filters to see everything."><button type="button" class="ui-btn" (click)="clearFilters()">Clear filters</button></app-empty-state> }
+          @else { <app-empty-state icon="eye" title="Nothing recorded yet" text="Changes to roles, permissions, users and settings appear here as they happen."></app-empty-state> }</td></tr></tbody>
         }
         @if (!loading && !failed && rows.length) {
           <tbody>
             @for (r of rows; track r.auditEntryId) {
               <tr>
                 <td data-label="When" class="al-when">{{ r.at | date:'dd MMM yyyy, h:mm a' }}</td>
-                <td data-label="Who"><b class="al-who">{{ r.actorName || 'System' }}</b></td>
-                <td data-label="What"><span class="ui-badge" [class]="'ui-badge ' + tone(r.action)">{{ describe(r.action) }}</span></td>
-                <td data-label="Target" class="al-target">{{ r.target || '—' }}</td>
+                <td data-label="What happened"><span class="al-dot" [class]="'al-dot ' + tone(r.action)" aria-hidden="true"></span>{{ sentence(r) }}</td>
                 <td data-label="Details" class="al-details">{{ r.details || '—' }}</td>
               </tr>
             }

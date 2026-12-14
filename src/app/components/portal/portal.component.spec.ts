@@ -70,7 +70,8 @@ describe('PortalComponent payment lock', () => {
     tick(3000);
 
     expect(page.awaitingBank).toBeFalse();
-    expect(page.payMessage).toContain('received');
+    expect(page.lastPaid?.amount).toBe(10000);   // the receipt card (UI improvement 12) says it was received
+    expect(sessionStorage.getItem(`venexa.portal.paid.${token}`)).toContain('10000');
     expect(sessionStorage.getItem(`venexa.portal.attempt.${token}`)).toBeNull();
     discardPeriodicTasks();
   }));
@@ -155,5 +156,45 @@ describe('PortalComponent with no secret in the address', () => {
     page.ngOnInit();
     expect(page.unavailable).toBeTrue();
     expect(api.view).not.toHaveBeenCalled();
+  });
+});
+
+// Review, UI improvement 12 (14 Dec 2026): amounts to tap, and a receipt card that is still there after a reload.
+describe('PortalComponent pay choices and receipt', () => {
+  const token = 'tok-ui12';
+  function page(view: any): PortalComponent {
+    const api = jasmine.createSpyObj<PortalService>('PortalService', ['view', 'privacy', 'attempt']);
+    api.view.and.returnValue(of(view));
+    api.privacy.and.returnValue(of({ business: 'Venue', text: '', version: 1 }));
+    TestBed.configureTestingModule({
+      imports: [PortalComponent],
+      providers: [
+        { provide: PortalService, useValue: api },
+        { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ token }) } } },
+      ],
+    });
+    TestBed.overrideComponent(PortalComponent, { set: { template: '', imports: [] } });
+    const c = TestBed.createComponent(PortalComponent).componentInstance;
+    c.ngOnInit();
+    return c;
+  }
+  afterEach(() => sessionStorage.clear());
+
+  it('offers what is overdue, the next instalment and the whole balance, each once', () => {
+    const c = page({ canPay: true, suggestedAmount: 20000, money: { balance: 90000, overdue: 10000, payments: [],
+      plan: [{ label: 'Advance', amount: 30000, state: 'Paid', unpaid: 0 }, { label: 'Second part', amount: 30000, state: 'Overdue', unpaid: 10000 }, { label: 'Final', amount: 80000, state: 'Due', unpaid: 80000 }] } });
+    expect(c.amountChoices.map(x => [x.key, x.value])).toEqual([['overdue', 10000], ['all', 90000]]);   // the instalment left is the overdue figure
+  });
+
+  it('keeps the receipt card after a reload, pointing at the payment of that amount', () => {
+    sessionStorage.setItem(`venexa.portal.paid.${token}`, JSON.stringify({ amount: 25000, at: Date.now() }));
+    const c = page({ canPay: true, suggestedAmount: 0, money: { balance: 0, overdue: 0, plan: [], payments: [
+      { paymentId: 4, receivedOn: '2026-12-01', kind: 'Payment', amount: 25000, mode: 'Online', receiptNumber: 'R-3' },
+      { paymentId: 9, receivedOn: '2026-12-14', kind: 'Payment', amount: 25000, mode: 'Online', receiptNumber: 'R-8' },
+    ] } });
+    expect(c.lastPaid?.amount).toBe(25000);
+    expect(c.lastPaidRow?.receiptNumber).toBe('R-8');
+    c.dismissPaid();
+    expect(sessionStorage.getItem(`venexa.portal.paid.${token}`)).toBeNull();
   });
 });

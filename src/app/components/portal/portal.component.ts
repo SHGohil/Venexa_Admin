@@ -71,6 +71,63 @@ export class PortalComponent implements OnInit, OnDestroy {
   /** How long a remembered attempt is still worth checking after a reload; the gateway answers well within this. */
   static readonly AttemptMemoryMs = 30 * 60 * 1000;
 
+  /**
+   * The payment this tab last saw confirmed, so its receipt card is still there after a reload: "Thank you" was a line that went with
+   * the next refresh, and the customer looked for the receipt among the rows (review, UI improvement 12). Kept for a day.
+   */
+  lastPaid: { amount: number; at: number } | null = null;
+  static readonly PaidMemoryMs = 24 * 60 * 60 * 1000;
+  private get paidKey(): string { return `venexa.portal.paid.${this.token}`; }
+
+  private readPaid(): void {
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(this.paidKey) ?? 'null') as { amount: number; at: number } | null;
+      if (saved && typeof saved.amount === 'number' && Date.now() - saved.at < PortalComponent.PaidMemoryMs) { this.lastPaid = saved; return; }
+      sessionStorage.removeItem(this.paidKey);
+    } catch { /* storage blocked or not ours */ }
+    this.lastPaid = null;
+  }
+
+  private rememberPaid(amount: number): void {
+    this.lastPaid = { amount, at: Date.now() };
+    try { sessionStorage.setItem(this.paidKey, JSON.stringify(this.lastPaid)); } catch { /* the card then lasts until a reload */ }
+  }
+
+  /** The payment row the receipt card points at: the latest received payment of that amount. */
+  get lastPaidRow(): PortalView['money']['payments'][number] | null {
+    const paid = this.lastPaid;
+    if (!paid || !this.view) { return null; }
+    const rows = (this.view.money.payments ?? []).filter(p => !this.isOutgoing(p.kind) && Math.abs(p.amount + (p.tds ?? 0) - paid.amount) < 0.005);
+    return rows.sort((a, b) => b.receivedOn.localeCompare(a.receivedOn) || b.paymentId - a.paymentId)[0] ?? null;
+  }
+
+  dismissPaid(): void {
+    this.lastPaid = null;
+    try { sessionStorage.removeItem(this.paidKey); } catch { /* nothing to forget */ }
+  }
+
+  /**
+   * Amounts to tap instead of typing (UI improvement 12): what is overdue, the next instalment, the advance asked for, and the whole
+   * balance; each only when it is a different figure. The box still takes any other amount.
+   */
+  get amountChoices(): { key: string; label: string; value: number }[] {
+    const v = this.view;
+    if (!v || !v.canPay || v.money.balance <= 0) { return []; }
+    const round = (n: number) => Math.round(n * 100) / 100;
+    const balance = round(v.money.balance);
+    const out: { key: string; label: string; value: number }[] = [];
+    const add = (key: string, label: string, value: number) => {
+      const n = round(value);
+      if (n > 0 && n <= balance && !out.some(c => c.value === n)) { out.push({ key, label, value: n }); }
+    };
+    if (v.money.overdue > 0) { add('overdue', 'What is overdue', v.money.overdue); }
+    const next = v.money.plan.find(s => s.state !== 'Paid' && s.unpaid > 0);
+    if (next) { add('next', next.label || 'Next instalment', next.unpaid); }
+    if (!v.money.plan.length && v.suggestedAmount < balance) { add('advance', 'Advance', v.suggestedAmount); }
+    add('all', 'Everything still to pay', balance);
+    return out;
+  }
+
   /** The venue's privacy notice (DPDP). */
   notice: string | null = null;
   changingMessages = false;
@@ -96,6 +153,7 @@ export class PortalComponent implements OnInit, OnDestroy {
     this.token = this.route.snapshot.paramMap.get('token') ?? '';
     // a link cut short (no secret, or one with extra parts) says the page is not available, not the staff sign-in page (P-11)
     if (!this.token) { this.unavailable = true; this.loading = false; return; }
+    this.readPaid();
     this.load();
     const pending = this.rememberedAttempt();
     if (pending != null) { this.awaitingBank = true; this.waitForPayment(pending); }
@@ -382,7 +440,8 @@ export class PortalComponent implements OnInit, OnDestroy {
             this.paying = false;
             this.awaitingBank = false;
             this.rememberAttempt(null);
-            this.payMessage = 'Thank you, your payment has been received.';
+            this.payMessage = null;
+            this.rememberPaid(a.amount ?? this.amount ?? 0);
             this.load();
           } else if (a.status === 'Failed') {
             this.stopPolling();

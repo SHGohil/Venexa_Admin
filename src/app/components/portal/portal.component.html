@@ -279,17 +279,50 @@
         @if (view.money.overdue > 0) { <p class="ui-note ui-danger pt-overdue" role="status"><b>₹{{ view.money.overdue | number:'1.2-2' }}</b> of this was due already.</p> }
         <p class="pt-fine">Paid so far counts what we have received, less any refund; a security deposit is held separately and is not counted here.</p>
 
+        @if (lastPaid) {
+          <div class="pt-receipt" role="status">
+            <span class="pt-receipt-mark" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+            </span>
+            <div class="pt-receipt-text">
+              <b>Thank you, we have received ₹{{ lastPaid.amount | number:'1.2-2' }}</b>
+              <span>{{ lastPaid.at | date:'dd MMM yyyy, h:mm a' }}@if (lastPaidRow?.receiptNumber) { · receipt {{ lastPaidRow!.receiptNumber }} }</span>
+            </div>
+            @if (lastPaidRow?.receiptNumber) {
+              <a class="ui-btn ui-btn-sm" [href]="pdf('receipt', lastPaidRow!.paymentId)" target="_blank" rel="noopener">Download receipt</a>
+            } @else {
+              <span class="pt-fine">The receipt appears under Payments received once it is issued.</span>
+            }
+            <button type="button" class="ui-modal-x pt-receipt-x" aria-label="Hide this message" (click)="dismissPaid()"></button>
+          </div>
+        }
+
         @if (view.canPay) {
           <div class="pt-paybox" id="pt-pay" tabindex="-1">
             <h3>Pay online</h3>
+            @if (amountChoices.length > 1) {
+              <div class="pt-choices" role="group" aria-label="How much to pay">
+                @for (c of amountChoices; track c.key) {
+                  <button type="button" class="pt-choice" [attr.aria-pressed]="amount === c.value" (click)="amount = c.value">
+                    <span>{{ c.label }}</span><b>₹{{ c.value | number:'1.2-2' }}</b>
+                  </button>
+                }
+              </div>
+            }
             <div class="pt-pay">
               <div class="ui-field">
-                <label for="ptAmount">Amount to pay (₹)</label>
+                <label for="ptAmount">{{ amountChoices.length > 1 ? 'Or type an amount (₹)' : 'Amount to pay (₹)' }}</label>
                 <input id="ptAmount" class="ui-input" type="number" name="amount" [(ngModel)]="amount" min="1" [max]="view.money.balance" step="0.01" inputmode="decimal" aria-describedby="ptAmountHelp">
               </div>
               <button type="button" class="ui-btn ui-btn-primary pt-go" (click)="pay()" [disabled]="!canStartPayment">{{ paying ? 'Please wait…' : 'Pay now' }}</button>
             </div>
             <span class="pt-fine" id="ptAmountHelp">Up to ₹{{ view.money.balance | number:'1.2-2' }}. UPI, cards and net banking. Your card or bank details never reach us.</span>
+            @if (view.gateway === 'razorpay') {
+              <span class="pt-secure">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+                Secured by Razorpay
+              </span>
+            }
             <div class="pt-policy">
               <b>Before you pay</b>
               @if (cancellationLines.length) {

@@ -191,21 +191,24 @@
       <div class="ui-set-sec">
         <div class="ui-set-aside">
           <h2>Document numbers</h2>
-          <p>Numbers look like {{ form.value.quotePrefix || 'QT' }}/2026-27/0001 and restart each April. The three prefixes must all be different.</p>
+          <p>Numbers look like {{ documentNumber(form.value.quotePrefix || 'QT', next?.financialYear ?? '2026-27', 1) }} and restart each April. The three prefixes must all be different.</p>
         </div>
         <div class="ui-set-body">
           <div class="bs-three">
             <div class="ui-field">
               <label for="bsQPrefix">Quote number prefix</label>
-              <input id="bsQPrefix" class="ui-input bs-upper" formControlName="quotePrefix" maxlength="10">
+              <input id="bsQPrefix" class="ui-input bs-upper" formControlName="quotePrefix" maxlength="10" aria-describedby="bsNext-quote">
+              @if (next) { <span class="ui-help ui-tabular" id="bsNext-quote">Next quote: <b>{{ documentNumber(form.value.quotePrefix || '', next.financialYear, next.quote) }}</b></span> }
             </div>
             <div class="ui-field">
               <label for="bsIPrefix">Invoice number prefix</label>
-              <input id="bsIPrefix" class="ui-input bs-upper" formControlName="invoicePrefix" maxlength="10">
+              <input id="bsIPrefix" class="ui-input bs-upper" formControlName="invoicePrefix" maxlength="10" aria-describedby="bsNext-invoice">
+              @if (next) { <span class="ui-help ui-tabular" id="bsNext-invoice">Next invoice: <b>{{ documentNumber(form.value.invoicePrefix || '', next.financialYear, next.invoice) }}</b></span> }
             </div>
             <div class="ui-field">
               <label for="bsRPrefix">Receipt number prefix</label>
-              <input id="bsRPrefix" class="ui-input bs-upper" formControlName="receiptPrefix" maxlength="10">
+              <input id="bsRPrefix" class="ui-input bs-upper" formControlName="receiptPrefix" maxlength="10" aria-describedby="bsNext-receipt">
+              @if (next) { <span class="ui-help ui-tabular" id="bsNext-receipt">Next receipt: <b>{{ documentNumber(form.value.receiptPrefix || '', next.financialYear, next.receipt) }}</b></span> }
             </div>
           </div>
         </div>

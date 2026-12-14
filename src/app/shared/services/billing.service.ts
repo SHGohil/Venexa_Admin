@@ -259,6 +259,9 @@ export interface InvoiceDetail {
 }
 
 /** Business profile, rate card, quotes and invoices. */
+/** The next counter of each document series this financial year; the business profile formats them with the prefixes typed. */
+export interface NextNumbers { financialYear: string; quote: number; invoice: number; receipt: number; }
+
 @Injectable({ providedIn: 'root' })
 export class BillingService {
   private http = inject(HttpClient);
@@ -273,6 +276,11 @@ export class BillingService {
   /** The venue's name, phone and town for a printed function sheet's heading; needs only functionsheets.view (review CON-1). */
   letterhead(quiet = false): Observable<Letterhead> {
     return this.http.get<Letterhead>(`${this.api}/Settings/letterhead`, quiet ? { context: skipGlobalErrorDialog() } : {});
+  }
+
+  /** The counter each document series would use next this financial year (review, UI improvement 15). */
+  nextNumbers(): Observable<NextNumbers> {
+    return this.http.get<NextNumbers>(`${this.api}/Settings/next-numbers`, { context: skipGlobalErrorDialog() });
   }
 
   saveBusiness(body: Partial<BusinessProfile>): Observable<void> {

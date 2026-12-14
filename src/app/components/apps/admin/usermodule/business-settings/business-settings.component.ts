@@ -1,13 +1,25 @@
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, HostListener, OnInit, inject } from '@angular/core';
 import { HasUnsavedChanges, warnOnUnload } from 'src/app/shared/guard/unsaved-changes.guard';
 import { FormBuilder, Validators } from '@angular/forms';
-import { BillingService, StateRow } from 'src/app/shared/services/billing.service';
+import { BillingService, NextNumbers, StateRow } from 'src/app/shared/services/billing.service';
 import { ToastService } from 'src/app/shared/services/toast.service';
 import Swal from 'sweetalert2';
 import { of, switchMap, tap } from 'rxjs';
 import { apiErrorText } from 'src/app/shared/utils/api-error';
 
 /** The venue's own details: printed on quotes and invoices, and its state decides CGST+SGST versus IGST. */
+/**
+ * A document number as Numbering.Format writes it: PREFIX/2026-27/0007, and from the 10,000th of a year the short year when the full
+ * form would pass the 16 characters the IRP takes (review FIN-12). Shown beside each prefix as it is typed (UI improvement 15).
+ */
+export function documentNumber(prefix: string, financialYear: string, n: number): string {
+  const p = (prefix || '').trim().toUpperCase();
+  const full = `${p}/${financialYear}/${String(n).padStart(4, '0')}`;
+  if (n < 10000 || full.length <= 16 || financialYear.length !== 7) { return full; }
+  const shorter = `${p}/${financialYear.slice(2)}/${n}`;
+  return shorter.length <= 16 ? shorter : full;
+}
+
 @Component({
   selector: 'app-business-settings',
   templateUrl: './business-settings.component.html',
@@ -76,7 +88,14 @@ export class BusinessSettingsComponent implements OnInit, HasUnsavedChanges {
     return !!v.advanceGst && !v.advanceGstFrom;
   }
 
-  ngOnInit(): void { this.load(); }
+  /** The next number of each series, for "Next: QT/2026-27/0042" under its prefix; null until known (or if it cannot be read). */
+  next: NextNumbers | null = null;
+  readonly documentNumber = documentNumber;
+
+  ngOnInit(): void {
+    this.load();
+    this.billing.nextNumbers().subscribe({ next: n => { this.next = n; this.cdr.markForCheck(); }, error: () => {} });
+  }
 
   load(): void {
     this.loading = true;

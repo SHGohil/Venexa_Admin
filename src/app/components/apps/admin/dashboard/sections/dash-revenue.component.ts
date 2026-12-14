@@ -71,7 +71,7 @@ export class DashRevenueComponent {
     chart.updateOptions({
       series: this.seriesFor(months),
       xaxis: { ...before.xaxis, categories: months.map(m => this.shortMonth(m)) },
-      yaxis: { ...before.yaxis, max: this.niceMax(months) },
+      yaxis: { ...before.yaxis, min: this.niceMin(months), max: this.niceMax(months), tickAmount: this.ticks(months) },
     }, false, true);
   }
 
@@ -90,6 +90,22 @@ export class DashRevenueComponent {
     const mag = Math.pow(10, Math.floor(Math.log10(raw)));
     const step = [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10].map(k => k * mag).find(v => v >= raw) ?? 10 * mag;
     return step * 4;
+  }
+
+  /**
+   * 0, or below it in the same steps when a month went negative (more refunded than received): the axis started at 0, so such a
+   * month was drawn as nothing (review N-FE-54 to N-FE-62).
+   */
+  private niceMin(months: InsightMoney[]): number {
+    const lowest = Math.min(0, ...months.map(m => Math.min(m.billed, m.received)));
+    if (lowest >= 0) { return 0; }
+    const step = this.niceMax(months) / 4;
+    return -Math.ceil((-lowest * 1.12) / step) * step;
+  }
+
+  /** Four steps above 0, and as many below as a negative month needs, so the lines stay on round figures. */
+  private ticks(months: InsightMoney[]): number {
+    return 4 + Math.round(-this.niceMin(months) / (this.niceMax(months) / 4));
   }
 
   private shortMonth(m: InsightMoney): string { return (m.label || m.month).split(' ')[0]; }
@@ -133,7 +149,7 @@ export class DashRevenueComponent {
         crosshairs: { stroke: { color: teal, width: 1, dashArray: 3 } },
         tooltip: { enabled: false },
       },
-      yaxis: { labels: { formatter: (v: number) => formatValue(v, 'inr-compact'), style: { fontSize: '12px' } }, min: 0, max: this.niceMax(months), tickAmount: 4 },
+      yaxis: { labels: { formatter: (v: number) => formatValue(v, 'inr-compact'), style: { fontSize: '12px' } }, min: this.niceMin(months), max: this.niceMax(months), tickAmount: this.ticks(months) },
       tooltip: {
         shared: true, intersect: false,
         custom: ({ dataPointIndex }: { dataPointIndex: number }) => {

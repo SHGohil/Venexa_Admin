@@ -13,6 +13,7 @@ import { ReportsService } from 'src/app/shared/services/reports.service';
 import { formatValue, plural } from 'src/app/shared/utils/format';
 import {
   Attention, Change, DAY, DashEvent, Kpi, LOADING, Load, Period, PeriodKey, addDays, change, resolvePeriod, startOfDay, ymd,
+  pctText,
 } from './dashboard.models';
 
 /** GET Analytics: bookings whose event date falls in a year, by status (dashboard.view). */
@@ -90,6 +91,8 @@ export class DashboardDataService {
   /** Only for people without reports.view: the year's bookings by status (Analytics, dashboard.view). */
   readonly yearCounts = signal<Load<YearCounts>>(LOADING);
   readonly todaysCount = signal<number | null>(null);
+  /** Today's count could not be loaded: its figure shimmered for ever (review N-FE-54 to N-FE-62). */
+  readonly todaysFailed = signal(false);
   readonly securityAlerts = signal<number>(0);
   readonly failingJobs = signal<string[]>([]);
   readonly setupLeft = signal<{ done: number; total: number } | null>(null);
@@ -115,7 +118,10 @@ export class DashboardDataService {
       this.periodRequests.next(this.period());
       this.loadTrend();
       this.loadVenueUse();
-      this.once(this.todays.getTodaysquerys(), (rows: any) => this.todaysCount.set((rows || []).length));
+      this.todays.getTodaysquerys().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+        next: (rows: any) => this.todaysCount.set((rows || []).length),
+        error: () => this.todaysFailed.set(true),
+      });
     } else {
       this.loadYearCounts();
     }
@@ -358,7 +364,7 @@ export class DashboardDataService {
   private trendOf(c: Change, unit: 'int' | 'inr', label: string): Kpi['trend'] {
     if (c.dir === 'flat') { return { dir: 'flat', tone: 'flat', strong: 'No change', text: label }; }
     const strong = c.pct !== null
-      ? `${Math.abs(c.pct) < 10 ? Math.abs(c.pct).toFixed(1) : Math.round(Math.abs(c.pct))}%`
+      ? pctText(c)
       : (c.diff > 0 ? '+' : '−') + formatValue(Math.abs(c.diff), unit === 'inr' ? 'inr-compact' : 'int');
     return { dir: c.dir, tone: c.dir, strong, text: label };
   }
@@ -370,6 +376,9 @@ export class DashboardDataService {
       events: this.todaysCount(),
       dueToday: s.state === 'ready' ? s.data.dueToday : null,
       overdue: s.state === 'ready' ? s.data.overdue : null,
+      // a figure that failed shows a dash, not a shimmer that never ends
+      eventsFailed: this.todaysFailed(),
+      followUpsFailed: s.state === 'error',
     };
   });
 

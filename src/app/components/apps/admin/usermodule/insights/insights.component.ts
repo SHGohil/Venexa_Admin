@@ -5,7 +5,7 @@ import { InsightFilters, InsightReport, InsightStat, InsightsService } from 'src
 import { formatValue } from 'src/app/shared/utils/format';
 import { Observable, Subject, catchError, forkJoin, map, of, switchMap } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Change, change } from '../../dashboard/dashboard.models';
+import { Change, change, pctText } from '../../dashboard/dashboard.models';
 import { apiErrorText } from 'src/app/shared/utils/api-error';
 
 type Tab = 'sources' | 'team' | 'types' | 'lost' | 'venues';
@@ -106,6 +106,8 @@ export class InsightsComponent implements OnInit {
   get compareLabel(): string { return this.compare === 'lastYear' ? 'vs same period last year' : 'vs the period before'; }
 
   /** The change of one figure against the earlier stretch, or null when not comparing. */
+  readonly pctText = pctText;
+
   delta(now: number, pick: (r: InsightReport) => number): Change | null {
     return this.before ? change(now, pick(this.before)) : null;
   }
@@ -268,6 +270,10 @@ export class InsightsComponent implements OnInit {
   get moneyEmpty(): boolean { return (this.report?.months ?? []).every(m => !m.billed && !m.received); }
 
   inr(v: number): string { return formatValue(v, 'inr'); }
+  /** To the paisa, for the month table: each row rounded to the rupee could miss the Total by ₹1 (review N-FE-54 to N-FE-62). */
+  inrExact(v: number): string {
+    return (v < 0 ? '−₹' : '₹') + Math.abs(v).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
   compact(v: number): string { return formatValue(v, 'inr-compact'); }
 
   // ---- the money chart -----------------------------------------------------------------------------------------------------

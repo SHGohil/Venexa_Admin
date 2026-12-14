@@ -1,4 +1,4 @@
-import { addDays, change, parseYmd, resolvePeriod, spanDays, ymd } from './dashboard.models';
+import { addDays, change, parseYmd, pctText, resolvePeriod, spanDays, ymd } from './dashboard.models';
 
 // G-12: the dashboard's date arithmetic (the figures themselves come from the API).
 describe('dashboard periods', () => {
@@ -48,5 +48,17 @@ describe('change between periods', () => {
 
   it('has no percentage when there was nothing before', () => {
     expect(change(10, 0)).toEqual({ diff: 10, pct: null, dir: 'up' });
+  });
+});
+
+/** Review N-FE-54 to N-FE-62 (12 Dec 2026): a small rise printed "+0%" and a figure that fell to nothing read "−100%". */
+describe('pctText', () => {
+  it('says each change in words', () => {
+    expect(pctText(change(1003, 1000))).toBe('0.3%');
+    expect(pctText(change(10001, 10000))).toBe('under 0.1%');
+    expect(pctText(change(0, 500))).toBe('down to none');
+    expect(pctText(change(150, 100))).toBe('50%');
+    expect(pctText(change(5, 0))).toBe('new');
+    expect(pctText(change(100, 100))).toBe('no change');
   });
 });

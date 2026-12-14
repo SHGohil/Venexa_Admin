@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
+import { Latest } from 'src/app/shared/utils/latest';
 import { HttpErrorResponse } from '@angular/common/http';
 import { CancellationReport, CancellationsService } from 'src/app/shared/services/cancellations.service';
 
@@ -35,12 +36,16 @@ export class CancellationsComponent implements OnInit {
     this.load();
   }
 
+  private readonly latest = new Latest();
+
   load(): void {
     this.loading = true;
     this.error = null;
-    this.api.report(this.from, this.to).subscribe({
+    // One answer at a time, and none kept from earlier dates under an error (review N-FE-54 to N-FE-62).
+    this.latest.run(this.api.report(this.from, this.to), {
       next: r => { this.report = r; this.loading = false; this.cdr.markForCheck(); },
       error: (e: HttpErrorResponse) => {
+        this.report = null;
         this.loading = false;
         this.error = apiErrorText(e, 'The report could not be loaded.');
         this.cdr.markForCheck();

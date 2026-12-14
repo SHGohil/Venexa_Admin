@@ -123,9 +123,9 @@
             <thead><tr><th scope="col">Month</th><th scope="col" class="in-num">Invoiced, less credit notes</th><th scope="col" class="in-num">Received, less refunds</th></tr></thead>
             <tbody>
               @for (m of report.months; track m.month) {
-                <tr><td data-label="Month"><b>{{ m.label }}</b></td><td data-label="Invoiced" class="in-num" [class.in-neg]="m.billed < 0">{{ inr(m.billed) }}</td><td data-label="Received" class="in-num" [class.in-neg]="m.received < 0">{{ inr(m.received) }}</td></tr>
+                <tr><td data-label="Month"><b>{{ m.label }}</b></td><td data-label="Invoiced" class="in-num" [class.in-neg]="m.billed < 0">{{ inrExact(m.billed) }}</td><td data-label="Received" class="in-num" [class.in-neg]="m.received < 0">{{ inrExact(m.received) }}</td></tr>
               }
-              <tr class="in-total"><td data-label="Month"><b>Total</b></td><td data-label="Invoiced, less credit notes" class="in-num"><b>{{ inr(report.totalBilled) }}</b></td><td data-label="Received, less refunds" class="in-num"><b>{{ inr(report.totalReceived) }}</b></td></tr>
+              <tr class="in-total"><td data-label="Month"><b>Total</b></td><td data-label="Invoiced, less credit notes" class="in-num"><b>{{ inrExact(report.totalBilled) }}</b></td><td data-label="Received, less refunds" class="in-num"><b>{{ inrExact(report.totalReceived) }}</b></td></tr>
             </tbody>
           </table>
         </div>
@@ -302,8 +302,7 @@
     <span class="in-delta" [class.in-up]="c.dir === 'up'" [class.in-down]="c.dir === 'down'">
       <span aria-hidden="true">{{ c.dir === 'up' ? '▲' : c.dir === 'down' ? '▼' : '=' }}</span>
       @if (points) { {{ c.diff > 0 ? '+' : '' }}{{ c.diff | number:'1.0-1' }} pts }
-      @else if (c.pct !== null) { {{ c.pct > 0 ? '+' : '' }}{{ c.pct | number:'1.0-0' }}% }
-      @else { {{ c.diff > 0 ? 'new' : 'no change' }} }
+      @else { {{ pctText(c) }} }
       <span class="in-delta-vs">{{ compareLabel }}</span>
     </span>
   }

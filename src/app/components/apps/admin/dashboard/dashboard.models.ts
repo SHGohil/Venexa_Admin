@@ -117,6 +117,19 @@ export function change(now: number, before: number): Change {
   };
 }
 
+/**
+ * A change in words, without a sign (the arrow beside it shows the direction). Rounding printed "+0%" for a small rise, and a
+ * figure that fell to nothing read "−100%" (review N-FE-54 to N-FE-62).
+ */
+export function pctText(c: Change): string {
+  if (c.dir === 'flat') return 'no change';
+  if (c.pct === null) return c.diff > 0 ? 'new' : 'no change';
+  if (c.pct <= -99.95) return 'down to none';
+  const size = Math.abs(c.pct);
+  if (size < 0.1) return 'under 0.1%';
+  return `${size < 10 ? size.toFixed(1) : Math.round(size)}%`;
+}
+
 // ------------------------------------------------------------------------------------------------------------
 // Widgets
 // ------------------------------------------------------------------------------------------------------------

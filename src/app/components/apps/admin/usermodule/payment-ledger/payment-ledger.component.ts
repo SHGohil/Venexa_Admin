@@ -186,8 +186,18 @@ export class PaymentLedgerComponent implements OnInit {
 
   private load(): void {
     this.payments.ledger(this.eventId, true).subscribe({
-      next: ledger => { this.ledger = ledger; this.loading = false; this.cdr.markForCheck(); },
-      error: () => { this.failed = true; this.loading = false; this.cdr.markForCheck(); },
+      next: ledger => { this.ledger = ledger; this.failed = false; this.loading = false; this.cdr.markForCheck(); },
+      error: () => {
+        this.loading = false;
+        // A refresh after a save that failed once replaced the whole page with "could not be opened" (review N-FE-16 to N-FE-29):
+        // the figures already on screen stay, with a word that they may be out of date.
+        if (this.ledger) {
+          this.toast.error('Not refreshed', 'The figures could not be loaded again and may be out of date. Reload the page to try again.');
+        } else {
+          this.failed = true;
+        }
+        this.cdr.markForCheck();
+      },
     });
   }
 

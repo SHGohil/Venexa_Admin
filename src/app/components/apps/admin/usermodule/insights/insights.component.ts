@@ -115,14 +115,21 @@ export class InsightsComponent implements OnInit {
     this.error = null;
     const venue = this.venueId ? Number(this.venueId) : null;
     const earlier = this.comparePeriod;
+    const labels = { venue: this.venueId ? this.venueName : 'All venues', executive: this.executive || 'Everyone' };
     this.reportRequests$.next(forkJoin({
       report: this.api.report(this.from, this.to, venue, this.executive),
       before: earlier ? this.api.report(earlier.from, earlier.to, venue, this.executive) : of(null),
-    }));
+    }).pipe(map(answer => ({ ...answer, labels }))));
   }
 
   /** Each filter reloads on change; only the newest request's answer is drawn, so a slow earlier one cannot land last. */
-  private readonly reportRequests$ = new Subject<Observable<{ report: InsightReport; before: InsightReport | null }>>();
+  private readonly reportRequests$ = new Subject<Observable<{ report: InsightReport; before: InsightReport | null; labels: { venue: string; executive: string } }>>();
+
+  /**
+   * The venue and executive the figures on screen were loaded for. The header and the export used the filters just chosen, so while
+   * the new figures loaded (or after they failed) the old ones went out under the new names (review N-FE-16 to N-FE-29).
+   */
+  shown = { venue: 'All venues', executive: 'Everyone' };
 
   private applyLatestReport(): void {
     this.reportRequests$.pipe(
@@ -134,7 +141,7 @@ export class InsightsComponent implements OnInit {
     ).subscribe(({ answer, error }) => {
       this.loading = false;
       if (answer) {
-        this.report = answer.report; this.before = answer.before; this.resort(); this.buildChart();
+        this.report = answer.report; this.before = answer.before; this.shown = answer.labels; this.resort(); this.buildChart();
       } else {
         this.error = apiErrorText(error, 'The report could not be loaded.');
       }
@@ -183,9 +190,10 @@ export class InsightsComponent implements OnInit {
 
   get venueName(): string { return this.filters.venues.find(v => v.venueId === Number(this.venueId))?.name ?? 'One venue'; }
 
-  /** Days in the chosen period, counting both ends. */
+  /** Days in the period of the figures on screen (else the one chosen), counting both ends. */
   get days(): number {
-    const a = new Date(this.from + 'T00:00:00'), b = new Date(this.to + 'T00:00:00');
+    const from = this.report?.from.slice(0, 10) ?? this.from, to = this.report?.to.slice(0, 10) ?? this.to;
+    const a = new Date(from + 'T00:00:00'), b = new Date(to + 'T00:00:00');
     return Math.round((b.getTime() - a.getTime()) / 864e5) + 1;
   }
 
@@ -328,7 +336,7 @@ export class InsightsComponent implements OnInit {
 
   async exportExcel(): Promise<void> {
     const r = this.report;
-    if (!r) { return; }
+    if (!r || this.loading || this.error) { return; }
     const stat = (s: any) => ({
       Name: s.name, Enquiries: s.enquiries, Open: s.open, Tentative: s.tentative, Confirmed: s.confirmed, Lost: s.lost,
       'Conversion %': s.conversionPercent, 'Value of confirmed (₹)': s.revenue, 'Average per booking (₹)': s.averageValue,
@@ -339,8 +347,8 @@ export class InsightsComponent implements OnInit {
 
     add('Summary', [
       { Item: 'Period', Value: `${r.from.slice(0, 10)} to ${r.to.slice(0, 10)}` },
-      { Item: 'Venue', Value: this.venueId ? this.venueName : 'All venues' },
-      { Item: 'Executive', Value: this.executive || 'Everyone' },
+      { Item: 'Venue', Value: this.shown.venue },
+      { Item: 'Executive', Value: this.shown.executive },
       { Item: 'Enquiries that arrived in the period', Value: r.funnel.enquiries }, { Item: 'Of them confirmed', Value: r.funnel.confirmed },
       { Item: 'Conversion %', Value: r.funnel.conversionPercent }, { Item: 'Of them lost', Value: r.funnel.lost },
       { Item: 'Value of those confirmed (₹)', Value: r.funnel.revenue },

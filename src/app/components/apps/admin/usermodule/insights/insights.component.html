@@ -1,8 +1,8 @@
 <div class="ui-stack-lg in">
   <app-page-header title="Business reports" subtitle="Where enquiries come from, what turns into money, and what is booked next">
     <span class="no-print in-actions">
-      <button type="button" class="ui-btn" (click)="print()" [disabled]="!report">Print</button>
-      <button type="button" class="ui-btn ui-btn-primary" (click)="exportExcel()" [disabled]="!report">Export to Excel</button>
+      <button type="button" class="ui-btn" (click)="print()" [disabled]="!report || loading || !!error">Print</button>
+      <button type="button" class="ui-btn ui-btn-primary" (click)="exportExcel()" [disabled]="!report || loading || !!error">Export to Excel</button>
     </span>
   </app-page-header>
 
@@ -40,7 +40,7 @@
       </div>
       <div class="in-reset">@if (filtered) { <button type="button" class="ui-btn ui-btn-ghost" (click)="reset()">Reset</button> }</div>
     </div>
-    <p class="ui-help in-limit">A period can be up to 366 days. Venue and executive narrow every section except venue and slot use, which counts all confirmed bookings in the chosen venues.</p>
+    <p class="ui-help in-limit">A period can be up to 366 days. Venue and executive narrow every section.</p>
   </section>
 
   @if (error) {
@@ -51,8 +51,8 @@
     <p class="in-period" [class.in-busy]="loading" role="status">
       <span class="in-period-main">{{ report.from | date:'dd MMM yyyy' }} – {{ report.to | date:'dd MMM yyyy' }}</span>
       <span class="in-dot">·</span>{{ days }} day{{ days === 1 ? '' : 's' }}
-      <span class="in-dot">·</span>{{ venueId ? venueName : 'All venues' }}
-      <span class="in-dot">·</span>{{ executive || 'Everyone' }}
+      <span class="in-dot">·</span>{{ shown.venue }}
+      <span class="in-dot">·</span>{{ shown.executive }}
       @if (loading) { <span class="in-dot">·</span><span class="in-updating">Updating…</span> }
     </p>
 
@@ -288,7 +288,7 @@
                 }
               </ul>
             } @else { <app-empty-state icon="clock" title="No time slots to show"></app-empty-state> }
-            <p class="ui-help in-foot">Counts every confirmed booking in the period, whoever made it: the executive filter does not apply here.</p>
+            <p class="ui-help in-foot">Counts the confirmed bookings in the period, narrowed by the venue and executive above.</p>
           </section>
         </div>
       }

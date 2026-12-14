@@ -1,4 +1,5 @@
 import { ChangeDetectorRef, Component, OnInit, ChangeDetectionStrategy, inject } from '@angular/core';
+import { Latest } from 'src/app/shared/utils/latest';
 import { AbstractControl, FormBuilder, FormControl, FormGroup, MinLengthValidator, type ValidatorFn, Validators } from '@angular/forms';
 import { ModalService } from 'src/app/shared/services/modal.service';
 import { CalenderService } from 'src/app/shared/services/calender.service';
@@ -117,7 +118,8 @@ seleted_value: string = '';
  constructor()
  {
   const currentYear = new Date().getFullYear();
-  for (let i = currentYear; i <= currentYear + 5; i++) {
+  // From three years back: starting at this year, on 1 January last year's figures could no longer be chosen (review N-FE-16 to 29).
+  for (let i = currentYear - 3; i <= currentYear + 5; i++) {
     this.years.push(i);
     
   }
@@ -172,7 +174,7 @@ const currentYear = new Date().getFullYear()
     // Analytics needs dashboard.view; this page needs reports.view. Without the first, skip the call (no "Not allowed" pop-up).
     if (!this.perm.has('dashboard.view')) { this.analytics = null; return; }
     this.analyticsFailed = false;
-    this.todaysservice.getanalytics(val).subscribe({
+    this.analyticsCall.run(this.todaysservice.getanalytics(val), {
       next: (apidata: any) => {
         this.analytics = { total: apidata.total, open: apidata.open, tentative: apidata.tentative, confirmed: apidata.confirmed, lost: apidata.lost };
         this.total = apidata.total;
@@ -312,12 +314,20 @@ noofdays(val: string): number {
     return Array.from(seen.values());
   }
 
+  /**
+   * One list answer at a time. The tabs, History and the date search fill the same list, and a slower answer for the tab left
+   * behind landed last and showed under the new one (the F5 race, review N-FE-16 to 29). The year strip likewise.
+   */
+  private readonly listCall = new Latest();
+  private readonly analyticsCall = new Latest();
+
   /** An upcoming-events tab. The API returns only this status (0 = Open) and only today onwards. */
   getreport(id){
     this.currentstate = id;
     this.listFailed = false;
     this.reportdata = null;
-    this.service.getDailyquery(id, { when: 'upcoming' }).subscribe({
+    this.searching = false;   // a date search still on its way is dropped below
+    this.listCall.run(this.service.getDailyquery(id, { when: 'upcoming' }), {
       next: (apidata: any[]) => {
         this.filtered_data = apidata;
         this.reportdata = apidata;
@@ -338,7 +348,8 @@ noofdays(val: string): number {
     this.currentstate = id;
     this.listFailed = false;
     this.reportdata = null;
-    this.service.getDailyquery(id, { when: 'past' }).subscribe({
+    this.searching = false;   // a date search still on its way is dropped below
+    this.listCall.run(this.service.getDailyquery(id, { when: 'past' }), {
       next: (apidata: any[]) => {
         this.filtered_data = apidata;
         const today = new Date();
@@ -377,11 +388,11 @@ noofdays(val: string): number {
     this.listFailed = false;
     this.reportdata = null;
     this.searching = true;
-    this.service.getDailyquery(this.statusid ?? 0, {
+    this.listCall.run(this.service.getDailyquery(this.statusid ?? 0, {
       from: day(this.startDate),
       to: day(this.endDate),
       when: this.activeTab == 'history' ? 'past' : undefined,
-    }).subscribe({
+    }), {
       next: (apidata: any[]) => {
         this.searching = false;
         this.filtered_data = apidata;
@@ -491,49 +502,20 @@ geteventdetails(id: number) {
     // Written by the app's own small .xlsx writer (F9: the `xlsx` package carried advisories); the same sheet as before.
     FileSaver.saveAs(xlsxBlob([{ name: 'Events', rows: exportData }]), 'Event_Report.xlsx');
   }
+  /**
+   * The upcoming list: whatever is on today (a booking of several days that began earlier included) first, then the days ahead in
+   * date order. Only the first day was looked at, so a booking in progress left the list on its second day (review N-FE-16 to 29).
+   */
   dateFilter(){
-     const today = new Date();
-today.setHours(0, 0, 0, 0); // Normalize today's date
-
-const currentMonth = today.getMonth();
-const currentYear = today.getFullYear();
-
-// Group 1: Today
-const todayRecords = this.reportdata
-  .filter(item => {
-    const eventDate = new Date(item.eventDate);
-    eventDate.setHours(0, 0, 0, 0);
-    return eventDate.getTime() === today.getTime();
-  });
-
-// Group 2: Future dates in this month (after today)
-const futureThisMonth = this.reportdata
-  .filter(item => {
-    const eventDate = new Date(item.eventDate);
-    eventDate.setHours(0, 0, 0, 0);
-    return (
-      eventDate > today &&
-      eventDate.getMonth() === currentMonth &&
-      eventDate.getFullYear() === currentYear
-    );
-  })
-  .sort((a, b) => new Date(a.eventDate).getTime() - new Date(b.eventDate).getTime());
-
-// Group 3: Future months
-const futureOtherMonths = this.reportdata
-  .filter(item => {
-    const eventDate = new Date(item.eventDate);
-    eventDate.setHours(0, 0, 0, 0);
-    return (
-      eventDate > today &&
-      (eventDate.getMonth() !== currentMonth || eventDate.getFullYear() !== currentYear)
-    );
-  })
-  .sort((a, b) => new Date(a.eventDate).getTime() - new Date(b.eventDate).getTime());
-
-// Combine all: Today first, then rest
-this.reportdata = [...todayRecords, ...futureThisMonth, ...futureOtherMonths];
-
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const dayOf = (value: any) => { const d = new Date(value); d.setHours(0, 0, 0, 0); return d.getTime(); };
+    const startOf = (item: any) => dayOf(item.eventDate);
+    const endOf = (item: any) => Math.max(startOf(item), item.eventEndDate ? dayOf(item.eventEndDate) : startOf(item));
+    const t = today.getTime();
+    const onToday = this.reportdata.filter(item => startOf(item) <= t && endOf(item) >= t);
+    const ahead = this.reportdata.filter(item => startOf(item) > t).sort((a, b) => startOf(a) - startOf(b));
+    this.reportdata = [...onToday, ...ahead];
   }
 
   // ---- the list: search, hall and order over the rows the tab loaded (as the executive filter always worked) ---------------------

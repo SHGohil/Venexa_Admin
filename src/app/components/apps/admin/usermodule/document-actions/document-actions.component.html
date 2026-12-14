@@ -46,8 +46,11 @@
       @if (result) {
         @if (result.status === 'Sent') {
           <div class="ui-note da-ok" role="status">Sent.</div>
-        } @else {
+        } @else if (result.status === 'Pending') {
           <div class="ui-note ui-warn da-warn" role="status">It could not be delivered just now ({{ result.error }}). It stays queued and will be tried again automatically.</div>
+        } @else {
+          <!-- a permanent failure was told it "stays queued" (review N-FE-16 to N-FE-29) -->
+          <div class="ui-note ui-warn da-warn" role="alert">It was not sent and will not be tried again ({{ result.error || 'the mail service refused it' }}). Check the address, or send it another way.</div>
         }
       }
     }

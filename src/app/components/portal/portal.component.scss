@@ -224,3 +224,6 @@
 .pt-paidbar-words { display: flex; justify-content: space-between; gap: .5rem; font-size: .875rem; color: var(--text-2); font-variant-numeric: tabular-nums; b { color: var(--text); } }
 .pt-paidbar-track { height: 8px; border-radius: 999px; background: var(--surface-2, var(--hover)); overflow: hidden; }
 .pt-paidbar-fill { display: block; height: 100%; border-radius: inherit; background: var(--confirmed); }
+
+/* UI improvement 18: how to reach the venue from an expired link */
+.pt-gone-contact { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2, .5rem); margin-top: var(--space-3, .75rem); }

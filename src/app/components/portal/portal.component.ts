@@ -4,7 +4,8 @@ import { SharedModule } from 'src/app/shared/shared.module';
 import { environment } from 'src/environments/environment';
 import { inject, ChangeDetectionStrategy, ChangeDetectorRef, Component, OnDestroy, OnInit } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
-import { PortalOrder, PortalService, PortalView } from 'src/app/shared/services/portal.service';
+import { PortalOrder, PortalService, PortalView, PublicNotice } from 'src/app/shared/services/portal.service';
+import { telHref, waHref } from 'src/app/shared/utils/phone-links';
 import { apiErrorText } from 'src/app/shared/utils/api-error';
 
 declare const Razorpay: any;
@@ -128,6 +129,11 @@ export class PortalComponent implements OnInit, OnDestroy {
     return out;
   }
 
+  /** The venue's name and contact from its public notice: all an expired link has to go on (review, UI improvement 18). */
+  venue: PublicNotice | null = null;
+  readonly tel = telHref;
+  readonly wa = waHref;
+
   /** The venue's privacy notice (DPDP). */
   notice: string | null = null;
   changingMessages = false;
@@ -149,7 +155,7 @@ export class PortalComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
-    this.api.privacy().subscribe({ next: n => { this.notice = n.text; this.cdr.markForCheck(); }, error: () => {} });
+    this.api.privacy().subscribe({ next: n => { this.notice = n.text; this.venue = n; this.cdr.markForCheck(); }, error: () => {} });
     this.token = this.route.snapshot.paramMap.get('token') ?? '';
     // a link cut short (no secret, or one with extra parts) says the page is not available, not the staff sign-in page (P-11)
     if (!this.token) { this.unavailable = true; this.loading = false; return; }

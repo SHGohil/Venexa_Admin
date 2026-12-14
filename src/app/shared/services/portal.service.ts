@@ -132,6 +132,9 @@ export interface PortalSendOptions { phone: string | null; whatsAppProblem: stri
 /** A link made and sent: its address (shown once) and how the sending went (Sent, Pending, Failed). */
 export interface PortalLinkSent { portalLinkId: number; url: string; expiresAt: string; channel: 'whatsapp' | 'email'; sentTo: string | null; status: string; error: string | null; sendsAt: string | null; }
 
+/** The venue's privacy notice, with its public contact (shown when a customer link has expired: review, UI improvement 18). */
+export interface PublicNotice { business: string; text: string; version: number; phone?: string | null; email?: string | null; }
+
 export interface PortalSettings { enabled: boolean; advancePercent: number; gateway: string; onlinePaymentReady: boolean; }
 
 /** The customer portal: the customer's own page (reached only by its private link) and the staff screens that manage links. */
@@ -190,8 +193,8 @@ export class PortalService {
   }
 
   /** The venue's privacy notice (the customer page shows it). */
-  privacy(): Observable<{ business: string; text: string; version: number }> {
-    return this.http.get<{ business: string; text: string; version: number }>(`${this.api}/public/privacy`, { context: skipGlobalErrorDialog() });
+  privacy(): Observable<PublicNotice> {
+    return this.http.get<PublicNotice>(`${this.api}/public/privacy`, { context: skipGlobalErrorDialog() });
   }
 
   /** The customer turns WhatsApp updates off (or back on) themselves. */

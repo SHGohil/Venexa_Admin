@@ -15,7 +15,18 @@
         <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
       </span>
       <h1 class="pt-gone-title">This page is not available.</h1>
-      <p>The link may have expired or been switched off. Please contact the venue for a new one.</p>
+      @if (venue?.business) {
+        <p>The link may have expired or been switched off. Please ask <b>{{ venue!.business }}</b> for a new one.</p>
+        @if (venue!.phone || venue!.email) {
+          <div class="pt-gone-contact">
+            @if (tel(venue!.phone); as t) { <a class="ui-btn ui-btn-primary" [href]="t">Call {{ venue!.phone }}</a> }
+            @if (wa(venue!.phone); as w) { <a class="ui-btn" [href]="w" target="_blank" rel="noopener">WhatsApp</a> }
+            @if (venue!.email) { <a class="ui-btn ui-btn-ghost" [href]="'mailto:' + venue!.email">{{ venue!.email }}</a> }
+          </div>
+        }
+      } @else {
+        <p>The link may have expired or been switched off. Please contact the venue for a new one.</p>
+      }
     </div>
   </main>
 } @else {

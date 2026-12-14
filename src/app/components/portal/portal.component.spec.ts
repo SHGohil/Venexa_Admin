@@ -205,4 +205,10 @@ describe('PortalComponent pay choices and receipt', () => {
   it('has no bar before anything is billed', () => {
     expect(page({ money: { billed: 0, received: 0, balance: 0, overdue: 0, plan: [], payments: [] } }).paidShare).toBeNull();
   });
+
+  // UI improvement 18: an expired link still knows the venue's name and contact
+  it('keeps the venue contact from the public notice for the expired-link card', () => {
+    const c = page({ money: { billed: 0, received: 0, balance: 0, overdue: 0, plan: [], payments: [] } });
+    expect(c.venue?.business).toBe('Venue');
+  });
 });

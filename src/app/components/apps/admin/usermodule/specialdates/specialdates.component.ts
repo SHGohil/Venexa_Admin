@@ -1,4 +1,5 @@
-import { Component, OnInit, ChangeDetectionStrategy, inject } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy, HostListener, inject } from '@angular/core';
+import { HasUnsavedChanges, warnOnUnload } from 'src/app/shared/guard/unsaved-changes.guard';
 import { FormBuilder } from '@angular/forms';
 import { ModalService } from 'src/app/shared/services/modal.service';
 import { SpecialdatesService } from 'src/app/shared/services/specialdates.service';
@@ -13,7 +14,13 @@ import { PermissionService } from 'src/app/shared/services/permission.service';
     changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
-export class SpecialdatesComponent implements OnInit {
+export class SpecialdatesComponent implements OnInit, HasUnsavedChanges {
+  /** Ticks not yet saved were lost without a word on leaving the screen (review N-UI-12). */
+  hasUnsavedChanges(): boolean { return this.unsaved && !this.saving; }
+
+  @HostListener('window:beforeunload', ['$event'])
+  onBeforeUnload(event: BeforeUnloadEvent): void { warnOnUnload(event, this.hasUnsavedChanges()); }
+
   private service = inject(SpecialdatesService);
   private modalService = inject(ModalService);
   private fb = inject(FormBuilder);
@@ -92,7 +99,8 @@ export class SpecialdatesComponent implements OnInit {
   
 
   isSelected(date: string, index: number): boolean {
-    const isoDate = new Date(date + 'Z').toISOString().slice(0, 10); // Convert selectedDate to ISO format date in UTC
+    // The day as written ("2026-01-05"). It went through new Date(date + 'Z'), which Safari cannot read: the tick threw there (review N-UI-19).
+    const isoDate = String(date).slice(0, 10);
     return this.selectedDates.some(selectedDate => {
       if (typeof selectedDate === 'string') {
         return selectedDate === isoDate; // Compare directly if selectedDate is a string
@@ -160,10 +168,8 @@ export class SpecialdatesComponent implements OnInit {
   }
   
   getFormattedDate(date: string): string {
-    const day = new Date(date).getDate();
-    const formattedDay = day.toString().padStart(2, '0');
-    const suffix = (day === 1 || day === 21 || day === 31) ? 'st' : (day === 2 || day === 22) ? 'nd' : (day === 3 || day === 23) ? 'rd' : 'th';
-    return `${formattedDay}`;
+    // the day of month as written, with no date parsing (which differs between browsers)
+    return String(date).slice(8, 10);
   }
 
   post() {

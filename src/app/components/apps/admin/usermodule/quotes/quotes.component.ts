@@ -1,7 +1,7 @@
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, DestroyRef, OnInit, inject } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, DestroyRef, OnInit, TemplateRef, ViewChild, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, Validators } from '@angular/forms';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { Subject, debounceTime, distinctUntilChanged, finalize } from 'rxjs';
 import {
   BillingService, BusinessProfile, EventChoice, StaleDraft, GST_RATES, QuoteDetail, QuoteLineWrite, QuotePreview, QuoteRow, QuoteStatus, RateItem, StateRow,
@@ -30,7 +30,10 @@ export class QuotesComponent implements OnInit {
   private toast = inject(ToastService);
   private cdr = inject(ChangeDetectorRef);
   private router = inject(Router);
+  private route = inject(ActivatedRoute);
   perm = inject(PermissionService);
+  /** The editor, for a quote opened from a link (the booking page's Open quote / Create quote). */
+  @ViewChild('editor', { static: true }) private editorTpl?: TemplateRef<unknown>;
 
   pageSize = savedPageSize();
   readonly gstRates = GST_RATES;
@@ -105,6 +108,20 @@ export class QuotesComponent implements OnInit {
     this.pricing.packages(true).subscribe({ next: p => { this.packages = p; this.cdr.markForCheck(); }, error: () => {} });
     this.load(1);
     this.loadStale();
+    const open = Number(this.route.snapshot.queryParamMap.get('open'));
+    if (Number.isInteger(open) && open > 0) { this.openById(open); }
+  }
+
+  /**
+   * Opens the quote a link names (?open=id), then drops it from the address so a reload does not open it again. The booking page
+   * links here: a quote could only be reached by searching the list for the enquiry again (review, UI improvement 1).
+   */
+  openById(id: number): void {
+    this.router.navigate([], { relativeTo: this.route, queryParams: { open: null }, queryParamsHandling: 'merge', replaceUrl: true });
+    this.billing.quote(id, true).subscribe({
+      next: detail => { if (this.editorTpl) { this.openDetail(detail, this.editorTpl); } },
+      error: () => this.toast.error('This quote cannot be opened', 'It may have been deleted, or it is not one you may see.'),
+    });
   }
 
   get pageCount(): number {

@@ -1,9 +1,10 @@
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnDestroy, OnInit, TemplateRef, ViewChild, inject } from '@angular/core';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { Subscription, catchError, of } from 'rxjs';
 import { CalenderService, EditRule } from 'src/app/shared/services/calender.service';
 import { PaymentsService, EventLedger } from 'src/app/shared/services/payments.service';
-import { BillingService, InvoiceRow } from 'src/app/shared/services/billing.service';
+import { BillingService, InvoiceRow, QuoteRow } from 'src/app/shared/services/billing.service';
+import { ToastService } from 'src/app/shared/services/toast.service';
 import { BookingHistoryRow, BookingHistoryService } from 'src/app/shared/services/booking-history.service';
 import { PermissionService } from 'src/app/shared/services/permission.service';
 import { ModalService } from 'src/app/shared/services/modal.service';
@@ -31,6 +32,8 @@ export class BookingDetailComponent implements OnInit, OnDestroy {
   private readonly history = inject(BookingHistoryService);
   private readonly modal = inject(ModalService);
   private readonly cdr = inject(ChangeDetectorRef);
+  private readonly router = inject(Router);
+  private readonly toast = inject(ToastService);
 
   id = 0;
   event: any = null;
@@ -42,6 +45,10 @@ export class BookingDetailComponent implements OnInit, OnDestroy {
   invoices: InvoiceRow[] | null = null;
   /** The margin there reads the booking's invoices, so a final count's extra invoice changes it. */
   @ViewChild(EventVendorCostsComponent) private vendorCosts?: EventVendorCostsComponent;
+  /** This booking's quotes, newest first (quotes.view). Null while loading. */
+  quotes: QuoteRow[] | null = null;
+  quotesFailed = false;
+  creatingQuote = false;
   activity: BookingHistoryRow[] | null = null;
   activityFailed = false;
   private sub?: Subscription;
@@ -90,9 +97,47 @@ export class BookingDetailComponent implements OnInit, OnDestroy {
         error: () => { this.ledger = null; this.ledgerFailed = true; this.cdr.markForCheck(); },
       });
     }
+    if (this.perm.has('quotes.view')) {
+      this.quotesFailed = false;
+      this.billing.quotesForEvent(this.id).subscribe({
+        next: rows => { this.quotes = rows; this.cdr.markForCheck(); },
+        error: () => { this.quotes = []; this.quotesFailed = true; this.cdr.markForCheck(); },
+      });
+    }
     if (this.perm.has('invoices.view')) {
       this.billing.invoicesForEvent(this.id).pipe(catchError(() => of(null))).subscribe(rows => { this.invoices = rows; this.cdr.markForCheck(); });
     }
+  }
+
+  /**
+   * The quote to open from here: the newest one still in play (a draft, sent, or accepted). Review, UI improvement 1: a quote could
+   * only be started or found from Quotes, by searching for the enquiry again.
+   */
+  get liveQuote(): QuoteRow | null {
+    return this.quotes?.find(q => q.status === 'Draft' || q.status === 'Sent' || q.status === 'Accepted') ?? null;
+  }
+
+  /** A new quote: for someone who may manage quotes, on a booking still going ahead, once its quotes are known. */
+  get canCreateQuote(): boolean {
+    return this.perm.has('quotes.manage') && this.statusId !== 3 && this.quotes !== null && !this.quotesFailed;
+  }
+
+  /** Makes an empty draft for this booking and opens it in the quote editor. */
+  createQuote(): void {
+    if (this.creatingQuote) { return; }
+    this.creatingQuote = true;
+    this.billing.createQuote({ eventsId: this.id, lines: [] }).subscribe({
+      next: detail => {
+        this.creatingQuote = false;
+        this.toast.success('Draft created', detail.number);
+        this.router.navigate(['/quotes'], { queryParams: { open: detail.quoteId } });
+      },
+      error: () => { this.creatingQuote = false; this.cdr.markForCheck(); },   // the reason is shown by the global error dialog
+    });
+  }
+
+  quoteBadge(status: string): string {
+    return ({ Sent: 'ui-tentative', Accepted: 'ui-confirmed', Rejected: 'ui-lost', Expired: 'ui-lost' } as Record<string, string>)[status] ?? 'ui-neutral';
   }
 
   /** A final count may have issued an extra invoice: the invoices and the money owed are read again. */

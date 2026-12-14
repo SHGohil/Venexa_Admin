@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
 import { Subject, throwError } from 'rxjs';
 import Swal from 'sweetalert2';
 import { BillingService, QuotePreview } from 'src/app/shared/services/billing.service';
@@ -32,7 +32,8 @@ describe('QuotesComponent (quote editor)', () => {
         { provide: PricingService, useValue: {} },
         { provide: ModalService, useValue: jasmine.createSpyObj('ModalService', { open: {} }) },
         { provide: ToastService, useValue: jasmine.createSpyObj('ToastService', ['success']) },
-        { provide: Router, useValue: {} },
+        { provide: Router, useValue: jasmine.createSpyObj('Router', ['navigate']) },
+        { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap({}) } } },
         { provide: PermissionService, useValue: { has: () => true } },
       ],
     });

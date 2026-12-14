@@ -354,6 +354,11 @@ export class BillingService {
     );
   }
 
+  /** One booking's quotes, newest first (for the booking page). */
+  quotesForEvent(eventId: number): Observable<QuoteRow[]> {
+    return this.http.get<QuoteRow[]>(`${this.api}/Quotes`, { params: new HttpParams().set('eventId', eventId).set('pageSize', 20), context: skipGlobalErrorDialog() });
+  }
+
   quote(id: number, quiet = false): Observable<QuoteDetail> {
     return this.http.get<QuoteDetail>(`${this.api}/Quotes/${id}`, quiet ? { context: skipGlobalErrorDialog() } : {});
   }

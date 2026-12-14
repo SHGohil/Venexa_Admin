@@ -19,6 +19,11 @@
 } @else if (event) {
   <div class="ui-stack-lg">
     <app-page-header kicker="Bookings" [title]="event.guestName || ('Booking ' + id)" [subtitle]="'Booking ' + id + (event.eventType?.eventTypeName ? ' · ' + event.eventType.eventTypeName.trim() : '')">
+      @if (liveQuote; as q) {
+        <a class="ui-btn" [routerLink]="['/quotes']" [queryParams]="{ open: q.quoteId }">Open quote</a>
+      } @else if (canCreateQuote) {
+        <button type="button" class="ui-btn" (click)="createQuote()" [disabled]="creatingQuote">{{ creatingQuote ? 'Creating…' : 'Create quote' }}</button>
+      }
       @if (perm.has('payments.view')) {
         <a class="ui-btn" [routerLink]="['/payments/event', id]">Payments and documents</a>
       }
@@ -170,6 +175,34 @@
             <p class="ui-help bd-help">A confirmed booking is not edited directly: move it to another date, cancel it, or ask for a change through Approvals.</p>
           }
         </section>
+
+        <!-- ===== quotes (quotes.view) ===== -->
+        @if (perm.has('quotes.view')) {
+          <section class="ui-card ui-panel" aria-label="Quotes">
+            <header class="ui-card-head"><div><span class="ui-kicker">Offer</span><h2>Quotes</h2></div></header>
+            @if (quotes === null) {
+              <div class="ui-skeleton" style="height: 48px;"></div>
+            } @else if (quotesFailed) {
+              <p class="ui-note ui-danger" role="alert">The quotes could not be loaded.</p>
+            } @else if (!quotes.length) {
+              <p class="ui-help">No quote yet.</p>
+            } @else {
+              <ul class="bd-docs">
+                @for (q of quotes; track q.quoteId) {
+                  <li>
+                    <a [routerLink]="['/quotes']" [queryParams]="{ open: q.quoteId }">{{ q.number }}@if (q.version > 1) { v{{ q.version }} }</a>
+                    <span class="ui-badge {{ quoteBadge(q.status) }}">{{ q.status }}</span>
+                    <span class="ui-tabular">₹{{ q.total | number:'1.2-2' }}</span>
+                    @if (q.status === 'Draft' || q.status === 'Sent') { <span class="ui-small ui-faint">valid to {{ q.validUntil | date:'dd MMM yyyy' }}</span> }
+                  </li>
+                }
+              </ul>
+            }
+            @if (canCreateQuote && quotes?.length) {
+              <button type="button" class="ui-btn ui-btn-sm ui-btn-outline" (click)="createQuote()" [disabled]="creatingQuote">New quote</button>
+            }
+          </section>
+        }
 
         <!-- ===== cancellation (shows the Cancelled card once done) ===== -->
         <!-- Only for someone who may cancel, or once it is cancelled: for anyone else the card was a heading over nothing. -->

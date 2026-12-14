@@ -14,6 +14,7 @@ import { LeadSource, LeadSourcesService } from 'src/app/shared/services/lead-sou
 import { LostReason, LostReasonsService } from 'src/app/shared/services/lost-reasons.service';
 import { ClientPage } from 'src/app/shared/components/pager/pager.component';
 import { readStoredUser } from 'src/app/shared/services/auth-token';
+import { ActivatedRoute, Router } from '@angular/router';
 @Component({
     selector: 'app-dailyreport',
     templateUrl: './dailyreport.component.html',
@@ -24,6 +25,8 @@ import { readStoredUser } from 'src/app/shared/services/auth-token';
 export class DailyreportComponent  implements OnInit {
   todaysservice = inject(TodaysqueryService);
   service = inject(ReportsService);
+  private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
   private calendarService = inject(CalenderService);
   private eventsdata = inject(EventDataService);
   private modalService = inject(ModalService);
@@ -80,26 +83,69 @@ export class DailyreportComponent  implements OnInit {
   setActiveTab(tab: string) {
     this.activeTab = tab;
     this.searched = false;
+    this.appliedRange = null;
     this.pg.reset();
-    if (this.activeTab == "all") {
-      this.statusid = 0;
-      this.getreport(this.statusid)
-    }
-    else if (this.activeTab == "confirmed") {
-      this.statusid = 2;
-      this.getreport(this.statusid)
-    }
-    else if (this.activeTab == "tentative") {
-      this.statusid = 1;
-      this.getreport(this.statusid)
-    } else if (this.activeTab == "history") {
-      this.statusid = 0;
+    this.statusid = DailyreportComponent.statusOf(tab);
+    if (this.activeTab == "history") {
       this.fullhistory(this.statusid)
-    }
-    else {
-      this.statusid = 3;
+    } else {
       this.getreport(this.statusid)
     }
+    this.remember();
+  }
+
+  static readonly tabs = ['all', 'tentative', 'confirmed', 'lost', 'history'];
+  /** The status a tab lists: Enquiries and History are Open (0), On hold 1, Confirmed 2, Lost 3. */
+  static statusOf(tab: string): number {
+    return ({ all: 0, tentative: 1, confirmed: 2, history: 0 } as Record<string, number>)[tab] ?? 3;
+  }
+
+  /** The date range of the search on screen, as it was sent (the date boxes may have been changed since). */
+  private appliedRange: { from: string; to: string } | null = null;
+
+  /**
+   * The tab, filters, date search and page are kept in the address, so Back from a booking (or a reload, or a shared link) shows
+   * the same list; it used to open on Enquiries, page 1, with every filter cleared (review, UI improvement 3).
+   */
+  remember(): void {
+    this.router.navigate([], {
+      relativeTo: this.route, replaceUrl: true,
+      queryParams: {
+        tab: this.activeTab !== 'all' ? this.activeTab : null,
+        q: this.search.trim() || null,
+        hall: this.hallId || null,
+        exec: this.seleted_value || null,
+        sort: this.sort !== 'date' ? this.sort : null,
+        from: this.appliedRange?.from ?? null,
+        to: this.appliedRange?.to ?? null,
+        page: this.pg.page > 1 ? this.pg.page : null,
+      },
+    });
+  }
+
+  /** Puts back what the address names (see remember), then loads that list. */
+  private restore(): void {
+    const p = this.route.snapshot.queryParamMap;
+    const tab = DailyreportComponent.tabs.includes(p.get('tab') ?? '') ? p.get('tab')! : 'all';
+    this.search = p.get('q') ?? '';
+    this.hallId = Number(p.get('hall')) || null;
+    this.seleted_value = p.get('exec') ?? '';
+    const sort = p.get('sort');
+    this.sort = sort === 'date-desc' || sort === 'created' ? sort : 'date';
+    const day = /^\d{4}-\d{2}-\d{2}$/;
+    const from = p.get('from') ?? '', to = p.get('to') ?? '';
+    const page = Math.max(1, Math.floor(Number(p.get('page'))) || 1);
+    if (day.test(from) && day.test(to)) {
+      this.activeTab = tab;
+      this.statusid = DailyreportComponent.statusOf(tab);
+      this.startDate = from;
+      this.endDate = to;
+      this.filterData();
+    } else {
+      this.setActiveTab(tab);
+    }
+    this.pg.page = page;
+    this.remember();
   }
 
 
@@ -147,7 +193,7 @@ seleted_value: string = '';
   this.myForm = this.fb.group({
     fname: ['']
   });
-  this.getreport(0);
+  this.restore();
   // The status, hall, event type, food type and special-date lists were loaded here and never used. Each needs lookups.view or
   // specialdates.view, which this page does not, so a custom role got a "Not allowed" pop-up on opening it (review N-UI-18).
 
@@ -394,6 +440,8 @@ noofdays(val: string): number {
         this.searching = false;
         this.filtered_data = apidata;
         this.searched = true;
+        this.appliedRange = { from: day(this.startDate), to: day(this.endDate) };
+        this.remember();
         this.uniqueNames = this.uniqueExecutives(apidata);
         this.reportdata = [...apidata].sort((a, b) => {
           const dateA = new Date(a.eventDate);

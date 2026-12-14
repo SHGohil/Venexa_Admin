@@ -57,25 +57,25 @@
     <div class="dr-filters">
       <div class="ui-field dr-search">
         <label for="drSearch">Find</label>
-        <input id="drSearch" type="search" class="ui-input" placeholder="Guest name or phone" [(ngModel)]="search" (ngModelChange)="pg.reset()" autocomplete="off">
+        <input id="drSearch" type="search" class="ui-input" placeholder="Guest name or phone" [(ngModel)]="search" (ngModelChange)="pg.reset(); remember()" autocomplete="off">
       </div>
       <div class="ui-field">
         <label for="drHall">Hall</label>
-        <select id="drHall" class="ui-select" [(ngModel)]="hallId" (ngModelChange)="pg.reset()">
+        <select id="drHall" class="ui-select" [(ngModel)]="hallId" (ngModelChange)="pg.reset(); remember()">
           <option [ngValue]="null">All halls</option>
           @for (h of halls; track h.venueId) { <option [ngValue]="h.venueId">{{ h.venueName }}</option> }
         </select>
       </div>
       <div class="ui-field">
         <label for="salesExecutiveFilter">Sales executive</label>
-        <select id="salesExecutiveFilter" class="ui-select" #seletedValue [(ngModel)]="seleted_value" (change)="pg.reset(); onNameChange($event.target.value)">
+        <select id="salesExecutiveFilter" class="ui-select" #seletedValue [(ngModel)]="seleted_value" (change)="pg.reset(); onNameChange($event.target.value); remember()">
           <option value="">All sales executives</option>
           @for (item of uniqueNames; track item) { <option [value]="item">{{ item }}</option> }
         </select>
       </div>
       <div class="ui-field">
         <label for="drSort">Order</label>
-        <select id="drSort" class="ui-select" [(ngModel)]="sort" (ngModelChange)="pg.reset()">
+        <select id="drSort" class="ui-select" [(ngModel)]="sort" (ngModelChange)="pg.reset(); remember()">
           <option value="date">{{ activeTab === 'history' ? 'Most recent first' : 'Soonest first' }}</option>
           <option value="date-desc">Latest event first</option>
           <option value="created">Newest enquiry first</option>
@@ -118,7 +118,7 @@
     } @else if (!filteredRows.length) {
       @if (narrowed) {
         <app-empty-state icon="search" title="No bookings match" text="Nothing in this tab matches the name, hall or executive chosen.">
-          <button type="button" class="ui-btn ui-btn-sm" (click)="resetNarrowing()">Show every booking in this tab</button>
+          <button type="button" class="ui-btn ui-btn-sm" (click)="resetNarrowing(); remember()">Show every booking in this tab</button>
         </app-empty-state>
       } @else if (searched) {
         <app-empty-state icon="search" title="Nothing in those dates" text="No bookings in this tab fall in that date range."></app-empty-state>
@@ -129,7 +129,7 @@
       }
     } @else {
       <app-booking-table [rows]="shownRows" [daysOpen]="activeTab === 'all' || activeTab === 'tentative'" (open)="onviewdeails($event, content)"></app-booking-table>
-      <app-pager [page]="pg.page" [total]="filteredRows.length" [pageSize]="pg.size" label="bookings" (pageChange)="pg.page = $event" (pageSizeChange)="pg.setSize($event)"></app-pager>
+      <app-pager [page]="pg.page" [total]="filteredRows.length" [pageSize]="pg.size" label="bookings" (pageChange)="pg.page = $event; remember()" (pageSizeChange)="pg.setSize($event); remember()"></app-pager>
     }
   </section>
 </div>

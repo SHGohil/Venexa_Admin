@@ -2,7 +2,7 @@ import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { Subject, of } from 'rxjs';
 import { ModalService } from 'src/app/shared/services/modal.service';
 import { PermissionService } from 'src/app/shared/services/permission.service';
@@ -110,5 +110,56 @@ describe('DailyreportComponent lists', () => {
 
   it('offers the last three years on the year strip', () => {
     expect(page.years).toContain(new Date().getFullYear() - 1);
+  });
+});
+
+// Review, UI improvement 3 (14 Dec 2026): Back from a booking opened the Daily Report on Enquiries, page 1, with every filter cleared.
+describe('DailyreportComponent address', () => {
+  let reports: jasmine.SpyObj<ReportsService>;
+  let navigate: jasmine.Spy;
+
+  function open(query: Record<string, string>): DailyreportComponent {
+    TestBed.configureTestingModule({
+      declarations: [DailyreportComponent],
+      schemas: [NO_ERRORS_SCHEMA],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]),
+        { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap(query) } } },
+        { provide: ReportsService, useValue: reports },
+        { provide: ToastService, useValue: jasmine.createSpyObj<ToastService>('ToastService', ['success', 'error']) },
+        { provide: ModalService, useValue: jasmine.createSpyObj<ModalService>('ModalService', ['open', 'dismissAll']) },
+        { provide: PermissionService, useValue: { has: () => false, canEditEvents: true } }],
+    });
+    TestBed.overrideTemplate(DailyreportComponent, '');
+    navigate = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
+    const page = TestBed.createComponent(DailyreportComponent).componentInstance;
+    page.ngOnInit();
+    return page;
+  }
+
+  beforeEach(() => {
+    reports = jasmine.createSpyObj<ReportsService>('ReportsService', ['getDailyquery']);
+    reports.getDailyquery.and.returnValue(of(Array.from({ length: 60 }, (_, i) => ({ eventsId: i, eventDate: '2099-01-01', personName: 'Ravi' }))) as any);
+  });
+
+  it('opens on the tab, filters and page the address names', () => {
+    const page = open({ tab: 'confirmed', q: 'asha', hall: '3', exec: 'Ravi', sort: 'created', page: '2' });
+    expect(page.activeTab).toBe('confirmed');
+    expect(reports.getDailyquery).toHaveBeenCalledWith(2, { when: 'upcoming' });
+    expect([page.search, page.hallId, page.seleted_value, page.sort, page.pg.page]).toEqual(['asha', 3, 'Ravi', 'created', 2]);
+  });
+
+  it('runs the date search the address names, on its tab', () => {
+    const page = open({ tab: 'history', from: '2026-01-01', to: '2026-03-31' });
+    expect(reports.getDailyquery).toHaveBeenCalledWith(0, { from: '2026-01-01', to: '2026-03-31', when: 'past' });
+    expect(page.searched).toBeTrue();
+  });
+
+  it('writes the tab, filters, range and page back to the address, leaving out the defaults', () => {
+    const page = open({});
+    page.setActiveTab('lost');
+    page.search = ' Asha ';
+    page.pg.page = 3;
+    page.remember();
+    expect(navigate.calls.mostRecent().args[1].queryParams).toEqual({ tab: 'lost', q: 'Asha', hall: null, exec: null, sort: null, from: null, to: null, page: 3 });
   });
 });

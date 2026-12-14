@@ -19,7 +19,6 @@
     "@angular/platform-browser": "~22.2.3",
     "@angular/platform-browser-dynamic": "~22.2.3",
     "@angular/router": "~22.2.3",
-    "@angular/service-worker": "~22.2.3",
     "@ng-select/ng-select": "^24.2.1",
     "@ngx-loading-bar/core": "^7.0.1",
     "@ngx-loading-bar/http-client": "^7.0.1",

@@ -12,6 +12,7 @@ type Tab = 'outbox' | 'templates' | 'settings';
 import { savedPageSize } from 'src/app/shared/components/pager/pager.component';
 import { ClientPage } from 'src/app/shared/components/pager/pager.component';
 import { apiErrorText } from 'src/app/shared/utils/api-error';
+import { Latest } from 'src/app/shared/utils/latest';
 @Component({
   selector: 'app-messages',
   templateUrl: './messages.component.html',
@@ -41,6 +42,11 @@ export class MessagesComponent implements OnInit {
   total = 0;
   page = 1;
   loading = true;
+  /** The outbox could not be loaded: it showed "No messages here" as if nothing had been sent (review A8). */
+  loadFailed = false;
+  /** Message ids whose Retry is on its way, so a second click queues nothing twice (review A10). */
+  retrying = new Set<number>();
+  private readonly outboxCall = new Latest();
   summary: MessageSummary | null = null;
 
   templates: MessageTemplate[] = [];
@@ -111,10 +117,12 @@ export class MessagesComponent implements OnInit {
 
   loadOutbox(page: number): void {
     this.loading = true;
+    this.loadFailed = false;
     this.page = page;
-    this.api.outbox(this.status, page, this.pageSize).subscribe({
+    // An earlier filter's answer arriving last replaced the list for the filter now chosen (review A9): only the latest call counts.
+    this.outboxCall.run(this.api.outbox(this.status, page, this.pageSize), {
       next: ({ items, total }) => { this.rows = items; this.total = total; this.loading = false; this.cdr.markForCheck(); },
-      error: () => { this.rows = []; this.loading = false; this.cdr.markForCheck(); },
+      error: () => { this.rows = []; this.loadFailed = true; this.loading = false; this.cdr.markForCheck(); },
     });
     this.api.summary().subscribe({ next: s => { this.summary = s; this.cdr.markForCheck(); } });
   }
@@ -132,8 +140,11 @@ export class MessagesComponent implements OnInit {
   }
 
   retry(row: MessageRow): void {
+    if (this.retrying.has(row.messageId)) return;
+    this.retrying.add(row.messageId);
     this.api.retry(row.messageId).subscribe({
-      next: () => { this.toast.success('Queued again', 'It will be sent within a minute.'); this.loadOutbox(this.page); },
+      next: () => { this.retrying.delete(row.messageId); this.toast.success('Queued again', 'It will be sent within a minute.'); this.loadOutbox(this.page); },
+      error: e => { this.retrying.delete(row.messageId); this.toast.error('Not queued', apiErrorText(e, 'The message could not be queued again.')); this.cdr.markForCheck(); },
     });
   }
 
@@ -145,9 +156,18 @@ export class MessagesComponent implements OnInit {
     this.modal.open(dialog, { size: 'lg', watchInputs: true });
   }
 
-  insert(placeholder: string): void {
+  /** Puts the placeholder where the cursor is (it always went on the end, review A17), then leaves the cursor after it. */
+  insert(placeholder: string, box?: HTMLTextAreaElement): void {
     const current = this.templateForm.controls.body.value ?? '';
-    this.templateForm.controls.body.setValue(`${current}{${placeholder}}`);
+    const text = `{${placeholder}}`;
+    const start = box ? box.selectionStart ?? current.length : current.length;
+    const end = box ? box.selectionEnd ?? start : start;
+    this.templateForm.controls.body.setValue(current.slice(0, start) + text + current.slice(end));
+    this.templateForm.controls.body.markAsDirty();
+    if (box) {
+      const at = start + text.length;
+      setTimeout(() => { box.focus(); box.setSelectionRange(at, at); });
+    }
   }
 
   saveTemplate(): void {

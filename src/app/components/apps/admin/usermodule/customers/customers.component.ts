@@ -162,7 +162,9 @@ export class CustomersComponent implements OnInit {
         'Invoices, credit notes and receipts keep what is printed on them for as long as tax law requires. This cannot be undone.',
       input: 'text',
       inputLabel: 'Why (for example: the customer asked, by email on 2 Dec)',
-      inputValidator: value => (value?.trim() ? null : 'Say why.'),
+      // the API takes 300 characters; a longer reason came back as a technical error after the warning was accepted (review A16)
+      inputAttributes: { maxlength: '300' },
+      inputValidator: value => (!value?.trim() ? 'Say why.' : value.trim().length > 300 ? 'Keep it to 300 characters.' : null),
       icon: 'warning',
       showCancelButton: true,
       confirmButtonText: 'Remove their details',

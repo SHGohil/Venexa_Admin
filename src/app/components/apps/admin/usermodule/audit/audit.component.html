@@ -1,5 +1,5 @@
 <div class="ui-stack-lg">
-  <app-page-header title="Access log" subtitle="Who changed which role, permission, user or setting{{ loading ? '' : ' · ' + total + ' change' + (total === 1 ? '' : 's') + ' recorded' }}"></app-page-header>
+  <app-page-header title="Access log" subtitle="Who changed which role, permission, user or setting{{ loading || failed ? '' : ' · ' + total + ' change' + (total === 1 ? '' : 's') + ' recorded' }}"></app-page-header>
   <app-settings-nav></app-settings-nav>
 
   <div class="ui-card al-card">
@@ -26,7 +26,7 @@
         @if (!loading && !failed && !rows.length) {
           <tbody><tr><td colspan="5"><app-empty-state icon="eye" title="Nothing recorded yet" text="Changes to roles, permissions and users appear here as they happen."></app-empty-state></td></tr></tbody>
         }
-        @if (!loading && rows.length) {
+        @if (!loading && !failed && rows.length) {
           <tbody>
             @for (r of rows; track r.auditEntryId) {
               <tr>

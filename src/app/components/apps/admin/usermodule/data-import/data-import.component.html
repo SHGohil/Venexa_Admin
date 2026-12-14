@@ -11,7 +11,7 @@
       <div class="ui-set-body">
         <div class="ui-seg im-kinds" role="tablist" aria-label="What to import">
           @for (k of kinds; track k.kind) {
-            <button type="button" role="tab" [class.ui-on]="kind === k.kind" [attr.aria-selected]="kind === k.kind" (click)="choose(k.kind)">{{ k.label }}</button>
+            <button type="button" role="tab" [class.ui-on]="kind === k.kind" [attr.aria-selected]="kind === k.kind" [disabled]="busy" (click)="choose(k.kind)">{{ k.label }}</button>
           }
         </div>
         <p class="im-hint">{{ hint }}</p>
@@ -60,7 +60,7 @@
             @else { <b>No file chosen</b><span class="ui-help">.xlsx or .csv. {{ limitsText }}</span> }
           </div>
           <label class="ui-btn" for="imFile">{{ file ? 'Choose another file' : 'Choose a file (.xlsx or .csv)' }}</label>
-          <input id="imFile" #fileInput class="im-file" type="file" accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" (change)="onFile(fileInput)">
+          <input id="imFile" #fileInput class="im-file" type="file" [disabled]="busy" accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" (change)="onFile(fileInput)">
         </div>
         <div class="im-actions">
           <button type="button" class="ui-btn ui-btn-primary" (click)="run(false)" [disabled]="!file || busy">{{ busy ? 'Checking…' : 'Check the file' }}</button>

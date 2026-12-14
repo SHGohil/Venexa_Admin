@@ -44,12 +44,17 @@
           @if (loading) {
             <tbody><tr><td colspan="5"><div class="ui-skeleton" style="height: 120px;"></div></td></tr></tbody>
           }
-          @if (!loading && !rows.length) {
+          @if (!loading && loadFailed) {
+            <tbody><tr><td colspan="5">
+              <app-empty-state tone="error" title="The messages could not be loaded" text="Please check your connection and try again."><button type="button" class="ui-btn" (click)="loadOutbox(page)">Try again</button></app-empty-state>
+            </td></tr></tbody>
+          }
+          @if (!loading && !loadFailed && !rows.length) {
             <tbody><tr><td colspan="5">
               <app-empty-state icon="inbox" title="No messages here" text="Messages appear when a booking is confirmed, a payment is received or a reminder is due."></app-empty-state>
             </td></tr></tbody>
           }
-          @if (!loading && rows.length) {
+          @if (!loading && !loadFailed && rows.length) {
             <tbody>
               @for (row of rows; track row.messageId) {
                 <tr>
@@ -66,7 +71,7 @@
                   </td>
                   <td class="ui-actions-cell">
                     @if (row.status === 'Failed' && perm.has('messages.send')) {
-                      <div class="ui-actions"><button type="button" class="ui-btn ui-btn-sm" (click)="retry(row)">Retry</button></div>
+                      <div class="ui-actions"><button type="button" class="ui-btn ui-btn-sm" [disabled]="retrying.has(row.messageId)" (click)="retry(row)">{{ retrying.has(row.messageId) ? 'Queuing…' : 'Retry' }}</button></div>
                     }
                   </td>
                 </tr>
@@ -174,10 +179,10 @@
       <form [formGroup]="templateForm" class="ui-formgrid">
         <div class="ui-field ms-wide">
           <label for="tplBody">Message</label>
-          <textarea id="tplBody" class="ui-textarea" formControlName="body" rows="4" maxlength="1000"></textarea>
+          <textarea #tplBody id="tplBody" class="ui-textarea" formControlName="body" rows="4" maxlength="1000"></textarea>
           @if (templateForm.controls.body.invalid && templateForm.controls.body.touched) { <span class="ui-err">The message cannot be empty.</span> }
           <span class="ui-help ms-details">Click to add a detail:
-            @for (p of editing.placeholders; track p) { <button type="button" class="ms-chip" (click)="insert(p)">{{ '{' + p + '}' }}</button> }
+            @for (p of editing.placeholders; track p) { <button type="button" class="ms-chip" (mousedown)="$event.preventDefault()" (click)="insert(p, tplBody)">{{ '{' + p + '}' }}</button> }
           </span>
         </div>
         <div class="ui-field ms-wide">

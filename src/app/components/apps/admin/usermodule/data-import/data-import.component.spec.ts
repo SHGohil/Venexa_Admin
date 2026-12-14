@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
-import { throwError } from 'rxjs';
+import { Subject, throwError } from 'rxjs';
+import { ImportReport } from 'src/app/shared/services/import.service';
 import { ImportService } from 'src/app/shared/services/import.service';
 import { ToastService } from 'src/app/shared/services/toast.service';
 import { DataImportComponent } from './data-import.component';
@@ -43,5 +44,20 @@ describe('DataImportComponent file limits', () => {
     page.run(false);
 
     expect(page.error).toContain('too large');
+  });
+
+  // Review A6 (12 Dec 2026): a check still on its way when another file was chosen landed on the new file, which then showed as clean.
+  it('does not apply an earlier file\'s check to a newly chosen file', () => {
+    const answer = new Subject<ImportReport>();
+    api.run.and.returnValue(answer);
+    choose(new File(['a'], 'first.csv'));
+    page.run(false);
+
+    choose(new File(['b'], 'second.csv'));
+    answer.next({ saved: false, errors: [], created: 0, skipped: 0 } as unknown as ImportReport);
+
+    expect(page.report).toBeNull();
+    expect(page.canImport).toBeFalse();
+    expect(page.busy).toBeFalse();
   });
 });

@@ -60,6 +60,9 @@ export class AuditComponent implements OnInit {
         this.cdr.markForCheck();
       },
       error: () => {
+        // the error and the previous filter's rows used to show together (review A12)
+        this.rows = [];
+        this.total = 0;
         this.loading = false;
         this.failed = true;
         this.cdr.markForCheck();

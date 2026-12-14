@@ -10,6 +10,7 @@ import { ToastService } from 'src/app/shared/services/toast.service';
  */
 import { ClientPage } from 'src/app/shared/components/pager/pager.component';
 import { apiErrorText } from 'src/app/shared/utils/api-error';
+import { Latest } from 'src/app/shared/utils/latest';
 @Component({
   selector: 'app-data-import',
   templateUrl: './data-import.component.html',
@@ -35,6 +36,11 @@ export class DataImportComponent implements OnInit {
   busy = false;
   report: ImportReport | null = null;
   error: string | null = null;
+  /**
+   * The check or import on its way. Choosing another file or kind while it ran let its answer land on the new choice, so a file
+   * nobody had checked showed as clean and could be imported (review A6): a new choice drops it.
+   */
+  private readonly running = new Latest();
 
   ngOnInit(): void {
     this.api.columns().subscribe({ next: c => { this.columns = c; this.cdr.markForCheck(); }, error: () => {} });
@@ -60,6 +66,7 @@ export class DataImportComponent implements OnInit {
     // the browser sends no change for a file name it already has. Cancelling the picker keeps the file that was chosen.
     input.value = '';
     if (!chosen) { return; }
+    this.stopRunning();
     this.report = null;
     if (chosen.size > DataImportComponent.MaxBytes) {
       this.file = null;
@@ -70,7 +77,13 @@ export class DataImportComponent implements OnInit {
     this.error = null;
   }
 
+  private stopRunning(): void {
+    this.running.stop();
+    this.busy = false;
+  }
+
   private reset(): void {
+    this.stopRunning();
     this.file = null;
     this.report = null;
     this.error = null;
@@ -85,8 +98,10 @@ export class DataImportComponent implements OnInit {
     if (!this.file || this.busy) return;
     this.busy = true;
     this.error = null;
-    this.api.run(this.kind, this.file, save).subscribe({
+    const file = this.file, kind = this.kind;
+    this.running.run(this.api.run(kind, file, save), {
       next: r => {
+        if (file !== this.file || kind !== this.kind) return;
         this.busy = false;
         this.report = r;
         if (r.saved) this.toast.success('Imported', `${r.created} added${r.skipped ? `, ${r.skipped} skipped` : ''}.`);
@@ -104,6 +119,6 @@ export class DataImportComponent implements OnInit {
 
   /** The check found nothing wrong: the same file can be imported. */
   get canImport(): boolean {
-    return !!this.report && !this.report.saved && this.report.errors.length === 0 && !!this.file;
+    return !this.busy && !!this.report && !this.report.saved && this.report.errors.length === 0 && !!this.file;
   }
 }

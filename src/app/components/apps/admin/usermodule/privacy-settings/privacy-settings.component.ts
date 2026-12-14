@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import Swal from 'sweetalert2';
+import { concatMap, from, reduce, tap } from 'rxjs';
 import { PrivacyService, PrivacySettings, RetentionDue } from 'src/app/shared/services/privacy.service';
 import { PermissionService } from 'src/app/shared/services/permission.service';
 import { ToastService } from 'src/app/shared/services/toast.service';
@@ -103,6 +104,9 @@ export class PrivacySettingsComponent implements OnInit {
     });
   }
 
+  /** The most the API anonymises in one request. */
+  static readonly batchSize = 500;
+
   clearChosen(): void {
     const rows = (this.due ?? []).filter(r => this.chosen.has(this.key(r)));
     if (!rows.length || this.clearing) return;
@@ -117,7 +121,15 @@ export class PrivacySettingsComponent implements OnInit {
     }).then(choice => {
       if (!choice.isConfirmed) return;
       this.clearing = true;
-      this.api.anonymiseDue(rows.filter(r => r.kind === 'customer').map(r => r.id), rows.filter(r => r.kind === 'booking').map(r => r.id)).subscribe({
+      // The API takes 500 at a time; choosing more failed the whole removal (review A14), so they go in batches, one after another.
+      const batches: RetentionDue[][] = [];
+      for (let i = 0; i < rows.length; i += PrivacySettingsComponent.batchSize) batches.push(rows.slice(i, i + PrivacySettingsComponent.batchSize));
+      let soFar = 0;
+      from(batches).pipe(
+        concatMap(batch => this.api.anonymiseDue(batch.filter(r => r.kind === 'customer').map(r => r.id), batch.filter(r => r.kind === 'booking').map(r => r.id))),
+        tap(r => soFar += r.anonymised),
+        reduce((all, r) => ({ anonymised: all.anonymised + r.anonymised, skipped: [...all.skipped, ...r.skipped] }), { anonymised: 0, skipped: [] as string[] }),
+      ).subscribe({
         next: r => {
           this.clearing = false;
           this.toast.success('Details removed', `${r.anonymised} ${r.anonymised === 1 ? 'record' : 'records'} cleared.${r.skipped.length ? ' ' + r.skipped.length + ' skipped.' : ''}`);
@@ -125,7 +137,8 @@ export class PrivacySettingsComponent implements OnInit {
         },
         error: (e: HttpErrorResponse) => {
           this.clearing = false;
-          Swal.fire({ icon: 'error', title: 'Nothing removed', text: apiErrorText(e, 'Please try again.') });
+          Swal.fire({ icon: 'error', titleText: soFar ? `${soFar} removed, then it stopped` : 'Nothing removed', text: apiErrorText(e, 'Please try again.') });
+          if (soFar) this.loadDue();
           this.cdr.markForCheck();
         },
       });

@@ -49,7 +49,11 @@
     } @else if (!viewdails) { <div class="ui-skeleton" style="height: 220px;" aria-busy="true" aria-label="Loading the booking"></div> }
 
     @if (viewdails && changedetails) {
-      <div class="cr-compare">
+      <div class="cr-asked">
+        <span>Asked by <b>{{ changedetails.requestedByName || changedetails.createdByName || 'someone' }}</b>@if (changedetails.requestedDate) { on {{ changedetails.requestedDate | date:'dd MMM yyyy, h:mm a' }} }</span>
+        <button type="button" class="ui-btn ui-btn-sm ui-btn-ghost" [attr.aria-pressed]="showAllFields" (click)="showAllFields = !showAllFields">{{ showAllFields ? 'Show only the changes' : 'Show every field' }}</button>
+      </div>
+      <div class="cr-compare" [class.cr-only-changes]="!showAllFields">
         <div class="cr-compare-header">
           <span class="cr-compare-field"></span>
           <span class="cr-compare-col-label">Original</span>

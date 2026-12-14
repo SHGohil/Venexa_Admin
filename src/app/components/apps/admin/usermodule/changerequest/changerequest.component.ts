@@ -116,10 +116,17 @@ export class ChangerequestComponent implements OnInit {
   this.detailFailed = false;
   this.deciding = false;
   this.changedetails = val;
+  this.showAllFields = false;
   this.openRequestId = val.eventChangeRequestId;
   this.modalService.open(content, { size: 'xl'})
   this.geteventdetails(val.eventsId)
 }
+
+/**
+ * The dialog opens on the fields the request changes, with who asked and when; every field is one tap away. It listed all fifteen
+ * fields, the changed ones only shaded, so a one-field request read like a whole new booking (review, UI improvement 9).
+ */
+showAllFields = false;
 
 /** The role cannot read bookings: opening one gave a "Not allowed" pop-up, and Approve stayed off with no reason (review N-UI-18). */
 get cannotSeeBookings(): boolean { return !this.perm.has('events.view'); }

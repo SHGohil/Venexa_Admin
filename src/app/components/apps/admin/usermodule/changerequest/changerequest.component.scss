@@ -158,3 +158,8 @@
 .cr-pad { padding: var(--card-pad, 1.25rem); }
 .cr-help { display: block; padding: var(--space-4, 1rem) var(--card-pad, 1.25rem) var(--space-3, 0.75rem); margin: 0; }
 .cr-block { display: block; }
+
+/* who asked, and the changed fields first (UI improvement 9) */
+.cr-asked { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.75rem; }
+.cr-only-changes .cr-compare-row:not(.cr-changed) { display: none; }
+.cr-only-changes:not(:has(.cr-changed))::after { content: "No field differs from the booking as it is now."; display: block; padding: 0.6rem 0.85rem; color: var(--text-2); }

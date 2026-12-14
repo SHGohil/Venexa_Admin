@@ -92,10 +92,15 @@ export class EventFollowupsComponent implements OnChanges {
     });
   }
 
+  /** Follow-ups whose Done is on its way: a double click sent two and the second came back as an error (review N-UI-16). */
+  finishing = new Set<number>();
+
   markDone(row: FollowUpRow): void {
+    if (this.finishing.has(row.followUpId)) return;
+    this.finishing.add(row.followUpId);
     this.followUps.done(row.followUpId, {}).subscribe({
-      next: () => { this.toast.success('Done', 'Follow-up completed.'); this.load(); },
-      error: error => this.failed(error),
+      next: () => { this.finishing.delete(row.followUpId); this.toast.success('Done', 'Follow-up completed.'); this.load(); },
+      error: error => { this.finishing.delete(row.followUpId); this.failed(error); },
     });
   }
 

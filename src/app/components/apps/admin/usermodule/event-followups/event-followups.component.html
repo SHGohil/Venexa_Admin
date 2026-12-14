@@ -18,7 +18,7 @@
             </span>
             <span class="ef-note">{{ row.doneAt ? (row.doneNote || row.note) : row.note }}</span>
             @if (!row.doneAt && perm.has('followups.manage')) {
-              <button type="button" class="ui-btn ui-btn-sm" (click)="markDone(row)">Done</button>
+              <button type="button" class="ui-btn ui-btn-sm" [disabled]="finishing.has(row.followUpId)" (click)="markDone(row)">{{ finishing.has(row.followUpId) ? 'Saving…' : 'Done' }}</button>
             }
           </li>
         }

@@ -117,6 +117,7 @@ export class FollowupsComponent implements OnInit {
   }
 
   saveDone(): void {
+    if (this.saving) return;
     if (!this.current || this.doneForm.invalid) {
       this.doneForm.markAllAsTouched();
       return;

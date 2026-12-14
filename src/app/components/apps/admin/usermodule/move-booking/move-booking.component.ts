@@ -105,6 +105,8 @@ export class MoveBookingComponent {
   /** Something that changes the answer was changed. */
   check(): void {
     if (!this.newDate) { this.plan = null; return; }
+    // Marked at once, not when the 250 ms wait ends: in between, Move acted on the preview for the earlier choice (review N-UI-17).
+    this.checking = true;
     this.asks.next();
   }
 
@@ -136,7 +138,7 @@ export class MoveBookingComponent {
 
   confirm(): void {
     this.error = null;
-    if (!this.plan?.canMove) return;
+    if (!this.plan?.canMove || this.checking || this.saving) return;
     if (!this.reason.trim()) { this.error = 'Say why the date is changing.'; return; }
     this.saving = true;
     this.api.move(this.eventId, this.body()).subscribe({

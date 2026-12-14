@@ -29,9 +29,14 @@ export class BookingTableComponent {
     return !!e?.eventEndDate && String(e.eventEndDate).slice(0, 10) !== String(e.eventDate ?? '').slice(0, 10);
   }
 
-  days(createdDate: string): number {
-    const ms = Date.now() - new Date(createdDate).getTime();
-    return Math.max(0, Math.ceil(ms / 86_400_000));
+  /**
+   * Calendar days since it was logged: 0 the same day. Rounding the hours up said "1 day open" a minute after logging (review N-UI-14).
+   */
+  days(createdDate: string, now = new Date()): number {
+    const made = new Date(createdDate);
+    if (isNaN(made.getTime())) return 0;
+    const dayOf = (d: Date) => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate());
+    return Math.max(0, Math.round((dayOf(now) - dayOf(made)) / 86_400_000));
   }
 
   names(list: any[] | null | undefined, key: string): string {

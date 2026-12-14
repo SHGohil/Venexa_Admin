@@ -83,8 +83,12 @@ export class PricingComponent implements OnInit {
     return this.packageForm.controls.lines as FormArray;
   }
 
+  /** Lists still on their way: the first to arrive ended the loading state, so the other tab said "No packages yet" (review N-UI-15). */
+  private pending = 0;
+
   load(): void {
     this.loading = true;
+    this.pending = 2;
     this.rulesFailed = false;
     this.packagesFailed = false;
     this.pricing.rules().subscribe({ next: r => { this.rules = r; this.loaded(); }, error: () => { this.rulesFailed = true; this.loaded(); } });
@@ -92,7 +96,8 @@ export class PricingComponent implements OnInit {
   }
 
   private loaded(): void {
-    this.loading = false;
+    this.pending = Math.max(0, this.pending - 1);
+    this.loading = this.pending > 0;
     this.cdr.markForCheck();
   }
 

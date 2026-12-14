@@ -43,7 +43,7 @@
               @if (e.eventStatusId === 1 && e.holdExpiresAt) { <span class="ui-small ui-faint">held until {{ e.holdExpiresAt | date:'dd MMM, h:mm a' }}</span> }
             }
             @if (daysOpen && e.createdDate && (e.eventStatusId === 0 || e.eventStatusId === 1 || e.eventStatusId === null || e.eventStatusId === undefined)) {
-              <span class="ui-small ui-faint">{{ days(e.createdDate) }} {{ days(e.createdDate) === 1 ? 'day' : 'days' }} open</span>
+              <span class="ui-small ui-faint">@if (days(e.createdDate) === 0) { logged today } @else { {{ days(e.createdDate) }} {{ days(e.createdDate) === 1 ? 'day' : 'days' }} open }</span>
             }
           </div></td>
           <td data-label="Owner" class="bk-owner"><div class="bk-v">

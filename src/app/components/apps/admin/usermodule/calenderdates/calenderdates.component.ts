@@ -1,4 +1,5 @@
 import { ChangeDetectorRef, Component, DestroyRef, ElementRef, Input, OnInit, ViewChild, ChangeDetectionStrategy, inject } from '@angular/core';
+import { Latest } from 'src/app/shared/utils/latest';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, Validators } from '@angular/forms';
 import { EMPTY, Observable, Subject, catchError, forkJoin, map, of, switchMap } from 'rxjs';
@@ -479,8 +480,11 @@ private applyLatestMonth(): void {
 
 // Call the function
  
+  /** One day panel answer at a time: clicking two days quickly could leave the first day's bookings under the second (review N-UI-13). */
+  private readonly dayPanel = new Latest();
+
   getoncedatedata(date){
-    this.calendarService.currentdateevents(date).subscribe((apidata=[])=>{
+    this.dayPanel.run(this.calendarService.currentdateevents(date), { next: (apidata: any = [])=>{
       this.eventdatedata = apidata;
       // if(this.eventdatedata.previousDateEvents[0]?.eventDate)
         this.eventdatedata.currentDateEvents = this.sortEventsByStatus(this.eventdatedata.currentDateEvents, this.customOrder); 
@@ -532,10 +536,7 @@ private applyLatestMonth(): void {
       this.day2 = day2
        
       }  
-     
-      
-      
-    })
+    } });
   }
   trackByEventsId(index: number, item: any): number {
     return item.eventsId;

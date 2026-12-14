@@ -137,6 +137,7 @@ Remove-Item Env:VENEXA_ADMIN_PASSWORD
      Set-ItemProperty "IIS:\Sites\$site" -Name applicationDefaults.preloadEnabled -Value $true
      ```
      `preloadEnabled` needs the IIS **Application Initialization** feature (Server Manager → Web Server → Application Development). Recycle at a fixed quiet time instead (`recycling.periodicRestart.schedule`) if the server's policy needs a daily recycle. **(not rehearsed: no server)**
+   - **Where the API lives.** Either its own host name (`https://api.venue.example`, the simplest), or a sub-application of the staff app's site (`https://venue.example/api-host`, with `backendAPIURL` `https://venue.example/api-host/api`). Both work: the sign-in cookie follows the API's own path. Staff app and API on two different *sites* (registrable domains, not just host names) also need `Auth__RefreshCookieSameSite=None`. Whichever you choose, check row 5a of the smoke test.
 4. **Check `https://<API_HOST>/health/ready`**: it should answer `Healthy`. If it doesn't, see the rollback plan. Then check `/health/jobs`. It answers 503 while a job is failing, but it cannot show a pool that idled out (the request starts the pool again), so confirm the settings above in IIS Manager instead.
 
 **Web app:**
@@ -188,6 +189,7 @@ running API still pauses its sign-in for up to `Auth:LockoutMinutes` (15): recyc
 | 3 | `GET https://<API_HOST>/swagger/index.html` | 404 |
 | 4 | Response headers | API: `Strict-Transport-Security`, `X-Frame-Options: DENY`, `Content-Security-Policy`. Staff app: `Strict-Transport-Security` and the host CSP of section 5 (`frame-ancestors`, no `script-src`); the page opens with no CSP errors in the browser console |
 | 5 | Staff sign-in | The dashboard loads; the browser console shows no failed `/api` calls |
+| 5a | Stay signed in past the access token's life | Sign in, leave the app open for 35 minutes (`Auth:AccessTokenMinutes` is 30), then open another area: it opens without asking you to sign in again. A sign-in page means the browser is not sending the session cookie back (wrong `backendAPIURL`, or `RefreshCookieSameSite` for two sites) |
 | 6 | Open each area once | Calendar, Daily Report, Payments, Invoices, Day Operations, Business Reports, Settings → Users |
 | 7 | Create a test enquiry, then delete it | Use an agreed test name |
 | 8 | Send a customer link to a staff member's own e-mail and open it on a phone (Safari and Chrome) | Page loads; nothing from other bookings |

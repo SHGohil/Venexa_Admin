@@ -2,7 +2,7 @@ import { Component, OnInit, ChangeDetectionStrategy, inject } from '@angular/cor
 
 import {UsersService} from '../../../../../shared/services/users.service'
 import { ModalService } from 'src/app/shared/services/modal.service';
-import { FormBuilder, FormControl, FormGroup, Validators } from '@angular/forms';
+import { AbstractControl, FormBuilder, FormGroup, ValidationErrors, Validators } from '@angular/forms';
 import { ToastService } from 'src/app/shared/services/toast.service';
 import Swal from 'sweetalert2';
 import { PermissionService } from 'src/app/shared/services/permission.service';
@@ -12,6 +12,18 @@ import { UserAccessDetail, UserAccessService, UserOverride } from 'src/app/share
 
 import { ClientPage } from 'src/app/shared/components/pager/pager.component';
 import { readStoredUser } from 'src/app/shared/services/auth-token';
+import { BookingOwnerService } from 'src/app/shared/services/booking-owner.service';
+/**
+ * 10 to 15 digits, as the API checks (spaces, '+' and '-' allowed, for numbers saved before this rule): a one-digit number used to
+ * be accepted (review A15).
+ */
+export function mobileRule(control: AbstractControl): ValidationErrors | null {
+  const value = String(control.value ?? '').trim();
+  if (!value) return null;
+  const digits = value.replace(/\D/g, '').length;
+  return digits < 10 || digits > 15 || /[^\d +-]/.test(value) ? { mobile: true } : null;
+}
+
 @Component({
     selector: 'app-users',
     templateUrl: './users.component.html',
@@ -26,6 +38,7 @@ export class UsersComponent implements OnInit {
   private toast = inject(ToastService);
   perm = inject(PermissionService);
   private userAccess = inject(UserAccessService);
+  private owners = inject(BookingOwnerService);
 
   /** Page of the users on screen (rows per page is chosen under the list). */
   pg = new ClientPage();
@@ -81,7 +94,7 @@ ngOnInit(): void {
   this.userForm = this.fb.group({
     "userId": [''] ,
     "userName": ['', [Validators.required]],
-    "mobileNumber": ['', [Validators.required]],
+    "mobileNumber": ['', [Validators.required, mobileRule]],
     "email": ['', [Validators.required, Validators.email]],
     "password": ['', Validators.required],
     "roleId": ['', [Validators.required]],
@@ -106,13 +119,6 @@ onPhoneNumberInput(event: any) {
   input.value = value;
   // Update the form control value
   this.userForm.get('mobileNumber').setValue(value, { emitEvent: false });
-}
-mobileNumberValidator(control: FormControl): { [s: string]: boolean } {
-  const value = control.value;
-  if (value && value.length !== 10) {
-    return { 'invalidMobileNumber': true };
-  }
-  return null;
 }
 getusers(){
   this.usersFailed = false;
@@ -350,15 +356,27 @@ handoverUser: any = null;
 handoverTo: number | null = null;
 handoverSaving = false;
 
-/** People who can take bookings over: anyone else whose account is on. */
+/** Who the API lets own bookings (on, and able to see bookings); null until the list arrives. */
+handoverOwnerIds: Set<number> | null = null;
+
+/**
+ * People who can take bookings over. Everyone switched on was offered, and the API then refused anyone whose role cannot see
+ * bookings (review A11), so the list now comes from the same rule the API uses.
+ */
 get handoverTargets(): any[] {
-  return (this.userdata ?? []).filter((u: any) => u.userId !== this.handoverUser?.userId && u.isActive !== false);
+  return (this.userdata ?? []).filter((u: any) => u.userId !== this.handoverUser?.userId && u.isActive !== false
+    && (this.handoverOwnerIds?.has(u.userId) ?? false));
 }
 
 openHandover(item: any, dialog: any) {
   this.handoverUser = item;
   this.handoverTo = null;
   this.handoverSaving = false;
+  this.handoverOwnerIds = null;
+  this.owners.owners().subscribe({
+    next: list => { this.handoverOwnerIds = new Set(list.map(o => o.userId)); },
+    error: () => { this.handoverOwnerIds = new Set(); },
+  });
   this.modalService.open(dialog, { size: 'md', watchInputs: true });
 }
 
@@ -375,6 +393,7 @@ saveHandover() {
     error: () => { this.handoverSaving = false; },
   });
 }
+
 
 delete(val){
   Swal.fire({

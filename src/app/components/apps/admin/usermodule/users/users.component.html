@@ -123,6 +123,9 @@
       @if (userForm.get('mobileNumber').touched && userForm.get('mobileNumber').hasError('required')) {
         <span class="ui-err">Mobile number is required</span>
       }
+      @if (userForm.get('mobileNumber').touched && userForm.get('mobileNumber').hasError('mobile')) {
+        <span class="ui-err">Enter a mobile number of 10 to 15 digits</span>
+      }
     </div>
 
     <div class="ui-field">
@@ -230,7 +233,7 @@
     <div class="ui-field">
       <label for="handoverTo">Give them to</label>
       <select id="handoverTo" class="ui-select" [(ngModel)]="handoverTo">
-        <option [ngValue]="null">Choose a person</option>
+        <option [ngValue]="null">{{ handoverOwnerIds === null ? 'Loading…' : handoverTargets.length ? 'Choose a person' : 'Nobody else can own bookings' }}</option>
         @for (u of handoverTargets; track u.userId) {
           <option [ngValue]="u.userId">{{ u.userName }} ({{ u.roleName }})</option>
         }

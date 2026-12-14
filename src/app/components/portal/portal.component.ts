@@ -94,6 +94,8 @@ export class PortalComponent implements OnInit, OnDestroy {
   ngOnInit(): void {
     this.api.privacy().subscribe({ next: n => { this.notice = n.text; this.cdr.markForCheck(); }, error: () => {} });
     this.token = this.route.snapshot.paramMap.get('token') ?? '';
+    // a link cut short (no secret, or one with extra parts) says the page is not available, not the staff sign-in page (P-11)
+    if (!this.token) { this.unavailable = true; this.loading = false; return; }
     this.load();
     const pending = this.rememberedAttempt();
     if (pending != null) { this.awaitingBank = true; this.waitForPayment(pending); }
@@ -202,8 +204,17 @@ export class PortalComponent implements OnInit, OnDestroy {
   /** A tone for the booking's status words (the API sends them in the customer's language). */
   get statusTone(): string {
     const s = (this.view?.event.status ?? '').toLowerCase();
-    return /cancel|lost|declin/.test(s) ? 'lost' : /confirm/.test(s) ? 'confirmed' : /hold|held|tentative|reserv/.test(s) ? 'tentative' : 'open';
+    // "Not going ahead" is how the API says Lost to a customer; it showed as a blue "open" badge (review P-7)
+    return /cancel|lost|declin|not going ahead/.test(s) ? 'lost' : /confirm/.test(s) ? 'confirmed' : /hold|held|tentative|reserv/.test(s) ? 'tentative' : 'open';
   }
+
+  /** A payment row in the customer's words (review P-8): "DepositRefund" read as staff shorthand. */
+  paymentLabel(kind: string): string {
+    return kind === 'Deposit' ? 'Security deposit' : kind === 'DepositRefund' ? 'Deposit returned' : kind === 'Refund' ? 'Refund' : 'Payment';
+  }
+
+  /** Money that went back to the customer, shown with a minus. */
+  isOutgoing(kind: string): boolean { return kind === 'Refund' || kind === 'DepositRefund'; }
 
   planTone(state: string): string {
     return state === 'Paid' ? 'confirmed' : state === 'Overdue' ? 'lost' : 'open';

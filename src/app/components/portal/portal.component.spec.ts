@@ -102,6 +102,21 @@ describe('PortalComponent payment lock', () => {
     expect(gone.loadFailed).toBeFalse();
   });
 
+  // Review P-7 and P-8 (12 Dec 2026): a Lost booking showed a blue "open" badge, and a deposit refund read "DepositRefund" with no minus.
+  it('shows a booking not going ahead as closed and money given back with a minus, in plain words', () => {
+    const page = create().componentInstance;
+    page.view = { ...view, event: { status: 'Not going ahead' } } as any;
+    expect(page.statusTone).toBe('lost');
+    page.view = { ...view, event: { status: 'Enquiry received' } } as any;
+    expect(page.statusTone).toBe('open');
+
+    expect(page.paymentLabel('DepositRefund')).toBe('Deposit returned');
+    expect(page.paymentLabel('Deposit')).toBe('Security deposit');
+    expect(page.isOutgoing('DepositRefund')).toBeTrue();
+    expect(page.isOutgoing('Refund')).toBeTrue();
+    expect(page.isOutgoing('Payment')).toBeFalse();
+  });
+
   // Review GL-15 (12 Dec 2026): the pay step said nothing about what a cancellation keeps.
   it('puts the venue cancellation policy into plain words beside Pay now', () => {
     const page = create().componentInstance;
@@ -120,5 +135,25 @@ describe('PortalComponent payment lock', () => {
 
     page.view = { ...view, cancellation: [] } as any;
     expect(page.cancellationLines).toEqual([]);   // the page asks the customer to check with the venue
+  });
+});
+
+// Review P-11 (12 Dec 2026): a portal address cut short landed on the staff sign-in page.
+describe('PortalComponent with no secret in the address', () => {
+  it('says the page is not available without asking the server', () => {
+    const api = jasmine.createSpyObj<PortalService>('PortalService', ['view', 'privacy']);
+    api.privacy.and.returnValue(of({ business: 'Venue', text: '', version: 1 }));
+    TestBed.configureTestingModule({
+      imports: [PortalComponent],
+      providers: [
+        { provide: PortalService, useValue: api },
+        { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({}) } } },
+      ],
+    });
+    TestBed.overrideComponent(PortalComponent, { set: { template: '', imports: [] } });
+    const page = TestBed.createComponent(PortalComponent).componentInstance;
+    page.ngOnInit();
+    expect(page.unavailable).toBeTrue();
+    expect(api.view).not.toHaveBeenCalled();
   });
 });

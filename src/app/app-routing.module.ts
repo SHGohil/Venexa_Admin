@@ -27,6 +27,12 @@ const routes: Routes = [
     loadComponent: () => import('./components/portal/portal.component').then(m => m.PortalComponent)
   },
   {
+    // A portal address cut short or run on (no secret, or extra parts after it): the customer page says it is not available,
+    // instead of the staff sign-in page (review P-11).
+    path: 'portal',
+    children: [{ path: '**', title: 'Your booking', loadComponent: () => import('./components/portal/portal.component').then(m => m.PortalComponent) }],
+  },
+  {
     // The public enquiry page: no sign-in and none of the admin screens around it.
     path: 'enquire',
     title: 'Enquire about a date',

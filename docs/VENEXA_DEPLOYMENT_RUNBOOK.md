@@ -165,6 +165,20 @@ Remove-Item Env:VENEXA_ADMIN_PASSWORD
 - **Express:** a Task Scheduler job running `sqlcmd`; alert when the newest backup is older than 26 hours.
 - **Restore test:** monthly, on another server or database name (see the rollback plan); record the time it takes.
 
+## 6a. Locked out: the only administrator forgot the password
+
+When nobody who can manage users can sign in and the reset code cannot be e-mailed, reset the administrator's password on the server
+itself. In the API's folder, with the same environment variables as the application pool (the connection string at least):
+
+```powershell
+dotnet VenexaConventionAPI.dll --reset-admin-password <sign-in name or e-mail>
+```
+
+It prints a new 16-character password to the console only (never to the log files), clears the lockout and ends every session the
+account had; the access log records "reset on the server". It works only for an active account whose role can manage users. Sign in
+with the new password and change it at once (My account, Change password). If the account had several wrong tries just before, the
+running API still pauses its sign-in for up to `Auth:LockoutMinutes` (15): recycle the application pool to clear that at once.
+
 ## 7. Smoke test (right after deploying)
 
 | # | Check | Expected |

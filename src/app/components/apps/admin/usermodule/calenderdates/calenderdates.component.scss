@@ -394,3 +394,11 @@
 .cal-slot-booked { background: var(--confirmed-soft); color: var(--confirmed-ink, var(--confirmed)); }
 .cal-slot-held { background: var(--tentative-soft); color: var(--text); box-shadow: inset 0 0 0 1px var(--tentative); }
 .cal-slot-free { color: var(--text-muted, var(--muted)); }
+
+/* phones: the year, month and hall pickers fold behind "Filters" (UI improvement 6) */
+.cal-filters-toggle { display: none; gap: 6px; }
+.cal-earlier { justify-self: start; }
+@media (max-width: 700px) {
+  .cal-filters-toggle { display: inline-flex; }
+  .cal-folded { display: none !important; }
+}

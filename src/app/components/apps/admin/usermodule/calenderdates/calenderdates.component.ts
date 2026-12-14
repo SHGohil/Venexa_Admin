@@ -256,6 +256,7 @@ private applyLatestMonth(): void {
     const m = first.getMonth();
     if (y < this.years[0] || y > this.years[this.years.length - 1]) return;
     const yearChanged = y !== Number(this.currentYear);
+    this.showEarlier = false;   // back in this month, the agenda starts from today again
     this.currentYear = y;
     this.currentMonthIndex = m;
     this.selectedIndex = m;
@@ -758,8 +759,26 @@ private applyLatestMonth(): void {
 
   /** Days of the shown month with at least one booking at a shown venue. */
   get agendaDays(): any[] {
-    return ((this.onecalendarData as any)?.days ?? []).filter((d: any) => this.dayEvents(d.events).length);
+    const days = ((this.onecalendarData as any)?.days ?? []).filter((d: any) => this.dayEvents(d.events).length);
+    return this.hidingEarlier ? days.filter((d: any) => !this.isPast(d.date)) : days;
   }
+
+  /**
+   * In the current month the agenda starts from today; the days already gone are one tap away. It started on the 1st, so on a phone
+   * the day's bookings were a long scroll down (review, UI improvement 6). Other months show every day.
+   */
+  showEarlier = false;
+  get hidingEarlier(): boolean {
+    const now = new Date();
+    return !this.showEarlier && now.getFullYear() === Number(this.currentYear) && now.getMonth() === this.currentMonthIndex;
+  }
+  get earlierDays(): number {
+    if (!this.hidingEarlier) return 0;
+    return ((this.onecalendarData as any)?.days ?? []).filter((d: any) => this.isPast(d.date) && this.dayEvents(d.events).length).length;
+  }
+
+  /** On a phone the year, month and hall pickers fold away behind "Filters", so the bookings start near the top. */
+  filtersOpen = typeof window === 'undefined' || window.innerWidth > 700;
 
   /**
    * A Tentative booking whose hold time has passed. The server returns it to Open on its next sweep (every 15 minutes); until then

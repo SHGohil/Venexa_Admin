@@ -25,7 +25,10 @@
           <button type="button" [attr.aria-pressed]="view === 'week'" (click)="setView('week')">Week</button>
           <button type="button" [attr.aria-pressed]="view === 'agenda'" (click)="setView('agenda')">Agenda</button>
         </div>
-        <select class="ui-select ui-select-sm cal-year-select" aria-label="Year" (change)="onchangeyear($event)">
+        <button type="button" class="ui-btn ui-btn-sm cal-filters-toggle" [attr.aria-expanded]="filtersOpen" aria-controls="cal-fold" (click)="filtersOpen = !filtersOpen">
+          Filters@if (filtering) { <span class="ui-badge ui-tentative">on</span> }
+        </button>
+        <select class="ui-select ui-select-sm cal-year-select" [class.cal-folded]="!filtersOpen" aria-label="Year" (change)="onchangeyear($event)">
           <option selected disabled>Select year</option>
           @for (year of years; track year) {
             <option [selected]="currentYear === year" [value]="year">{{ year }}</option>
@@ -34,6 +37,7 @@
       </div>
     </div>
 
+    <div id="cal-fold" class="cal-fold" [class.cal-folded]="!filtersOpen">
     @if (view !== 'week') {
       <div class="cal-month-strip" role="group" aria-label="Month">
         @for (month of months; track month; let i = $index) {
@@ -59,6 +63,7 @@
         <span class="ui-skeleton cal-hall-skel"></span><span class="ui-skeleton cal-hall-skel"></span><span class="ui-skeleton cal-hall-skel"></span>
       </div>
     }
+    </div>
   </section>
 
   <!-- ===== the month in numbers (as the API states each booking) ===== -->
@@ -188,12 +193,16 @@
       <div class="ui-card"><app-empty-state tone="error" title="This month could not be loaded" text="Nothing can be said about these days until it loads."><button type="button" class="ui-btn" (click)="retryMonth()">Try again</button></app-empty-state></div>
     } @else if (!onecalendarData) {
       <div class="ui-skeleton" style="height: 240px; border-radius: var(--radius-card, var(--r-lg));"></div>
-    } @else if (!agendaDays.length) {
+    } @else if (!agendaDays.length && !earlierDays) {
       <div class="ui-card">
         <app-empty-state icon="calender" title="Nothing recorded this month" [text]="filtering ? 'No bookings at the halls shown. Show all halls to see the rest.' : 'No enquiries, holds or bookings are dated in ' + months[currentMonthIndex] + '.'"></app-empty-state>
       </div>
     } @else {
       <section class="cal-agenda" aria-label="Agenda">
+        @if (earlierDays) {
+          <button type="button" class="ui-btn ui-btn-sm ui-btn-ghost cal-earlier" (click)="showEarlier = true">Show {{ earlierDays }} earlier {{ earlierDays === 1 ? 'day' : 'days' }} this month</button>
+        }
+        @if (!agendaDays.length) { <p class="ui-help">Nothing from today to the end of {{ months[currentMonthIndex] }}.</p> }
         @for (day of agendaDays; track day.date) {
           <div class="ui-card cal-aday" [class.cal-aday-today]="isToday(day.date)">
             <div class="ui-date cal-adate" [class.ui-today]="isToday(day.date)" [attr.aria-label]="day.date | date:'EEEE, dd MMMM yyyy'">

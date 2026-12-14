@@ -44,3 +44,5 @@ Thumbs.db
 
 # Per-deployment settings (API address, support contact): written on each server, never committed
 src/assets/config.json
+# Written by scripts/ng.js at every build: the release number and commit shown in the Help menu (review GL-13)
+src/assets/build.json

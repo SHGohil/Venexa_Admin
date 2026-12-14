@@ -20,6 +20,19 @@ const existing = process.env.NODE_OPTIONS ? process.env.NODE_OPTIONS + ' ' : '';
 
 const cli = path.join(__dirname, '..', 'node_modules', '@angular', 'cli', 'bin', 'ng.js');
 
+// A build writes src/assets/build.json: the release number from package.json and the git commit, shown in the Help menu so a
+// fault can be matched to the build that has it (review GL-13). Outside a git checkout the commit is left out.
+if (process.argv[2] === 'build') {
+  const fs = require('fs');
+  const root = path.join(__dirname, '..');
+  let commit = null;
+  try {
+    commit = require('child_process').execSync('git rev-parse --short=7 HEAD', { cwd: root, stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim() || null;
+  } catch { /* not a git checkout */ }
+  const version = require(path.join(root, 'package.json')).version;
+  fs.writeFileSync(path.join(root, 'src', 'assets', 'build.json'), JSON.stringify({ version, commit, builtAt: new Date().toISOString() }) + '\n');
+}
+
 const child = spawn(process.execPath, [cli, ...process.argv.slice(2)], {
   stdio: 'inherit',
   env: { ...process.env, NODE_OPTIONS: `${existing}--max-old-space-size=${HEAP_MB}` }

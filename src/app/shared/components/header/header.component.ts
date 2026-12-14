@@ -3,6 +3,8 @@ import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { NavigationEnd, Router } from "@angular/router";
 import { Title } from "@angular/platform-browser";
 import { filter } from "rxjs";
+import { HttpClient } from "@angular/common/http";
+import { skipGlobalErrorDialog } from "../../interceptors/http-error.context";
 import { ModalRef, ModalService } from "../../services/modal.service";
 
 import { Menu, NavService } from "../../services/nav.service";
@@ -43,6 +45,9 @@ export class HeaderComponent implements OnInit {
   readonly skin = inject(PrototypeSkinService);
   readonly perm = inject(PermissionService);
   readonly supportContact = environment.supportContact;
+  private readonly http = inject(HttpClient);
+  /** The staff app's and the API's builds, for the Help menu: "1.0.0 · app abc1234 · server def5678" (review GL-13). */
+  versionText: string | null = null;
 
   /** The breadcrumb's current page: its name fades in on each navigation (Web Animations, motion tokens). */
   @ViewChild("crumbCurrent") private crumbCurrent?: ElementRef<HTMLElement>;
@@ -167,6 +172,19 @@ export class HeaderComponent implements OnInit {
       this.elem.dataset.theme = saved;
     }
     this.dark = this.isDark();
+    this.loadVersions();
+  }
+
+  private loadVersions(): void {
+    let app: { version?: string; commit?: string | null } | null = null;
+    let server: string | null = null;
+    const show = () => {
+      const parts = [app?.version ? `Version ${app.version}` : null, app?.commit ? `app ${app.commit}` : null,
+        server ? `server ${server.includes('+') ? server.split('+')[1] : server}` : null].filter(Boolean);
+      this.versionText = parts.length ? parts.join(' · ') : null;
+    };
+    this.http.get<{ version?: string; commit?: string | null }>('assets/build.json', { context: skipGlobalErrorDialog() }).subscribe({ next: b => { app = b; show(); }, error: () => {} });
+    this.http.get<{ version: string }>(`${environment.backendAPIURL}/me/version`, { context: skipGlobalErrorDialog() }).subscribe({ next: v => { server = v.version; show(); }, error: () => {} });
   }
 
   /** Light/dark lives on <html data-theme>; with nothing stored it follows the OS setting. */

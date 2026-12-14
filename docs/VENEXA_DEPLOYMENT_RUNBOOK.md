@@ -125,7 +125,7 @@ Remove-Item Env:VENEXA_ADMIN_PASSWORD
    ```
    dotnet publish VenexaConventionAPI.csproj -c Release -r win-x64 --self-contained false -o out
    ```
-2. **Remove from `out`:** the `Logs` folder (it holds local test logs), `appsettings.Development.json`, `appsettings.example.json` and `*.pdb`.
+2. **Remove from `out`:** `*.pdb`. The publish already leaves out the `Logs` folder and every `appsettings*.json` (a developer's own `appsettings.json` used to travel with it): on the server every setting is an environment variable (section 1). Publish from a clean clone of the release commit, so the version the Help menu shows is that commit.
 3. **Stop the application pool**, replace the folder contents, then start the pool.
    - **Keep the API always running (once, when the site is created).** The background jobs (expiring holds, sending queued messages, and the watchdog that alerts when either stops) run inside the API process. With IIS defaults the pool stops after 20 idle minutes and only starts on the next request, so overnight jobs silently don't run. Set the pool to start with IIS and never idle out, and preload the site:
      ```powershell
@@ -178,7 +178,8 @@ Remove-Item Env:VENEXA_ADMIN_PASSWORD
 | 7 | Create a test enquiry, then delete it | Use an agreed test name |
 | 8 | Send a customer link to a staff member's own e-mail and open it on a phone (Safari and Chrome) | Page loads; nothing from other bookings |
 | 9 | If Razorpay is on | A ₹1 test payment on a test booking, then refund it from the dashboard; the receipt appears |
-| 10 | Logs | `Logs/apilog-<today>.json` is being written; no errors |
+| 10 | Logs | `Logs/apilog-<today>.json` is being written; no errors. The first line after the start says `Venexa API 1.0.0+<commit> starting.` |
+| 10a | Version | Help (the ? in the header) shows `Version <release> · app <commit> · server <commit>`, both commits the release commit |
 | 11 | Alerts | `Alerts:Email` receives the test (stop the message job's database access briefly in staging, not production) **(not rehearsed)** |
 
 ## 8. Rehearsal evidence (Phase 15, local, throwaway data)

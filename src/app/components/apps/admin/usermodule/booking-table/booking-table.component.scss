@@ -19,3 +19,8 @@
   .bk-table td { align-items: flex-start; }
   .bk-table td::before { padding-top: 3px; }
 }
+
+// Compact cards on a phone: date, guest, halls and status; the rest is on the booking page.
+@media (max-width: 700px) {
+  :host(.bk-compact) td[data-label="Event"], :host(.bk-compact) td[data-label="Guests"], :host(.bk-compact) td[data-label="Owner"] { display: none; }
+}

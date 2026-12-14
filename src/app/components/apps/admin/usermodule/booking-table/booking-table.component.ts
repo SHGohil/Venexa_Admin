@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, EventEmitter, HostBinding, Input, Output, inject } from '@angular/core';
 import { PermissionService } from 'src/app/shared/services/permission.service';
 
 /**
@@ -19,6 +19,8 @@ export class BookingTableComponent {
   /** Show how long an open enquiry or hold has waited (the Daily Report's enquiry and hold tabs). */
   @Input() daysOpen = false;
   @Output() open = new EventEmitter<any>();
+  /** On a phone, each card keeps only date, guest, halls and status (Confirmed Events: review, UI improvement 5). */
+  @HostBinding('class.bk-compact') @Input() compact = false;
 
   /** A Tentative booking whose hold time (from the server) has passed; the server returns it to Open on its next sweep. */
   isLapsed(e: any): boolean {

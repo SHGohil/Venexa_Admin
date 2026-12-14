@@ -34,10 +34,14 @@ export class ReportsService {
    * body a plain array and puts the total in the X-Total-Count header, so the total is returned
    * alongside the rows.
    */
-  getEventsPage(statusId: number, page: number, pageSize = 50) {
-    const url = environment.backendAPIURL + `/Events/${encodeURIComponent(String(statusId))}/status?page=${encodeURIComponent(String(page))}&pageSize=${encodeURIComponent(String(pageSize))}`;
+  getEventsPage(statusId: number, page: number, pageSize = 50, filter: EventsFilter = {}) {
+    const url = environment.backendAPIURL + `/Events/${encodeURIComponent(String(statusId))}/status`;
+    let params = new HttpParams().set('page', page).set('pageSize', pageSize);
+    for (const [key, value] of Object.entries(filter)) {
+      if (value !== null && value !== undefined && value !== '') { params = params.set(key, String(value)); }
+    }
 
-    return this.http.get<any[]>(url, { observe: 'response' }).pipe(
+    return this.http.get<any[]>(url, { params, observe: 'response' }).pipe(
       map(res => ({ items: res.body ?? [], total: Number(res.headers.get('X-Total-Count') ?? res.body?.length ?? 0) }))
     );
   }
@@ -90,4 +94,14 @@ export class ReportsService {
   return this.http.post(url, null,{ headers, responseType: 'json' });
  }
 
+}
+
+/** Narrowing for GET Events/{status}/status (see EventsController.GetEventBystatus). */
+export interface EventsFilter {
+  when?: 'upcoming' | 'past';
+  order?: 'soonest' | 'newest';
+  search?: string;
+  venueId?: number | null;
+  from?: string;
+  to?: string;
 }

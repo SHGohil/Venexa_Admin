@@ -1,7 +1,12 @@
-import { ChangeDetectorRef, Component, OnInit, ChangeDetectionStrategy, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, DestroyRef, OnInit, ChangeDetectionStrategy, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Subject, debounceTime } from 'rxjs';
 import { ModalService } from 'src/app/shared/services/modal.service';
+import { PermissionService } from 'src/app/shared/services/permission.service';
 import { ReportsService } from 'src/app/shared/services/reports.service';
+import { EventDataService } from 'src/app/shared/services/event-data.service';
 import { savedPageSize } from 'src/app/shared/components/pager/pager.component';
+import { Latest } from 'src/app/shared/utils/latest';
 @Component({
     selector: 'app-confirmedevents',
     templateUrl: './confirmedevents.component.html',
@@ -13,6 +18,28 @@ export class ConfirmedeventsComponent implements OnInit {
   service = inject(ReportsService);
   private cdr = inject(ChangeDetectorRef);
   private modalService = inject(ModalService);
+  readonly perm = inject(PermissionService);
+  private readonly eventData = inject(EventDataService);
+  private readonly destroyRef = inject(DestroyRef);
+
+  /**
+   * Upcoming first (soonest date at the top), or Past (most recent first), with a guest search, a hall and a date range, all done
+   * by the server so paging stays right. The list showed the furthest date first, with nothing to narrow it (review, UI improvement 5).
+   */
+  when: 'upcoming' | 'past' = 'upcoming';
+  search = '';
+  hallId: number | null = null;
+  from = '';
+  to = '';
+  halls: { venueId: number; venueName: string }[] = [];
+  private readonly typed$ = new Subject<void>();
+  private readonly list = new Latest();
+
+  get narrowed(): boolean { return !!this.search.trim() || !!this.hallId || !!this.from || !!this.to; }
+
+  setWhen(when: 'upcoming' | 'past'): void { this.when = when; this.load(1); }
+  onSearch(value: string): void { this.search = value; this.typed$.next(); }
+  clearFilters(): void { this.search = ''; this.hallId = null; this.from = ''; this.to = ''; this.load(1); }
 
   reportdata: any[] = [];
   /** The booking shown in the detail dialog; null until its details arrive (the dialog shows a loading state meanwhile). */
@@ -27,6 +54,11 @@ export class ConfirmedeventsComponent implements OnInit {
  
   ngOnInit()
   {
+   this.typed$.pipe(debounceTime(300), takeUntilDestroyed(this.destroyRef)).subscribe(() => this.load(1));
+   // the hall list is a reference list (lookups.view); without it the hall filter is not offered
+   if (this.perm.has('lookups.view')) {
+     this.eventData.getvenue().subscribe({ next: (v: any) => { this.halls = (v ?? []).filter((h: any) => h.isActive !== false); }, error: () => {} });
+   }
    this.load(1);
   }
  
@@ -51,7 +83,10 @@ geteventdetails(id: number, row?: any) {
   /** Loads one page of confirmed events (the server pages them; the total comes from X-Total-Count). */
   load(page = 1){
     this.loadingMore = true;
-    this.service.getEventsPage(2, page, this.pageSize).subscribe({
+    this.list.run(this.service.getEventsPage(2, page, this.pageSize, {
+      when: this.when, order: this.when === 'upcoming' ? 'soonest' : 'newest',
+      search: this.search.trim(), venueId: this.hallId, from: this.from, to: this.to,
+    }), {
       next: ({ items, total }) => {
         this.reportdata = items;
         this.total = total;

@@ -1,5 +1,35 @@
 <div class="ui-stack-lg">
-  <app-page-header title="Confirmed Events" subtitle="{{ reportLoading || reportFailed ? '' : total + ' confirmed event' + (total === 1 ? '' : 's') }}"></app-page-header>
+  <app-page-header title="Confirmed Events" subtitle="{{ reportLoading || reportFailed ? '' : total + (when === 'upcoming' ? ' coming up' : ' past') + (narrowed ? ' matching' : '') }}"></app-page-header>
+
+  <div class="ui-tabs" role="tablist" aria-label="Which confirmed bookings">
+    <button type="button" role="tab" class="ui-tab" [class.ui-active]="when === 'upcoming'" [attr.aria-selected]="when === 'upcoming'" (click)="setWhen('upcoming')">Upcoming</button>
+    <button type="button" role="tab" class="ui-tab" [class.ui-active]="when === 'past'" [attr.aria-selected]="when === 'past'" (click)="setWhen('past')">Past</button>
+  </div>
+
+  <div class="ui-card ce-filters">
+    <div class="ui-field">
+      <label for="ceSearch">Guest</label>
+      <input id="ceSearch" type="search" class="ui-input" placeholder="Name or phone" autocomplete="off" [ngModel]="search" (ngModelChange)="onSearch($event)">
+    </div>
+    @if (halls.length) {
+      <div class="ui-field">
+        <label for="ceHall">Hall</label>
+        <select id="ceHall" class="ui-select" [(ngModel)]="hallId" (ngModelChange)="load(1)">
+          <option [ngValue]="null">All halls</option>
+          @for (h of halls; track h.venueId) { <option [ngValue]="h.venueId">{{ h.venueName }}</option> }
+        </select>
+      </div>
+    }
+    <div class="ui-field">
+      <label for="ceFrom">From</label>
+      <input id="ceFrom" type="date" class="ui-input" [(ngModel)]="from" (ngModelChange)="load(1)">
+    </div>
+    <div class="ui-field">
+      <label for="ceTo">To</label>
+      <input id="ceTo" type="date" class="ui-input" [(ngModel)]="to" [min]="from" (ngModelChange)="load(1)">
+    </div>
+    @if (narrowed) { <button type="button" class="ui-btn ui-btn-ghost ce-clear" (click)="clearFilters()">Clear</button> }
+  </div>
 
   <section class="ui-card ce-card" aria-label="Confirmed bookings">
     @if (reportLoading) {
@@ -7,9 +37,15 @@
     } @else if (reportFailed) {
       <app-empty-state tone="error" title="The confirmed events could not be loaded" text="Please check your connection and try again."><button type="button" class="ui-btn" [disabled]="loadingMore" (click)="load(page)">Try again</button></app-empty-state>
     } @else if (!reportdata?.length) {
-      <app-empty-state icon="check-circle" title="No confirmed bookings yet" text="A booking appears here once it is confirmed."></app-empty-state>
+      @if (narrowed) {
+        <app-empty-state icon="search" title="No confirmed bookings match" text="Nothing matches the guest, hall or dates chosen."><button type="button" class="ui-btn" (click)="clearFilters()">Clear the filters</button></app-empty-state>
+      } @else if (when === 'upcoming') {
+        <app-empty-state icon="check-circle" title="No confirmed bookings coming up" text="A booking appears here once it is confirmed. Earlier ones are under Past."></app-empty-state>
+      } @else {
+        <app-empty-state icon="check-circle" title="No past confirmed bookings" text="Confirmed bookings appear here once their last day is over."></app-empty-state>
+      }
     } @else {
-      <app-booking-table [rows]="reportdata" (open)="onviewdeails($event, content)"></app-booking-table>
+      <app-booking-table [rows]="reportdata" [compact]="true" (open)="onviewdeails($event, content)"></app-booking-table>
       <app-pager [page]="page" [total]="total" [pageSize]="pageSize" label="confirmed bookings" (pageChange)="load($event)" (pageSizeChange)="pageSize = $event; load(1)"></app-pager>
     }
   </section>

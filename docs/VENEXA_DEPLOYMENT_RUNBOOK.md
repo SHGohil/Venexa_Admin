@@ -114,22 +114,31 @@ WHERE e.EventStatusId = 2 AND e.EventDate >= CAST(GETDATE() AS date)
 
 ## 4. Migrate the database
 
-1. **On a workstation, from the release commit:**
-   ```
-   dotnet tool restore
-   dotnet ef migrations script --idempotent -o migrate.sql
-   ```
+**The release package.** On a machine with the .NET 10 SDK and Node 22, from a clean clone of the release commit:
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\make-release.ps1
+```
+It writes `release\venexa-<version>-<commit>.zip` with `api\` and `web\` (section 5), `migrate.sql`, `efbundle.exe`,
+`migrations.txt`, `check-migrated.sql` and `RELEASE.txt`. Nothing on the server then needs the SDK or the source.
+*Checked 14 Dec 2026: the package builds, the API folder has no `.pdb` or `appsettings*.json`, the web folder has no `config.json`,
+`efbundle.exe --help` runs, and `check-migrated.sql` correctly reports three local databases as not migrated.*
+**(the bundle has not been run against a database yet; do it in the R-06 rehearsal)**
+
+1. **Take `migrate.sql` from the package** (or, without the package, on a workstation: `dotnet tool restore` then
+   `dotnet ef migrations script --idempotent -o migrate.sql`).
 2. **Review `migrate.sql`.** Expected drops are default-constraint swaps and the two documented table drops (`Conventions`, `EventBookings`). Anything else: stop.
 3. **Run it on the target** with a login that may alter the schema:
    ```
    sqlcmd -S <SQL> -d <DB> -b -i migrate.sql
    ```
    `-b` stops at the first error; the script is idempotent, so a re-run skips what's applied.
+   Or run `efbundle.exe --connection "<conn>"` from the package: the same migrations as one program, which needs only the .NET
+   runtime the API already uses. Use one way or the other, not both.
 4. **Confirm nothing is pending:**
    ```
-   dotnet ef migrations list --connection "<conn>"
+   sqlcmd -S <SQL> -d <DB> -i check-migrated.sql
    ```
-   No line should end in `(Pending)`.
+   It should say `up to date`. (On a workstation: `dotnet ef migrations list --connection "<conn>"`; no line should end in `(Pending)`.)
 
 **Brand-new database (a new venue, no data):** use the published API itself, not the migration script (migrations cannot build a database from nothing: the first one starts from the original venue's tables). On the server, after publishing (section 5, steps 1–2):
 ```powershell
@@ -150,7 +159,7 @@ Remove-Item Env:VENEXA_ADMIN_PASSWORD
 ## 5. Deploy the API, then the web app
 
 **API:**
-1. **Build and publish:**
+1. **Build and publish** (or use `api\` from the release package, section 4, and skip step 2):
    ```
    dotnet publish VenexaConventionAPI.csproj -c Release -r win-x64 --self-contained false -o out
    ```
@@ -170,11 +179,11 @@ Remove-Item Env:VENEXA_ADMIN_PASSWORD
 4. **Check `https://<API_HOST>/health/ready`**: it should answer `Healthy`. If it doesn't, see the rollback plan. Then check `/health/jobs`. It answers 503 while a job is failing, but it cannot show a pool that idled out (the request starts the pool again), so confirm the settings above in IIS Manager instead.
 
 **Web app:**
-1. **Build:**
+1. **Build** (or use `web\` from the release package, section 4):
    ```
-   npx ng build --configuration production
+   npm run build -- --configuration production
    ```
-   This writes `dist/cuba`. Build on a clean checkout: a developer's own `src/assets/config.json` (gitignored) would be copied into the output.
+   This writes `dist/cuba`, and `assets/build.json` for the version in the Help menu (`npx ng build` skips that file). Build on a clean checkout: a developer's own `src/assets/config.json` (gitignored) would be copied into the output.
 2. **Copy `dist/cuba` to the web site.**
 3. **Set the API address on the server, not in the build:** create `assets/config.json` beside the copied files (start from `assets/config.example.json`) with `"backendAPIURL": "https://<API_HOST>/api"` (or `"/api"` when the API is served from the same site) and, optionally, `"supportContact"`. The app reads it at start-up, so one build serves every venue. Without it the app falls back to the placeholder built into `environment.prod.ts` and says so in the browser console. Keep the file when replacing the built files on an update.
 4. **Host settings.** On IIS 10 the build's own `web.config` (beside `index.html`) sets all of this; edit only its `frame-ancestors` (see the comment at its top) and keep the edited file on updates, like `assets/config.json`. The site needs only an https binding (an http binding, if any, should only redirect). *Checked 14 Dec 2026 under IIS Express with a production build: every file `Cache-Control: no-cache` with 304 for unchanged files, gzip, HSTS, the host CSP, no `Server`/`X-Powered-By`, `.map`/`.md`/`web.config` refused with 404, the sign-in page opened with no CSP errors.* **(not rehearsed on a full IIS server)** It deliberately sends `no-cache` for the hashed files too: without the URL Rewrite module IIS cannot tell `/` from them. On another web server, set:

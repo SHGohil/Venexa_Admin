@@ -580,6 +580,7 @@ html.vx-luxe a.ui-attn-item:hover .ui-attn-go { transform: translateX(var(--moti
 html.vx-luxe .ui-note { padding: 12px 16px; border-radius: var(--radius-md); background: var(--selected); color: var(--text); font-size: .875rem; border: 1px solid color-mix(in srgb, var(--primary) 12%, transparent); }
 html.vx-luxe .ui-note.ui-warn { background: var(--tentative-soft); border-color: color-mix(in srgb, var(--tentative) 25%, transparent); }
 html.vx-luxe .ui-note.ui-danger { background: var(--lost-soft); border-color: color-mix(in srgb, var(--lost) 25%, transparent); }
+html.vx-luxe .ui-note.ui-success { background: var(--confirmed-soft); border-color: color-mix(in srgb, var(--confirmed) 25%, transparent); }
 
 /* ================================================================================== Charts (ApexCharts) */
 html.vx-luxe .apexcharts-text, html.vx-luxe .apexcharts-xaxis-label, html.vx-luxe .apexcharts-yaxis-label { fill: var(--chart-text) !important; }

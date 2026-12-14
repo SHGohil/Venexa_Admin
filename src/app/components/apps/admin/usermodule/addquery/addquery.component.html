@@ -1,6 +1,19 @@
 <div class="ui-stack-lg">
   <app-page-header title="New Enquiry" subtitle="Log a guest's enquiry: who, when, which hall"></app-page-header>
 
+  @if (lastSaved; as s) {
+    <div class="ui-note ui-success aq-saved" role="status">
+      <span><b>Saved.</b> {{ s.guestName || 'The enquiry' }} is booking {{ s.eventsId }}.</span>
+      <span class="aq-saved-actions">
+        @if (perm.has('events.view')) { <a class="ui-btn ui-btn-sm" [routerLink]="['/bookings', s.eventsId]">Open booking</a> }
+        @if (perm.has('quotes.manage')) {
+          <button type="button" class="ui-btn ui-btn-sm" (click)="quoteSaved()" [disabled]="creatingQuote">{{ creatingQuote ? 'Creating…' : 'Create quote' }}</button>
+        }
+        <button type="button" class="ui-btn ui-btn-sm ui-btn-primary" (click)="addAnother()">Add another</button>
+      </span>
+    </div>
+  }
+
   <!-- One form, three blocks and a side panel. The side panel (which halls are free, and this enquiry as it stands) sits beside the
        form on a wide screen and under "When and where" on a narrow one. `aq-card` is a hook: the component focuses the first
        invalid field inside it. -->

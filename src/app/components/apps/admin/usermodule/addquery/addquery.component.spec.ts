@@ -10,14 +10,17 @@ import { FollowUpsService } from 'src/app/shared/services/follow-ups.service';
 import { LeadSourcesService } from 'src/app/shared/services/lead-sources.service';
 import { PermissionService } from 'src/app/shared/services/permission.service';
 import { ToastService } from 'src/app/shared/services/toast.service';
+import { BillingService } from 'src/app/shared/services/billing.service';
 import { AddqueryComponent } from './addquery.component';
 
 // Review 08 Dec 2026: New Enquiry read the saved login's `userdata.userId` without a check and failed to open when it was missing.
 describe('AddqueryComponent (new enquiry)', () => {
   let saved: string | null;
+  let billing: jasmine.SpyObj<BillingService>;
 
   beforeEach(() => {
     saved = localStorage.getItem('user');
+    billing = jasmine.createSpyObj<BillingService>('BillingService', ['createQuote']);
     TestBed.configureTestingModule({
       providers: [
         { provide: Router, useValue: {} },
@@ -29,6 +32,7 @@ describe('AddqueryComponent (new enquiry)', () => {
         { provide: LeadSourcesService, useValue: {} },
         { provide: PermissionService, useValue: { has: () => true } },
         { provide: BookingOwnerService, useValue: {} },
+        { provide: BillingService, useValue: billing },
       ],
     });
     TestBed.overrideComponent(AddqueryComponent, { set: { template: '', styleUrls: [] } });
@@ -85,5 +89,22 @@ describe('AddqueryComponent (new enquiry)', () => {
     answers['2027-01-10'].next([{ eventTimeId: 1 }, { eventTimeId: 2 }]); answers['2027-01-10'].complete();   // the 10th answers late
 
     expect(component.timedata.map((t: any) => t.eventTimeName)).toEqual(['Morning (booked)', 'Evening']);
+  });
+  // Review, UI improvement 2 (14 Dec 2026): saving only cleared the form; the new booking had to be looked up again.
+  it('quotes the enquiry just saved and opens the draft, and Add another clears the offer', () => {
+    localStorage.setItem('user', JSON.stringify({ token: 't', userdata: { userId: 12 } }));
+    const router = jasmine.createSpyObj('Router', ['navigate']);
+    TestBed.overrideProvider(Router, { useValue: router });
+    TestBed.overrideProvider(ToastService, { useValue: jasmine.createSpyObj('ToastService', ['success']) });
+    billing.createQuote.and.returnValue(of({ quoteId: 31, number: 'Q-31' } as any));
+    const component = TestBed.createComponent(AddqueryComponent).componentInstance;
+
+    component.lastSaved = { eventsId: 44, guestName: 'Asha Rao' };
+    component.quoteSaved();
+    expect(billing.createQuote).toHaveBeenCalledOnceWith({ eventsId: 44, lines: [] });
+    expect(router.navigate).toHaveBeenCalledWith(['/quotes'], { queryParams: { open: 31 } });
+
+    component.addAnother();
+    expect(component.lastSaved).toBeNull();
   });
 });

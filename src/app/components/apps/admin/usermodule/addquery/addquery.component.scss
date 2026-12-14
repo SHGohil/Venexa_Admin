@@ -251,3 +251,7 @@
     .aq-missing { flex-basis: 100%; order: -1; font-size: 0.8125rem; }
   }
 }
+
+/* the enquiry just saved and what comes next (UI improvement 2) */
+.aq-saved { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3, 0.75rem); }
+.aq-saved-actions { display: flex; flex-wrap: wrap; gap: var(--space-2, 0.5rem); }

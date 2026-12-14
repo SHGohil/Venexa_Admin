@@ -10,6 +10,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { Observable } from 'rxjs';
 import { EventDataService } from 'src/app/shared/services/event-data.service';
 import { ToastService } from 'src/app/shared/services/toast.service';
+import { BillingService } from 'src/app/shared/services/billing.service';
 import Swal from 'sweetalert2';
 import { BookingOwnerService, OwnerChoice } from 'src/app/shared/services/booking-owner.service';
 import { readStoredUser } from 'src/app/shared/services/auth-token';
@@ -56,6 +57,33 @@ export class AddqueryComponent implements OnInit, HasUnsavedChanges {
   public readonly perm = inject(PermissionService);
   private readonly route = inject(ActivatedRoute);
   private ownersService = inject(BookingOwnerService);
+  private readonly billing = inject(BillingService);
+
+  /**
+   * The enquiry just saved, with what usually comes next: open it, quote it, or log another. Saving only cleared the form, and the
+   * new booking had to be looked up again to do anything with it (review, UI improvement 2). Cleared by Add another or the next save.
+   */
+  lastSaved: { eventsId: number; guestName: string } | null = null;
+  creatingQuote = false;
+
+  addAnother(): void {
+    this.lastSaved = null;
+    setTimeout(() => document.getElementById('phonenumber')?.focus());
+  }
+
+  /** An empty draft quote for the enquiry just saved, opened in the quote editor. */
+  quoteSaved(): void {
+    if (!this.lastSaved || this.creatingQuote) { return; }
+    this.creatingQuote = true;
+    this.billing.createQuote({ eventsId: this.lastSaved.eventsId, lines: [] }).subscribe({
+      next: detail => {
+        this.creatingQuote = false;
+        this.toast.success('Draft created', detail.number);
+        this.router.navigate(['/quotes'], { queryParams: { open: detail.quoteId } });
+      },
+      error: () => { this.creatingQuote = false; },   // the reason is shown by the global error dialog
+    });
+  }
 
   /** For someone who may assign bookings: who the new enquiry belongs to (left empty, it is theirs). */
   owners: OwnerChoice[] = [];
@@ -542,7 +570,8 @@ onSelectTime(event: any) {
         const followUpType = val.followUpType || 'call';
         // Stay on the page: reloading it threw the success message away before it could be read.
         this.resetForm();
-        this.toast.success('Saved', 'The enquiry is added.');
+        this.lastSaved = created?.eventsId ? { eventsId: created.eventsId, guestName: val.guestName } : null;
+        if (!this.lastSaved) { this.toast.success('Saved', 'The enquiry is added.'); }
 
         // The first follow-up, if one was asked for. The enquiry is already saved, so a problem here is
         // reported on its own instead of undoing the enquiry.
@@ -559,6 +588,7 @@ onSelectTime(event: any) {
       },
       error: (error) => {
         this.saving = false;
+        this.lastSaved = null;
         Swal.fire({
           icon: 'error',
           title: 'The enquiry was not saved',

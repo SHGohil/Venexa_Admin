@@ -37,7 +37,9 @@
     <button type="button" class="ui-modal-x" aria-label="Close" (click)="modal.dismiss('Cross click')"></button>
   </div>
   <div class="ui-modal-body">
-    @if (detailFailed) {
+    @if (cannotSeeBookings) {
+      <app-empty-state icon="lock" title="Your role cannot open bookings" text="Ask whoever manages roles to add “Events” (events.view) to your role."></app-empty-state>
+    } @else if (detailFailed) {
       <app-empty-state tone="error" title="This booking could not be loaded" text="It may have been deleted, or the connection dropped."><button type="button" class="ui-btn" (click)="geteventdetails(openEventId!)">Try again</button></app-empty-state>
     } @else if (!viewdetails) {
       <div class="ui-skeleton" style="height: 200px;" aria-busy="true" aria-label="Loading the booking"></div>

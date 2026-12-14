@@ -42,7 +42,9 @@
   </div>
   <div class="ui-modal-body cr-compare-modal">
 
-    @if (detailFailed) {
+    @if (cannotSeeBookings) {
+      <app-empty-state icon="lock" title="Your role cannot open bookings" text="Ask whoever manages roles to add “Events” (events.view) to your role."></app-empty-state>
+    } @else if (detailFailed) {
       <app-empty-state tone="error" title="The booking could not be loaded" text="It may have been deleted, or the connection dropped."><button type="button" class="ui-btn" (click)="geteventdetails(changedetails.eventsId)">Try again</button></app-empty-state>
     } @else if (!viewdails) { <div class="ui-skeleton" style="height: 220px;" aria-busy="true" aria-label="Loading the booking"></div> }
 

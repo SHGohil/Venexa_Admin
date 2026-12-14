@@ -121,9 +121,13 @@ export class ChangerequestComponent implements OnInit {
   this.geteventdetails(val.eventsId)
 }
 
+/** The role cannot read bookings: opening one gave a "Not allowed" pop-up, and Approve stayed off with no reason (review N-UI-18). */
+get cannotSeeBookings(): boolean { return !this.perm.has('events.view'); }
+
 geteventdetails(id: number) {
   const requestId = this.openRequestId;
   this.detailFailed = false;
+  if (this.cannotSeeBookings) return;
   this.rservice.getEventdetails(id).subscribe({
     next: (apidata: any) => {
       if (requestId !== this.openRequestId) return;

@@ -66,6 +66,8 @@ private detailsFor: number | null = null;
 
 geteventdetails(id: number, row?: any) {
   this.detailsFor = id;
+  // without events.view the request gave a "Not allowed" pop-up before falling back to the row (review N-UI-18)
+  if (!this.perm.has('events.view')) { this.viewdails = row ?? null; return; }
   // A failed load shows what the list row already has, not a skeleton for good (as the Daily Report does).
   this.service.getEventdetails(id).subscribe({
     next: (apidata: any) => { if (this.detailsFor === id) this.viewdails = apidata; },

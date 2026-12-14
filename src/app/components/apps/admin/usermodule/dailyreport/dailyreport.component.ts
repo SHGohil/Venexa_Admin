@@ -148,16 +148,13 @@ seleted_value: string = '';
     fname: ['']
   });
   this.getreport(0);
-  this.getStatus();
+  // The status, hall, event type, food type and special-date lists were loaded here and never used. Each needs lookups.view or
+  // specialdates.view, which this page does not, so a custom role got a "Not allowed" pop-up on opening it (review N-UI-18).
 
 this.form = this.fb.group({
   eventstatus:[''],
 })
-const currentYear = new Date().getFullYear()
-  this.getSpecialDates(currentYear);
-      this.getVenues();
-      this.getType();
-      this.getFoodType();  
+
  }  
  onchangeyear(val){
   this.getanalytics(val.target.value)

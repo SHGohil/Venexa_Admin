@@ -3,6 +3,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder } from '@angular/forms';
 import { ModalService } from 'src/app/shared/services/modal.service';
 import {NotificationService } from '../../../../shared/services/notification.service'
+import { PermissionService } from 'src/app/shared/services/permission.service';
 import { ClientPage } from 'src/app/shared/components/pager/pager.component';
 @Component({
     selector: 'app-usernotification',
@@ -16,6 +17,9 @@ export class UsernotificationComponent implements OnInit {
   private cdr = inject(ChangeDetectorRef);
   private formBuilder = inject(FormBuilder);
   private notification = inject(NotificationService);
+  private perm = inject(PermissionService);
+  /** The role cannot read bookings: opening a notice's booking gave a "Not allowed" pop-up (review N-UI-18). */
+  get cannotSeeBookings(): boolean { return !this.perm.has('events.view'); }
 
   /** Page of the notifications on screen (rows per page is chosen under the list). */
   pg = new ClientPage();
@@ -66,6 +70,7 @@ export class UsernotificationComponent implements OnInit {
 
   geteventdetails(id: number) {
     this.detailFailed = false;
+    if (this.cannotSeeBookings) return;
     this.notification.getEventdetail(id).subscribe({
       next: (apidata: any) => {
         if (id !== this.openEventId) return;

@@ -6,6 +6,7 @@ import { PermissionService } from 'src/app/shared/services/permission.service';
 import { ToastService } from 'src/app/shared/services/toast.service';
 import Swal from 'sweetalert2';
 import { Latest } from 'src/app/shared/utils/latest';
+import { ActivatedRoute } from '@angular/router';
 
 /**
  * One screen for the reference lists the booking forms draw on (venues, time slots, food types, event types,
@@ -48,7 +49,13 @@ export class MasterDataComponent implements OnInit {
   private readonly fb = inject(FormBuilder);
   form: FormGroup = this.buildForm(MASTER_LISTS[0]);
 
+  private readonly route = inject(ActivatedRoute, { optional: true });
+
   ngOnInit(): void {
+    // ?tab=venues opens that list: the setup checklist links straight to the tab a step needs (review, UI improvement 14).
+    const tab = this.route?.snapshot.queryParamMap.get('tab');
+    const wanted = tab ? this.lists.find(l => l.key === tab) : undefined;
+    if (wanted) { this.active = wanted; }
     this.load();
   }
 

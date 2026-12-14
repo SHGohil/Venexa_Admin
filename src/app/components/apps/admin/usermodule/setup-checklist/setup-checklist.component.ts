@@ -2,7 +2,6 @@ import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit, inject }
 import { HttpErrorResponse } from '@angular/common/http';
 import { ModuleState, SetupChecklist, SetupService, SetupStep } from 'src/app/shared/services/setup.service';
 import { PermissionService } from 'src/app/shared/services/permission.service';
-import { ToastService } from 'src/app/shared/services/toast.service';
 import { apiErrorText } from 'src/app/shared/utils/api-error';
 
 /**
@@ -18,7 +17,6 @@ import { apiErrorText } from 'src/app/shared/utils/api-error';
 })
 export class SetupChecklistComponent implements OnInit {
   private api = inject(SetupService);
-  private toast = inject(ToastService);
   private cdr = inject(ChangeDetectorRef);
   private permissions = inject(PermissionService);
 
@@ -34,10 +32,35 @@ export class SetupChecklistComponent implements OnInit {
     this.api.modules().subscribe({ next: m => { this.modules = m; this.cdr.markForCheck(); }, error: () => {} });
   }
 
+  /**
+   * Steps done since this checklist was last on screen, ticked with a "Done" mark on the way back from the screen that did them
+   * (review, UI improvement 14). What was done is kept in the tab only.
+   */
+  justDone = new Set<string>();
+  private static readonly SeenKey = 'vx.setup.done';
+
+  private noteDone(c: SetupChecklist): void {
+    const now = c.steps.filter(s => s.done).map(s => s.key);
+    let before: string[] | null = null;
+    try { before = JSON.parse(sessionStorage.getItem(SetupChecklistComponent.SeenKey) ?? 'null'); } catch { before = null; }
+    this.justDone = new Set(Array.isArray(before) ? now.filter(k => !before!.includes(k)) : []);
+    try { sessionStorage.setItem(SetupChecklistComponent.SeenKey, JSON.stringify(now)); } catch { /* storage blocked: no marks */ }
+  }
+
+  /** A step's link, split for routerLink: the API sends "/settings/master-data?tab=venues" to open the exact tab. */
+  pathOf(link: string): string { return link.split('?')[0]; }
+  queryOf(link: string): Record<string, string> | null {
+    const q = link.split('?')[1];
+    if (!q) { return null; }
+    const out: Record<string, string> = {};
+    new URLSearchParams(q).forEach((v, k) => { out[k] = v; });
+    return out;
+  }
+
   load(): void {
     this.error = null;
     this.api.checklist().subscribe({
-      next: c => { this.checklist = c; this.cdr.markForCheck(); },
+      next: c => { this.noteDone(c); this.checklist = c; this.cdr.markForCheck(); },
       error: () => { this.error = 'The checklist could not be loaded.'; this.cdr.markForCheck(); },
     });
   }
@@ -50,20 +73,30 @@ export class SetupChecklistComponent implements OnInit {
     return c && c.requiredTotal ? Math.round((c.requiredDone / c.requiredTotal) * 100) : 0;
   }
 
-  saveModules(): void {
+  /** The module whose switch was just saved, for the "Saved" word beside it. */
+  savedModule: string | null = null;
+
+  /**
+   * A switch applies when it is flipped (review, UI improvement 14): it waited for a Save button at the foot of the card, and a
+   * switch that does nothing until then reads as broken. A switch that is not saved goes back to where it was.
+   */
+  toggleModule(m: ModuleState, on: boolean): void {
     if (this.savingModules) return;
+    m.on = on;
     this.savingModules = true;
     this.moduleError = null;
-    this.api.saveModules(this.modules.filter(m => !m.on).map(m => m.key)).subscribe({
+    this.savedModule = null;
+    this.api.saveModules(this.modules.filter(x => !x.on).map(x => x.key)).subscribe({
       next: () => {
         this.savingModules = false;
-        this.toast.success('Saved', 'The menu now shows only the parts you use.');
+        this.savedModule = m.key;
         this.permissions.load();   // the signed-in person's menu changes straight away
         this.cdr.markForCheck();
       },
       error: (e: HttpErrorResponse) => {
         this.savingModules = false;
-        this.moduleError = apiErrorText(e, 'The switches were not saved.');
+        m.on = !on;
+        this.moduleError = apiErrorText(e, 'The switch was not saved.');
         this.cdr.markForCheck();
       },
     });

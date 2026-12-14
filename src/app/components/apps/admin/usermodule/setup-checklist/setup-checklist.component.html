@@ -24,17 +24,17 @@
           </div>
           <ol class="sc-steps">
             @for (s of required; track s.key; let i = $index) {
-              <li class="sc-step" [class.sc-done]="s.done">
+              <li class="sc-step" [class.sc-done]="s.done" [class.sc-just]="justDone.has(s.key)">
                 <span class="sc-mark" aria-hidden="true">
                   @if (s.done) { <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg> }
                   @else { {{ i + 1 }} }
                 </span>
                 <div class="sc-text">
-                  <b>{{ s.title }}@if (s.done) { <span class="ui-sr-only"> (done)</span> }</b>
+                  <b>{{ s.title }}@if (s.done) { <span class="ui-sr-only"> (done)</span> }@if (justDone.has(s.key)) { <span class="ui-badge ui-confirmed sc-just-badge" role="status">Done</span> }</b>
                   @if (s.detail) { <span class="sc-detail">{{ s.detail }}</span> }
                   <span class="sc-why">{{ s.why }}</span>
                 </div>
-                <a class="ui-btn ui-btn-sm" [class.ui-btn-primary]="!s.done" [routerLink]="s.link">{{ s.done ? 'Review' : 'Do this' }}</a>
+                <a class="ui-btn ui-btn-sm" [class.ui-btn-primary]="!s.done" [routerLink]="pathOf(s.link)" [queryParams]="queryOf(s.link)">{{ s.done ? 'Review' : 'Do this' }}</a>
               </li>
             }
           </ol>
@@ -47,15 +47,15 @@
           </div>
           <ul class="sc-steps">
             @for (s of optional; track s.key) {
-              <li class="sc-step" [class.sc-done]="s.done">
+              <li class="sc-step" [class.sc-done]="s.done" [class.sc-just]="justDone.has(s.key)">
                 <span class="sc-mark sc-mark-opt" aria-hidden="true">
                   @if (s.done) { <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg> }
                 </span>
                 <div class="sc-text">
-                  <b>{{ s.title }}@if (s.done) { <span class="ui-sr-only"> (done)</span> }</b>
+                  <b>{{ s.title }}@if (s.done) { <span class="ui-sr-only"> (done)</span> }@if (justDone.has(s.key)) { <span class="ui-badge ui-confirmed sc-just-badge" role="status">Done</span> }</b>
                   <span class="sc-why">{{ s.why }}</span>
                 </div>
-                <a class="ui-btn ui-btn-sm" [routerLink]="s.link">{{ s.done ? 'Review' : 'Set up' }}</a>
+                <a class="ui-btn ui-btn-sm" [routerLink]="pathOf(s.link)" [queryParams]="queryOf(s.link)">{{ s.done ? 'Review' : 'Set up' }}</a>
               </li>
             }
           </ul>
@@ -69,20 +69,18 @@
           <div>
             <span class="ui-kicker">Menu</span>
             <h2 class="sc-title" id="scModTitle">Parts you use</h2>
-            <p class="ui-help sc-line">Switch off what your venue does not use: it leaves the menu for everyone, and can be switched back on any time without losing anything.</p>
+            <p class="ui-help sc-line">Switch off what your venue does not use: it leaves the menu for everyone straight away, and can be switched back on any time without losing anything.</p>
           </div>
           <div class="sc-modules">
             @for (m of modules; track m.key) {
               <label class="sc-module" [for]="'mod-' + m.key">
                 <span class="sc-mod-text"><b [id]="'mod-' + m.key + '-t'">{{ m.name }}</b><span class="ui-help" [id]="'mod-' + m.key + '-d'">{{ m.description }}</span></span>
-                <input type="checkbox" class="ui-switch" role="switch" [id]="'mod-' + m.key" [(ngModel)]="m.on" [attr.aria-labelledby]="'mod-' + m.key + '-t'" [attr.aria-describedby]="'mod-' + m.key + '-d'">
+                @if (savedModule === m.key) { <span class="ui-small sc-saved" role="status">Saved</span> }
+                <input type="checkbox" class="ui-switch" role="switch" [id]="'mod-' + m.key" [checked]="m.on" [disabled]="savingModules" (change)="toggleModule(m, $any($event.target).checked)" [attr.aria-labelledby]="'mod-' + m.key + '-t'" [attr.aria-describedby]="'mod-' + m.key + '-d'">
               </label>
             }
           </div>
-          <div class="sc-foot">
-            @if (moduleError) { <p class="ui-err sc-err" role="alert">{{ moduleError }}</p> }
-            <button type="button" class="ui-btn ui-btn-primary" (click)="saveModules()" [disabled]="savingModules">{{ savingModules ? 'Saving…' : 'Save' }}</button>
-          </div>
+          @if (moduleError) { <p class="ui-err sc-err" role="alert">{{ moduleError }}</p> }
         </section>
       </aside>
     }

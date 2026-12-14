@@ -32,3 +32,10 @@
   .sc-step { display: grid; grid-template-columns: 28px minmax(0, 1fr); column-gap: var(--space-3, .75rem); row-gap: var(--space-2, .5rem); align-items: start; }
   .sc-step .ui-btn { grid-column: 2; justify-self: start; }
 }
+
+/* UI improvement 14: a step done since the last visit, and a switch that saved */
+.sc-just { animation: sc-just-in .6s ease-out; }
+.sc-just-badge { margin-left: .5rem; vertical-align: 1px; }
+.sc-saved { color: var(--confirmed-ink, var(--confirmed)); align-self: center; }
+@keyframes sc-just-in { from { background: var(--confirmed-soft, var(--hover)); } to { background: transparent; } }
+@media (prefers-reduced-motion: reduce) { .sc-just { animation: none; } }

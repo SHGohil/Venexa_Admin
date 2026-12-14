@@ -46,6 +46,7 @@ Set these as environment variables (`:` becomes `__`) on the API's application p
 | `AllowedHosts` | yes | `<API_HOST>`. Unset or `*` is warned about at every start |
 | `Proxy__KnownProxies` or `Proxy__KnownNetworks` | behind a proxy | The proxy's address(es) or CIDR range(s). Without it every visitor shares the proxy's address: one rate limit and one address in the access log for the whole venue |
 | `Email__AllowLog` | only if e-mail is meant to be off | `true` silences the start-up warning about `Email__Provider=Log` |
+| `Logs__Folder` | recommended | A folder outside the site folder for the log files, writable by the pool (section 5) |
 | `Auth__*`, `RateLimiting__*`, `Messages__SweepMinutes`, `Holds__*`, `Retention__*` | optional | Defaults are in `appsettings.example.json`. `Retention` is the daily clean-up: customer page views and finished messages go after 365 days, evidence and the access log stay |
 | Leave unset | | `Swagger__Enabled`, `Payments__AllowSimulated`, `Ai__AllowSimulated`, `Cors__AllowInsecureOrigins`, `Diagnostics__CountQueries` |
 
@@ -164,7 +165,16 @@ Remove-Item Env:VENEXA_ADMIN_PASSWORD
    dotnet publish VenexaConventionAPI.csproj -c Release -r win-x64 --self-contained false -o out
    ```
 2. **Remove from `out`:** `*.pdb`. The publish already leaves out the `Logs` folder and every `appsettings*.json` (a developer's own `appsettings.json` used to travel with it): on the server every setting is an environment variable (section 1). Publish from a clean clone of the release commit, so the version the Help menu shows is that commit.
-3. **Stop the application pool**, replace the folder contents, then start the pool.
+3. **Log folder (once, when the site is created).** Put the logs outside the site folder, so replacing the files (or a publish that
+   deletes existing files) leaves them alone, and let the pool write there:
+   ```powershell
+   New-Item -ItemType Directory -Force 'D:\VenexaLogs' | Out-Null
+   icacls 'D:\VenexaLogs' /grant 'IIS AppPool\Venexa.Api:(OI)(CI)M'     # the pool's name on this server
+   ```
+   and set `Logs__Folder=D:\VenexaLogs` with the other settings. Without `Logs__Folder` the logs go to `Logs` inside the site
+   folder, which then needs the same grant. If the pool cannot write there, the API says so on start (in the stdout log and the
+   event log) instead of silently writing nothing.
+4. **Stop the application pool**, replace the folder contents, then start the pool.
    - **Keep the API always running (once, when the site is created).** The background jobs (expiring holds, sending queued messages, and the watchdog that alerts when either stops) run inside the API process. With IIS defaults the pool stops after 20 idle minutes and only starts on the next request, so overnight jobs silently don't run. Set the pool to start with IIS and never idle out, and preload the site:
      ```powershell
      Import-Module WebAdministration
@@ -176,7 +186,7 @@ Remove-Item Env:VENEXA_ADMIN_PASSWORD
      ```
      `preloadEnabled` needs the IIS **Application Initialization** feature (Server Manager → Web Server → Application Development). Recycle at a fixed quiet time instead (`recycling.periodicRestart.schedule`) if the server's policy needs a daily recycle. **(not rehearsed: no server)**
    - **Where the API lives.** Either its own host name (`https://api.venue.example`, the simplest), or a sub-application of the staff app's site (`https://venue.example/api-host`, with `backendAPIURL` `https://venue.example/api-host/api`). Both work: the sign-in cookie follows the API's own path. Staff app and API on two different *sites* (registrable domains, not just host names) also need `Auth__RefreshCookieSameSite=None`. Whichever you choose, check row 5a of the smoke test.
-4. **Check `https://<API_HOST>/health/ready`**: it should answer `Healthy`. If it doesn't, see the rollback plan. Then check `/health/jobs`. It answers 503 while a job is failing, but it cannot show a pool that idled out (the request starts the pool again), so confirm the settings above in IIS Manager instead.
+5. **Check `https://<API_HOST>/health/ready`**: it should answer `Healthy`. If it doesn't, see the rollback plan. Then check `/health/jobs`. It answers 503 while a job is failing, but it cannot show a pool that idled out (the request starts the pool again), so confirm the settings above in IIS Manager instead.
 
 **Web app:**
 1. **Build** (or use `web\` from the release package, section 4):
@@ -232,7 +242,7 @@ running API still pauses its sign-in for up to `Auth:LockoutMinutes` (15): recyc
 | 7 | Create a test enquiry, then delete it | Use an agreed test name |
 | 8 | Send a customer link to a staff member's own e-mail and open it on a phone (Safari and Chrome) | Page loads; nothing from other bookings |
 | 9 | If Razorpay is on | A ₹1 test payment on a test booking, then refund it from the dashboard; the receipt appears |
-| 10 | Logs | `Logs/apilog-<today>.json` is being written; no errors. The first line after the start says `Venexa API 1.0.0+<commit> starting.` |
+| 10 | Logs | `apilog-<today>.json` is being written in the log folder (`Logs__Folder`, else `Logs` in the site folder); no errors. The first line after the start says `Venexa API 1.0.0+<commit> starting.` |
 | 10a | Version | Help (the ? in the header) shows `Version <release> · app <commit> · server <commit>`, both commits the release commit |
 | 11 | Alerts | `Alerts:Email` receives the test (stop the message job's database access briefly in staging, not production) **(not rehearsed)** |
 

@@ -40,7 +40,7 @@
         } @else if (cancelled) {
           <span class="ui-badge ui-lost bd-badge">Cancelled</span>
         } @else {
-          <app-status-badge class="bd-badge" [eventStatusId]="event.eventStatusId"></app-status-badge>
+          <app-status-badge class="bd-badge" [eventStatusId]="event.eventStatusId" [lastDay]="event.eventEndDate ?? event.eventDate"></app-status-badge>
         }
         <div class="bd-when">
           <b class="ui-tabular">{{ event.eventDate ? (event.eventDate | date:'EEEE, dd MMMM yyyy') : 'No date yet' }}</b>

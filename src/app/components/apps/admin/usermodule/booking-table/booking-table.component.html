@@ -39,7 +39,7 @@
             } @else if (e.eventStatusId === 3 && e.lostReasonName === 'Booking cancelled') {
               <span class="ui-badge ui-lost">Cancelled</span>
             } @else {
-              <app-status-badge [eventStatusId]="e.eventStatusId"></app-status-badge>
+              <app-status-badge [eventStatusId]="e.eventStatusId" [lastDay]="e.eventEndDate ?? e.eventDate"></app-status-badge>
               @if (e.eventStatusId === 1 && e.holdExpiresAt) { <span class="ui-small ui-faint">held until {{ e.holdExpiresAt | date:'dd MMM, h:mm a' }}</span> }
             }
             @if (daysOpen && e.createdDate && (e.eventStatusId === 0 || e.eventStatusId === 1 || e.eventStatusId === null || e.eventStatusId === undefined)) {

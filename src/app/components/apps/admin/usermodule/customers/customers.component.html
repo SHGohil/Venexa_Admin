@@ -129,7 +129,7 @@
                 <tr [class.ui-clickable]="perm.has('events.view')" [attr.tabindex]="perm.has('events.view') ? 0 : null" (click)="openBooking(event.eventsId)" (keydown.enter)="openBooking(event.eventsId)"
                     [attr.aria-label]="perm.has('events.view') ? 'Open the booking of ' + (event.eventDate ? (event.eventDate | date:'dd MMM yyyy') : 'no date') : null">
                   <td data-label="Date">{{ event.eventDate ? (event.eventDate | date:'dd MMM yyyy') : '—' }}</td>
-                  <td data-label="Status"><app-status-badge [eventStatusId]="event.eventStatusId"></app-status-badge></td>
+                  <td data-label="Status"><app-status-badge [eventStatusId]="event.eventStatusId" [lastDay]="event.eventDate"></app-status-badge></td>
                   <td data-label="Venue">{{ event.venues || '—' }}</td>
                   <td data-label="Guests">{{ event.guestCount ?? '—' }}</td>
                   <td data-label="Budget">{{ event.budget != null ? ('₹' + (event.budget | number:'1.0-0')) : '—' }}</td>

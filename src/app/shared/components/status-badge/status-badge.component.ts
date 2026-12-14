@@ -13,8 +13,24 @@ import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
 })
 export class StatusBadgeComponent {
   @Input() eventStatusId: number | null | undefined;
+  /**
+   * The booking's last day (its end date, or its date for a one-day event). Given, a Confirmed booking whose last day has gone reads
+   * "Completed": an event held last month still said "Confirmed", as if it were to come (review, UI improvement 11). The status
+   * itself stays Confirmed; this is only how it reads.
+   */
+  @Input() lastDay: string | Date | null | undefined;
+
+  get completed(): boolean {
+    if (this.eventStatusId !== 2 || !this.lastDay) { return false; }
+    const day = String(this.lastDay instanceof Date ? this.lastDay.toISOString() : this.lastDay).slice(0, 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) { return false; }
+    const now = new Date();
+    const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    return day < today;
+  }
 
   get label(): string {
+    if (this.completed) { return 'Completed'; }
     switch (this.eventStatusId) {
       case 2: return 'Confirmed';
       case 1: return 'Tentative';
@@ -24,6 +40,7 @@ export class StatusBadgeComponent {
   }
 
   get variant(): string {
+    if (this.completed) { return 'neutral'; }
     switch (this.eventStatusId) {
       case 2: return 'confirmed';
       case 1: return 'tentative';

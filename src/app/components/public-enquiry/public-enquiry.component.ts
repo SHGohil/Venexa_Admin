@@ -160,12 +160,12 @@ export class PublicEnquiryComponent implements OnInit {
   /** One month's answer at a time: a slow answer for the month left behind must not fill in the month now shown (review UI-7). */
   private readonly month = new Latest();
 
-  private loadMonth(): void {
+  private loadMonth(then?: () => void): void {
     if (!this.venue) { this.month.stop(); return; }
     this.loadingMonth = true;
     this.availability = null;   // the days of the month left behind are not shown under this month's name while it loads
     this.month.run(this.api.availability(this.venue.venueId, this.monthKey), {
-      next: availability => { this.availability = availability; this.loadingMonth = false; this.cdr.markForCheck(); },
+      next: availability => { this.availability = availability; this.loadingMonth = false; then?.(); this.cdr.markForCheck(); },
       error: () => { this.availability = null; this.loadingMonth = false; this.cdr.markForCheck(); },
     });
   }
@@ -183,6 +183,15 @@ export class PublicEnquiryComponent implements OnInit {
    * lost as soon as the visitor looked at another month: every time of the chosen day then showed as free and could be picked.
    */
   private chosenBusy: number[] = [];
+
+  /** After a reload: the chosen day's taken times as they are now, and none of them left ticked. A day now fully booked is let go. */
+  private refreshChosenDay(): void {
+    const day = (this.availability?.days ?? []).find(d => this.dayKey(d) === this.date);
+    if (!day) { return; }
+    if (day.status === 'busy') { this.date = null; this.chosenBusy = []; this.slotIds = []; return; }
+    this.chosenBusy = [...day.busySlotIds];
+    this.slotIds = this.slotIds.filter(s => !this.chosenBusy.includes(s));
+  }
 
   isBusy(slot: PublicSlot): boolean {
     return this.chosenBusy.includes(slot.eventTimeId);
@@ -258,7 +267,12 @@ export class PublicEnquiryComponent implements OnInit {
         if (error?.status === 410) { this.formToken = null; this.loadToken(); }
         this.error = error?.status === 429 ? 'You have sent several enquiries already. Please try again later, or call us.'
           : apiErrorText(error, 'Sorry, we could not send that. Please try again, or call us.');
-        if (error?.status === 409) { this.loadMonth(); }
+        // The time was taken meanwhile. The month reloaded, but the chosen day kept its old taken times, so the taken one stayed
+        // ticked and sending again gave the same refusal (review P-12). It is now marked taken and unticked.
+        if (error?.status === 409) {
+          if (this.date) { this.year = Number(this.date.slice(0, 4)); this.monthIndex = Number(this.date.slice(5, 7)) - 1; }   // the chosen day's month
+          this.loadMonth(() => this.refreshChosenDay());
+        }
         this.cdr.markForCheck();
       },
     });

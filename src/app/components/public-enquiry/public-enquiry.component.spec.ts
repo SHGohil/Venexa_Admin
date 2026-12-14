@@ -84,5 +84,22 @@ describe('PublicEnquiryComponent form token', () => {
     expect(component.unavailable).toBeTrue();
     expect(component.loadFailed).toBeFalse();
   });
+
+  // Review P-12 (12 Dec 2026): when the time was taken meanwhile the month reloaded, but the taken time stayed ticked, so sending
+  // again was refused the same way.
+  it('unticks a time taken meanwhile, back on the chosen day\'s month', fakeAsync(() => {
+    component.slotIds = [2, 3];
+    component.year = 2027; component.monthIndex = 4;   // looking at May after choosing 15 January
+    tick(age);
+    component.send();
+    backend.expectOne(`${api}/public/enquiry`).flush('That time has just been taken.', { status: 409, statusText: 'Conflict' });
+    const month = backend.expectOne(r => r.url === `${api}/public/availability`);
+    expect(month.request.params.get('month')).toBe('2027-01');
+    month.flush({ venueId: 1, month: '2027-01', days: [{ date: '2027-01-15T00:00:00', status: 'partly', busySlotIds: [2] }] });
+    expect(component.slotIds).toEqual([3]);
+    expect(component.isBusy({ eventTimeId: 2 } as any)).toBeTrue();
+    expect(component.date).toBe('2027-01-15');
+    discardPeriodicTasks();
+  }));
 });
 

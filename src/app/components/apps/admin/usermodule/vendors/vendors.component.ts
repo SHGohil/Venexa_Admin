@@ -140,7 +140,7 @@ export class VendorsComponent implements OnInit, OnDestroy {
 
   download(report: VendorReport): void {
     this.api.csv(report, this.from, this.to).subscribe({
-      next: blob => FileSaver.saveAs(blob, report === 'dues' || report === 'advances' ? `vendor_${report}_${this.to}.csv` : `${report === 'tds' ? 'tds_payable' : 'event_margin'}_${this.from}_${this.to}.csv`),
+      next: blob => FileSaver.saveAs(blob, report === 'dues' || report === 'advances' ? `vendor_${report}_${localDay()}.csv` : `${report === 'tds' ? 'tds_payable' : 'event_margin'}_${this.from}_${this.to}.csv`),
       error: async e => this.toast.error('Not downloaded', await apiErrorTextAsync(e, 'The file could not be made.')),
     });
   }

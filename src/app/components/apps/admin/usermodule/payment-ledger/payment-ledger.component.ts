@@ -288,6 +288,11 @@ export class PaymentLedgerComponent implements OnInit {
   }
 
   saveRecord(): void {
+    // A TDS field filled in wrongly and then hidden (TDS unticked, or not a payment) kept the form invalid, so Save did nothing with
+    // nothing on screen to say why (review N-FE-30). What is hidden is not sent, so it is cleared.
+    if (!this.withTds) {
+      this.form.patchValue({ tdsAmount: null, tdsTan: '' });
+    }
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;

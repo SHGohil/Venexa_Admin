@@ -74,8 +74,12 @@ export class CreditNotesComponent implements OnInit {
 
   ngOnInit(): void { this.load(); }
 
-  get credited(): number { return this.notes.reduce((s, n) => s + n.total, 0); }
-  get remaining(): number { return Math.max(this.invoice.total - this.credited, 0); }
+  /**
+   * Added up in paise: summed as floats, three notes could leave ₹0.000000001 "left to credit", which showed as ₹0.00 and kept the
+   * New credit note button on (review N-FE-30 to N-FE-37).
+   */
+  get credited(): number { return this.notes.reduce((s, n) => s + Math.round(n.total * 100), 0) / 100; }
+  get remaining(): number { return Math.max(Math.round(this.invoice.total * 100) - Math.round(this.credited * 100), 0) / 100; }
   get canIssue(): boolean { return this.perm.has('invoices.credit') && this.invoice.status === 'Issued' && this.remaining > 0 && !this.loadFailed; }
 
   load(): void {

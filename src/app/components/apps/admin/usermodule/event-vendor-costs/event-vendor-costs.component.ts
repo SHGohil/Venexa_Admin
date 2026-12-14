@@ -113,6 +113,11 @@ export class EventVendorCostsComponent implements OnInit {
       this.error = 'Choose the vendor and give the bill number and its value before GST.';
       return;
     }
+    // a cleared date box sent "", which the API could not read (review N-FE-30 to N-FE-37)
+    if (!b.billDate) {
+      this.error = 'Give the date on the bill.';
+      return;
+    }
     this.saving = true;
     this.error = null;
     this.vendorsApi.addBill({
@@ -159,7 +164,7 @@ export class EventVendorCostsComponent implements OnInit {
     this.saving = true;
     this.error = null;
     this.vendorsApi.pay(p.billId, {
-      paidOn: p.paidOn, amount: p.amount ?? 0, tdsAmount: tds, tdsSection: section?.code ?? null, tdsRate: section?.rate ?? null,
+      paidOn: p.paidOn || null, amount: p.amount ?? 0, tdsAmount: tds, tdsSection: section?.code ?? null, tdsRate: section?.rate ?? null,
       paymentModeId: p.paymentModeId, reference: p.reference.trim() || null, requestId: p.requestId,
     }).subscribe({
       next: () => this.done('Payment recorded'),
@@ -205,7 +210,7 @@ export class EventVendorCostsComponent implements OnInit {
     this.saving = true;
     this.error = null;
     this.vendorsApi.payAdvance({
-      eventsId: this.eventId, vendorId: a.vendorId, paidOn: a.paidOn, amount: a.amount ?? 0, tdsAmount: tds, tdsSection: section?.code ?? null,
+      eventsId: this.eventId, vendorId: a.vendorId, paidOn: a.paidOn || null, amount: a.amount ?? 0, tdsAmount: tds, tdsSection: section?.code ?? null,
       tdsRate: section?.rate ?? null, paymentModeId: a.paymentModeId, reference: a.reference.trim() || null, requestId: a.requestId,
     }).subscribe({
       next: () => this.done('Advance recorded'),

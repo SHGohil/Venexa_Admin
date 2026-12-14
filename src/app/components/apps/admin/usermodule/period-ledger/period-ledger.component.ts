@@ -89,6 +89,9 @@ export class PeriodLedgerComponent implements OnInit {
     this.error = null;
     const fail = (e: HttpErrorResponse) => {
       this.loading = false;
+      // the previous dates' figures stayed under the error, as if they were these days' (review N-FE-30 to N-FE-37)
+      this.credited = null;
+      this.paid = null;
       this.error = apiErrorText(e, 'The list could not be loaded.');
       this.cdr.markForCheck();
     };

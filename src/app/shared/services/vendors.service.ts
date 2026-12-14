@@ -120,7 +120,8 @@ export interface VendorBillWrite {
 }
 
 export interface VendorPaymentWrite {
-  paidOn: string;
+  /** Null: today. */
+  paidOn: string | null;
   amount: number;
   tdsAmount: number;
   tdsSection: string | null;

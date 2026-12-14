@@ -50,6 +50,9 @@ export class PaymentReceiptComponent implements OnInit {
 
   get title(): string {
     if (this.taxed) return this.refund ? 'REFUND VOUCHER' : 'RECEIPT VOUCHER';
+    // money given back without tax on it was headed "PAYMENT RECEIPT" (review N-FE-30 to N-FE-37)
+    if (this.receipt?.kind === 'Refund') return 'REFUND RECEIPT';
+    if (this.receipt?.kind === 'DepositRefund') return 'DEPOSIT REFUND';
     return this.receipt?.kind === 'Deposit' ? 'DEPOSIT RECEIPT' : 'PAYMENT RECEIPT';
   }
 }

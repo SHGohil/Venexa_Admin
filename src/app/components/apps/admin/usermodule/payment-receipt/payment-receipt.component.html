@@ -88,7 +88,7 @@
     @if (receipt.kind === 'Payment' && receipt.billed > 0) {
       <section class="qp-text">
         <h3>Account so far</h3>
-        <p>Owed ₹{{ receipt.billed | number:'1.2-2' }} · received ₹{{ receipt.received | number:'1.2-2' }} · balance ₹{{ receipt.balance | number:'1.2-2' }}</p>
+        <p>Owed ₹{{ receipt.billed | number:'1.2-2' }} · received ₹{{ receipt.received | number:'1.2-2' }} · @if (receipt.balance < 0) { in credit ₹{{ -receipt.balance | number:'1.2-2' }} } @else { balance ₹{{ receipt.balance | number:'1.2-2' }} }</p>
       </section>
     }
 

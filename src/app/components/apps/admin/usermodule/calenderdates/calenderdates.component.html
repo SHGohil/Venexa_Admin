@@ -240,7 +240,25 @@
             <button type="button" class="ui-btn ui-btn-sm ui-btn-ghost" (click)="closeDay()">Close</button>
           </div>
         </header>
-        <p class="ui-help cal-daypanel-help">Which slots are free is checked when you choose the venue on the enquiry form; a confirmed booking is the only thing that takes a slot.</p>
+        <p class="ui-help cal-daypanel-help">A confirmed booking (with its setup and clearing up) takes a slot. A hold only warns: the first booking confirmed gets the slot.</p>
+        @if (daySlots && daySlots.slots.length && daySlotHalls.length) {
+          <div class="cal-slots-wrap">
+            <table class="cal-slots">
+              <caption class="ui-sr-only">Each hall's slots on {{ currentdate | date:'dd MMMM yyyy' }}</caption>
+              <tr><th scope="col">Hall</th>@for (s of daySlots.slots; track s.eventTimeId) { <th scope="col">{{ s.eventTimeName }}</th> }</tr>
+              @for (h of daySlotHalls; track h.venueId) {
+                <tr>
+                  <th scope="row">{{ h.venueName }}</th>
+                  @for (state of h.states; track $index) { <td><span class="cal-slot cal-slot-{{ state }}">{{ slotWord[state] }}</span></td> }
+                </tr>
+              }
+            </table>
+          </div>
+        } @else if (daySlotsFailed) {
+          <p class="ui-note ui-danger cal-daypanel-help" role="alert">Which slots are free could not be loaded. <button type="button" class="ui-btn ui-btn-sm" (click)="loadDaySlots(selectedDay!)">Try again</button></p>
+        } @else if (!daySlots && selectedDay) {
+          <div class="ui-skeleton cal-daypanel-help" style="height: 96px;"></div>
+        }
         <div class="cal-days">
           <ng-container *ngTemplateOutlet="dayCol; context: { label: previousdate, events: eventdatedata.previousDateEvents, current: false }"></ng-container>
           <ng-container *ngTemplateOutlet="dayCol; context: { label: currentdate, events: eventdatedata.currentDateEvents, current: true }"></ng-container>

@@ -1,5 +1,6 @@
 import { ChangeDetectorRef, Component, DestroyRef, ElementRef, Input, OnInit, ViewChild, ChangeDetectionStrategy, inject } from '@angular/core';
 import { Latest } from 'src/app/shared/utils/latest';
+import type { DaySlotState, DaySlots } from 'src/app/shared/services/calender.service';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, Validators } from '@angular/forms';
 import { EMPTY, Observable, Subject, catchError, forkJoin, map, of, switchMap } from 'rxjs';
@@ -463,6 +464,7 @@ private applyLatestMonth(): void {
    this.selectedDay = this.dayKey(date);
    this.currentdateselected = date;
    this.getoncedatedata(date);
+   this.loadDaySlots(this.selectedDay);
    
   }
   sortEventsByStatus(events, customOrder) {
@@ -482,6 +484,30 @@ private applyLatestMonth(): void {
  
   /** One day panel answer at a time: clicking two days quickly could leave the first day's bookings under the second (review N-UI-13). */
   private readonly dayPanel = new Latest();
+
+  /**
+   * The chosen day's halls and slots, each booked, held or free, from the server (it knows which halls share space and which slots
+   * are setup time). The panel listed the bookings but never said what was still free (review, UI improvement 4).
+   */
+  daySlots: DaySlots | null = null;
+  daySlotsFailed = false;
+  private readonly daySlotsCall = new Latest();
+
+  loadDaySlots(day: string): void {
+    this.daySlots = null;
+    this.daySlotsFailed = false;
+    this.daySlotsCall.run(this.calendarService.daySlots(day), {
+      next: d => { this.daySlots = d; },
+      error: () => { this.daySlotsFailed = true; },
+    });
+  }
+
+  /** The halls of the day grid, minus those the hall filter hides. */
+  get daySlotHalls(): DaySlots['halls'] {
+    return (this.daySlots?.halls ?? []).filter(h => !this.hiddenVenues.has(h.venueId));
+  }
+
+  readonly slotWord: Record<DaySlotState, string> = { booked: 'Booked', held: 'On hold', free: 'Free' };
 
   getoncedatedata(date){
     this.dayPanel.run(this.calendarService.currentdateevents(date), { next: (apidata: any = [])=>{

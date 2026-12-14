@@ -71,4 +71,15 @@ export class CalenderService {
     return this.http.get(url, { headers, responseType: 'json' });
  } 
 
+ /** Every hall's slots on one day: booked, held or free (the calendar's day panel). */
+ daySlots(day: string): Observable<DaySlots> {
+    return this.http.get<DaySlots>(`${environment.backendAPIURL}/Calenderview/day-slots`, { params: { date: day }, context: skipGlobalErrorDialog() });
+ }
+}
+
+export type DaySlotState = 'booked' | 'held' | 'free';
+export interface DaySlots {
+  date: string;
+  slots: { eventTimeId: number; eventTimeName: string | null }[];
+  halls: { venueId: number; venueName: string | null; states: DaySlotState[] }[];
 }

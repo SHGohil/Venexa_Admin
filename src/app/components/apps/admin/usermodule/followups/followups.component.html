@@ -54,8 +54,17 @@
             @for (row of rows; track row.followUpId) {
               <tr [class.fu-late]="row.isOverdue">
                 <td data-label="Guest">
-                  <b>{{ row.guestName || '—' }}</b>
-                  <div class="ui-small ui-faint">{{ row.phonenumber || '' }}</div>
+                  @if (perm.has('events.view') && row.eventsId) {
+                    <a class="fu-guest" [routerLink]="['/bookings', row.eventsId]"><b>{{ row.guestName || 'Booking ' + row.eventsId }}</b></a>
+                  } @else {
+                    <b>{{ row.guestName || '—' }}</b>
+                  }
+                  @if (row.phonenumber) {
+                    <div class="ui-small fu-phone">
+                      @if (tel(row.phonenumber); as t) { <a class="ui-tabular" [href]="t">{{ row.phonenumber }}</a> } @else { <span class="ui-faint">{{ row.phonenumber }}</span> }
+                      @if (wa(row.phonenumber); as w) { <a [href]="w" target="_blank" rel="noopener" [attr.aria-label]="'WhatsApp ' + (row.guestName || row.phonenumber)">WhatsApp</a> }
+                    </div>
+                  }
                 </td>
                 <td data-label="Contact by"><span class="ui-tag">{{ typeLabel(row.type) }}</span></td>
                 <td [attr.data-label]="view === 'done' ? 'Outcome' : 'What to do'">{{ (view === 'done' ? row.doneNote : row.note) || '—' }}</td>

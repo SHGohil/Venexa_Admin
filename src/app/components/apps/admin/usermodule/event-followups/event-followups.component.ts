@@ -104,6 +104,38 @@ export class EventFollowupsComponent implements OnChanges {
     });
   }
 
+  /**
+   * "Done, plan next": marks it done and plans the next one in the same save, as the Follow-ups screen's Done dialog does. Here it
+   * took a Done and then a separate Add (review, UI improvement 7). Only while the booking can still take follow-ups (canAdd).
+   */
+  planning: number | null = null;
+  readonly nextForm = this.fb.group({
+    dueDate: ['', Validators.required],
+    type: ['call', Validators.required],
+    note: ['', [Validators.maxLength(500)]],
+  });
+
+  startNext(row: FollowUpRow): void {
+    this.planning = row.followUpId;
+    this.nextForm.reset({ dueDate: '', type: row.type ?? 'call', note: '' });
+  }
+
+  saveDoneAndNext(row: FollowUpRow): void {
+    if (this.finishing.has(row.followUpId)) return;
+    if (this.nextForm.invalid) { this.nextForm.markAllAsTouched(); return; }
+    const v = this.nextForm.getRawValue();
+    this.finishing.add(row.followUpId);
+    this.followUps.done(row.followUpId, { nextDueDate: v.dueDate, nextType: v.type as any, nextNote: v.note }).subscribe({
+      next: () => {
+        this.finishing.delete(row.followUpId);
+        this.planning = null;
+        this.toast.success('Done', 'Follow-up completed and the next one planned.');
+        this.load();
+      },
+      error: error => { this.finishing.delete(row.followUpId); this.failed(error); },
+    });
+  }
+
   private failed(error: any): void {
     this.saving = false;
     Swal.fire({

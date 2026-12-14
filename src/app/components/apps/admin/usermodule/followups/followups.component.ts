@@ -7,6 +7,7 @@ import { ModalService } from 'src/app/shared/services/modal.service';
 import { PermissionService } from 'src/app/shared/services/permission.service';
 import { ToastService } from 'src/app/shared/services/toast.service';
 import Swal from 'sweetalert2';
+import { telHref, waHref } from 'src/app/shared/utils/phone-links';
 
 /** Who has to be contacted, and when: today's list, what is overdue, what is coming, and what is done. */
 import { savedPageSize } from 'src/app/shared/components/pager/pager.component';
@@ -45,6 +46,9 @@ export class FollowupsComponent implements OnInit {
 
   private readonly fb = inject(FormBuilder);
 
+  /** Tap to call and WhatsApp for the guest's number (review, UI improvement 7). */
+  readonly tel = telHref;
+  readonly wa = waHref;
   readonly doneForm = this.fb.group({
     note: ['', [Validators.maxLength(500)]],
     planNext: [false],

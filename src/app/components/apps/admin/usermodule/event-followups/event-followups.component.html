@@ -17,8 +17,21 @@
               @if (row.doneAt) { Done {{ row.doneAt | date:'dd MMM' }} } @else { Due {{ row.dueDate | date:'dd MMM yyyy' }} @if (row.isOverdue) { <span class="ui-badge ui-lost ef-badge">Overdue</span> } }
             </span>
             <span class="ef-note">{{ row.doneAt ? (row.doneNote || row.note) : row.note }}</span>
-            @if (!row.doneAt && perm.has('followups.manage')) {
+            @if (!row.doneAt && perm.has('followups.manage') && planning !== row.followUpId) {
               <button type="button" class="ui-btn ui-btn-sm" [disabled]="finishing.has(row.followUpId)" (click)="markDone(row)">{{ finishing.has(row.followUpId) ? 'Saving…' : 'Done' }}</button>
+              @if (canAdd) { <button type="button" class="ui-btn ui-btn-sm ui-btn-ghost" [disabled]="finishing.has(row.followUpId)" (click)="startNext(row)">Done, plan next</button> }
+            }
+            @if (planning === row.followUpId) {
+              <!-- (submit) stops here for the same reason as the Add form below -->
+              <form class="ef-form ef-next" [formGroup]="nextForm" (ngSubmit)="saveDoneAndNext(row)" (submit)="$event.stopPropagation()">
+                <input class="ui-input" type="date" formControlName="dueDate" [min]="todayIso" aria-label="Next follow-up day">
+                <select class="ui-select" formControlName="type" aria-label="Contact by">
+                  @for (t of types; track t.value) { <option [value]="t.value">{{ t.label }}</option> }
+                </select>
+                <input class="ui-input ef-note-input" formControlName="note" maxlength="500" placeholder="What to do next (optional)" aria-label="What to do next">
+                <button type="submit" class="ui-btn ui-btn-primary ui-btn-sm" [disabled]="finishing.has(row.followUpId) || nextForm.invalid">{{ finishing.has(row.followUpId) ? 'Saving…' : 'Save' }}</button>
+                <button type="button" class="ui-btn ui-btn-sm ui-btn-ghost" (click)="planning = null">Cancel</button>
+              </form>
             }
           </li>
         }

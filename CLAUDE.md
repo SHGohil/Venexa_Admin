@@ -49,8 +49,8 @@ npm run lint                     # ESLint (angular-eslint); see eslint.config.js
 
 `npx ng test --watch=false --browsers=ChromeHeadlessCI` runs the unit tests (Karma, every `src/**/*.spec.ts`; started 07 Dec 2026
 with the toast service, `ClientPage`, the unsaved-changes guard, `ModalRef` and `portalActionText`). Put logic worth testing in a
-service or a plain function and test it there; the e2e suite stays the safety net for screens. `.github/workflows/ci.yml` builds the
-production bundle and runs the unit tests on every push. The old `e2e/` folder uses Protractor, which reached end of life in 2023.
+service or a plain function and test it there; the e2e suite stays the safety net for screens. `.gitlab-ci.yml` at the repository root builds the
+production bundle, lints and runs the unit tests on every push. The old `e2e/` folder uses Protractor, which reached end of life in 2023.
 
 ## Architecture notes
 

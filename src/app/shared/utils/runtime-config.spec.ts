@@ -1,4 +1,4 @@
-import { applyRuntimeConfig, loadRuntimeConfig } from './runtime-config';
+import { ConfigurableEnvironment, applyRuntimeConfig, loadRuntimeConfig } from './runtime-config';
 
 // Review 08 Dec 2026: the API address was fixed at build time, so every venue needed its own build and a forgotten edit shipped a
 // dead app. It is now read from assets/config.json when the app starts.
@@ -36,6 +36,28 @@ describe('runtime config (assets/config.json)', () => {
     await loadRuntimeConfig(env, (() => Promise.reject(new Error('offline'))) as any);
     expect(env.backendAPIURL).toBe('https://api.venexa.example/api');
     expect(console.error).toHaveBeenCalled();   // and says the placeholder is still in use
+  });
+
+  // Review GL-9 (12 Dec 2026): a missing or wrong config.json failed quietly; staff saw sign-in, then "the server did not respond".
+  it('says why the deployment is not set up, and nothing once it is', async () => {
+    spyOn(console, 'error');
+    const answer = (body: string, status = 200) => (() => Promise.resolve(new Response(body, { status }))) as any;
+    const env: ConfigurableEnvironment = built();
+
+    await loadRuntimeConfig(env, answer('not found', 404));
+    expect(env.configProblem).toContain('is missing');
+    await loadRuntimeConfig(env, answer('{oops'));
+    expect(env.configProblem).toContain('not valid JSON');
+    await loadRuntimeConfig(env, answer(JSON.stringify({ backendAPIURL: 'ftp://x' })));
+    expect(env.configProblem).toContain('not an http(s) address');
+    await loadRuntimeConfig(env, answer(JSON.stringify({ supportContact: 'help@x.in' })));
+    expect(env.configProblem).toContain('does not give the API address');
+
+    await loadRuntimeConfig(env, answer(JSON.stringify({ backendAPIURL: 'https://a.in/api' })));
+    expect(env.configProblem).toBeNull();
+    const dev = { backendAPIURL: 'http://localhost:5096/api' } as any;   // no file in development: nothing to say
+    await loadRuntimeConfig(dev, answer('not found', 404));
+    expect(dev.configProblem).toBeNull();
   });
 
   it('reads the file without the browser cache', async () => {

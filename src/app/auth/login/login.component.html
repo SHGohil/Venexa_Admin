@@ -25,6 +25,11 @@
         <span class="lg-word">Venexa</span>
       </div>
 
+      @if (configProblem) {
+        <p class="login-notice login-notice-err lg-config-err" role="alert">
+          <b>This site is not set up yet.</b> {{ configProblem }} Signing in will not work until it is fixed: ask whoever installed Venexa.
+        </p>
+      }
       @if (mode === 'signin') {
         <form class="lg-form" [formGroup]="loginForm" (ngSubmit)="loginForm.valid && login()" novalidate>
           <header class="lg-head">

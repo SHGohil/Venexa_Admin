@@ -9,6 +9,7 @@ import { PermissionService } from '../../shared/services/permission.service';
 import { safeReturnUrl } from '../../shared/services/session.service';
 import { PrototypeSkinService } from '../../shared/services/prototype-skin.service';
 import { apiErrorText } from 'src/app/shared/utils/api-error';
+import { environment } from 'src/environments/environment';
 
 /** Which card the page shows: signing in, asking for a reset code, or using it. */
 type LoginMode = 'signin' | 'forgot' | 'reset';
@@ -34,6 +35,8 @@ export class LoginComponent {
   /** Asked for here so the design system is on when the app opens straight on this page. */
   readonly skin = inject(PrototypeSkinService);
   public errorMessage: any;
+  /** This deployment cannot reach its API (assets/config.json missing or wrong): said before anyone tries to sign in (review GL-9). */
+  readonly configProblem = environment.configProblem;
 
   mode: LoginMode = 'signin';
   /** Username or email typed on the forgot-password card, carried to the reset card. */

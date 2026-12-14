@@ -1,15 +1,21 @@
 # Handoff: where the work stands (2026-10-31)
 
+> **History, kept for the record (14 Dec 2026).** This was the state at the end of October. Since then: the code is in one GitLab
+> repository (`SumitaGohil/venexa`), not GitHub; the staff app has 173 unit tests as well as the e2e suite, and GitLab CI builds,
+> lints and tests it; deploying follows `docs/VENEXA_DEPLOYMENT_RUNBOOK.md`. What is left before going live: section 9 of
+> `docs/VENEXA-FULL-REVIEW-2026-12-12.md` at the repository root.
+
 Read `CLAUDE.md` first.
 
 ## State
 
-- **Everything is on `main` and pushed** (`SHGohil/Venexa_Admin`). The app was renamed to **Venexa** and given a
+- **Everything is on `main` and pushed** (`SHGohil/Venexa_Admin` then; GitLab `SumitaGohil/venexa` since 08 Dec). The app was renamed to **Venexa** and given a
   completely new UI: new theme (`src/assets/ui/theme.css`, light and dark), responsive shell, every screen rewritten,
   new login page, Bootstrap and ng-bootstrap removed, all old theme images/fonts/video deleted. Earlier work on `main`:
   the Angular 20 -> 22 upgrade, the permission-driven menu, guards and Roles screen, session renewal with refresh
   tokens, paged Confirmed Events and row-version-aware edit forms.
-- `npx ng build --configuration production` passes. There are no unit tests worth running (see `CLAUDE.md`).
+- `npx ng build --configuration production` passes. There were no unit tests worth running then; there are 173 now
+  (`node scripts/ng.js test --watch=false`), and `npm run build` is the build to use (it writes the version file).
 - Checked in a browser on 2026-10-31 against the local API: all 12 routes as an Admin (no console errors, no failed
   API calls, no sideways overflow at 390 px), the permission-limited Sales Manager (menu filtered, `/settings/users`
   and `/settings/roles` redirect to the dashboard, lists limited to their own events), pop-ups, menus and dark mode.

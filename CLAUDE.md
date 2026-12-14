@@ -1,7 +1,9 @@
 # CLAUDE.md
 
-> **Unfinished work: read `HANDOFF.md` in this folder first.** It lists the pending Angular 22 branch and
-> what still needs testing, in order.
+> **Where things stand (14 Dec 2026):** the Angular 22 upgrade and the redesign in `HANDOFF.md` are merged; that file is now
+> history. What is left before going live is section 9 of `docs/VENEXA-FULL-REVIEW-2026-12-12.md` at the repository root, and
+> deploying follows `docs/VENEXA_DEPLOYMENT_RUNBOOK.md`. There are unit tests now (`node scripts/ng.js test`, 173 on 14 Dec)
+> besides the e2e suite.
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 

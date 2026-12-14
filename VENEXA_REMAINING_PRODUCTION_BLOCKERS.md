@@ -14,7 +14,7 @@ The twelve review-fix branches went into `main` the same day through merge reque
 |---|---|---|---|---|---|
 | 1 | R-04 | P0 | The live server's older API may accept a forged token. If so, data is exposed **today** | One test request against the live API, or replacing it with this build | Owner |
 | 2 | R-01 | P0 | No environment: server, database, domain, TLS, secrets | Approve the Phase 16 architecture and its monthly cost; a cloud account | Owner |
-| 3 | R-02 | P0 | Production build points at a placeholder API address | The hosting decision (same-origin `/api` recommended) | Owner, then a 1-line change |
+| 3 | R-02 | P0 | Production build points at a placeholder API address | The hosting decision (same-origin `/api` recommended) | Owner, then the `backendAPIURL` setting in `assets/config.json` on the web server (no rebuild; the sign-in page says when it is missing) |
 | 4 | R-03 | P0 | No backups | R-01, then backup jobs and an age alert | After R-01 |
 | 5 | R-06 | P1 | Live data migration never rehearsed | A copy of the live database backup | Owner |
 | 6 | R-07 | P1 | No restore test on the real server | R-01 | After R-01 |

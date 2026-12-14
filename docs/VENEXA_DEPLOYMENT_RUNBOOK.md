@@ -35,15 +35,18 @@ Set these as environment variables (`:` becomes `__`) on the API's application p
 | `Jwt__key` | yes | 48+ random characters; unique per environment. The API refuses to start under 32 |
 | `Jwt__Issuer`, `Jwt__Audience` | yes | Any fixed values; changing them signs everyone out |
 | `Cors__AllowedOrigins__0` | yes | `https://<APP_HOST>`. The API refuses `http` origins and an empty list in Production |
-| `Portal__BaseUrl` | yes, for customer links | `https://<APP_HOST>` |
-| `Alerts__Email` | yes | Comma-separated addresses for background-job failures |
+| `Portal__BaseUrl` | yes, for customer links | `https://<APP_HOST>`. Missing or not https is warned about at every start |
+| `Alerts__Email` | yes | Comma-separated addresses for background-job failures. Missing is warned about at every start |
 | `Payments__Gateway` | yes | `razorpay` or `none`. **Never `simulated`**: in Production it silently becomes `none` |
 | `Payments__Razorpay__KeyId`, `__KeySecret`, `__WebhookSecret` | if razorpay | From the Razorpay dashboard. Webhook URL: `https://<API_HOST>/api/gateway/webhook` |
 | `Email__Provider`, `Email__FromAddress`, `Email__Smtp__Host`, `__Port`, `__User`, `__Password` | for e-mail | `smtp`. Without it, e-mail is only logged |
 | `Messaging__Provider`, `Messaging__WhatsApp__AccessToken`, `__PhoneNumberId`, `__ApiVersion`, `__LanguageCode` | for WhatsApp | `WhatsAppCloud`. Default `Log` sends nothing |
 | `Ai__Provider`, `Ai__ApiKey` | optional | Default `none` |
 | `Auth__RefreshCookieSameSite` | only if app and API are on different sites | `None` (otherwise leave unset: Strict) |
-| `AllowedHosts` | recommended | `<API_HOST>` |
+| `AllowedHosts` | yes | `<API_HOST>`. Unset or `*` is warned about at every start |
+| `Proxy__KnownProxies` or `Proxy__KnownNetworks` | behind a proxy | The proxy's address(es) or CIDR range(s). Without it every visitor shares the proxy's address: one rate limit and one address in the access log for the whole venue |
+| `Email__AllowLog` | only if e-mail is meant to be off | `true` silences the start-up warning about `Email__Provider=Log` |
+| `Auth__*`, `RateLimiting__*`, `Messages__SweepMinutes`, `Holds__*` | optional | Defaults are in `appsettings.example.json` |
 | Leave unset | | `Swagger__Enabled`, `Payments__AllowSimulated`, `Ai__AllowSimulated`, `Cors__AllowInsecureOrigins`, `Diagnostics__CountQueries` |
 
 ## 2. Back up (in the window, before anything changes)

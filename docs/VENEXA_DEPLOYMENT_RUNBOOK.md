@@ -148,10 +148,10 @@ Remove-Item Env:VENEXA_ADMIN_PASSWORD
    This writes `dist/cuba`. Build on a clean checkout: a developer's own `src/assets/config.json` (gitignored) would be copied into the output.
 2. **Copy `dist/cuba` to the web site.**
 3. **Set the API address on the server, not in the build:** create `assets/config.json` beside the copied files (start from `assets/config.example.json`) with `"backendAPIURL": "https://<API_HOST>/api"` (or `"/api"` when the API is served from the same site) and, optionally, `"supportContact"`. The app reads it at start-up, so one build serves every venue. Without it the app falls back to the placeholder built into `environment.prod.ts` and says so in the browser console. Keep the file when replacing the built files on an update.
-4. **Host settings:**
+4. **Host settings.** On IIS 10 the build's own `web.config` (beside `index.html`) sets all of this; edit only its `frame-ancestors` (see the comment at its top) and keep the edited file on updates, like `assets/config.json`. The site needs only an https binding (an http binding, if any, should only redirect). *Checked 14 Dec 2026 under IIS Express with a production build: every file `Cache-Control: no-cache` with 304 for unchanged files, gzip, HSTS, the host CSP, no `Server`/`X-Powered-By`, `.map`/`.md`/`web.config` refused with 404, the sign-in page opened with no CSP errors.* **(not rehearsed on a full IIS server)** It deliberately sends `no-cache` for the hashed files too: without the URL Rewrite module IIS cannot tell `/` from them. On another web server, set:
    - HTTPS only, with HSTS;
    - `index.html` served with `Cache-Control: no-cache`;
-   - hashed `*.js`/`*.css` served with a one-year immutable cache;
+   - hashed `*.js`/`*.css` served with a one-year immutable cache (or `no-cache`, as the IIS file does);
    - gzip or Brotli on;
    - **no `script-src` from the host.** The production build writes its own Content-Security-Policy into `index.html` (`autoCsp` in `angular.json`): `script-src 'strict-dynamic'` with a hash of every inline script, which changes with each build. A host `script-src` (for example one with "the hash of the inline script") would block Angular's own loaders and give a blank page. The host sends only:
      `Content-Security-Policy: object-src 'none'; base-uri 'self'; frame-ancestors <the venue's website, e.g. https://www.venue.example>`

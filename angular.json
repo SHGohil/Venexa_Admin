@@ -59,6 +59,11 @@
                   "**/*.scss"
                 ],
                 "output": "/assets/"
+              },
+              {
+                "glob": "web.config",
+                "input": "src/",
+                "output": "/"
               }
             ],
             "styles": [

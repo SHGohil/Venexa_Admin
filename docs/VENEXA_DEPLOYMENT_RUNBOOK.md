@@ -46,7 +46,7 @@ Set these as environment variables (`:` becomes `__`) on the API's application p
 | `AllowedHosts` | yes | `<API_HOST>`. Unset or `*` is warned about at every start |
 | `Proxy__KnownProxies` or `Proxy__KnownNetworks` | behind a proxy | The proxy's address(es) or CIDR range(s). Without it every visitor shares the proxy's address: one rate limit and one address in the access log for the whole venue |
 | `Email__AllowLog` | only if e-mail is meant to be off | `true` silences the start-up warning about `Email__Provider=Log` |
-| `Auth__*`, `RateLimiting__*`, `Messages__SweepMinutes`, `Holds__*` | optional | Defaults are in `appsettings.example.json` |
+| `Auth__*`, `RateLimiting__*`, `Messages__SweepMinutes`, `Holds__*`, `Retention__*` | optional | Defaults are in `appsettings.example.json`. `Retention` is the daily clean-up: customer page views and finished messages go after 365 days, evidence and the access log stay |
 | Leave unset | | `Swagger__Enabled`, `Payments__AllowSimulated`, `Ai__AllowSimulated`, `Cors__AllowInsecureOrigins`, `Diagnostics__CountQueries` |
 
 ## 2. Back up (in the window, before anything changes)

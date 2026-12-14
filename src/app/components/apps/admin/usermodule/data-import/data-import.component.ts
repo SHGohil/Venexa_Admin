@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import * as FileSaver from 'file-saver';
-import { ImportColumn, ImportKind, ImportReport, ImportService } from 'src/app/shared/services/import.service';
+import { ImportColumn, ImportKind, ImportReport, ImportService, LastImport } from 'src/app/shared/services/import.service';
 import { ToastService } from 'src/app/shared/services/toast.service';
 
 /**
@@ -11,6 +11,15 @@ import { ToastService } from 'src/app/shared/services/toast.service';
 import { ClientPage } from 'src/app/shared/components/pager/pager.component';
 import { apiErrorText } from 'src/app/shared/utils/api-error';
 import { Latest } from 'src/app/shared/utils/latest';
+/** A check's problems, then its notes, as CSV rows (Row, Column, Problem, Kind) for Excel (review, UI improvement 16). */
+export function problemsCsv(r: Pick<ImportReport, 'errors' | 'warnings'>): string {
+  const cell = (v: unknown) => { const t = String(v ?? ''); return /[",\r\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t; };
+  const lines = [['Row', 'Column', 'Problem', 'Kind'].join(',')];
+  for (const e of r.errors) { lines.push([e.row, e.column ?? '', e.message, 'Problem'].map(cell).join(',')); }
+  for (const w of r.warnings) { lines.push([w.row, w.column ?? '', w.message, 'Note'].map(cell).join(',')); }
+  return lines.join('\r\n');
+}
+
 @Component({
   selector: 'app-data-import',
   templateUrl: './data-import.component.html',
@@ -42,8 +51,29 @@ export class DataImportComponent implements OnInit {
    */
   private readonly running = new Latest();
 
+  /** The last import of each kind, said under the choice so the same file is not brought in twice (review, UI improvement 16). */
+  lastImports: LastImport[] = [];
+  lastLoaded = false;
+  get lastImport(): LastImport | null { return this.lastImports.find(l => l.kind === this.kind) ?? null; }
+
   ngOnInit(): void {
     this.api.columns().subscribe({ next: c => { this.columns = c; this.cdr.markForCheck(); }, error: () => {} });
+    this.loadLast();
+  }
+
+  private loadLast(): void {
+    this.api.last().subscribe({ next: l => { this.lastImports = l; this.lastLoaded = true; this.cdr.markForCheck(); }, error: () => {} });
+  }
+
+  /**
+   * The check's problems and notes as a CSV to open in Excel beside the file (UI improvement 16): a long list was only on screen,
+   * ten rows to a page, and had to be copied out by hand to fix.
+   */
+  downloadProblems(): void {
+    const r = this.report;
+    if (!r) { return; }
+    const name = (this.file?.name ?? 'file').replace(/\.[^.]+$/, '');
+    FileSaver.saveAs(new Blob(['\ufeff' + problemsCsv(r)], { type: 'text/csv;charset=utf-8' }), `${name}-problems.csv`);
   }
 
   choose(kind: ImportKind): void {
@@ -104,7 +134,7 @@ export class DataImportComponent implements OnInit {
         if (file !== this.file || kind !== this.kind) return;
         this.busy = false;
         this.report = r;
-        if (r.saved) this.toast.success('Imported', `${r.created} added${r.skipped ? `, ${r.skipped} skipped` : ''}.`);
+        if (r.saved) { this.toast.success('Imported', `${r.created} added${r.skipped ? `, ${r.skipped} skipped` : ''}.`); this.loadLast(); }
         this.cdr.markForCheck();
       },
       error: (e: HttpErrorResponse) => {

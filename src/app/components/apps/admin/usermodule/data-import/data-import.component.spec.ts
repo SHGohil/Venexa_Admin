@@ -3,7 +3,7 @@ import { Subject, throwError } from 'rxjs';
 import { ImportReport } from 'src/app/shared/services/import.service';
 import { ImportService } from 'src/app/shared/services/import.service';
 import { ToastService } from 'src/app/shared/services/toast.service';
-import { DataImportComponent } from './data-import.component';
+import { DataImportComponent, problemsCsv } from './data-import.component';
 
 /**
  * Review A4 (13 Dec 2026): the limits of an import file were never shown, and a file over 5 MB got a generic error from the server.
@@ -59,5 +59,20 @@ describe('DataImportComponent file limits', () => {
     expect(page.report).toBeNull();
     expect(page.canImport).toBeFalse();
     expect(page.busy).toBeFalse();
+  });
+});
+
+// Review, UI improvement 16 (14 Dec 2026): the problems as a file to fix the sheet beside.
+describe('problemsCsv', () => {
+  it('lists the problems then the notes, quoting a cell with a comma or quote', () => {
+    const csv = problemsCsv({
+      errors: [{ row: 3, column: 'Phone', message: 'Too short, check "12"' }],
+      warnings: [{ row: 5, column: null, message: 'Already exists, skipped' }],
+    });
+    expect(csv.split('\r\n')).toEqual([
+      'Row,Column,Problem,Kind',
+      '3,Phone,"Too short, check ""12""",Problem',
+      '5,,"Already exists, skipped",Note',
+    ]);
   });
 });

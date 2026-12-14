@@ -23,11 +23,19 @@ export interface ImportReport {
 }
 
 /** Bringing a venue's customers, rate card and bookings in from Excel or CSV (backlog T33). */
+/** When a kind was last imported, by whom, and what it did ("12 created, 0 skipped from 12 rows"). */
+export interface LastImport { kind: ImportKind; at: string; by: string | null; details: string | null; }
+
 @Injectable({ providedIn: 'root' })
 export class ImportService {
   private http = inject(HttpClient);
 
   private readonly api = `${environment.backendAPIURL}/Import`;
+
+  /** The last import of each kind, from the audit log (review, UI improvement 16). */
+  last(): Observable<LastImport[]> {
+    return this.http.get<LastImport[]>(`${this.api}/last`, { context: skipGlobalErrorDialog() });
+  }
 
   columns(): Observable<Record<ImportKind, ImportColumn[]>> {
     return this.http.get<Record<ImportKind, ImportColumn[]>>(`${this.api}/columns`);

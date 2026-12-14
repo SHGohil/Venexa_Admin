@@ -33,12 +33,33 @@ export class OperationsDayComponent implements OnInit, OnDestroy {
   nowHm = hm(new Date());
   private clock: ReturnType<typeof setInterval> | null = null;
 
+  /** When the cards on screen were last read from the server (shown as "Updated 14:05"). */
+  updatedAt: Date | null = null;
+  private lastRefresh = Date.now();
+  static readonly RefreshMs = 60_000;
+
   ngOnInit(): void {
     this.load();
     this.clock = setInterval(() => {
       const now = hm(new Date());
       if (now !== this.nowHm) { this.nowHm = now; this.cdr.markForCheck(); }
+      this.refreshIfDue();
     }, 30_000);
+  }
+
+  /**
+   * Once a minute, while the page is in view and nobody is mid-tick here, the day is read again, so ticks by colleagues on other
+   * phones appear; they showed only after a manual reload (review, UI improvement 10). A failed refresh keeps the cards and says nothing.
+   */
+  refreshIfDue(nowMs = Date.now()): void {
+    if (nowMs - this.lastRefresh < OperationsDayComponent.RefreshMs) { return; }
+    if (typeof document !== 'undefined' && document.visibilityState === 'hidden') { return; }
+    if (!this.data || this.loading || this.busy.size || this.runBusy.size) { return; }
+    this.lastRefresh = nowMs;
+    this.day.run(this.api.day(this.date, this.mine), {
+      next: d => { this.data = d; this.updatedAt = new Date(); this.cdr.markForCheck(); },
+      error: () => {},
+    });
   }
 
   ngOnDestroy(): void { if (this.clock) { clearInterval(this.clock); } this.day.stop(); }
@@ -53,9 +74,10 @@ export class OperationsDayComponent implements OnInit, OnDestroy {
     this.loading = !this.data;
     this.failed = false;
     this.day.run(this.api.day(this.date, this.mine), {
-      next: d => { this.data = d; this.loading = false; this.cdr.markForCheck(); },
+      next: d => { this.data = d; this.loading = false; this.updatedAt = new Date(); this.cdr.markForCheck(); },
       error: () => { this.loading = false; this.failed = true; this.cdr.markForCheck(); },
     });
+    this.lastRefresh = Date.now();
   }
 
   // ---- the day ------------------------------------------------------------------------------------

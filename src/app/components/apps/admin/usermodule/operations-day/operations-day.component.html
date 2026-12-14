@@ -1,5 +1,5 @@
 <div class="ui-stack-lg od">
-  <app-page-header title="Day operations" [subtitle]="title"></app-page-header>
+  <app-page-header title="Day operations" [subtitle]="title + (updatedAt ? ' · updated ' + (updatedAt | date:'HH:mm') : '')"></app-page-header>
 
   <div class="ui-card od-bar">
     <div class="od-nav" role="group" aria-label="Choose the day">

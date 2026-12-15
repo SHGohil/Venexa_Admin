@@ -12,6 +12,12 @@
 - `<SQL>`: the SQL Server instance;
 - `<DB>`: the database name.
 
+**Decided 15 Dec 2026 (first venue):**
+- **Two host names** under the venue's own domain: the staff app on `<APP_HOST>` (e.g. `app.venue.in`), the API on `<API_HOST>` (e.g. `api.venue.in`). Both are the same *site*, so `Auth__RefreshCookieSameSite` stays unset.
+- **E-mail through the venue's own mailbox** (their Google Workspace or Microsoft 365 account, e.g. `bookings@venue.in`), with an app password from their administrator.
+- **Online payment off at launch:** `Payments__Gateway=none`. Customers pay by transfer, UPI or cash and staff record it. Razorpay comes later, after a sandbox test and the policy pages (row 0.6).
+- **Two-step sign-in stays optional** for everyone. The setup guide encourages administrators to switch it on (account menu → Two-step sign-in).
+
 ## 0. Before the change window
 
 | # | Item | Notes |
@@ -21,8 +27,11 @@
 | 0.3 | A secrets store or IIS application-pool environment variables for the settings in §1 | Never in a file in the deployment folder |
 | 0.4 | Backup storage off the database server; a backup schedule (§6) | SQL Server Express has no SQL Agent: use Windows Task Scheduler with `sqlcmd` |
 | 0.5 | **Rehearse steps 2–4 on a restored copy of the live backup** and fix anything the checks find | Phase 15 rehearsed it on a copy of the development data |
-| 0.6 | Razorpay: sandbox test passed (order, payment, webhook, refund), then live keys and webhook secret ready. **Or** decide to launch with `Payments:Gateway=none` | |
-| 0.7 | E-mail service (SMTP) and sending domain (SPF, DKIM); WhatsApp Business account if used | |
+| 0.6 | Razorpay: sandbox test passed (order, payment, webhook, refund), then live keys and webhook secret ready. **Or** decide to launch with `Payments:Gateway=none` | **Decided: `none` at launch** |
+| 0.7 | E-mail service (SMTP) and sending domain (SPF, DKIM); WhatsApp Business account if used | **Decided: the venue's own mailbox.** Google Workspace: `smtp.gmail.com`, port 587, an app password (needs 2-step on that mailbox). Microsoft 365: Microsoft has announced the end of password sign-in for SMTP (SMTP AUTH basic) in Exchange Online, and Venexa signs in with a user name and password, so ask their administrator first whether it still works for that mailbox; if not, use a sending service (Brevo, Amazon SES) with the venue's domain. Send one password-reset e-mail to a Gmail and an Outlook address and check it is not in spam |
+| 0.8 | The venue's CA has answered both questions in the CA note (place of supply; advance adjustment in table 11B) | Place of supply still defaults to the customer's GST state until the CA answers |
+| 0.9 | Older live database only: the old server's clock checked (step 3, "Which clock the old server used") | Whoever has access to the old server |
+| 0.10 | R-04: the forged-token check run against the old live API | Owner. Not needed once the old API is switched off |
 
 ## 1. Configuration
 
@@ -42,7 +51,9 @@ Set these as environment variables (`:` becomes `__`) on the API's application p
 | `Email__Provider`, `Email__FromAddress`, `Email__Smtp__Host`, `__Port`, `__User`, `__Password` | for e-mail | `smtp`. Without it, e-mail is only logged |
 | `Messaging__Provider`, `Messaging__WhatsApp__AccessToken`, `__PhoneNumberId`, `__ApiVersion`, `__LanguageCode` | for WhatsApp | `WhatsAppCloud`. Default `Log` sends nothing |
 | `Ai__Provider`, `Ai__ApiKey` | optional | Default `none` |
-| `Auth__RefreshCookieSameSite` | only if app and API are on different sites | `None` (otherwise leave unset: Strict) |
+| `Auth__RefreshCookieSameSite` | only if app and API are on different sites | `None` (otherwise leave unset: Strict). Not needed for `app.venue.in` + `api.venue.in`: same site |
+| `Auth__PasswordMinLength` | optional | Shortest password allowed, 8–64. Default 8. Common, patterned and personal passwords are refused whatever the length |
+| `Email__Html` | optional | Default `true`: every e-mail also goes out as a simple HTML card. `false` sends plain text only |
 | `AllowedHosts` | yes | `<API_HOST>`. Unset or `*` is warned about at every start |
 | `Proxy__KnownProxies` or `Proxy__KnownNetworks` | behind a proxy | The proxy's address(es) or CIDR range(s). Without it every visitor shares the proxy's address: one rate limit and one address in the access log for the whole venue |
 | `Email__AllowLog` | only if e-mail is meant to be off | `true` silences the start-up warning about `Email__Provider=Log` |
@@ -96,6 +107,9 @@ on UTC, that would make every old time 5 h 30 m wrong. Check on the **old** serv
 ```powershell
 Get-TimeZone            # expect "India Standard Time" (UTC+05:30)
 ```
+(`tzutil /g` in a Command Prompt gives the same answer: `India Standard Time`.) Whoever looks after the old server runs this and
+sends back the one line. Without access to it, compare instead: open a recent enquiry in the old app, note the time it shows as
+created, and check it against the `CreatedDate` from the query below. The same time means the server saved India time.
 ```sql
 SELECT TOP 5 EventsId, CreatedDate, ModifiedDate FROM Events ORDER BY EventsId DESC;   -- CreatedDate should be the local time the latest enquiries were taken
 SELECT SYSDATETIMEOFFSET() AS db_server_now;   -- the database server's own clock and offset

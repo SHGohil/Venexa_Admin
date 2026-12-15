@@ -582,10 +582,8 @@ html.vx-luxe .ui-note.ui-warn { background: var(--tentative-soft); border-color:
 html.vx-luxe .ui-note.ui-danger { background: var(--lost-soft); border-color: color-mix(in srgb, var(--lost) 25%, transparent); }
 html.vx-luxe .ui-note.ui-success { background: var(--confirmed-soft); border-color: color-mix(in srgb, var(--confirmed) 25%, transparent); }
 
-/* ================================================================================== Charts (ApexCharts) */
-html.vx-luxe .apexcharts-text, html.vx-luxe .apexcharts-xaxis-label, html.vx-luxe .apexcharts-yaxis-label { fill: var(--chart-text) !important; }
-html.vx-luxe .apexcharts-legend-text { color: var(--text) !important; font-family: var(--font-body) !important; }
-html.vx-luxe .apexcharts-tooltip.apexcharts-theme-light { border: 1px solid var(--border) !important; border-radius: var(--radius-md) !important; background: var(--surface) !important; box-shadow: var(--shadow-lg) !important; overflow: hidden; }
+/* ================================================================================== Charts (Chart.js, drawn by app-vx-chart: the canvas takes its colours from the tokens) */
+html.vx-luxe .vx-chart-tip { box-shadow: var(--shadow-lg) !important; overflow: hidden; }
 html.vx-luxe .ui-chart-tip { padding: 11px 14px 10px; min-width: 190px; font: 400 .8125rem/1.4 var(--font-body); color: var(--text); }
 html.vx-luxe .ui-chart-tip-h { font: 600 .75rem var(--font-heading); letter-spacing: .04em; color: var(--text-2); margin-bottom: 7px; text-transform: uppercase; }
 html.vx-luxe .ui-chart-tip-r { display: flex; align-items: center; gap: .5rem; padding: 2px 0; }

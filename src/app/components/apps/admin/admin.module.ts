@@ -3,7 +3,6 @@ import { CommonModule } from '@angular/common';
 import { CanMatchFn, RouterModule, Routes, UrlSegment } from '@angular/router';
 import { SharedModule } from 'src/app/shared/shared.module';
 import { NgSelectModule } from '@ng-select/ng-select';
-import { NgApexchartsModule } from 'ng-apexcharts';
 import { DashboardComponent } from './dashboard/dashboard.component';
 import { CountUpDirective } from './dashboard/count-up.directive';
 import { DashKpisComponent } from './dashboard/sections/dash-kpis.component';
@@ -46,7 +45,6 @@ const routes: Routes = [
     imports: [
         CommonModule, RouterModule.forChild(routes), BookingCommonModule,
         SharedModule,NgSelectModule,
-        NgApexchartsModule,
         CountUpDirective,
         DashKpisComponent, DashRevenueComponent, DashUpcomingComponent, DashEnquiriesComponent, DashAttentionComponent, DashUtilisationComponent,
     ]

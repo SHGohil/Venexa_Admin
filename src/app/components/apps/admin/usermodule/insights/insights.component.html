@@ -112,9 +112,7 @@
       } @else {
         @if (moneyView === 'chart' && moneyChart) {
           <div class="in-chart" role="img" [attr.aria-label]="moneyChartLabel">
-            <apx-chart [series]="moneyChart.series" [chart]="moneyChart.chart" [colors]="moneyChart.colors" [plotOptions]="moneyChart.plotOptions"
-              [stroke]="moneyChart.stroke" [dataLabels]="moneyChart.dataLabels" [legend]="moneyChart.legend" [grid]="moneyChart.grid"
-              [xaxis]="moneyChart.xaxis" [yaxis]="moneyChart.yaxis" [states]="moneyChart.states" [tooltip]="moneyChart.tooltip"></apx-chart>
+            <app-vx-chart [config]="moneyChart" [tip]="moneyTip"></app-vx-chart>
           </div>
         }
         <div class="ui-table-wrap in-money-table" [class.in-print-only]="moneyView === 'chart'">

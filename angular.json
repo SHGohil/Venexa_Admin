@@ -38,9 +38,7 @@
           "options": {
             "allowedCommonJsDependencies": [
               "sweetalert2",
-              "file-saver",
-              "apexcharts",
-              "apexcharts/dist/apexcharts.min.js"
+              "file-saver"
             ],
             "outputPath": {
               "base": "dist/cuba",

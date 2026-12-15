@@ -33,10 +33,7 @@
         <app-empty-state icon="trending" title="No money billed or collected yet" text="Revenue appears here once invoices are issued and payments recorded."></app-empty-state>
       } @else if (chart(); as c) {
         <div class="db-chart" role="img" [attr.aria-label]="'Last ' + range() + ' months: ' + inr(billed()) + ' billed, ' + inr(collected()) + ' collected'">
-          <apx-chart
-            [series]="c.series" [chart]="c.chart" [colors]="c.colors" [stroke]="c.stroke" [fill]="c.fill" [markers]="c.markers"
-            [dataLabels]="c.dataLabels" [legend]="c.legend" [grid]="c.grid" [xaxis]="c.xaxis" [yaxis]="c.yaxis" [tooltip]="c.tooltip">
-          </apx-chart>
+          <app-vx-chart [config]="c" [tip]="tip"></app-vx-chart>
         </div>
       }
       <p class="ui-caption db-note">Billed: issued invoices incl. GST, less credit notes, by invoice date · Collected: payments less refunds, by date received · {{ today | date:'MMM' }} is month to date</p>

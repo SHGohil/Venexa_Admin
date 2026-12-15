@@ -5,7 +5,7 @@ import { RouterModule, Routes } from '@angular/router';
 import { CdkMenuModule } from '@angular/cdk/menu';
 import { NgSelectModule } from '@ng-select/ng-select';
 import { SharedModule } from 'src/app/shared/shared.module';
-import { NgApexchartsModule } from 'ng-apexcharts';
+import { VxChartComponent } from 'src/app/shared/components/vx-chart/vx-chart.component';
 import { PermissionGuard } from 'src/app/shared/guard/permission.guard';
 import { BookingCommonModule } from './booking-common.module';
 import { InsightsComponent } from './insights/insights.component';
@@ -17,6 +17,6 @@ const routes: Routes = [
 
 @NgModule({
   declarations: [InsightsComponent],
-  imports: [CommonModule, RouterModule.forChild(routes), FormsModule, ReactiveFormsModule, CdkMenuModule, NgSelectModule, SharedModule, BookingCommonModule, NgApexchartsModule],
+  imports: [CommonModule, RouterModule.forChild(routes), FormsModule, ReactiveFormsModule, CdkMenuModule, NgSelectModule, SharedModule, BookingCommonModule, VxChartComponent],
 })
 export class InsightsAreaModule {}

@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, DOCUMENT, DestroyRef, OnInit, inject } from '@angular/core';
+import { VxChartConfig } from 'src/app/shared/components/vx-chart/vx-chart.component';
 import * as FileSaver from 'file-saver';
 import { XlsxSheet, xlsxBlob } from 'src/app/shared/utils/xlsx-writer';
 import { InsightFilters, InsightReport, InsightStat, InsightsService } from 'src/app/shared/services/insights.service';
@@ -68,7 +69,7 @@ export class InsightsComponent implements OnInit {
 
   /** Money by month as a chart, or as the table behind it. */
   moneyView: 'chart' | 'table' = 'chart';
-  moneyChart: any = null;
+  moneyChart: VxChartConfig<'bar'> | null = null;
 
   readonly today = new Date();
 
@@ -290,43 +291,44 @@ export class InsightsComponent implements OnInit {
     const two = this.token('--chart-series-2', '#BD8230');
     const grid = this.token('--chart-grid', '#E7E5DE');
     const text = this.token('--chart-text', '#5E6966');
-    const surface = this.token('--surface', '#FFFFFF');
     const reduce = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const thisMonth = iso(this.today).slice(0, 7);
     const many = months.length > 6;
+    const bar = { borderRadius: { topLeft: 4, topRight: 4 }, borderSkipped: 'start' as const, categoryPercentage: many ? 0.62 : 0.46, barPercentage: 0.9 };
     this.moneyChart = {
-      series: [
-        { name: 'Invoiced', data: months.map(m => Math.round(m.billed)) },
-        { name: 'Received', data: months.map(m => Math.round(m.received)) },
-      ],
-      chart: { type: 'bar', height: 300, fontFamily: 'Inter, system-ui, sans-serif', toolbar: { show: false }, zoom: { enabled: false }, parentHeightOffset: 0,
-        animations: { enabled: !reduce, speed: 500 }, foreColor: text },
-      colors: [one, two],
-      plotOptions: { bar: { columnWidth: many ? '62%' : '46%', borderRadius: 4, borderRadiusApplication: 'end' } },
-      stroke: { show: true, width: 2, colors: [surface] },   // the 2px surface gap between neighbouring bars
-      dataLabels: { enabled: false },
-      legend: { show: false },   // the legend is HTML above the chart, with the totals
-      grid: { borderColor: grid, strokeDashArray: 3, padding: { left: 6, right: 8, top: -8 }, xaxis: { lines: { show: false } } },
-      xaxis: {
-        categories: months.map(m => (m.label || m.month).split(' ')[0] + (many ? '' : ' ' + (m.label || '').split(' ')[1])),
-        axisBorder: { show: false }, axisTicks: { show: false },
-        labels: { rotate: 0, hideOverlappingLabels: true, style: { fontSize: '12px' } },
-        tooltip: { enabled: false },
+      type: 'bar',
+      height: 300,
+      data: {
+        labels: months.map(m => (m.label || m.month).split(' ')[0] + (many ? '' : ' ' + (m.label || '').split(' ')[1])),
+        datasets: [
+          { label: 'Invoiced', data: months.map(m => Math.round(m.billed)), backgroundColor: one, hoverBackgroundColor: one, ...bar },
+          { label: 'Received', data: months.map(m => Math.round(m.received)), backgroundColor: two, hoverBackgroundColor: two, ...bar },
+        ],
       },
-      yaxis: { labels: { formatter: (v: number) => formatValue(v, 'inr-compact'), style: { fontSize: '12px' } }, tickAmount: 4 },
-      states: { hover: { filter: { type: 'none' } }, active: { filter: { type: 'none' } } },   // the column band under the pointer marks the month
-      tooltip: {
-        shared: true, intersect: false,
-        custom: ({ dataPointIndex }: { dataPointIndex: number }) => {
-          const m = (this.report?.months ?? [])[dataPointIndex];
-          if (!m) { return ''; }
-          return `<div class="ui-chart-tip"><div class="ui-chart-tip-h">${m.label}${m.month === thisMonth ? ' · to date' : ''}</div>`
-            + `<div class="ui-chart-tip-r"><i style="background:${one}"></i>Invoiced<b>${this.inr(m.billed)}</b></div>`
-            + `<div class="ui-chart-tip-r"><i style="background:${two}"></i>Received<b>${this.inr(m.received)}</b></div></div>`;
+      options: {
+        animation: reduce ? false : { duration: 500 },
+        interaction: { mode: 'index', intersect: false },
+        layout: { padding: { left: 0, right: 8, top: 4 } },
+        scales: {
+          x: { grid: { display: false }, border: { display: false }, ticks: { color: text, maxRotation: 0, autoSkip: true } },
+          y: { ticks: { color: text, maxTicksLimit: 5, callback: v => formatValue(Number(v), 'inr-compact') }, grid: { color: grid }, border: { display: false, dash: [3, 3] } },
         },
+        plugins: { legend: { display: false } },   // the legend is HTML above the chart, with the totals
       },
     };
   }
+
+  /** The tooltip for a month: invoiced and received, in the app's own tooltip markup. */
+  readonly moneyTip = (index: number): string => {
+    const m = (this.report?.months ?? [])[index];
+    if (!m) { return ''; }
+    const one = this.token('--chart-series-1', '#008F8A');
+    const two = this.token('--chart-series-2', '#BD8230');
+    const thisMonth = iso(this.today).slice(0, 7);
+    const label = String(m.label ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
+    return `<div class="ui-chart-tip"><div class="ui-chart-tip-h">${label}${m.month === thisMonth ? ' · to date' : ''}</div>`
+      + `<div class="ui-chart-tip-r"><i style="background:${one}"></i>Invoiced<b>${this.inr(m.billed)}</b></div>`
+      + `<div class="ui-chart-tip-r"><i style="background:${two}"></i>Received<b>${this.inr(m.received)}</b></div></div>`;
+  };
 
   /** What the chart shows, in words, for screen readers. */
   get moneyChartLabel(): string {

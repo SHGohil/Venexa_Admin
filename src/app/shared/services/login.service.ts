@@ -37,6 +37,15 @@ export class LoginService {
     return this.http.post<{ message: string }>(`${environment.backendAPIURL}/Login/forgot`, { login }, { context: skipGlobalErrorDialog() });
   }
 
+  /**
+   * Choosing your own password straight after signing in with one an administrator set. The sign-in's token is sent as it is: it is
+   * not saved anywhere first, and it opens nothing but this call.
+   */
+  chooseOwnPassword(token: string, userId: number, currentPassword: string, newPassword: string) {
+    return this.http.post(`${environment.backendAPIURL}/resetpassword`, { userId, currentPassword, newPassword },
+      { headers: { Authorization: `Bearer ${token}` }, context: skipGlobalErrorDialog() });
+  }
+
   /** Forgot password, step 2: the code from the email and the new password. Ends every other session. */
   resetWithCode(login: string, code: string, newPassword: string) {
     return this.http.post(`${environment.backendAPIURL}/Login/reset`, { login, code, newPassword }, { context: skipGlobalErrorDialog() });

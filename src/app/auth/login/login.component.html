@@ -155,6 +155,48 @@
           </div>
         </form>
       }
+
+      @if (mode === 'choose') {
+        <form class="lg-form" [formGroup]="chooseForm" (ngSubmit)="choosePassword()" novalidate>
+          <header class="lg-head">
+            <h1>Choose your own password</h1>
+            <p>Your administrator set the password you just used. Choose one only you know before you start.</p>
+          </header>
+          @if (notice) {
+            <p class="login-notice" [class.login-notice-err]="noticeIsError" role="status">{{ notice }}</p>
+          }
+          <div class="ui-field">
+            <label for="chooseNew">New password</label>
+            <div class="lg-input lg-input-plain">
+              <input id="chooseNew" class="ui-input" [type]="showNew ? 'text' : 'password'" autocomplete="new-password" formControlName="newPassword" aria-describedby="chooseRule chooseHelp">
+              <button type="button" class="lg-eye" (click)="showNew = !showNew" [attr.aria-label]="showNew ? 'Hide the new password' : 'Show the new password'" [attr.aria-pressed]="showNew">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+              </button>
+            </div>
+            <span class="lg-rule" id="chooseRule" [class.lg-rule-ok]="(chooseForm.value.newPassword || '').length >= 8">
+              <span class="lg-rule-mark" aria-hidden="true"></span>At least 8 characters
+            </span>
+            <span class="ui-small ui-muted" id="chooseHelp">Not the one you were given, not a common password, and not your name, email or phone.</span>
+            @if (chooseForm.controls['newPassword'].touched && chooseForm.controls['newPassword'].invalid) {
+              <span class="ui-err">At least 8 characters.</span>
+            }
+          </div>
+          <div class="ui-field">
+            <label for="chooseConfirm">New password again</label>
+            <input id="chooseConfirm" class="ui-input" [type]="showNew ? 'text' : 'password'" autocomplete="new-password" formControlName="confirm">
+            @if (choiceDiffers) {
+              <span class="ui-err">The two passwords are not the same.</span>
+            } @else if (chooseForm.controls['confirm'].touched && chooseForm.controls['confirm'].invalid) {
+              <span class="ui-err">Type the new password again.</span>
+            }
+          </div>
+          <button class="ui-btn ui-btn-primary lg-submit" type="submit" [disabled]="busy">@if (busy) { <span class="lg-spin" aria-hidden="true"></span> Saving… } @else { Save and continue }</button>
+          <button type="button" class="lg-back" (click)="backToSignIn()">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg>
+            Back to sign in
+          </button>
+        </form>
+      }
     </div>
     <p class="lg-legal" aria-hidden="true">Venexa · venue management</p>
   </main>

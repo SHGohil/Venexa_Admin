@@ -64,6 +64,7 @@
                   <span class="us-status">
                     @if (item.isActive === false) { <span class="ui-badge ui-lost users-off" title="Cannot sign in">Off</span> }
                     @else { <span class="ui-badge ui-confirmed">Active</span> }
+                    @if (item.mustChangePassword) { <span class="ui-badge ui-neutral" title="An administrator set the password; they choose their own when they next sign in">New password due</span> }
                     @if (isLocked(item)) { <span class="ui-badge ui-tentative users-locked" [title]="'Too many wrong passwords. Locked until ' + (item.lockedUntil | date:'h:mm a')">Locked</span> }
                   </span>
                 </td>
@@ -161,9 +162,15 @@
       @if (userForm.get('password').touched && userForm.get('password').hasError('required')) {
         <span class="ui-err">Password is required</span>
       }
-      <span class="ui-help">{{ flag === 1 ? 'At least 8 characters, not a common password and not their name, email or phone. Share it with them in person; they can change it with Forgot password.' : 'Leave blank to keep their current password. At least 8 characters, not a common password and not their name, email or phone.' }}</span>
+      <span class="ui-help">{{ flag === 1 ? 'At least 8 characters, not a common password and not their name, email or phone. Share it with them in person.' : 'Leave blank to keep their current password. At least 8 characters, not a common password and not their name, email or phone.' }}</span>
       @if (userForm.get('password').touched && userForm.get('password').hasError('minlength')) {
         <span class="ui-err">At least 8 characters.</span>
+      }
+      @if (flag === 1 || userForm.get('password').value) {
+        <label class="ui-check users-must-change" style="margin-top:.5rem">
+          <input type="checkbox" class="ui-check-input" formControlName="mustChangePassword">
+          <span>Ask them to choose their own password when they sign in</span>
+        </label>
       }
     </div>
   </form>

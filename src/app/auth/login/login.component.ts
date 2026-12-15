@@ -11,8 +11,8 @@ import { PrototypeSkinService } from '../../shared/services/prototype-skin.servi
 import { apiErrorText } from 'src/app/shared/utils/api-error';
 import { environment } from 'src/environments/environment';
 
-/** Which card the page shows: signing in, asking for a reset code, or using it. */
-type LoginMode = 'signin' | 'forgot' | 'reset';
+/** Which card the page shows: signing in, asking for a reset code, using it, or choosing your own password after an administrator set it. */
+type LoginMode = 'signin' | 'forgot' | 'reset' | 'choose';
 
 @Component({
     selector: "app-login",
@@ -49,6 +49,13 @@ export class LoginComponent {
 
   private readonly route = inject(ActivatedRoute);
 
+  /**
+   * An administrator set this person's password and asked them to choose their own: the sign-in gave a token that opens only the
+   * password change. Kept in memory for the choose card, never saved, so leaving the page means signing in again.
+   */
+  private pending: { userId: number; token: string; login: string; password: string } | null = null;
+  chooseForm: FormGroup;
+
   constructor() {
     this.loginForm = this.fb.group({
       email: ['', [Validators.required]],
@@ -56,6 +63,10 @@ export class LoginComponent {
     });
     this.resetForm = this.fb.group({
       code: ['', [Validators.required, Validators.pattern(/^\d{6}$/)]],
+      newPassword: ['', [Validators.required, Validators.minLength(8)]],
+      confirm: ['', Validators.required],
+    });
+    this.chooseForm = this.fb.group({
       newPassword: ['', [Validators.required, Validators.minLength(8)]],
       confirm: ['', Validators.required],
     });
@@ -70,6 +81,16 @@ export class LoginComponent {
       this.busy = true;
       this.signInError = null;
       this.loginservice.adminLogin(user).subscribe(apidata=>{
+        const answer = apidata as { mustChangePassword?: boolean; token?: string; userdata?: { userId?: number } };
+        if (answer?.mustChangePassword && answer.token && answer.userdata?.userId) {
+          // the password was typed by an administrator: choose your own before anything else (nothing is saved yet)
+          this.busy = false;
+          this.pending = { userId: answer.userdata.userId, token: answer.token, login: user.email, password: user.password };
+          this.chooseForm.reset();
+          this.notice = null;
+          this.mode = 'choose';
+          return;
+        }
 
         // The refresh token is an HttpOnly cookie now; drop it here too in case an older API still sends it in the body.
         const saved: any = { ...(apidata as any) };
@@ -118,6 +139,7 @@ export class LoginComponent {
 
   backToSignIn(message: string | null = null) {
     this.mode = 'signin';
+    this.pending = null;
     this.notice = message;
     this.noticeIsError = false;
     this.resetForm.reset();
@@ -151,6 +173,37 @@ export class LoginComponent {
   get passwordsDiffer(): boolean {
     const v = this.resetForm.value;
     return !!v.confirm && v.newPassword !== v.confirm;
+  }
+
+  get choiceDiffers(): boolean {
+    const v = this.chooseForm.value;
+    return !!v.confirm && v.newPassword !== v.confirm;
+  }
+
+  /** Sets the password the person chose, then signs them in with it (the first token ended with the change). */
+  choosePassword() {
+    const pending = this.pending;
+    if (!pending) { this.backToSignIn(); return; }
+    if (this.chooseForm.invalid || this.choiceDiffers) {
+      this.chooseForm.markAllAsTouched();
+      return;
+    }
+    const chosen: string = this.chooseForm.value.newPassword;
+    this.busy = true;
+    this.notice = null;
+    this.loginservice.chooseOwnPassword(pending.token, pending.userId, pending.password, chosen).subscribe({
+      next: () => {
+        this.pending = null;
+        this.loginForm.patchValue({ email: pending.login, password: chosen });
+        this.mode = 'signin';
+        this.login();
+      },
+      error: (e: HttpErrorResponse) => {
+        this.busy = false;
+        this.notice = apiErrorText(e, 'The password was not changed. Please try again.');
+        this.noticeIsError = true;
+      },
+    });
   }
 
   resetPassword() {

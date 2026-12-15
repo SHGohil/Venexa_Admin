@@ -98,6 +98,8 @@ ngOnInit(): void {
     "email": ['', [Validators.required, Validators.email]],
     "password": ['', Validators.required],
     "roleId": ['', [Validators.required]],
+    // the person chooses their own password at their next sign-in (ticked unless the admin unticks it)
+    "mustChangePassword": [true],
   });
 
   this.getusers();
@@ -198,7 +200,7 @@ getRoles(){
 }
 add(content){
   this.flag=1;
-  this.userForm.reset();
+  this.userForm.reset({ mustChangePassword: true });
   // A new user must have a password.
   this.userForm.controls.password.setValidators([Validators.required, Validators.minLength(8)]);
   this.userForm.controls.password.updateValueAndValidity();
@@ -218,6 +220,7 @@ this.flag=2;
   this.userForm.controls.email.setValue(item.email)
   this.userForm.controls.password.setValue('')
   this.userForm.controls.roleId.setValue(item.roleId)
+  this.userForm.controls.mustChangePassword.setValue(true)
   this.originalRoleId = item.roleId;
 }
 cancel(){
@@ -243,6 +246,7 @@ postUser(val){
       mobileNumber:val.mobileNumber,
       email:val.email,
       password:val.password,
+      mustChangePassword: val.mustChangePassword !== false,
       roleId: parseInt(val.roleId),
       createdBy:this.loginid,
       createdDate:new Date(),
@@ -291,6 +295,8 @@ const obj={
       mobileNumber:val.mobileNumber,
       email:val.email,
       password:val.password,
+      // only used when a password is typed: the person then chooses their own at sign-in
+      mustChangePassword: !!val.password && val.mustChangePassword !== false,
       roleId:parseInt(val.roleId),
       createdBy:val.createdBy,
       createdDate:val.createdDate,

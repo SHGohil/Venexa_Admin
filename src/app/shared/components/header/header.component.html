@@ -46,7 +46,7 @@
         }
         <div class="ui-dd-item vx-help-note">
           <span class="vx-help-ico" aria-hidden="true"><app-svg-icon icon="message"></app-svg-icon></span>
-          <span><span class="vx-help-t">Need a hand?</span><span class="vx-help-s">@if (supportContact) { Contact {{ supportContact }}. } @else { Ask your administrator for help. } Quote the reference shown on any error.</span></span>
+          <span><span class="vx-help-t">Need a hand?</span><span class="vx-help-s">@if (supportContact) { Contact {{ supportContact }}. } @else if (administrators.length) { Ask your administrator: @for (a of administrators; track $index) { <span class="vx-help-who">{{ a.name || a.email }}@if (a.email && a.name) { (<a [href]="'mailto:' + a.email">{{ a.email }}</a>)}</span>@if (!$last) {, } }. } @else { Ask your administrator for help. } Quote the reference shown on any error.</span></span>
         </div>
         @if (versionText) { <div class="ui-dd-item vx-help-note vx-help-version ui-small ui-faint">{{ versionText }}</div> }
       </div>

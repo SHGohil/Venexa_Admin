@@ -33,6 +33,7 @@ describe('HeaderComponent versions in Help', () => {
 
   it('shows the release, the app build and the server build', () => {
     header.ngOnInit();
+    backend.expectOne(`${environment.backendAPIURL}/me/administrators`).flush([]);
     backend.expectOne('assets/build.json').flush({ version: '1.0.0', commit: 'abc1234' });
     backend.expectOne(`${environment.backendAPIURL}/me/version`).flush({ version: '1.0.0+def5678' });
 
@@ -41,9 +42,20 @@ describe('HeaderComponent versions in Help', () => {
 
   it('shows what it has when one of them cannot be read', () => {
     header.ngOnInit();
+    backend.expectOne(`${environment.backendAPIURL}/me/administrators`).flush('no', { status: 500, statusText: 'Error' });
     backend.expectOne('assets/build.json').flush('missing', { status: 404, statusText: 'Not Found' });
     backend.expectOne(`${environment.backendAPIURL}/me/version`).flush({ version: '1.0.0+def5678' });
 
     expect(header.versionText).toBe('server def5678');
+    expect(header.administrators).toEqual([]);
+  });
+
+  // Review 9b, week-one gaps (15 Dec 2026): with no support contact set, Help named nobody.
+  it('names the venue administrators to ask when no support contact is set', () => {
+    header.ngOnInit();
+    backend.expectOne('assets/build.json').flush({});
+    backend.expectOne(`${environment.backendAPIURL}/me/version`).flush({ version: '1.0.0' });
+    backend.expectOne(`${environment.backendAPIURL}/me/administrators`).flush([{ name: 'Asha', email: 'asha@venue.in' }, { name: null, email: null }]);
+    expect(header.administrators).toEqual([{ name: 'Asha', email: 'asha@venue.in' }]);
   });
 });

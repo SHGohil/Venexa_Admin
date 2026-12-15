@@ -45,6 +45,8 @@ export class HeaderComponent implements OnInit {
   readonly skin = inject(PrototypeSkinService);
   readonly perm = inject(PermissionService);
   readonly supportContact = environment.supportContact;
+  /** Without a support contact in config.json: the venue's administrators to ask, from the API. */
+  administrators: { name: string | null; email: string | null }[] = [];
   private readonly http = inject(HttpClient);
   /** The staff app's and the API's builds, for the Help menu: "1.0.0 · app abc1234 · server def5678" (review GL-13). */
   versionText: string | null = null;
@@ -173,6 +175,10 @@ export class HeaderComponent implements OnInit {
     }
     this.dark = this.isDark();
     this.loadVersions();
+    if (!this.supportContact) {
+      this.http.get<{ name: string | null; email: string | null }[]>(`${environment.backendAPIURL}/me/administrators`, { context: skipGlobalErrorDialog() })
+        .subscribe({ next: list => { this.administrators = (list ?? []).filter(a => a.name || a.email); }, error: () => {} });
+    }
   }
 
   private loadVersions(): void {

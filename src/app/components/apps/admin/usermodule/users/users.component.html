@@ -161,7 +161,7 @@
       @if (userForm.get('password').touched && userForm.get('password').hasError('required')) {
         <span class="ui-err">Password is required</span>
       }
-      <span class="ui-help">{{ flag === 1 ? 'At least 8 characters. Share it with them in person; they can change it with Forgot password.' : 'Leave blank to keep their current password. At least 8 characters.' }}</span>
+      <span class="ui-help">{{ flag === 1 ? 'At least 8 characters, not a common password and not their name, email or phone. Share it with them in person; they can change it with Forgot password.' : 'Leave blank to keep their current password. At least 8 characters, not a common password and not their name, email or phone.' }}</span>
       @if (userForm.get('password').touched && userForm.get('password').hasError('minlength')) {
         <span class="ui-err">At least 8 characters.</span>
       }

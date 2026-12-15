@@ -131,6 +131,7 @@
             <span class="lg-rule" id="newPasswordRule" [class.lg-rule-ok]="(resetForm.value.newPassword || '').length >= 8">
               <span class="lg-rule-mark" aria-hidden="true"></span>At least 8 characters
             </span>
+            <span class="ui-small ui-muted">Not a common password, and not your name, email or phone. A short phrase of a few words works well.</span>
             @if (resetForm.controls['newPassword'].touched && resetForm.controls['newPassword'].invalid) {
               <span class="ui-err">At least 8 characters.</span>
             }

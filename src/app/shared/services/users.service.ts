@@ -46,6 +46,11 @@ dleleteusers(id , data) {
   }
 
   /** Switches an account off: no sign-in, sessions ended, history kept. Refused (409) while they own open bookings. */
+  /** Switches two-step sign-in off for someone who lost their phone (users.manage; never your own). */
+  twoFactorOff(id: number) {
+    return this.http.post(`${environment.backendAPIURL}/Users/${id}/two-factor/off`, {});
+  }
+
   deactivate(id: number) {
     return this.http.post(`${environment.backendAPIURL}/Users/${id}/deactivate`, {});
   }

@@ -10,6 +10,14 @@ import { skipGlobalErrorDialog } from "src/app/shared/interceptors/http-error.co
 import { SessionService } from "src/app/shared/services/session.service";
 import { readStoredUser } from "src/app/shared/services/auth-token";
 import { apiErrorText } from 'src/app/shared/utils/api-error';
+import * as FileSaver from 'file-saver';
+
+/** GET api/me/two-factor */
+export interface TwoFactorStatus { enabled: boolean; enabledAt: string | null; recoveryCodesLeft: number }
+/** POST api/me/two-factor/setup */
+export interface TwoFactorSetup { secret: string; otpAuthUri: string; qrImage: string }
+type TwoFactorStep = 'status' | 'password' | 'scan' | 'codes';
+type TwoFactorPurpose = 'setup' | 'disable' | 'renew';
 
 @Component({
     selector: "app-my-account",
@@ -108,6 +116,94 @@ export class MyAccountComponent {
         this.cdr.markForCheck();
       },
     });
+  }
+
+  // ---- two-step sign-in (review 9b, week-one gaps, 15 Dec 2026) -------------------------------------------------------------
+  tf: TwoFactorStatus | null = null;
+  tfLoadFailed = false;
+  tfStep: TwoFactorStep = 'status';
+  tfPurpose: TwoFactorPurpose = 'setup';
+  tfPassword = '';
+  tfCode = '';
+  tfSetup: TwoFactorSetup | null = null;
+  /** The recovery codes, shown once after switching on or renewing. */
+  tfCodes: string[] = [];
+  tfError: string | null = null;
+  tfBusy = false;
+
+  openTwoFactor(template: TemplateRef<unknown>): void {
+    this.tfStep = 'status';
+    this.tfCodes = [];
+    this.tfSetup = null;
+    this.tfError = null;
+    // closing while the recovery codes are on screen asks first: they are not shown again
+    this.modal.open(template, { size: 'md', isDirty: () => this.tfStep === 'codes' || this.tfStep === 'scan' });
+    this.loadTwoFactor();
+  }
+
+  loadTwoFactor(): void {
+    this.tf = null;
+    this.tfLoadFailed = false;
+    this.http.get<TwoFactorStatus>(`${environment.backendAPIURL}/me/two-factor`, { context: skipGlobalErrorDialog() }).subscribe({
+      next: s => { this.tf = s; this.cdr.markForCheck(); },
+      error: () => { this.tfLoadFailed = true; this.cdr.markForCheck(); },
+    });
+  }
+
+  /** Each change asks for the password first. */
+  askPassword(purpose: TwoFactorPurpose): void {
+    this.tfPurpose = purpose;
+    this.tfPassword = '';
+    this.tfError = null;
+    this.tfStep = 'password';
+  }
+
+  submitPassword(): void {
+    if (this.tfBusy) { return; }
+    if (!this.tfPassword) { this.tfError = 'Type your current password.'; return; }
+    const body = { currentPassword: this.tfPassword };
+    const url = `${environment.backendAPIURL}/me/two-factor/` + ({ setup: 'setup', disable: 'disable', renew: 'recovery-codes' } as const)[this.tfPurpose];
+    this.tfBusy = true;
+    this.tfError = null;
+    this.http.post<any>(url, body, { context: skipGlobalErrorDialog() }).subscribe({
+      next: r => {
+        this.tfBusy = false;
+        this.tfPassword = '';
+        if (this.tfPurpose === 'setup') { this.tfSetup = r as TwoFactorSetup; this.tfCode = ''; this.tfStep = 'scan'; }
+        else if (this.tfPurpose === 'renew') { this.tfCodes = (r?.codes ?? []) as string[]; this.tfStep = 'codes'; }
+        else { this.tfStep = 'status'; this.loadTwoFactor(); this.toast.success('Two-step sign-in off', 'You sign in with your password alone now.'); }
+        this.cdr.markForCheck();
+      },
+      error: (e: HttpErrorResponse) => { this.tfBusy = false; this.tfError = apiErrorText(e, 'That did not work. Please try again.'); this.cdr.markForCheck(); },
+    });
+  }
+
+  confirmCode(): void {
+    if (this.tfBusy) { return; }
+    const code = this.tfCode.replace(/\s/g, '');
+    if (!/^\d{6}$/.test(code)) { this.tfError = 'Type the 6 digits your app shows.'; return; }
+    this.tfBusy = true;
+    this.tfError = null;
+    this.http.post<{ codes: string[] }>(`${environment.backendAPIURL}/me/two-factor/enable`, { code }, { context: skipGlobalErrorDialog() }).subscribe({
+      next: r => { this.tfBusy = false; this.tfSetup = null; this.tfCodes = r?.codes ?? []; this.tfStep = 'codes'; this.cdr.markForCheck(); },
+      error: (e: HttpErrorResponse) => { this.tfBusy = false; this.tfError = apiErrorText(e, 'That code is not right.'); this.cdr.markForCheck(); },
+    });
+  }
+
+  copyCodes(): void {
+    navigator.clipboard?.writeText(this.tfCodes.join('\n')).then(() => this.toast.success('Copied', 'Keep them somewhere safe, away from your phone.'), () => {});
+  }
+
+  downloadCodes(): void {
+    const text = ['Venexa recovery codes for ' + (this.username || 'your account'), 'Each works once, when you cannot use your authenticator app.', '', ...this.tfCodes, ''].join('\r\n');
+    FileSaver.saveAs(new Blob([text], { type: 'text/plain;charset=utf-8' }), 'venexa-recovery-codes.txt');
+  }
+
+  /** The codes are saved: back to the status, now on. */
+  doneWithCodes(): void {
+    this.tfCodes = [];
+    this.tfStep = 'status';
+    this.loadTwoFactor();
   }
 
   changepassword(){

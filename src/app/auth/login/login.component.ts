@@ -12,7 +12,7 @@ import { apiErrorText } from 'src/app/shared/utils/api-error';
 import { environment } from 'src/environments/environment';
 
 /** Which card the page shows: signing in, asking for a reset code, using it, or choosing your own password after an administrator set it. */
-type LoginMode = 'signin' | 'forgot' | 'reset' | 'choose';
+type LoginMode = 'signin' | 'forgot' | 'reset' | 'choose' | 'code';
 
 @Component({
     selector: "app-login",
@@ -56,6 +56,12 @@ export class LoginComponent {
   private pending: { userId: number; token: string; login: string; password: string } | null = null;
   chooseForm: FormGroup;
 
+  /** Two-step sign-in: the challenge the password step gave, waiting for the code from the authenticator app. */
+  private challenge: { id: string; login: string; password: string } | null = null;
+  /** The six digits from the app, or a recovery code when useRecovery is on. */
+  twoFactorCode = '';
+  useRecovery = false;
+
   constructor() {
     this.loginForm = this.fb.group({
       email: ['', [Validators.required]],
@@ -81,33 +87,80 @@ export class LoginComponent {
       this.busy = true;
       this.signInError = null;
       this.loginservice.adminLogin(user).subscribe(apidata=>{
-        const answer = apidata as { mustChangePassword?: boolean; token?: string; userdata?: { userId?: number } };
-        if (answer?.mustChangePassword && answer.token && answer.userdata?.userId) {
-          // the password was typed by an administrator: choose your own before anything else (nothing is saved yet)
+        const step = apidata as { twoFactorRequired?: boolean; challenge?: string };
+        if (step?.twoFactorRequired && step.challenge) {
+          // two-step sign-in: the code from the authenticator app comes next
           this.busy = false;
-          this.pending = { userId: answer.userdata.userId, token: answer.token, login: user.email, password: user.password };
-          this.chooseForm.reset();
+          this.challenge = { id: step.challenge, login: user.email, password: user.password };
+          this.twoFactorCode = '';
+          this.useRecovery = false;
           this.notice = null;
-          this.mode = 'choose';
+          this.mode = 'code';
           return;
         }
-
-        // The refresh token is an HttpOnly cookie now; drop it here too in case an older API still sends it in the body.
-        const saved: any = { ...(apidata as any) };
-        delete saved.refreshToken;
-        localStorage.setItem("user", JSON.stringify(saved));
-        // Load what this person may do before leaving the login page: the route guards read it, and
-        // without it every screen looks forbidden and the user lands on the fallback page.
-        // Back to the page that sent them here (a guarded address, or an expired session) when it is an address inside the app
-        // (F7: it was set but ignored); otherwise their home screen. The route guards still decide whether they may open it.
-        const returnUrl = safeReturnUrl(this.route.snapshot.queryParamMap.get('returnUrl'));
-        this.permissions.load().then(() => this.router.navigateByUrl(returnUrl ?? this.permissions.homePath())).finally(() => { this.busy = false; });
+        this.afterSignIn(apidata, user);
       },
       (error: HttpErrorResponse) => {
          this.busy = false;
          // R-41: said on the card, beside the fields, like the forgot-password refusals (a pop-up had to be dismissed first)
          this.signInError = LoginComponent.signInRefusal(error);
       })
+  }
+
+  /** Sends the authenticator (or recovery) code; signs in on success, or says why not and, after the last try, goes back. */
+  sendCode() {
+    const challenge = this.challenge;
+    if (!challenge) { this.backToSignIn(); return; }
+    const code = this.twoFactorCode.trim();
+    if (!code || (!this.useRecovery && !/^\d{6}$/.test(code.replace(/\s/g, '')))) {
+      this.notice = this.useRecovery ? 'Type one of your recovery codes.' : 'Type the 6 digits your authenticator app shows.';
+      this.noticeIsError = true;
+      return;
+    }
+    this.busy = true;
+    this.notice = null;
+    const user = { email: challenge.login, password: challenge.password };
+    this.loginservice.twoFactor(challenge.id, this.useRecovery ? null : code.replace(/\s/g, ''), this.useRecovery ? code : null).subscribe({
+      next: apidata => { this.challenge = null; this.afterSignIn(apidata, user); },
+      error: (e: HttpErrorResponse) => {
+        this.busy = false;
+        const text = apiErrorText(e, 'The code could not be checked. Please try again.');
+        if (/sign in again/i.test(text)) {
+          this.loginForm.patchValue({ password: '' });
+          this.backToSignIn(null);
+          this.signInError = text;
+          return;
+        }
+        this.notice = text;
+        this.noticeIsError = true;
+        this.twoFactorCode = '';
+      },
+    });
+  }
+
+  /** The password (and the code, with two-step sign-in) were right: choose your own password first if asked, else in. */
+  private afterSignIn(apidata: unknown, user: { email: string; password: string }) {
+    const answer = apidata as { mustChangePassword?: boolean; token?: string; userdata?: { userId?: number } };
+    if (answer?.mustChangePassword && answer.token && answer.userdata?.userId) {
+      // the password was typed by an administrator: choose your own before anything else (nothing is saved yet)
+      this.busy = false;
+      this.pending = { userId: answer.userdata.userId, token: answer.token, login: user.email, password: user.password };
+      this.chooseForm.reset();
+      this.notice = null;
+      this.mode = 'choose';
+      return;
+    }
+
+    // The refresh token is an HttpOnly cookie now; drop it here too in case an older API still sends it in the body.
+    const saved: any = { ...(apidata as any) };
+    delete saved.refreshToken;
+    localStorage.setItem("user", JSON.stringify(saved));
+    // Load what this person may do before leaving the login page: the route guards read it, and
+    // without it every screen looks forbidden and the user lands on the fallback page.
+    // Back to the page that sent them here (a guarded address, or an expired session) when it is an address inside the app
+    // (F7: it was set but ignored); otherwise their home screen. The route guards still decide whether they may open it.
+    const returnUrl = safeReturnUrl(this.route.snapshot.queryParamMap.get('returnUrl'));
+    this.permissions.load().then(() => this.router.navigateByUrl(returnUrl ?? this.permissions.homePath())).finally(() => { this.busy = false; });
   }
 
   /** Why the last sign-in was refused, shown on the card; cleared on the next attempt. */
@@ -140,6 +193,7 @@ export class LoginComponent {
   backToSignIn(message: string | null = null) {
     this.mode = 'signin';
     this.pending = null;
+    this.challenge = null;
     this.notice = message;
     this.noticeIsError = false;
     this.resetForm.reset();

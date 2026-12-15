@@ -2,3 +2,11 @@
 
 // G-22: My details dialog
 .ma-form { display: grid; gap: var(--space-3, .75rem); }
+
+/* two-step sign-in dialog */
+.ma-qr { display: block; margin: .25rem auto 1rem; border: 1px solid var(--border); border-radius: 8px; background: #fff; image-rendering: pixelated; }
+.ma-key { font-family: var(--font-mono, Consolas, monospace); letter-spacing: .06em; word-break: break-all; }
+.ma-steps { padding-left: 1.2rem; margin: 0 0 .5rem; }
+.ma-codes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .35rem 1rem; list-style: none; padding: .75rem 1rem; margin: 0 0 .75rem; border: 1px dashed var(--border); border-radius: 8px; }
+.ma-codes code { font-size: .95rem; letter-spacing: .04em; }
+.ma-code-actions { display: flex; gap: .5rem; }

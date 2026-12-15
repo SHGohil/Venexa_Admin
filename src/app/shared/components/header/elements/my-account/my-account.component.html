@@ -11,6 +11,7 @@
     </div>
     <button type="button" class="ui-dd-item ui-dd-link" (click)="openDetails(detailsDialog)"><app-svg-icon icon="user" aria-hidden="true"></app-svg-icon>My details</button>
     <button type="button" class="ui-dd-item ui-dd-link" (click)="changepassword()"><app-svg-icon icon="key" aria-hidden="true"></app-svg-icon>Change password</button>
+    <button type="button" class="ui-dd-item ui-dd-link" (click)="openTwoFactor(twoFactorDialog)"><app-svg-icon icon="lock" aria-hidden="true"></app-svg-icon>Two-step sign-in</button>
     <div class="ui-menu-sep" role="separator"></div>
     <button type="button" class="ui-dd-item ui-dd-link ui-account-out" (click)="logoutFunc()"><app-svg-icon icon="log-out" aria-hidden="true"></app-svg-icon>Sign out</button>
   </div>
@@ -59,4 +60,87 @@
       <button type="submit" class="ui-btn ui-btn-primary" [disabled]="!details || savingDetails">{{ savingDetails ? 'Saving…' : 'Save' }}</button>
     </div>
   </form>
+</ng-template>
+
+<!-- Two-step sign-in with an authenticator app (review 9b, week-one gaps) -->
+<ng-template #twoFactorDialog let-modal>
+  <div class="ui-modal-head">
+    <h6 class="ui-modal-title">Two-step sign-in</h6>
+    <button type="button" class="ui-modal-x" aria-label="Close" (click)="modal.dismiss()"></button>
+  </div>
+  <div class="ui-modal-body ma-form">
+    @switch (tfStep) {
+      @case ('status') {
+        @if (tfLoadFailed) {
+          <div class="ui-note ui-danger" role="alert">This could not be loaded. Close it and try again.</div>
+        } @else if (!tf) {
+          <div class="ui-skeleton" style="height: 120px;"></div>
+        } @else if (tf.enabled) {
+          <div class="ui-note ui-success">On since {{ tf.enabledAt | date:'d MMM yyyy' }}. Signing in asks for a code from your authenticator app after your password.</div>
+          <p class="ui-small">Recovery codes left: <b>{{ tf.recoveryCodesLeft }}</b>@if (tf.recoveryCodesLeft < 3) { <span class="ui-err"> Get new ones before you run out.</span> }</p>
+        } @else {
+          <p>Add a second step to signing in: after your password, a 6-digit code from an app on your phone (Google Authenticator, Microsoft Authenticator or similar). Someone who learns your password still cannot get in.</p>
+        }
+      }
+      @case ('password') {
+        <p>@switch (tfPurpose) { @case ('setup') { Confirm it is you to set up two-step sign-in. } @case ('renew') { Confirm it is you to get new recovery codes. The old ones stop working. } @default { Confirm it is you to switch two-step sign-in off. } }</p>
+        <form (ngSubmit)="submitPassword()">
+          <div class="ui-field">
+            <label for="tfPassword">Current password</label>
+            <input id="tfPassword" class="ui-input" type="password" name="tfPassword" [(ngModel)]="tfPassword" autocomplete="current-password">
+          </div>
+        </form>
+      }
+      @case ('scan') {
+        @if (tfSetup) {
+          <ol class="ma-steps">
+            <li>Open your authenticator app and add an account by scanning this code.</li>
+          </ol>
+          <img class="ma-qr" [src]="tfSetup.qrImage" width="200" height="200" alt="QR code to scan with your authenticator app">
+          <p class="ui-small ui-muted">Cannot scan? Type this key in the app instead: <code class="ma-key">{{ tfSetup.secret }}</code></p>
+          <ol class="ma-steps" start="2"><li>Type the 6 digits the app now shows.</li></ol>
+          <form (ngSubmit)="confirmCode()">
+            <div class="ui-field">
+              <label for="tfCode">Code from the app</label>
+              <input id="tfCode" class="ui-input" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="7" name="tfCode" [(ngModel)]="tfCode" placeholder="123456">
+            </div>
+          </form>
+        }
+      }
+      @case ('codes') {
+        <div class="ui-note ui-success">@if (tfPurpose === 'renew') { New recovery codes are ready. } @else { Two-step sign-in is on. }</div>
+        <p>Save these recovery codes somewhere safe, away from your phone. Each one works once, if you lose the phone. <b>They are not shown again.</b></p>
+        <ul class="ma-codes">@for (c of tfCodes; track c) { <li><code>{{ c }}</code></li> }</ul>
+        <div class="ma-code-actions">
+          <button type="button" class="ui-btn ui-btn-sm" (click)="copyCodes()">Copy</button>
+          <button type="button" class="ui-btn ui-btn-sm" (click)="downloadCodes()">Download</button>
+        </div>
+      }
+    }
+    @if (tfError) { <div class="ui-note ui-danger" role="alert">{{ tfError }}</div> }
+  </div>
+  <div class="ui-modal-foot">
+    @switch (tfStep) {
+      @case ('status') {
+        <button type="button" class="ui-btn" (click)="modal.dismiss()">Close</button>
+        @if (tf?.enabled) {
+          <button type="button" class="ui-btn" (click)="askPassword('renew')">New recovery codes</button>
+          <button type="button" class="ui-btn ui-btn-danger" (click)="askPassword('disable')">Switch off</button>
+        } @else if (tf) {
+          <button type="button" class="ui-btn ui-btn-primary" (click)="askPassword('setup')">Set up</button>
+        }
+      }
+      @case ('password') {
+        <button type="button" class="ui-btn" (click)="tfStep = 'status'; tfError = null">Back</button>
+        <button type="button" class="ui-btn ui-btn-primary" [disabled]="tfBusy" (click)="submitPassword()">{{ tfBusy ? 'Checking…' : 'Continue' }}</button>
+      }
+      @case ('scan') {
+        <button type="button" class="ui-btn" (click)="tfStep = 'status'; tfSetup = null; tfError = null">Cancel</button>
+        <button type="button" class="ui-btn ui-btn-primary" [disabled]="tfBusy" (click)="confirmCode()">{{ tfBusy ? 'Checking…' : 'Switch on' }}</button>
+      }
+      @case ('codes') {
+        <button type="button" class="ui-btn ui-btn-primary" (click)="doneWithCodes()">I have saved them</button>
+      }
+    }
+  </div>
 </ng-template>

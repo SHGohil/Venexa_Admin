@@ -46,6 +46,12 @@ export class LoginService {
       { headers: { Authorization: `Bearer ${token}` }, context: skipGlobalErrorDialog() });
   }
 
+  /** Two-step sign-in, step 2: the challenge from the password step and the authenticator code, or a recovery code. */
+  twoFactor(challenge: string, code: string | null, recoveryCode: string | null) {
+    return this.http.post(`${environment.backendAPIURL}/Login/two-factor`, { challenge, code, recoveryCode },
+      { context: skipGlobalErrorDialog(), withCredentials: true });
+  }
+
   /** Forgot password, step 2: the code from the email and the new password. Ends every other session. */
   resetWithCode(login: string, code: string, newPassword: string) {
     return this.http.post(`${environment.backendAPIURL}/Login/reset`, { login, code, newPassword }, { context: skipGlobalErrorDialog() });

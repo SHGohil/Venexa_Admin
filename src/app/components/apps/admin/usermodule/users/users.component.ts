@@ -351,6 +351,25 @@ switchOff(item: any) {
   });
 }
 
+/** For a lost phone with no recovery code left: they sign in with the password alone until they set it up again. */
+twoFactorOff(item: any) {
+  Swal.fire({
+    titleText: `Switch off two-step sign-in for ${item.userName}?`,
+    text: 'Do this only when they have lost the phone with their authenticator app. They will sign in with their password alone until they set it up again in My details.',
+    icon: 'warning',
+    showCancelButton: true,
+    confirmButtonText: 'Switch it off',
+    cancelButtonText: 'Keep it on',
+    customClass: { confirmButton: 'ui-swal-danger' },
+  }).then(result => {
+    if (!result.isConfirmed) return;
+    this.userservice.twoFactorOff(item.userId).subscribe(() => {
+      this.getusers();
+      this.toast.success('Two-step sign-in off', `${item.userName} can sign in with the password alone.`);
+    });
+  });
+}
+
 switchOn(item: any) {
   this.userservice.activate(item.userId).subscribe(() => {
     this.getusers();

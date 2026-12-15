@@ -156,6 +156,35 @@
         </form>
       }
 
+      @if (mode === 'code') {
+        <form class="lg-form" (ngSubmit)="sendCode()" novalidate>
+          <header class="lg-head">
+            <span class="lg-step">Two-step sign-in</span>
+            <h1>@if (useRecovery) { Use a recovery code } @else { Enter the code from your app }</h1>
+            <p>@if (useRecovery) { Each recovery code works once. } @else { Open your authenticator app and type the 6 digits it shows for Venexa. }</p>
+          </header>
+          @if (notice) {
+            <p class="login-notice" [class.login-notice-err]="noticeIsError" role="alert">{{ notice }}</p>
+          }
+          <div class="ui-field">
+            <label for="twoFactorCode">@if (useRecovery) { Recovery code } @else { Code }</label>
+            @if (useRecovery) {
+              <input id="twoFactorCode" name="twoFactorCode" class="ui-input" type="text" autocapitalize="none" spellcheck="false" autocomplete="off" placeholder="xxxxx-xxxxx" maxlength="20" [(ngModel)]="twoFactorCode" [ngModelOptions]="{standalone: true}">
+            } @else {
+              <input id="twoFactorCode" name="twoFactorCode" class="ui-input lg-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="123456" [(ngModel)]="twoFactorCode" [ngModelOptions]="{standalone: true}">
+            }
+          </div>
+          <button class="ui-btn ui-btn-primary lg-submit" type="submit" [disabled]="busy">@if (busy) { <span class="lg-spin" aria-hidden="true"></span> Checking… } @else { Sign in }</button>
+          <div class="login-row">
+            <button type="button" class="lg-back" (click)="backToSignIn()">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg>
+              Back to sign in
+            </button>
+            <button type="button" class="lg-link" (click)="useRecovery = !useRecovery; twoFactorCode = ''; notice = null">@if (useRecovery) { Use the app instead } @else { Lost your phone? Use a recovery code }</button>
+          </div>
+        </form>
+      }
+
       @if (mode === 'choose') {
         <form class="lg-form" [formGroup]="chooseForm" (ngSubmit)="choosePassword()" novalidate>
           <header class="lg-head">

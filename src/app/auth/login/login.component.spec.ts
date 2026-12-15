@@ -15,7 +15,7 @@ describe('LoginComponent: choosing your own password', () => {
 
   beforeEach(() => {
     localStorage.removeItem('user');
-    login = jasmine.createSpyObj<LoginService>('LoginService', ['adminLogin', 'chooseOwnPassword', 'requestResetCode', 'resetWithCode']);
+    login = jasmine.createSpyObj<LoginService>('LoginService', ['adminLogin', 'chooseOwnPassword', 'twoFactor', 'requestResetCode', 'resetWithCode']);
     router = jasmine.createSpyObj<Router>('Router', ['navigateByUrl']);
     router.navigateByUrl.and.resolveTo(true);
     TestBed.configureTestingModule({
@@ -69,5 +69,45 @@ describe('LoginComponent: choosing your own password', () => {
     expect(component.mode).toBe('choose');
     expect(component.noticeIsError).toBeTrue();
     expect(component.notice).toContain('most used');
+  });
+  // Two-step sign-in (review 9b, 15 Dec 2026): after the password, the code from the authenticator app or a recovery code.
+  it('asks for the app code after the password, then signs in; a recovery code goes as one', async () => {
+    login.adminLogin.and.returnValue(of({ twoFactorRequired: true, challenge: 'ch-1' }));
+    component.login();
+    expect(component.mode).toBe('code');
+    expect(localStorage.getItem('user')).toBeNull();
+
+    component.twoFactorCode = '12';
+    component.sendCode();
+    expect(login.twoFactor).not.toHaveBeenCalled();
+    expect(component.noticeIsError).toBeTrue();
+
+    login.twoFactor.and.returnValue(throwError(() => new HttpErrorResponse({ status: 400, error: 'That code is not right.' })));
+    component.twoFactorCode = '123 456';
+    component.sendCode();
+    expect(login.twoFactor).toHaveBeenCalledWith('ch-1', '123456', null);
+    expect(component.mode).toBe('code');
+    expect(component.notice).toContain('not right');
+
+    component.useRecovery = true;
+    component.twoFactorCode = 'k7m2q-x9p4r';
+    login.twoFactor.and.returnValue(of({ token: 'real-token', userdata: { userId: 7 } }));
+    component.sendCode();
+    expect(login.twoFactor).toHaveBeenCalledWith('ch-1', null, 'k7m2q-x9p4r');
+    expect(JSON.parse(localStorage.getItem('user')!).token).toBe('real-token');
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(router.navigateByUrl).toHaveBeenCalledWith('/dashboard');
+  });
+
+  it('goes back to the password when the sign-in has run out of tries', () => {
+    login.adminLogin.and.returnValue(of({ twoFactorRequired: true, challenge: 'ch-2' }));
+    component.login();
+    login.twoFactor.and.returnValue(throwError(() => new HttpErrorResponse({ status: 400, error: 'Too many wrong codes. Sign in again.' })));
+    component.twoFactorCode = '999999';
+    component.sendCode();
+    expect(component.mode).toBe('signin');
+    expect(component.signInError).toContain('Sign in again');
+    expect(component.loginForm.value.password).toBe('');
   });
 });

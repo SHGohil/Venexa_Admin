@@ -65,6 +65,7 @@
                     @if (item.isActive === false) { <span class="ui-badge ui-lost users-off" title="Cannot sign in">Off</span> }
                     @else { <span class="ui-badge ui-confirmed">Active</span> }
                     @if (item.mustChangePassword) { <span class="ui-badge ui-neutral" title="An administrator set the password; they choose their own when they next sign in">New password due</span> }
+                    @if (item.twoFactorEnabled) { <span class="ui-badge ui-neutral" title="Signs in with a password and a code from an authenticator app">Two-step</span> }
                     @if (isLocked(item)) { <span class="ui-badge ui-tentative users-locked" [title]="'Too many wrong passwords. Locked until ' + (item.lockedUntil | date:'h:mm a')">Locked</span> }
                   </span>
                 </td>
@@ -83,6 +84,9 @@
                         }
                         <!-- not on your own row: switching yourself off always failed, and deleting yourself locked you out (review A5) -->
                         @if (item.userId !== loginid) {
+                          @if (item.twoFactorEnabled) {
+                            <button type="button" class="ui-menu-item" cdkMenuItem (cdkMenuItemTriggered)="twoFactorOff(item)">Switch off two-step sign-in…</button>
+                          }
                           @if (item.isActive === false) {
                             <button type="button" class="ui-menu-item" cdkMenuItem (cdkMenuItemTriggered)="switchOn(item)">Switch on</button>
                           } @else {

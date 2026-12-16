@@ -43,7 +43,7 @@
           <tbody><tr><td colspan="6"><app-empty-state icon="search" title="The users could not be loaded" text="Please check your connection and try again."><button type="button" class="ui-btn" (click)="getusers()">Try again</button></app-empty-state></td></tr></tbody>
         }
         @if (!usersLoading && !usersFailed && !userdata?.length) {
-          <tbody><tr><td colspan="6"><app-empty-state icon="users" title="No users yet" text="Add the people who will use Venexa, each with a role."></app-empty-state></td></tr></tbody>
+          <tbody><tr><td colspan="6"><app-empty-state icon="users" title="No users yet" text="Add the people who will use TithiBook, each with a role."></app-empty-state></td></tr></tbody>
         }
         @if (!usersLoading && userdata?.length && !filteredUsers.length) {
           <tbody><tr><td colspan="6"><app-empty-state icon="search" title="No users match" text="Try another name, email or number, or show all users."><button type="button" class="ui-btn" (click)="searchTerm = ''; statusFilter = 'all'">Show all users</button></app-empty-state></td></tr></tbody>

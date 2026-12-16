@@ -195,7 +195,7 @@ export class MyAccountComponent {
   }
 
   downloadCodes(): void {
-    const text = ['Venexa recovery codes for ' + (this.username || 'your account'), 'Each works once, when you cannot use your authenticator app.', '', ...this.tfCodes, ''].join('\r\n');
+    const text = ['TithiBook recovery codes for ' + (this.username || 'your account'), 'Each works once, when you cannot use your authenticator app.', '', ...this.tfCodes, ''].join('\r\n');
     FileSaver.saveAs(new Blob([text], { type: 'text/plain;charset=utf-8' }), 'venexa-recovery-codes.txt');
   }
 

@@ -23,7 +23,7 @@ const PHRASES: Record<string, string> = {
   'role.deleted': 'deleted the role',
   'role.permissions.changed': 'changed what this role may do:',
   'settings.business.changed': 'changed the business profile',
-  'settings.modules': 'changed which parts of Venexa are on',
+  'settings.modules': 'changed which parts of TithiBook are on',
   'settings.privacy': 'changed the privacy notice',
   'settings.portal.changed': 'changed the customer page settings',
   'settings.public.changed': 'changed the website enquiry page',
@@ -77,7 +77,7 @@ export function targetText(target: string | null | undefined): string {
 }
 
 export function auditSentence(row: { actorName: string | null; action: string; target: string | null }): string {
-  const who = row.actorName?.trim() || 'Venexa';
+  const who = row.actorName?.trim() || 'TithiBook';
   const phrase = PHRASES[row.action] ?? row.action.split('.').join(' ');
   const what = targetText(row.target);
   return `${who} ${phrase}${what ? ' ' + what : ''}`.trim() + '.';

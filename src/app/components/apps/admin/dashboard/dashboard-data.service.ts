@@ -421,7 +421,7 @@ export class DashboardDataService {
     const jobs = this.failingJobs();
     if (jobs.length) {
       list.push({ key: 'jobs', tone: 'error', icon: 'activity', title: 'Background work is failing',
-        text: `${jobs.join(', ')}: reminders and messages may not be going out. Tell your Venexa support contact.` });
+        text: `${jobs.join(', ')}: reminders and messages may not be going out. Tell your TithiBook support contact.` });
     }
     const alerts = this.securityAlerts();
     if (alerts) {

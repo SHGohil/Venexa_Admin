@@ -88,10 +88,10 @@ export class HeaderComponent implements OnInit {
   /** The current page's name: its menu title, or on a detail page the route's own title ("Event payments"). */
   get crumbTitle(): string {
     const item = this.menuItem;
-    const routeTitle = (this.titles.getTitle() || "").replace(/\s*·\s*Venexa\s*$/, "").trim();
+    const routeTitle = (this.titles.getTitle() || "").replace(/\s*·\s*TithiBook\s*$/, "").trim();
     const url = this.router.url.split(/[?#]/)[0];
     if (item && (!this.crumbParent || url === item.path)) { return item.title ?? routeTitle; }
-    return routeTitle || item?.title || "Venexa";
+    return routeTitle || item?.title || "TithiBook";
   }
 
   @ViewChild("menuButton") private menuButton?: { nativeElement: HTMLElement };

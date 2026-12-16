@@ -120,7 +120,7 @@ export class DataImportComponent implements OnInit {
   }
 
   downloadTemplate(): void {
-    this.api.template(this.kind).subscribe(blob => FileSaver.saveAs(blob, `venexa-${this.kind}-template.csv`));
+    this.api.template(this.kind).subscribe(blob => FileSaver.saveAs(blob, `tithibook-${this.kind}-template.csv`));
   }
 
   /** Check (nothing saved) or import (saved only when clean). */

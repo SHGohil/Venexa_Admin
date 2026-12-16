@@ -12,7 +12,7 @@ import { InsightsComponent } from './insights/insights.component';
 
 /** R-33: Business reports (the only area that needs the chart library). Loaded only when one of its addresses is first opened (shared/routes/routes.ts). */
 const routes: Routes = [
-    {path:'insights', title:'Business reports · Venexa', component:InsightsComponent, canActivate:[PermissionGuard], data:{permission:'reports.view'}},
+    {path:'insights', title:'Business reports · TithiBook', component:InsightsComponent, canActivate:[PermissionGuard], data:{permission:'reports.view'}},
 ];
 
 @NgModule({

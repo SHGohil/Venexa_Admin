@@ -9,7 +9,7 @@ export interface SettingsGroup { name: string; text: string; links: SettingsLink
 
 export const SETTINGS_GROUPS: SettingsGroup[] = [
   { name: 'Your venue', text: 'The business, its halls and slots, and the dates and tasks every event shares.', links: [
-    { path: '/settings/setup', title: 'Getting Set Up', permission: 'settings.manage', icon: 'list-check', text: 'What a new venue needs before its first booking, step by step, and the parts of Venexa you use.' },
+    { path: '/settings/setup', title: 'Getting Set Up', permission: 'settings.manage', icon: 'list-check', text: 'What a new venue needs before its first booking, step by step, and the parts of TithiBook you use.' },
     { path: '/settings/business', title: 'Business Profile', permission: 'settings.manage', icon: 'briefcase', text: 'Name, address, GST and PAN, logo, document numbers, quote validity and hold length, bank details.' },
     { path: '/settings/master-data', title: 'Master Data', permission: 'lookups.manage', icon: 'database', text: 'Venues, time slots, food and event types, payment modes, dishes, lead sources and lost reasons.' },
     { path: '/settings/rooms', title: 'Rooms', permission: 'lookups.manage', icon: 'layers', text: 'Halls sold in parts, and the setup and clearing-up time kept free around events.' },

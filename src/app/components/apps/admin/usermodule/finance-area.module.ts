@@ -27,18 +27,18 @@ import { VendorsComponent } from './vendors/vendors.component';
 
 /** R-33: Finance: quotes, invoices, payments, credit notes, cancellations and accounts export. Loaded only when one of its addresses is first opened (shared/routes/routes.ts). */
 const routes: Routes = [
-    {path:'quotes', title:'Quotes · Venexa', component:QuotesComponent, canActivate:[PermissionGuard], data:{permission:'quotes.view'}},
-    {path:'accounting', title:'Accounts export · Venexa', component:AccountingComponent, canActivate:[PermissionGuard], data:{permission:'accounting.export'}},
-    {path:'vendors', title:'Vendors & costs · Venexa', component:VendorsComponent, canActivate:[PermissionGuard], data:{permission:'vendors.view'}},
-    {path:'payments', title:'Payments · Venexa', component:PaymentsComponent, canActivate:[PermissionGuard], data:{permission:'payments.view'}},
-    {path:'payments/received', title:'Money received · Venexa', component:PeriodLedgerComponent, canActivate:[PermissionGuard], data:{permission:'payments.view', mode:'payments'}},
-    {path:'credit-notes', title:'Credit notes · Venexa', component:PeriodLedgerComponent, canActivate:[PermissionGuard], data:{permission:'invoices.view', mode:'credits'}},
-    {path:'payments/event/:id', title:'Event payments · Venexa', component:PaymentLedgerComponent, canActivate:[PermissionGuard], data:{permission:'payments.view'}},
-    {path:'cancellations', title:'Cancellations · Venexa', component:CancellationsComponent, canActivate:[PermissionGuard], data:{permission:'reports.view'}},
-    {path:'payments/:id/receipt', title:'Receipt · Venexa', component:PaymentReceiptComponent, canActivate:[PermissionGuard], data:{permission:'payments.view'}},
-    {path:'invoices', title:'Invoices · Venexa', component:InvoicesComponent, canActivate:[PermissionGuard], data:{permission:'invoices.view'}},
-    {path:'invoices/:id', title:'Invoice · Venexa', component:InvoiceViewComponent, canActivate:[PermissionGuard], data:{permission:'invoices.view'}},
-    {path:'quotes/:id/print', title:'Quote · Venexa', component:QuotePrintComponent, canActivate:[PermissionGuard], data:{permission:'quotes.view'}},
+    {path:'quotes', title:'Quotes · TithiBook', component:QuotesComponent, canActivate:[PermissionGuard], data:{permission:'quotes.view'}},
+    {path:'accounting', title:'Accounts export · TithiBook', component:AccountingComponent, canActivate:[PermissionGuard], data:{permission:'accounting.export'}},
+    {path:'vendors', title:'Vendors & costs · TithiBook', component:VendorsComponent, canActivate:[PermissionGuard], data:{permission:'vendors.view'}},
+    {path:'payments', title:'Payments · TithiBook', component:PaymentsComponent, canActivate:[PermissionGuard], data:{permission:'payments.view'}},
+    {path:'payments/received', title:'Money received · TithiBook', component:PeriodLedgerComponent, canActivate:[PermissionGuard], data:{permission:'payments.view', mode:'payments'}},
+    {path:'credit-notes', title:'Credit notes · TithiBook', component:PeriodLedgerComponent, canActivate:[PermissionGuard], data:{permission:'invoices.view', mode:'credits'}},
+    {path:'payments/event/:id', title:'Event payments · TithiBook', component:PaymentLedgerComponent, canActivate:[PermissionGuard], data:{permission:'payments.view'}},
+    {path:'cancellations', title:'Cancellations · TithiBook', component:CancellationsComponent, canActivate:[PermissionGuard], data:{permission:'reports.view'}},
+    {path:'payments/:id/receipt', title:'Receipt · TithiBook', component:PaymentReceiptComponent, canActivate:[PermissionGuard], data:{permission:'payments.view'}},
+    {path:'invoices', title:'Invoices · TithiBook', component:InvoicesComponent, canActivate:[PermissionGuard], data:{permission:'invoices.view'}},
+    {path:'invoices/:id', title:'Invoice · TithiBook', component:InvoiceViewComponent, canActivate:[PermissionGuard], data:{permission:'invoices.view'}},
+    {path:'quotes/:id/print', title:'Quote · TithiBook', component:QuotePrintComponent, canActivate:[PermissionGuard], data:{permission:'quotes.view'}},
 ];
 
 @NgModule({

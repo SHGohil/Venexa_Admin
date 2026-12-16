@@ -1,9 +1,12 @@
 <div class="lg">
   <!-- the brand side: the product in a sentence. Hidden on a phone, where the mark sits above the form instead. -->
-  <aside class="lg-brand" aria-label="About Venexa">
+  <aside class="lg-brand" aria-label="About TithiBook">
     <div class="lg-brand-top">
-      <img src="assets/brand/venexa-mark-luxe.svg" width="44" height="44" alt="">
-      <span class="lg-word">Venexa</span>
+      <img src="assets/brand/tithibook-mark.svg" width="44" height="44" alt="">
+      <span class="lg-wordstack">
+        <span class="lg-word">TithiBook</span>
+        <span class="lg-tagline">Date pakka, hisaab pakka.</span>
+      </span>
     </div>
     <div class="lg-brand-mid">
       <p class="lg-kicker">Venue management</p>
@@ -21,13 +24,16 @@
   <main class="lg-main">
     <div class="lg-panel">
       <div class="lg-mobile-mark" aria-hidden="true">
-        <img src="assets/brand/venexa-mark-luxe.svg" width="40" height="40" alt="">
-        <span class="lg-word">Venexa</span>
+        <img src="assets/brand/tithibook-mark.svg" width="40" height="40" alt="">
+        <span class="lg-wordstack">
+          <span class="lg-word">TithiBook</span>
+          <span class="lg-tagline">Date pakka, hisaab pakka.</span>
+        </span>
       </div>
 
       @if (configProblem) {
         <p class="login-notice login-notice-err lg-config-err" role="alert">
-          <b>This site is not set up yet.</b> {{ configProblem }} Signing in will not work until it is fixed: ask whoever installed Venexa.
+          <b>This site is not set up yet.</b> {{ configProblem }} Signing in will not work until it is fixed: ask whoever installed TithiBook.
         </p>
       }
       @if (mode === 'signin') {
@@ -161,7 +167,7 @@
           <header class="lg-head">
             <span class="lg-step">Two-step sign-in</span>
             <h1>@if (useRecovery) { Use a recovery code } @else { Enter the code from your app }</h1>
-            <p>@if (useRecovery) { Each recovery code works once. } @else { Open your authenticator app and type the 6 digits it shows for Venexa. }</p>
+            <p>@if (useRecovery) { Each recovery code works once. } @else { Open your authenticator app and type the 6 digits it shows for TithiBook. }</p>
           </header>
           @if (notice) {
             <p class="login-notice" [class.login-notice-err]="noticeIsError" role="alert">{{ notice }}</p>
@@ -227,6 +233,6 @@
         </form>
       }
     </div>
-    <p class="lg-legal" aria-hidden="true">Venexa · venue management</p>
+    <p class="lg-legal" aria-hidden="true">TithiBook · venue management</p>
   </main>
 </div>

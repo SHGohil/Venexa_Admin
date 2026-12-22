@@ -10,7 +10,7 @@
             @if (hoursLeft !== null && hoursLeft < 24) { <span class="hi-soon">(within a day)</span> }
           }
         </span>
-        @if (perm.has('holds.manage') && id !== null) {
+        @if (perm.has('holds.manage') && id !== null && !taken.length) {
           <button type="button" class="ui-btn ui-btn-sm" (click)="extend()" [disabled]="extending">{{ extending ? 'Extending…' : 'Extend hold' }}</button>
         }
       } @else if (alreadyHeld) {
@@ -19,6 +19,22 @@
         <span class="ui-small">A hold starts when you save. If it is not confirmed in time, the enquiry goes back to Open.</span>
       }
     </div>
+
+    @if (taken.length) {
+      <div class="hi-warn hi-taken" role="alert">
+        <b>{{ alreadyHeld ? 'This date has been taken.' : 'This slot is already booked.' }}</b>
+        A confirmed booking holds this venue, slot and day:
+        <ul>
+          @for (booking of taken; track booking.eventsId) {
+            <li>
+              {{ booking.guestName || 'Guest' }}
+              <span class="ui-faint">(booking no. {{ booking.eventsId }}{{ booking.personName ? ', ' + booking.personName : '' }})</span>
+            </li>
+          }
+        </ul>
+        <span class="ui-small">{{ alreadyHeld ? 'This hold can no longer be confirmed or extended. Move it to another date, hall or slot, or let it go.' : 'Choose another date, hall or slot to hold.' }}</span>
+      </div>
+    }
 
     @if (others.length) {
       <div class="hi-warn" role="alert">

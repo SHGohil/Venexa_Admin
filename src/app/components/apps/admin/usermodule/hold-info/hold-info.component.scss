@@ -28,3 +28,10 @@
 
   ul { margin: 0.25rem 0; padding-left: 1.1rem; }
 }
+
+/* A confirmed booking holds the slot (GAP-10): stronger than the warning about other holds. */
+.hi-taken {
+  background: var(--lost-soft);
+  border-color: color-mix(in srgb, var(--lost) 35%, transparent);
+  color: var(--lost-ink, inherit);
+}

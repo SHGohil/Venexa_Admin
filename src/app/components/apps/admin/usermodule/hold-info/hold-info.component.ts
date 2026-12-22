@@ -8,7 +8,8 @@ import { localDay } from 'src/app/shared/utils/local-day';
 
 /**
  * Shown in the event edit dialogs while the status is Tentative: when the hold lapses, a button to extend
- * it, and a warning if a colleague already holds the same venue, time slot and day. It only warns.
+ * it, and a warning if a colleague already holds the same venue, time slot and day. It only warns. A confirmed
+ * booking on the slot is shown first (GAP-10): the hold can no longer be confirmed, so it is not offered more time.
  */
 @Component({
   selector: 'app-hold-info',
@@ -33,7 +34,10 @@ export class HoldInfoComponent implements OnChanges {
    *  old version was refused as "changed by someone else" on its next save (review N-UI-4, 13 Dec 2026). */
   @Output() extended = new EventEmitter<{ holdExpiresAt: string; rowVersion?: string | null }>();
 
+  /** Other holds on the slot. */
   others: HoldRow[] = [];
+  /** Confirmed bookings that hold the slot (GAP-10). */
+  taken: HoldRow[] = [];
   extending = false;
 
   private readonly holds = inject(HoldsService);
@@ -70,11 +74,16 @@ export class HoldInfoComponent implements OnChanges {
     const times = (Array.isArray(this.timeIds) ? this.timeIds : []).filter(t => t !== '' && t != null);
     if (!this.isTentative || !this.date || !venues.length || !times.length || !this.perm.has('availability.view')) {
       this.others = [];
+      this.taken = [];
       return;
     }
     this.holds.others(venues, times, dayText(this.date), this.id, this.endDate ? dayText(this.endDate) : null).subscribe({
-      next: rows => { this.others = rows; this.cdr.markForCheck(); },
-      error: () => { this.others = []; this.cdr.markForCheck(); },
+      next: rows => {
+        this.taken = rows.filter(row => row.confirmed);
+        this.others = rows.filter(row => !row.confirmed);
+        this.cdr.markForCheck();
+      },
+      error: () => { this.others = []; this.taken = []; this.cdr.markForCheck(); },
     });
   }
 

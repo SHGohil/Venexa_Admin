@@ -4,13 +4,15 @@ import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { skipGlobalErrorDialog } from '../interceptors/http-error.context';
 
-/** Another tentative hold on the slot being looked at. */
+/** Another tentative hold on the slot being looked at, or (`confirmed`) the confirmed booking that holds it (GAP-10). */
 export interface HoldRow {
   eventsId: number;
   guestName: string | null;
   personName: string | null;
   eventDate: string | null;
   holdExpiresAt: string | null;
+  /** A confirmed booking holds the slot: a hold there cannot be confirmed or extended. These rows come first. */
+  confirmed?: boolean;
 }
 
 /** Tentative holds: who else holds a slot, and giving a hold more time. */

@@ -7,7 +7,7 @@ import { CalenderService, EditRule } from 'src/app/shared/services/calender.serv
 import { EventDataService } from 'src/app/shared/services/event-data.service';
 import { ReportsService } from 'src/app/shared/services/reports.service';
 import { ToastService } from 'src/app/shared/services/toast.service';
-import { confirmedBookingHelp } from 'src/app/shared/utils/confirmed-booking-help';
+import { confirmedLockNote } from 'src/app/shared/utils/confirmed-booking-help';
 import { LeadSource, LeadSourcesService } from 'src/app/shared/services/lead-sources.service';
 import { LostReason, LostReasonsService } from 'src/app/shared/services/lost-reasons.service';
 import { PermissionService } from 'src/app/shared/services/permission.service';
@@ -153,6 +153,7 @@ export class EditeventComponent implements OnInit {
     if (!this.undated) this.form.controls.eventDate.disable({ emitEvent: false });
     this.applyStatusRules();
     this.form.controls.eventStatusId.valueChanges.subscribe(() => this.applyStatusRules());
+    if (this.confirmed) this.lockConfirmedFields();
     this.lockIfReadOnly();
 
     // The pick lists: one failing leaves that list empty rather than the whole dialog broken.
@@ -198,23 +199,39 @@ export class EditeventComponent implements OnInit {
     return value != null && value !== '' ? Number(value) : null;
   }
 
-  /** A confirmed booking is not changed from this dialog (as before): it is cancelled or changed through approvals. */
+  /** The booking was confirmed when the dialog opened. */
+  get confirmed(): boolean { return this.savedStatus === 2; }
+
+  /**
+   * Nothing can be changed here: the API's edit rule says so (no edit permission, or a move of it waits for approval). A confirmed
+   * booking is no longer read-only (GAP-01, owner's decision D1, 22 Dec 2026): its details can be corrected, saved directly or sent
+   * for approval by the same rule as any booking; only the fields `lockConfirmedFields` names stay locked.
+   */
   get readOnly(): boolean {
-    return this.savedStatus === 2 || this.rule?.canEdit === false;
+    return this.rule?.canEdit === false;
+  }
+
+  /**
+   * A confirmed booking's days, halls and slots change only with Move, which takes the run of show, tasks and payment plan along and
+   * shows what the new halls cost (the API refuses new days here; halls and slots are the owner's choice, D1). Its status is changed by
+   * Cancel booking, which settles the money. The first day is locked for every dated booking already.
+   */
+  private lockConfirmedFields(): void {
+    const c = this.form.controls;
+    for (const control of [c.eventEndDate, c.eventStatusId, c.venueIds, c.eventTimeIds]) control.disable({ emitEvent: false });
   }
 
   /** Moving is offered to anyone who may change bookings: directly, or by asking for approval (GAP-03). */
   get canMove(): boolean { return this.perm.has('events.edit.direct') || this.perm.has('events.edit.request'); }
 
-  /** Why the first day is locked and what to use instead, in this person's words (it said "move the booking" to everyone). */
+  /** Why the first day (and on a confirmed booking the halls and slots) is locked and what to use instead, in this person's words. */
   get moveHelp(): string {
-    return this.perm.has('events.edit.direct')
-      ? 'The first day is not changed in this form. To change it, move the booking:'
-      : 'The first day is not changed in this form. To change it, ask for a move; it goes for approval:';
+    const what = this.confirmed ? 'To change its dates, halls or slots' : 'The first day is not changed in this form. To change it';
+    return this.perm.has('events.edit.direct') ? `${what}, move the booking:` : `${what}, ask for a move; it goes for approval:`;
   }
 
-  /** What can be done with a confirmed booking instead, naming only what this person may do (GAP-03). */
-  get confirmedHint(): string { return confirmedBookingHelp(this.perm); }
+  /** Above the form of a confirmed booking: what is locked there and why (GAP-01). */
+  get confirmedNote(): string { return confirmedLockNote(this.perm); }
 
   /** A booking that cannot be changed here shows its fields locked: they could be typed in, and Save then did nothing. */
   private lockIfReadOnly(): void {

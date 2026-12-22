@@ -1,16 +1,30 @@
 /** The part of `PermissionService` this needs, so it can be tested with a plain object. */
 export interface GrantCheck { has(key: string): boolean; }
 
+/** How this person changes a booking: straight away, by asking for approval, or not at all (the API's rule, by permission only). */
+function editMode(perm: GrantCheck): 'direct' | 'request' | 'none' {
+  if (perm.has('events.edit.direct')) return 'direct';
+  return perm.has('events.edit.request') ? 'request' : 'none';
+}
+
+const mayCancel = (perm: GrantCheck) => perm.has('events.cancel') && perm.has('payments.view');
+
 /**
- * What can be done with a confirmed booking, which is not edited directly, naming only what this person may do (GAP-03). The booking
- * page and the edit dialog told everyone to move it, cancel it or ask through Approvals; a seller whose edits wait for approval could
- * do none of those (Approvals is where requests are decided, not made).
+ * Under a confirmed booking on its page: what this person may do with it, and nothing they may not (GAP-03 and GAP-01). Its details
+ * can be corrected (owner's decision D1, 22 Dec 2026); its dates, halls and slots change only with Move, which takes the run of show,
+ * tasks and payment plan along and shows what the new halls cost; it is called off with Cancel booking, which settles the money.
  */
 export function confirmedBookingHelp(perm: GrantCheck): string {
-  const ways: string[] = [];
-  if (perm.has('events.edit.direct')) ways.push('move it to another date');
-  else if (perm.has('events.edit.request')) ways.push('ask for a move, which goes for approval');
-  if (perm.has('events.cancel') && perm.has('payments.view')) ways.push('cancel it from its payments page');
-  const lead = 'A confirmed booking is not edited directly.';
-  return ways.length ? `${lead} You can ${ways.join(' or ')}.` : lead;
+  const lines: string[] = [];
+  const mode = editMode(perm);
+  if (mode === 'direct') lines.push('Correct its details with Edit booking. Its dates, halls and slots change with Move to another date.');
+  if (mode === 'request') lines.push('Ask for a change to its details with Request a change, or for other dates, halls or slots with Request a move. Both go for approval.');
+  if (mayCancel(perm)) lines.push('To call it off, cancel it from its payments page.');
+  return lines.length ? lines.join(' ') : 'You can see this booking but not change it.';
+}
+
+/** In the edit dialog of a confirmed booking: which fields are locked there, and where those changes are made instead (GAP-01). */
+export function confirmedLockNote(perm: GrantCheck): string {
+  const note = 'This booking is confirmed, so its dates, halls, slots and status are locked here.';
+  return mayCancel(perm) ? `${note} To call it off, cancel it from its payments page.` : note;
 }

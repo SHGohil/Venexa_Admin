@@ -1,6 +1,8 @@
 <div class="ui-modal-body">
   @if (readOnly) {
-    <p class="ui-note ee-note" role="note">{{ rule?.canEdit === false ? rule.message : confirmedHint }}</p>
+    <p class="ui-note ee-note" role="note">{{ rule?.message }}</p>
+  } @else if (confirmed) {
+    <p class="ui-note ee-note ee-confirmed" role="note">{{ confirmedNote }}</p>
   }
   @if (event?.eventsId && event?.eventStatusId !== 3 && !undated && canMove) {
     <div class="ee-move">
@@ -111,6 +113,7 @@
       <label for="ee-guestCount">Expected guests</label>
       <input id="ee-guestCount" class="ui-input" type="number" min="1" max="100000" inputmode="numeric" formControlName="guestCount">
       @if (form.controls.guestCount.invalid && form.controls.guestCount.touched) { <span class="ui-err">Enter at least 1 guest, or leave it blank.</span> }
+      @else if (confirmed) { <span class="ui-help">This does not change the quote. Revise the quote if the price should change.</span> }
     </div>
 
     <div class="ui-field">
@@ -174,9 +177,6 @@
 
   @if (showRule) {
     <div class="ui-note ee-rule" [class.ui-warn]="needsApproval" [class.ee-rule-approval]="needsApproval" role="note">{{ rule?.message }}</div>
-  }
-  @if (rule && rule.canEdit === false) {
-    <p class="ui-note ee-note" role="note">{{ rule.message }}</p>
   }
 
   @if (error) {

@@ -152,6 +152,62 @@ test.describe('editing a booking', () => {
     expect(problems.failed).toEqual([]);
   });
 
+  // GAP-01 (owner's decision D1, 22 Dec 2026): a confirmed booking's details can be corrected; dates, status, halls and slots stay locked.
+  test('a confirmed booking is corrected from its page, with its dates, status, halls and slots locked, and its function sheet asks for reissue', async ({ page }) => {
+    await signInQuick(page);
+    const problems = watch(page);
+    const guest = `E2E Confirmed ${unique()}`;
+    const id = await newEvent({ guest, day: 240, status: 2, venue: '3', slot: '2' });
+    await a.put(`/FunctionSheets/event/${id}`, { setupStyle: 'Banquet', counts: [{ meal: 'Dinner', guests: 120 }] });
+    await a.post(`/FunctionSheets/event/${id}/issue`, {});
+
+    await page.goto(`/#/bookings/${id}`);
+    await page.getByRole('button', { name: 'Edit booking', exact: true }).click();
+    await expect(page.locator('.ee-confirmed')).toContainText('dates, halls, slots and status are locked');
+    for (const field of ['#ee-eventDate', '#ee-eventEndDate', '#ee-eventStatusId']) await expect(page.locator(field)).toBeDisabled();
+    await expect(page.locator('ng-select[formcontrolname=venueIds]')).toHaveClass(/ng-select-disabled/);
+    await expect(page.locator('ng-select[formcontrolname=eventTimeIds]')).toHaveClass(/ng-select-disabled/);
+    await page.locator('#ee-guestCount').fill('300');
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(page.locator('#ee-guestCount'), 'the dialog closes').toHaveCount(0);
+
+    const saved = await a.get(`/Events/${id}`);
+    expect(saved.guestCount).toBe(300);
+    expect(saved.eventStatusId, 'still confirmed').toBe(2);
+    expect((await a.get(`/EventHistory/by-event/${id}`)).map((h: any) => h.changeType)).toContain('Updated');
+    expect((await a.get(`/FunctionSheets/event/${id}`)).state, 'the kitchen is told the numbers changed').toBe('Needs reissue');
+    expect(problems.failed).toEqual([]);
+  });
+
+  test('a seller\'s correction of a confirmed booking goes for approval, and applies once it is approved', async ({ page, browser }) => {
+    const guest = `E2E Confirmed Seller ${unique()}`;
+    const id = await newEvent({ guest, day: 241, status: 2, venue: '3', slot: '3' });
+
+    await signIn(page, 'e2e_seller');   // events.edit.request: their changes wait for approval
+    const problems = watch(page);
+    await page.goto(`/#/bookings/${id}`);
+    await page.getByRole('button', { name: 'Request a change', exact: true }).click();
+    await expect(page.locator('.ee-rule-approval')).toContainText('sent for approval');
+    await expect(page.locator('#ee-eventStatusId')).toBeDisabled();
+    await page.locator('#ee-guestCount').fill('250');
+    await page.getByRole('button', { name: 'Send for approval' }).click();
+    await expect(page.locator('.toast-item')).toContainText('Sent for approval');
+    expect((await a.get(`/Events/${id}`)).guestCount, 'unchanged until it is approved').toBe(120);
+    const request = (await a.get('/EventChangeRequests?status=pending')).pending.find((r: any) => r.eventsId === id);
+    expect(request?.kind).toBe('Edit');
+    expect(problems.failed).toEqual([]);
+
+    const context = await browser.newContext();
+    const admin = await context.newPage();
+    await signInQuick(admin);
+    await admin.goto('/#/settings/approvals');
+    await admin.locator('tr.cr-row', { hasText: guest }).click();
+    await admin.getByRole('dialog').getByRole('button', { name: 'Approve request' }).click();
+    await expect(admin.locator('.toast-item', { hasText: 'Approved' })).toBeVisible();
+    await context.close();
+    expect((await a.get(`/Events/${id}`)).guestCount).toBe(250);
+  });
+
   test('the edit dialog scrolls on a short screen, so the whole form and its buttons can be reached', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 600 });
     await signInQuick(page);

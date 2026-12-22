@@ -42,7 +42,7 @@ export class BookingDetailComponent implements OnInit, OnDestroy {
   failed: 'missing' | 'error' | null = null;
   rule: EditRule | null = null;
 
-  /** Under a confirmed booking: what this person may do instead of editing it (GAP-03: it named Approvals to everyone). */
+  /** Under a confirmed booking: what this person may do with it (GAP-03: it named Approvals to everyone; GAP-01: its details can be edited). */
   get confirmedHelp(): string { return confirmedBookingHelp(this.perm); }
 
   ledger: EventLedger | null = null;

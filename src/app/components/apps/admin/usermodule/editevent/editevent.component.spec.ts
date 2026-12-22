@@ -80,3 +80,75 @@ describe('EditeventComponent with an enquiry that has no date yet', () => {
     expect(component.form.controls.eventDate.disabled).toBeTrue();
   });
 });
+
+/**
+ * GAP-01 (22 Dec 2026, owner's decision D1): a confirmed booking was read-only here, so a wrong phone number or a new guest count
+ * could not be corrected anywhere. Its details can now be edited (saved directly or sent for approval by the API's edit rule); its
+ * dates, status, halls and slots stay locked, because Move and Cancel booking change those with everything that hangs off them.
+ */
+describe('EditeventComponent with a confirmed booking', () => {
+  const saveUrl = `${environment.backendAPIURL}/Events/32`;
+  const ruleUrl = `${environment.backendAPIURL}/Events/32/edit-rule`;
+  let component: EditeventComponent;
+  let backend: HttpTestingController;
+
+  const booking = (eventStatusId: number) => ({
+    eventsId: 32, rowVersion: 'AAAA', personName: 'Asha', guestName: 'Ravi', phonenumber: '9811111111',
+    eventDate: '2027-03-10T00:00:00', eventEndDate: '2027-03-11T00:00:00', eventType: { eventTypeId: 1 }, eventStatusId,
+    venueIds: '6', eventTimeIdslist: [{ eventTimeId: 2 }], eventFoodTypeId: 1, guestCount: 120, comment: 'Stage at the north end',
+  });
+
+  const open = (event: any) => {
+    component = TestBed.createComponent(EditeventComponent).componentInstance;
+    component.event = event;
+    component.ngOnInit();
+  };
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      declarations: [EditeventComponent],
+      schemas: [NO_ERRORS_SCHEMA],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]),
+        { provide: ToastService, useValue: jasmine.createSpyObj<ToastService>('ToastService', ['success', 'error']) },
+        { provide: ModalService, useValue: jasmine.createSpyObj<ModalService>('ModalService', ['open', 'dismissAll']) },
+        { provide: PermissionService, useValue: { has: (key: string) => key === 'events.edit.direct' } }],
+    });
+    backend = TestBed.inject(HttpTestingController);
+  });
+
+  it('opens for editing with only the dates, status, halls and slots locked, and saves a new guest count with those unchanged', () => {
+    open(booking(2));
+    expect(component.readOnly).toBeFalse();
+    const c = component.form.controls;
+    expect([c.eventDate, c.eventEndDate, c.eventStatusId, c.venueIds, c.eventTimeIds].every(control => control.disabled)).toBeTrue();
+    expect([c.guestName, c.phonenumber, c.guestCount, c.eventFoodtypeId, c.comment].every(control => control.enabled)).toBeTrue();
+    expect(component.confirmedNote).toContain('dates, halls, slots and status are locked');
+    expect(component.moveHelp).toBe('To change its dates, halls or slots, move the booking:');
+
+    c.guestCount.setValue('300');
+    component.save();
+    const sent = backend.expectOne(r => r.method === 'POST' && r.url === saveUrl);
+    expect(sent.request.body).toEqual(jasmine.objectContaining({
+      guestCount: 300, eventDate: '2027-03-10', eventEndDate: '2027-03-11', eventStatusId: 2, venueIds: '6', eventTimeIds: '2', rowVersion: 'AAAA',
+    }));
+  });
+
+  it('locks every field, and saves nothing, when the edit rule says this person cannot change the booking', () => {
+    open(booking(2));
+    backend.expectOne(r => r.method === 'GET' && r.url === ruleUrl).flush({
+      canEdit: false, needsApproval: true, hasPendingRequest: true, pendingRequestBy: 'you', pendingSince: null,
+      message: 'A move asked for by you is waiting for approval. Other changes can be asked for once it has been decided.',
+    });
+    expect(component.readOnly).toBeTrue();
+    expect(component.form.disabled).toBeTrue();
+    component.save();
+    backend.expectNone(r => r.method === 'POST' && r.url === saveUrl);
+  });
+
+  it('leaves the halls, slots, status and last day of a booking that is not confirmed open to change', () => {
+    open(booking(1));
+    const c = component.form.controls;
+    expect([c.eventEndDate, c.eventStatusId, c.venueIds, c.eventTimeIds].every(control => control.enabled)).toBeTrue();
+    expect(component.moveHelp).toBe('The first day is not changed in this form. To change it, move the booking:');
+  });
+});

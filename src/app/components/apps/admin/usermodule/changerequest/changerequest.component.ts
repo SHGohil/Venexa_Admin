@@ -70,6 +70,11 @@ export class ChangerequestComponent implements OnInit {
     return id == null ? '' : this.lostReasonNames.get(id) ?? `#${id}`;
   }
 
+  /** A request to move the booking to another date (GAP-03), rather than an edit of its details. */
+  isMove(request: any): boolean {
+    return request?.kind === 'Move';
+  }
+
   /** The calendar day of a date value, so the same day sent with or without a time compares equal. */
   day(value: string | null | undefined): string | null {
     return value ? String(value).split('T')[0] : null;
@@ -223,11 +228,12 @@ else{
     // Both outcomes used to report "Event Updated Successfully". A decline does
     // not update the event at all - the API leaves it untouched - so saying it
     // was updated told the reviewer the opposite of what happened.
+    const move = this.isMove(val);
     this.toast.success(
       this.isapproved ? 'Approved' : 'Declined',
       this.isapproved
-        ? 'The change request was approved and the event has been updated.'
-        : 'The change request was declined. The event is unchanged.',
+        ? move ? 'The booking was moved to the new date, with its run of show, tasks and payment plan.' : 'The change request was approved and the event has been updated.'
+        : move ? 'The move was declined. The booking stays on its date.' : 'The change request was declined. The event is unchanged.',
     );
     this.modalService.dismissAll();
     this.getspecialdates();

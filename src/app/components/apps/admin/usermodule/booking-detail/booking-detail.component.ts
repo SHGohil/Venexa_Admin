@@ -8,6 +8,7 @@ import { ToastService } from 'src/app/shared/services/toast.service';
 import { BookingHistoryRow, BookingHistoryService } from 'src/app/shared/services/booking-history.service';
 import { PermissionService } from 'src/app/shared/services/permission.service';
 import { ModalService } from 'src/app/shared/services/modal.service';
+import { confirmedBookingHelp } from 'src/app/shared/utils/confirmed-booking-help';
 import { EventVendorCostsComponent } from '../event-vendor-costs/event-vendor-costs.component';
 import { mayRecordFinalCount } from '../event-final-count/event-final-count.component';
 
@@ -40,6 +41,10 @@ export class BookingDetailComponent implements OnInit, OnDestroy {
   loading = true;
   failed: 'missing' | 'error' | null = null;
   rule: EditRule | null = null;
+
+  /** Under a confirmed booking: what this person may do instead of editing it (GAP-03: it named Approvals to everyone). */
+  get confirmedHelp(): string { return confirmedBookingHelp(this.perm); }
+
   ledger: EventLedger | null = null;
   ledgerFailed = false;
   invoices: InvoiceRow[] | null = null;

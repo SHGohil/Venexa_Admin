@@ -7,6 +7,7 @@ import { CalenderService, EditRule } from 'src/app/shared/services/calender.serv
 import { EventDataService } from 'src/app/shared/services/event-data.service';
 import { ReportsService } from 'src/app/shared/services/reports.service';
 import { ToastService } from 'src/app/shared/services/toast.service';
+import { confirmedBookingHelp } from 'src/app/shared/utils/confirmed-booking-help';
 import { LeadSource, LeadSourcesService } from 'src/app/shared/services/lead-sources.service';
 import { LostReason, LostReasonsService } from 'src/app/shared/services/lost-reasons.service';
 import { PermissionService } from 'src/app/shared/services/permission.service';
@@ -201,6 +202,19 @@ export class EditeventComponent implements OnInit {
   get readOnly(): boolean {
     return this.savedStatus === 2 || this.rule?.canEdit === false;
   }
+
+  /** Moving is offered to anyone who may change bookings: directly, or by asking for approval (GAP-03). */
+  get canMove(): boolean { return this.perm.has('events.edit.direct') || this.perm.has('events.edit.request'); }
+
+  /** Why the first day is locked and what to use instead, in this person's words (it said "move the booking" to everyone). */
+  get moveHelp(): string {
+    return this.perm.has('events.edit.direct')
+      ? 'The first day is not changed in this form. To change it, move the booking:'
+      : 'The first day is not changed in this form. To change it, ask for a move; it goes for approval:';
+  }
+
+  /** What can be done with a confirmed booking instead, naming only what this person may do (GAP-03). */
+  get confirmedHint(): string { return confirmedBookingHelp(this.perm); }
 
   /** A booking that cannot be changed here shows its fields locked: they could be typed in, and Save then did nothing. */
   private lockIfReadOnly(): void {

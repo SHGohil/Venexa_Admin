@@ -1,8 +1,9 @@
 import { test, expect } from '@playwright/test';
-import { api, iso, signInQuick, watch } from './helpers';
+import { api, iso, signIn, signInQuick, watch } from './helpers';
 
 // Backlog T36: a booking moves to another date in one step from its payments page. The dialog says whether the new date is free,
 // shows the payment plan before and after, refuses a date another confirmed booking holds, and the move takes the instalments with it.
+// GAP-03: a seller whose edits wait for approval asks for the move from the same dialog, and approving it in Approvals makes the move.
 
 const a = api();
 
@@ -66,5 +67,50 @@ test('a booking moves to another date with its payment plan, and a taken date is
   await expect(page.getByText(new RegExp(`event on ${d} ${month} ${y}`))).toBeVisible();
 
   expect(problems.failed).toEqual([]);
+  expect(problems.errors).toEqual([]);
+});
+
+test('a seller asks for a move, the booking stays until it is approved, and approving it moves the booking and its plan', async ({ page, browser }) => {
+  test.setTimeout(120_000);
+  const day = 700 + (Date.now() % 50);
+  const id = await confirmedBooking(day, '6');
+  const guest = (await a.get(`/Events/${id}`)).guestName as string;
+
+  await signIn(page, 'e2e_seller');   // events.edit.request: their changes wait for approval
+  const problems = watch(page);
+  await page.goto(`/#/bookings/${id}`);
+  await page.getByRole('button', { name: 'Request a move…' }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.locator('.ui-note.ui-warn').first()).toContainText('goes for approval');
+  await dialog.getByLabel('New first day').fill(iso(day + 10));
+  await expect(dialog.getByText('The new date is free.')).toBeVisible({ timeout: 15_000 });
+  await dialog.getByLabel(/Why is the date changing/).fill('The family asked for a later date');
+  await dialog.getByRole('button', { name: 'Send for approval' }).click();
+  await expect(page.locator('.toast-item', { hasText: 'Sent for approval' })).toBeVisible();
+
+  expect(String((await a.get(`/Events/${id}`)).eventDate).slice(0, 10), 'the booking stays on its date until approved').toBe(iso(day));
+  const pending = await a.get('/EventChangeRequests?status=pending');
+  const request = pending.pending.find((r: any) => r.eventsId === id);
+  expect(request?.kind, 'a move request waits').toBe('Move');
+  expect(problems.failed).toEqual([]);
+
+  // someone who decides requests approves it on the approvals screen
+  const context = await browser.newContext();
+  const admin = await context.newPage();
+  await signInQuick(admin);
+  await admin.goto('/#/settings/approvals');
+  const row = admin.locator('tr.cr-row', { hasText: guest });
+  await expect(row.locator('.cr-kind')).toHaveText('Move');
+  await row.click();
+  const review = admin.getByRole('dialog');
+  await expect(review.getByRole('heading', { name: /Move requested/ })).toBeVisible();
+  await expect(review.locator('.cr-move')).toContainText('The family asked for a later date');
+  await review.getByRole('button', { name: 'Approve the move' }).click();
+  await expect(admin.locator('.toast-item', { hasText: 'Approved' })).toBeVisible();
+  await context.close();
+
+  expect(String((await a.get(`/Events/${id}`)).eventDate).slice(0, 10)).toBe(iso(day + 10));
+  const ledger = await a.get(`/Payments/event/${id}`);
+  expect(String(ledger.plan.find((p: any) => p.label === 'Balance').dueDate).slice(0, 10), 'the plan moved with it').toBe(iso(day + 3));
   expect(problems.errors).toEqual([]);
 });

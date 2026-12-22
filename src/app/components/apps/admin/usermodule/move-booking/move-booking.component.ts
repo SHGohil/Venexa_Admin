@@ -4,13 +4,15 @@ import { Subject, Subscription, catchError, debounceTime, of, switchMap } from '
 import { EventDataService } from 'src/app/shared/services/event-data.service';
 import { ModalRef, ModalService } from 'src/app/shared/services/modal.service';
 import { PermissionService } from 'src/app/shared/services/permission.service';
-import { PostponeDone, PostponePlan, PostponeRequest, PostponeService } from 'src/app/shared/services/postpone.service';
+import { PostponeDone, PostponePlan, PostponeRequest, PostponeService, moveWasRequested } from 'src/app/shared/services/postpone.service';
 import { ToastService } from 'src/app/shared/services/toast.service';
 import { localDay } from 'src/app/shared/utils/local-day';
 import { apiErrorText } from 'src/app/shared/utils/api-error';
 
 /**
- * "Move to another date…" on a booking (backlog T36): for someone who changes bookings directly (events.edit.direct). The dialog
+ * "Move to another date…" on a booking (backlog T36): for someone who changes bookings directly (events.edit.direct). Someone whose
+ * edits wait for approval (events.edit.request only) gets "Request a move…" with the same dialog, and the move is filed for approval
+ * instead of made (GAP-03); the API decides which by the same edit rule. The dialog
  * asks for the new first day (and, if needed, other halls or slots), shows what the API says would happen (whether the new date is
  * free, other people's holds there, prices on the new date, the payment plan, tasks and run of show, what stays as it was, whether
  * the customer is told), and moves it all at once. Every figure comes from the API; the screen only shows it.
@@ -34,6 +36,9 @@ export class MoveBookingComponent {
   /** The booking moved: the page reloads it. */
   @Output() moved = new EventEmitter<PostponeDone>();
 
+  /** The move was sent for approval; the booking is unchanged until it is approved. */
+  @Output() requested = new EventEmitter<void>();
+
   perm = inject(PermissionService);
   private api = inject(PostponeService);
   private lists = inject(EventDataService);
@@ -45,7 +50,13 @@ export class MoveBookingComponent {
   private asks = new Subject<void>();
   private asking?: Subscription;
 
-  readonly today = localDay();   // today by the local calendar (F6; staff browsers are on India time)
+  readonly today = localDay();
+
+  /** The button is shown to anyone who may change bookings, directly or by asking. */
+  get canMove(): boolean { return this.perm.has('events.edit.direct') || this.perm.has('events.edit.request'); }
+
+  /** Their edits wait for approval, so the dialog asks for the move rather than making it. The API decides; this only words it. */
+  get asksForApproval(): boolean { return !this.perm.has('events.edit.direct') && this.perm.has('events.edit.request'); }   // today by the local calendar (F6; staff browsers are on India time)
 
   newDate = '';
   newEndDate = '';
@@ -142,9 +153,15 @@ export class MoveBookingComponent {
     if (!this.reason.trim()) { this.error = 'Say why the date is changing.'; return; }
     this.saving = true;
     this.api.move(this.eventId, this.body()).subscribe({
-      next: done => {
+      next: answer => {
         this.saving = false;
         this.ref?.close();
+        if (moveWasRequested(answer)) {
+          this.toast.success('Sent for approval', answer.message);
+          this.requested.emit();
+          return;
+        }
+        const done = answer;
         const extra = [
           done.instalmentsMoved ? `${done.instalmentsMoved} instalment${done.instalmentsMoved === 1 ? '' : 's'} moved` : '',
           done.tasksMoved ? `${done.tasksMoved} task${done.tasksMoved === 1 ? '' : 's'} moved` : '',
@@ -162,6 +179,6 @@ export class MoveBookingComponent {
     if (said) return said;
     if (e.status === 404) return 'This booking cannot be found, or you cannot see it.';
     if (e.status === 403) return 'You are not allowed to move bookings.';
-    return 'The booking was not moved. Please try again.';
+    return this.asksForApproval ? 'The move was not sent. Please try again.' : 'The booking was not moved. Please try again.';
   }
 }

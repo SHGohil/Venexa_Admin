@@ -194,7 +194,7 @@
         <section class="ui-card" aria-label="Booking actions">
           <header class="ui-card-head pl-head"><div><span class="ui-kicker">The booking</span><h2>Date and cancellation</h2></div></header>
           <div class="pl-side-body pl-booking">
-            <div class="pl-move"><app-move-booking [eventId]="ledger.eventsId" [rowVersion]="ledger.rowVersion ?? null" (moved)="onCancelled()"></app-move-booking></div>
+            <div class="pl-move"><app-move-booking [eventId]="ledger.eventsId" [rowVersion]="ledger.rowVersion ?? null" (moved)="onCancelled()" (requested)="onCancelled()"></app-move-booking></div>
             <app-cancel-booking [eventId]="ledger.eventsId" (cancelled)="onCancelled()"></app-cancel-booking>
           </div>
         </section>

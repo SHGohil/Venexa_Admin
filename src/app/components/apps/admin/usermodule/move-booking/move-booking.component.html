@@ -1,13 +1,16 @@
-@if (perm.has('events.edit.direct')) {
-  <button type="button" class="ui-btn" [class.ui-btn-sm]="compact" (click)="open(moveDialog)">Move to another date…</button>
+@if (canMove) {
+  <button type="button" class="ui-btn" [class.ui-btn-sm]="compact" (click)="open(moveDialog)">{{ asksForApproval ? 'Request a move…' : 'Move to another date…' }}</button>
 }
 
 <ng-template #moveDialog let-modal>
   <div class="ui-modal-head">
-    <h4 class="ui-modal-title">Move this booking to another date</h4>
+    <h4 class="ui-modal-title">{{ asksForApproval ? 'Ask to move this booking to another date' : 'Move this booking to another date' }}</h4>
     <button type="button" class="ui-modal-x" aria-label="Close" (click)="modal.dismiss('Cross click')"></button>
   </div>
   <div class="ui-modal-body mb-body">
+    @if (asksForApproval) {
+      <p class="ui-note ui-warn" role="note">Your move goes for approval. The booking stays on its date until someone approves it; then it moves with everything below.</p>
+    }
     <div class="mb-grid">
       <div class="ui-field">
         <label for="mbDate">New first day <span class="mb-req">*</span></label>
@@ -123,7 +126,7 @@
             </ul>
             <label class="mb-check">
               <input type="checkbox" class="ui-check-input" [(ngModel)]="notifyCustomer" [disabled]="!plan.canNotify">
-              <span>Tell the customer</span>
+              <span>{{ asksForApproval ? 'Tell the customer once the move is approved' : 'Tell the customer' }}</span>
             </label>
             <span class="ui-small ui-faint">{{ plan.notifyNote }}</span>
           </section>
@@ -141,6 +144,6 @@
       <p class="ui-err mb-foot-err" role="alert">{{ error }}</p>
     }
     <button type="button" class="ui-btn" (click)="modal.dismiss('cancel')">Keep the date</button>
-    <button type="button" class="ui-btn ui-btn-primary" (click)="confirm()" [disabled]="saving || checking || !plan?.canMove">{{ saving ? 'Moving…' : 'Move the booking' }}</button>
+    <button type="button" class="ui-btn ui-btn-primary" (click)="confirm()" [disabled]="saving || checking || !plan?.canMove">{{ asksForApproval ? (saving ? 'Sending…' : 'Send for approval') : (saving ? 'Moving…' : 'Move the booking') }}</button>
   </div>
 </ng-template>

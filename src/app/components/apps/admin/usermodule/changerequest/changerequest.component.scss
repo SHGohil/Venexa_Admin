@@ -163,3 +163,8 @@
 .cr-asked { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.75rem; }
 .cr-only-changes .cr-compare-row:not(.cr-changed) { display: none; }
 .cr-only-changes:not(:has(.cr-changed))::after { content: "No field differs from the booking as it is now."; display: block; padding: 0.6rem 0.85rem; color: var(--text-2); }
+/* A move request (GAP-03): its tag in the list, and the reason and what moves with it in the dialog. */
+.cr-kind { margin-left: 0.4rem; vertical-align: middle; }
+.cr-move { margin-bottom: 0.75rem; }
+.cr-move p { margin: 0 0 0.35rem; }
+.cr-move ul { margin: 0 0 0.35rem; padding-left: 1.1rem; }

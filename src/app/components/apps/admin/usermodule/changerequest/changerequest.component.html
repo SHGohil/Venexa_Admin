@@ -7,16 +7,16 @@
     } @else if (changerequestFailed) {
       <app-empty-state tone="error" title="The change requests could not be loaded" text="Please check your connection and try again."><button type="button" class="ui-btn" (click)="getspecialdates()">Try again</button></app-empty-state>
     } @else if (!changerequestdata?.length) {
-      <app-empty-state icon="check-circle" title="Nothing waiting for approval" text="When someone whose changes need approval edits a booking, the request waits here."></app-empty-state>
+      <app-empty-state icon="check-circle" title="Nothing waiting for approval" text="When someone whose changes need approval edits a booking or asks to move one, the request waits here."></app-empty-state>
     } @else {
-      <p class="ui-help cr-help">Open a request to see each field before and after. Approving applies it (a clash with a confirmed booking is refused); declining leaves the booking as it is.</p>
+      <p class="ui-help cr-help">Open a request to see each field before and after. Approving applies it (a clash with a confirmed booking is refused); declining leaves the booking as it is. Approving a <b>Move</b> moves the booking with its run of show, tasks and payment plan, as Move to another date does.</p>
       <div class="ui-table-wrap">
         <table class="ui-table">
           <thead><tr><th>Guest</th><th>Event date (requested)</th><th>Halls and slots (requested)</th><th>Status (requested)</th><th>Requested by</th><th><span class="ui-sr-only">Open</span></th></tr></thead>
           <tbody>
             @for (item of pg.rows(changerequestdata); track item.eventChangeRequestId) {
               <tr class="ui-clickable cr-row" tabindex="0" uiKeyClick (click)="onviewdeails(item, content)">
-                <td data-label="Guest"><b>{{ item.guestName || '(no guest name)' }}</b></td>
+                <td data-label="Guest"><b>{{ item.guestName || '(no guest name)' }}</b>@if (isMove(item)) { <span class="ui-tag cr-kind">Move</span> }</td>
                 <td data-label="Event date" class="ui-tabular">{{ item.eventDate | date:'dd MMM yyyy' }}@if (item.eventEndDate && (item.eventEndDate | date:'yyyyMMdd') !== (item.eventDate | date:'yyyyMMdd')) { – {{ item.eventEndDate | date:'dd MMM' }} }</td>
                 <td data-label="Halls and slots">
                   <span>@for (v of item.venuelist; track v.venueId; let last = $last) { {{ v.venueName }}@if (!last) {, } }</span>
@@ -37,7 +37,7 @@
 
 <ng-template #content let-modal>
   <div class="ui-modal-head">
-    <h6 class="ui-modal-title">Change requested: {{ changedetails?.guestName || 'booking' }}</h6>
+    <h6 class="ui-modal-title">{{ isMove(changedetails) ? 'Move requested' : 'Change requested' }}: {{ changedetails?.guestName || 'booking' }}</h6>
     <button type="button" class="ui-modal-x" aria-label="Close" (click)="modal.dismiss('Cross click')"></button>
   </div>
   <div class="ui-modal-body cr-compare-modal">
@@ -53,6 +53,18 @@
         <span>Asked by <b>{{ changedetails.requestedByName || changedetails.createdByName || 'someone' }}</b>@if (changedetails.requestedDate) { on {{ changedetails.requestedDate | date:'dd MMM yyyy, h:mm a' }} }</span>
         <button type="button" class="ui-btn ui-btn-sm ui-btn-ghost" [attr.aria-pressed]="showAllFields" (click)="showAllFields = !showAllFields">{{ showAllFields ? 'Show only the changes' : 'Show every field' }}</button>
       </div>
+      @if (isMove(changedetails)) {
+        <section class="ui-note cr-move" aria-label="The move asked for">
+          <p><b>Why:</b> {{ changedetails.moveReason || '(no reason given)' }}</p>
+          <ul>
+            <li>{{ changedetails.movePlan === false ? 'The payment plan stays as it is.' : 'Instalments not yet paid move by the same number of days.' }}</li>
+            <li>{{ changedetails.moveTasks === false ? 'Open checklist tasks stay as they are.' : 'Open checklist tasks move by the same number of days.' }}</li>
+            <li>The run of show moves to the new days.</li>
+            <li>{{ changedetails.moveNotifyCustomer === false ? 'The customer is not told; tell them yourself.' : 'The customer is told of the new date, if they agreed to messages.' }}</li>
+          </ul>
+          <p class="ui-small">The new date is checked for a clash again when you approve.</p>
+        </section>
+      }
       <div class="cr-compare" [class.cr-only-changes]="!showAllFields">
         <div class="cr-compare-header">
           <span class="cr-compare-field"></span>
@@ -178,7 +190,7 @@
     <button type="button" class="ui-btn" (click)="modal.dismiss('cancel')">Close</button>
     @if (perm.has('changerequests.decide')) {
       <button type="button" class="ui-btn ui-btn-danger" [disabled]="!canDecide" (click)="post(2,changedetails)">Decline request</button>
-      <button type="button" class="ui-btn ui-btn-primary" [disabled]="!canDecide" (click)="post(1,changedetails)">{{ deciding && isapproved ? 'Approving…' : 'Approve request' }}</button>
+      <button type="button" class="ui-btn ui-btn-primary" [disabled]="!canDecide" (click)="post(1,changedetails)">{{ deciding && isapproved ? 'Approving…' : isMove(changedetails) ? 'Approve the move' : 'Approve request' }}</button>
     }
   </div>
 </ng-template>

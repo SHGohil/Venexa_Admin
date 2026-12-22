@@ -156,7 +156,7 @@
               <button type="button" class="ui-btn ui-btn-block" (click)="edit(editDialog)">{{ rule?.needsApproval ? 'Request a change…' : 'Edit booking…' }}</button>
             }
             @if (statusId !== 3) {
-              <app-move-booking [eventId]="id" [rowVersion]="event.rowVersion" (moved)="load()"></app-move-booking>
+              <app-move-booking [eventId]="id" [rowVersion]="event.rowVersion" (moved)="load()" (requested)="load()"></app-move-booking>
             }
             @if (confirmed && perm.has('functionsheets.view')) {
               <a class="ui-btn ui-btn-block" [routerLink]="['/function-sheets/event', id]">Function sheet</a>
@@ -172,7 +172,7 @@
             }
           </div>
           @if (confirmed) {
-            <p class="ui-help bd-help">A confirmed booking is not edited directly: move it to another date, cancel it, or ask for a change through Approvals.</p>
+            <p class="ui-help bd-help">{{ confirmedHelp }}</p>
           }
         </section>
 

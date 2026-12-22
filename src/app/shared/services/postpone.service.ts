@@ -54,7 +54,17 @@ export interface PostponePlan {
 
 export interface PostponeDone { newDate: string; newEndDate: string; instalmentsMoved: number; tasksMoved: number; runOfShowMoved: number; customerTold: boolean; }
 
-/** Moving a booking to another date: `Events/{id}/postpone`. Errors are shown in the dialog, not the global pop-up. */
+/** The answer (202) when the caller's edits wait for approval: the move was filed as a request and the booking is unchanged (GAP-03). */
+export interface MoveRequested { pendingApproval: true; message: string; }
+
+/** Whether a move answer is a request sent for approval rather than a move made. */
+export const moveWasRequested = (answer: PostponeDone | MoveRequested | null): answer is MoveRequested =>
+  !!answer && (answer as MoveRequested).pendingApproval === true;
+
+/**
+ * Moving a booking to another date: `Events/{id}/postpone`. Errors are shown in the dialog, not the global pop-up. The API decides by
+ * the caller's edit rule whether `move` moves the booking (200) or files the move for approval (202, `MoveRequested`).
+ */
 @Injectable({ providedIn: 'root' })
 export class PostponeService {
   private http = inject(HttpClient);
@@ -64,7 +74,7 @@ export class PostponeService {
     return this.http.post<PostponePlan>(`${this.base}/${eventId}/postpone/preview`, body, { context: skipGlobalErrorDialog() });
   }
 
-  move(eventId: number, body: PostponeRequest): Observable<PostponeDone> {
-    return this.http.post<PostponeDone>(`${this.base}/${eventId}/postpone`, body, { context: skipGlobalErrorDialog() });
+  move(eventId: number, body: PostponeRequest): Observable<PostponeDone | MoveRequested> {
+    return this.http.post<PostponeDone | MoveRequested>(`${this.base}/${eventId}/postpone`, body, { context: skipGlobalErrorDialog() });
   }
 }

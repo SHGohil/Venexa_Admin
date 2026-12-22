@@ -132,8 +132,10 @@ html.vx-luxe .ui-input:hover, html.vx-luxe .ui-select:hover, html.vx-luxe .ui-te
 html.vx-luxe .ui-input:focus, html.vx-luxe .ui-select:focus, html.vx-luxe .ui-textarea:focus {
   outline: 2px solid var(--focus-ring); outline-offset: 0; border-color: var(--focus-ring); box-shadow: var(--focus);
 }
+/* background-color, not the background shorthand: the shorthand also reset a select's no-repeat, and in dark mode the dark arrow
+   rule (stronger) put the arrow back, so it tiled across a locked select (the booking dialog's locked status, GAP-01) */
 html.vx-luxe .ui-input:disabled, html.vx-luxe .ui-select:disabled, html.vx-luxe .ui-textarea:disabled {
-  background: var(--hover); border-color: var(--border); color: var(--text-2); cursor: not-allowed; box-shadow: none;
+  background-color: var(--hover); border-color: var(--border); color: var(--text-2); cursor: not-allowed; box-shadow: none;
 }
 html.vx-luxe .ui-input[readonly], html.vx-luxe .ui-textarea[readonly] { background: var(--hover); border-style: dashed; }
 /* invalid: the field directive sets aria-invalid once touched; .ui-invalid is the manual hook */
@@ -150,6 +152,9 @@ html.vx-luxe select.ui-select, html.vx-luxe select.ui-input {
 html.vx-luxe[data-theme="dark"] select.ui-select, html.vx-luxe[data-theme="dark"] select.ui-input {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23A7B6B2' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
 }
+/* a locked select cannot be opened, so it shows no arrow, like a locked date field */
+html.vx-luxe select.ui-select:disabled, html.vx-luxe select.ui-input:disabled,
+html.vx-luxe[data-theme="dark"] select.ui-select:disabled, html.vx-luxe[data-theme="dark"] select.ui-input:disabled { background-image: none; cursor: not-allowed; }
 html.vx-luxe .ui-select-sm, html.vx-luxe .ui-input-sm { height: var(--control-h-sm); font-size: .8125rem; }
 /* dates and times: the native picker, branded */
 html.vx-luxe input.ui-input[type="date"], html.vx-luxe input.ui-input[type="time"], html.vx-luxe input.ui-input[type="datetime-local"], html.vx-luxe input.ui-input[type="month"] {
@@ -207,6 +212,12 @@ html.vx-luxe label:has(+ .ui-file:focus-visible) { outline: 2px solid var(--focu
 html.vx-luxe .ng-select .ng-select-container { min-height: var(--control-h); border-radius: var(--radius-control); border-color: var(--control-border); background: var(--surface); }
 html.vx-luxe .ng-select.ng-select-focused:not(.ng-select-opened) > .ng-select-container { border-color: var(--focus-ring); outline: 2px solid var(--focus-ring); outline-offset: 0; box-shadow: var(--focus); }
 html.vx-luxe .ng-select.ng-select-multiple .ng-select-container .ng-value-container .ng-value { background: var(--selected); color: var(--primary-ink); border-radius: var(--radius-xs); font-weight: var(--fw-medium); }
+/* a locked multi-select looks like a locked field (the fill, border and text of a disabled .ui-input), with plain chips and no arrow:
+   it used to look editable (the booking dialog's locked halls and slots, GAP-01) */
+html.vx-luxe .ng-select.ng-select-disabled > .ng-select-container { background-color: var(--hover); border-color: var(--border); color: var(--text-2); cursor: not-allowed; box-shadow: none; }
+html.vx-luxe .ng-select.ng-select-disabled .ng-select-container .ng-value-container .ng-input > input { cursor: not-allowed; }
+html.vx-luxe .ng-select.ng-select-multiple.ng-select-disabled .ng-select-container .ng-value-container .ng-value { background: transparent; border: 1px solid var(--border); color: var(--text-2); }
+html.vx-luxe .ng-select.ng-select-disabled .ng-arrow-wrapper, html.vx-luxe .ng-select.ng-select-disabled .ng-value-icon { display: none; }
 html.vx-luxe .ng-dropdown-panel { border-radius: var(--radius-md); border-color: var(--border); box-shadow: var(--shadow-md); }
 html.vx-luxe .ng-dropdown-panel .ng-dropdown-panel-items .ng-option.ng-option-marked { background: var(--hover); }
 html.vx-luxe .ng-dropdown-panel .ng-dropdown-panel-items .ng-option.ng-option-selected { background: var(--selected); color: var(--primary-ink); font-weight: var(--fw-semibold); }

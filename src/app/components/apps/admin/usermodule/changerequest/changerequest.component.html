@@ -33,6 +33,42 @@
       <app-pager [page]="pg.page" [total]="changerequestdata?.length ?? 0" [pageSize]="pg.size" label="change requests" (pageChange)="pg.page = $event" (pageSizeChange)="pg.setSize($event)"></app-pager>
     }
   </section>
+
+  <!-- GAP-07: a decision used to vanish from this screen; the last 30 days stay here, with the reason for a decline. -->
+  <section class="ui-card cr-card" aria-labelledby="cr-recent-title">
+    <header class="ui-card-head">
+      <div>
+        <h2 id="cr-recent-title">Recently decided</h2>
+        <span class="ui-help cr-block">Approved and declined in the last 30 days, newest first.</span>
+      </div>
+    </header>
+    @if (recentLoading) {
+      <div class="cr-pad"><div class="ui-skeleton" style="height: 80px;"></div></div>
+    } @else if (recentFailed) {
+      <app-empty-state tone="error" title="The decided requests could not be loaded" text="Please check your connection and try again."><button type="button" class="ui-btn" (click)="loadRecent()">Try again</button></app-empty-state>
+    } @else if (!recentDecided.length) {
+      <app-empty-state icon="clock" title="Nothing decided in the last 30 days" text="Approved and declined requests are listed here, with the reason for a decline."></app-empty-state>
+    } @else {
+      <div class="ui-table-wrap">
+        <table class="ui-table">
+          <thead><tr><th>Guest</th><th>Event date (requested)</th><th>Outcome</th><th>Asked by</th><th>Decided by</th><th>Reason</th></tr></thead>
+          <tbody>
+            @for (item of pgRecent.rows(recentDecided); track item.eventChangeRequestId) {
+              <tr>
+                <td data-label="Guest"><b>{{ item.guestName || '(no guest name)' }}</b>@if (isMove(item)) { <span class="ui-tag cr-kind">Move</span> }</td>
+                <td data-label="Event date" class="ui-tabular">{{ item.eventDate | date:'dd MMM yyyy' }}@if (item.eventEndDate && (item.eventEndDate | date:'yyyyMMdd') !== (item.eventDate | date:'yyyyMMdd')) { – {{ item.eventEndDate | date:'dd MMM' }} }</td>
+                <td data-label="Outcome">@if (item.isApproved) { <span class="ui-badge ui-confirmed">Approved</span> } @else { <span class="ui-badge ui-lost">Declined</span> }</td>
+                <td data-label="Asked by">{{ item.requestedByName || item.createdByName || '—' }}</td>
+                <td data-label="Decided by">{{ item.modifiedByName || '—' }}@if (item.eventChangeDateTimeStamp) { <span class="ui-small ui-faint cr-block">{{ item.eventChangeDateTimeStamp | date:'dd MMM, h:mm a' }}</span> }</td>
+                <td data-label="Reason" class="cr-reason">@if (item.declineReason) { {{ item.declineReason }} } @else if (!item.isApproved) { <span class="ui-faint">No reason given</span> } @else { <span class="ui-faint">—</span> }</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <app-pager [page]="pgRecent.page" [total]="recentDecided.length" [pageSize]="pgRecent.size" label="decided requests" (pageChange)="pgRecent.page = $event" (pageSizeChange)="pgRecent.setSize($event)"></app-pager>
+    }
+  </section>
 </div>
 
 <ng-template #content let-modal>
@@ -189,7 +225,7 @@
   <div class="ui-modal-foot">
     <button type="button" class="ui-btn" (click)="modal.dismiss('cancel')">Close</button>
     @if (perm.has('changerequests.decide')) {
-      <button type="button" class="ui-btn ui-btn-danger" [disabled]="!canDecide" (click)="post(2,changedetails)">Decline request</button>
+      <button type="button" class="ui-btn ui-btn-danger" [disabled]="!canDecide" (click)="decline(changedetails)">Decline request</button>
       <button type="button" class="ui-btn ui-btn-primary" [disabled]="!canDecide" (click)="post(1,changedetails)">{{ deciding && isapproved ? 'Approving…' : isMove(changedetails) ? 'Approve the move' : 'Approve request' }}</button>
     }
   </div>

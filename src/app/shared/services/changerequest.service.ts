@@ -23,6 +23,13 @@ export class ChangerequestService {
     return this.http.get(url, { headers, responseType: 'json' });
   }
   
+  /** What was approved or declined in the last 30 days, newest first: the screen's "Recently decided" (GAP-07). */
+  getRecentlyDecided(){
+    const headers = new HttpHeaders().set('Authorization', `Bearer ${this.token}`);
+    const url = environment.backendAPIURL+`/EventChangeRequests?status=recent`
+    return this.http.get(url, { headers, responseType: 'json', context: skipGlobalErrorDialog() });
+  }
+
   postChagereq(id,data){
     const headers = new HttpHeaders().set('Authorization', `Bearer ${this.token}`);
     const date = new Date().toISOString().split('.')[0];

@@ -45,6 +45,12 @@ export class ChangerequestComponent implements OnInit {
   detailFailed = false;
   /** A decision is on its way: the buttons wait for it. */
   deciding = false;
+  /** Approved or declined in the last 30 days, newest first (GAP-07): a decided request used to vanish from this screen. */
+  recentDecided: any[] = [];
+  recentLoading = true;
+  recentFailed = false;
+  /** Page of the recently decided list. */
+  pgRecent = new ClientPage();
   /** The request whose booking is loading, so a slow answer for an earlier one is ignored. */
   private openRequestId: number | null = null;
 
@@ -56,6 +62,7 @@ export class ChangerequestComponent implements OnInit {
 
   ngOnInit(): void {
     this.getspecialdates();
+    this.loadRecent();
     if (this.perm.has('lookups.view')) {
       this.leadSourcesService.list().subscribe(list => list.forEach(s => this.leadSourceNames.set(s.leadSourceId, s.name)));
       this.lostReasonsService.list().subscribe(list => list.forEach(r => this.lostReasonNames.set(r.lostReasonId, r.name)));
@@ -101,6 +108,23 @@ export class ChangerequestComponent implements OnInit {
         this.changerequestFailed = true;
       },
     })
+  }
+
+  loadRecent(): void {
+    this.recentFailed = false;
+    this.recentLoading = true;
+    this.service.getRecentlyDecided().subscribe({
+      next: (apidata: any) => {
+        // The API keeps approvals and declines apart; here they are one list, the newest decision first.
+        const decided = [...(apidata?.approved ?? []), ...(apidata?.rejected ?? [])];
+        this.recentDecided = decided.sort((a, b) => String(b.eventChangeDateTimeStamp ?? '').localeCompare(String(a.eventChangeDateTimeStamp ?? '')));
+        this.recentLoading = false;
+      },
+      error: () => {
+        this.recentLoading = false;
+        this.recentFailed = true;
+      },
+    });
   }
 
   // Pure, template-only helpers for the Original/Requested comparison view -
@@ -186,7 +210,30 @@ geteventdetails(id: number) {
  
   return istDate;
  }
- post(id,val){
+
+ /**
+  * Declining asks why (GAP-07): the person who asked reads the reason in the booking's notification, so they can tell the
+  * customer. The reason is optional; Cancel leaves the request waiting.
+  */
+ decline(val: any): void {
+   Swal.fire({
+     icon: 'question',
+     titleText: this.isMove(val) ? 'Decline this move?' : 'Decline this change request?',
+     text: 'The booking stays as it is. The person who asked is told in their notifications, with your reason if you give one.',
+     input: 'text',
+     inputPlaceholder: 'Reason (optional), for example: the hall is booked that day',
+     inputAttributes: { maxlength: '250', 'aria-label': 'Reason for declining (optional)' },
+     showCancelButton: true,
+     confirmButtonText: 'Decline',
+     cancelButtonText: 'Keep it waiting',
+     customClass: { confirmButton: 'ui-swal-danger' },
+   }).then(answer => {
+     if (!answer.isConfirmed) { return; }
+     this.post(2, val, String(answer.value ?? '').trim() || null);
+   });
+ }
+
+ post(id, val, declineReason: string | null = null){
 if(id==1){
   this.isapproved= true;
 }
@@ -220,6 +267,7 @@ else{
     requestedBy:val.requestedBy,
     requestedDate:val.requestedDate,
     isApproved:this.isapproved,
+    declineReason: this.isapproved ? null : declineReason,
   }
 
   this.deciding = true;
@@ -233,10 +281,11 @@ else{
       this.isapproved ? 'Approved' : 'Declined',
       this.isapproved
         ? move ? 'The booking was moved to the new date, with its run of show, tasks and payment plan.' : 'The change request was approved and the event has been updated.'
-        : move ? 'The move was declined. The booking stays on its date.' : 'The change request was declined. The event is unchanged.',
+        : move ? 'The move was declined. The booking stays on its date. The person who asked has been told.' : 'The change request was declined. The event is unchanged. The person who asked has been told.',
     );
     this.modalService.dismissAll();
     this.getspecialdates();
+    this.loadRecent();
     },
     
     error => {

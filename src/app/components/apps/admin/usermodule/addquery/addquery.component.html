@@ -3,7 +3,7 @@
 
   @if (lastSaved; as s) {
     <div class="ui-note ui-success aq-saved" role="status">
-      <span><b>Saved.</b> {{ s.guestName || 'The enquiry' }} is booking {{ s.eventsId }}.</span>
+      <span><b>Saved.</b> {{ savedText }}</span>
       <span class="aq-saved-actions">
         @if (perm.has('events.view')) { <a class="ui-btn ui-btn-sm" [routerLink]="['/bookings', s.eventsId]">Open booking</a> }
         @if (perm.has('quotes.manage')) {

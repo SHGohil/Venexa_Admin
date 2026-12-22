@@ -99,13 +99,42 @@ describe('AddqueryComponent (new enquiry)', () => {
     billing.createQuote.and.returnValue(of({ quoteId: 31, number: 'Q-31' } as any));
     const component = TestBed.createComponent(AddqueryComponent).componentInstance;
 
-    component.lastSaved = { eventsId: 44, guestName: 'Asha Rao' };
+    component.lastSaved = { eventsId: 44, guestName: 'Asha Rao', listedUnder: 'Enquiries' };
     component.quoteSaved();
     expect(billing.createQuote).toHaveBeenCalledOnceWith({ eventsId: 44, lines: [] });
     expect(router.navigate).toHaveBeenCalledWith(['/quotes'], { queryParams: { open: 31 } });
 
     component.addAnother();
     expect(component.lastSaved).toBeNull();
+  });
+
+  it('says which booking number the enquiry got and where the Daily Report lists it', () => {
+    localStorage.setItem('user', JSON.stringify({ token: 't', userdata: { userId: 12 } }));
+    const component = TestBed.createComponent(AddqueryComponent).componentInstance;
+
+    component.lastSaved = { eventsId: 4, guestName: 'Priya Shah ', listedUnder: 'Enquiries' };
+    expect(component.savedText).toBe("Priya Shah's enquiry is booking no. 4. You'll find it under Daily Report › Enquiries.");
+    component.lastSaved = { eventsId: 5, guestName: '', listedUnder: 'History' };
+    expect(component.savedText).toBe("The enquiry is booking no. 5. You'll find it under Daily Report › History.");
+  });
+
+  it('leaves out where to find it for someone who cannot open the Daily Report', () => {
+    localStorage.setItem('user', JSON.stringify({ token: 't', userdata: { userId: 12 } }));
+    TestBed.overrideProvider(PermissionService, { useValue: { has: (key: string) => key !== 'reports.view' } });
+    const component = TestBed.createComponent(AddqueryComponent).componentInstance;
+
+    component.lastSaved = { eventsId: 4, guestName: 'Priya Shah', listedUnder: 'Enquiries' };
+    expect(component.savedText).toBe("Priya Shah's enquiry is booking no. 4.");
+  });
+
+  it('lists an enquiry under History only once its last day is before today', () => {
+    const today = '2026-12-22';
+    expect(AddqueryComponent.listedUnder(null, null, today)).toBe('Enquiries');
+    expect(AddqueryComponent.listedUnder('2026-12-22', '2026-12-22', today)).toBe('Enquiries');
+    expect(AddqueryComponent.listedUnder('2027-01-05', null, today)).toBe('Enquiries');
+    expect(AddqueryComponent.listedUnder('2026-12-21', '2026-12-23', today)).toBe('Enquiries');
+    expect(AddqueryComponent.listedUnder('2026-12-20', '2026-12-21', today)).toBe('History');
+    expect(AddqueryComponent.listedUnder('2026-12-01', '', today)).toBe('History');
   });
 });
 

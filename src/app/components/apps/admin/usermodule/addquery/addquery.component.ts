@@ -63,8 +63,29 @@ export class AddqueryComponent implements OnInit, HasUnsavedChanges {
    * The enquiry just saved, with what usually comes next: open it, quote it, or log another. Saving only cleared the form, and the
    * new booking had to be looked up again to do anything with it (review, UI improvement 2). Cleared by Add another or the next save.
    */
-  lastSaved: { eventsId: number; guestName: string } | null = null;
+  lastSaved: { eventsId: number; guestName: string; listedUnder: 'Enquiries' | 'History' } | null = null;
   creatingQuote = false;
+
+  /**
+   * Where the Daily Report lists an Open enquiry: under History once its last day is before today, otherwise under Enquiries
+   * (one with no date yet included, GAP-12).
+   */
+  static listedUnder(date: string | null | undefined, endDate: string | null | undefined, todayIso: string): 'Enquiries' | 'History' {
+    const last = endDate || date;
+    return last && String(last).slice(0, 10) < todayIso ? 'History' : 'Enquiries';
+  }
+
+  /**
+   * The line shown once an enquiry is saved: its booking number, and where to find it again for those who can open the Daily
+   * Report. "Priya Shah is booking 4" read as if the guest were booking four of something.
+   */
+  get savedText(): string {
+    const s = this.lastSaved;
+    if (!s) { return ''; }
+    const name = s.guestName?.trim();
+    const where = this.perm.has('reports.view') && this.perm.has('events.view') ? ` You'll find it under Daily Report › ${s.listedUnder}.` : '';
+    return `${name ? `${name}'s enquiry` : 'The enquiry'} is booking no. ${s.eventsId}.${where}`;
+  }
 
   addAnother(): void {
     this.lastSaved = null;
@@ -575,7 +596,9 @@ onSelectTime(event: any) {
         const followUpType = val.followUpType || 'call';
         // Stay on the page: reloading it threw the success message away before it could be read.
         this.resetForm();
-        this.lastSaved = created?.eventsId ? { eventsId: created.eventsId, guestName: val.guestName } : null;
+        this.lastSaved = created?.eventsId
+          ? { eventsId: created.eventsId, guestName: val.guestName, listedUnder: AddqueryComponent.listedUnder(val.eventDate, val.eventEndDate, this.todayIso) }
+          : null;
         if (!this.lastSaved) { this.toast.success('Saved', 'The enquiry is added.'); }
 
         // The first follow-up, if one was asked for. The enquiry is already saved, so a problem here is

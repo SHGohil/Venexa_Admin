@@ -96,6 +96,31 @@ describe('DailyreportComponent lists', () => {
     expect(page.reportdata.map((r: any) => r.eventsId)).toEqual([2, 1]);
   });
 
+  // GAP-12: an enquiry with no date yet is new work. Read as 1 Jan 1970 it dropped out of Enquiries and stayed in History.
+  it('keeps an enquiry with no date yet in the upcoming list, at the top of Soonest first', () => {
+    const at = (offset: number) => { const d = new Date(); d.setDate(d.getDate() + offset); return d.toISOString(); };
+    page.activeTab = 'all';
+    page.reportdata = [
+      { eventsId: 1, eventDate: at(5) },
+      { eventsId: 4, eventDate: null, eventEndDate: null },
+      { eventsId: 2, eventDate: at(-1), eventEndDate: at(1) },
+    ];
+    page.dateFilter();
+    expect(page.reportdata.map((r: any) => r.eventsId)).toEqual([2, 1, 4]);
+    expect(page.filteredRows.map((r: any) => r.eventsId)).toEqual([4, 2, 1]);
+    expect(page.hasUndated).toBeTrue();
+  });
+
+  it('leaves an enquiry with no date out of History', () => {
+    reports.getDailyquery.and.returnValue(of([
+      { eventsId: 7, eventDate: '2020-05-05T00:00:00' },
+      { eventsId: 8, eventDate: null },
+    ]) as any);
+    page.fullhistory(0);
+    expect(page.reportdata.map((r: any) => r.eventsId)).toEqual([7]);
+    expect(page.hasUndated).toBeFalse();
+  });
+
   it('shows only the answer for the tab chosen last', () => {
     const first = new Subject<any[]>(), second = new Subject<any[]>();
     reports.getDailyquery.and.returnValues(first as any, second as any);

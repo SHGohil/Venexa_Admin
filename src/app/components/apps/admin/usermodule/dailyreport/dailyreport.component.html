@@ -106,7 +106,7 @@
       @if (reportdata) {
         <b>{{ filteredRows.length }}</b> {{ filteredRows.length === 1 ? 'booking' : 'bookings' }}
         @if (searched) { <span class="ui-faint">from {{ startDate | date:'dd MMM yyyy' }} to {{ endDate | date:'dd MMM yyyy' }}</span> }
-        @else { <span class="ui-faint">{{ activeTab === 'history' ? 'before today' : 'from today on' }}</span> }
+        @else { <span class="ui-faint">{{ activeTab === 'history' ? 'before today' : hasUndated ? 'from today on, or with no date yet' : 'from today on' }}</span> }
         @if (narrowed) { <span class="ui-faint">&nbsp;· filtered from {{ reportdata.length }}</span> }
       }
     </div>
@@ -123,7 +123,7 @@
       } @else if (searched) {
         <app-empty-state icon="search" title="Nothing in those dates" text="No bookings in this tab fall in that date range."></app-empty-state>
       } @else if (activeTab === 'history') {
-        <app-empty-state icon="calender" title="No past bookings here" text="Bookings in this tab that are already over appear here."></app-empty-state>
+        <app-empty-state icon="calender" title="No past enquiries" text="Enquiries still open after their date has passed appear here. Enquiries with no date yet are under Enquiries."></app-empty-state>
       } @else {
         <app-empty-state icon="calender" title="Nothing coming up here" text="No upcoming bookings in this tab. Search a date range to see earlier ones."></app-empty-state>
       }

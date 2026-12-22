@@ -398,8 +398,9 @@ noofdays(val: string): number {
         const today = new Date();
         today.setHours(0, 0, 0, 0); // start of today
 
+        // An enquiry with no date yet belongs under Enquiries (GAP-12): new Date(null) is 1 Jan 1970, which kept it here.
         this.reportdata = apidata
-          .filter(item => new Date(item.eventDate).getTime() < today.getTime())
+          .filter(item => item.eventDate && new Date(item.eventDate).getTime() < today.getTime())
           .sort((a, b) => new Date(b.eventDate).getTime() - new Date(a.eventDate).getTime());
         this.uniqueNames = this.uniqueExecutives(this.reportdata);
       },
@@ -550,6 +551,8 @@ geteventdetails(id: number) {
   /**
    * The upcoming list: whatever is on today (a booking of several days that began earlier included) first, then the days ahead in
    * date order. Only the first day was looked at, so a booking in progress left the list on its second day (review N-FE-16 to 29).
+   * An enquiry with no date yet stays too (GAP-12): it is new work, and read as 1 Jan 1970 it was dropped. The list's order (Soonest
+   * first) then puts it at the top, where a date is still to be fixed.
    */
   dateFilter(){
     const today = new Date();
@@ -560,7 +563,8 @@ geteventdetails(id: number) {
     const t = today.getTime();
     const onToday = this.reportdata.filter(item => startOf(item) <= t && endOf(item) >= t);
     const ahead = this.reportdata.filter(item => startOf(item) > t).sort((a, b) => startOf(a) - startOf(b));
-    this.reportdata = [...onToday, ...ahead];
+    const undated = this.reportdata.filter(item => !item.eventDate);
+    this.reportdata = [...onToday, ...ahead, ...undated];
   }
 
   // ---- the list: search, hall and order over the rows the tab loaded (as the executive filter always worked) ---------------------
@@ -598,6 +602,8 @@ geteventdetails(id: number) {
 
   get shownRows(): any[] { return this.pg.rows(this.filteredRows); }
   get narrowed(): boolean { return !!this.search.trim() || !!this.hallId || !!this.seleted_value; }
+  /** The list holds enquiries with no date yet, so its count says so (GAP-12). */
+  get hasUndated(): boolean { return (this.reportdata ?? []).some((e: any) => !e.eventDate); }
 
   /** The halls in the loaded rows, for the hall filter. */
   get halls(): { venueId: number; venueName: string }[] {

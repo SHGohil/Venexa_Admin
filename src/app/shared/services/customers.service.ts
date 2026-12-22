@@ -48,6 +48,25 @@ export interface CustomerWrite {
   messageOptIn?: boolean;
 }
 
+/** An open or upcoming booking of the customer whose phone number is not the customer's (GAP-06). */
+export interface BookingPhoneRow {
+  eventsId: number;
+  eventDate: string | null;
+  eventStatusId: number | null;
+  eventStatusName: string | null;
+  venues: string;
+  /** The number on the booking, as it was typed. */
+  phone: string | null;
+}
+
+export interface BookingPhones {
+  customerPhone: string | null;
+  bookings: BookingPhoneRow[];
+  /** Whether this person may copy the number onto them here (their booking edits apply directly); otherwise `problem` says why not. */
+  canUpdate: boolean;
+  problem: string | null;
+}
+
 /** Customers: the people and companies that book events. */
 @Injectable({ providedIn: 'root' })
 export class CustomersService {
@@ -83,5 +102,15 @@ export class CustomersService {
 
   update(id: number, customer: CustomerWrite): Observable<void> {
     return this.http.post<void>(`${this.base}/${id}`, customer);
+  }
+
+  /** The customer's open and upcoming bookings that still carry another phone number (only those this person may see). */
+  bookingPhones(id: number): Observable<BookingPhones> {
+    return this.http.get<BookingPhones>(`${this.base}/${id}/booking-phones`, { context: skipGlobalErrorDialog() });
+  }
+
+  /** Copies the customer's number onto the chosen bookings; the API changes only those it still lists. Refusals are shown beside the list. */
+  updateBookingPhones(id: number, eventsIds: number[]): Observable<{ updated: number }> {
+    return this.http.post<{ updated: number }>(`${this.base}/${id}/booking-phones`, { eventsIds }, { context: skipGlobalErrorDialog() });
   }
 }

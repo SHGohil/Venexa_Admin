@@ -19,6 +19,12 @@
   background: var(--surface-2);
 }
 
+/* GAP-06: bookings still carrying the customer's old number */
+.cu-old { margin: 0 0 1rem; display: grid; gap: 0.5rem; }
+.cu-old p { margin: 0; }
+.cu-old-title { margin: 0; }
+.cu-old-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+
 /* the privacy actions sit on the left of the footer, apart from Save */
 .cu-privacy { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-right: auto; }
 .cu-danger { color: var(--lost-ink); }

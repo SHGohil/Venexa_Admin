@@ -63,6 +63,39 @@
     @if (detail?.anonymisedAt) {
       <p class="cu-gone" role="status">This customer's details were removed on {{ detail!.anonymisedAt | date:'dd MMM yyyy' }}. Their bookings are kept as records, without the personal details.</p>
     }
+    @if (oldNumbers; as found) {
+      <section class="ui-note ui-warn cu-old" role="status" aria-labelledby="cuOldTitle">
+        <h6 id="cuOldTitle" class="cu-old-title">{{ found.bookings.length }} open or upcoming booking{{ found.bookings.length === 1 ? ' has' : 's have' }} another number</h6>
+        <p class="ui-small">The customer's number is <b class="ui-tabular">{{ found.customerPhone }}</b>. WhatsApp messages already go to it, but the booking pages and function sheets still show the number below.</p>
+        <div class="ui-table-wrap">
+          <table class="ui-table cu-old-table">
+            <thead><tr><th>Date</th><th>Status</th><th>Venue</th><th>Number on the booking</th></tr></thead>
+            <tbody>
+              @for (b of found.bookings; track b.eventsId) {
+                <tr>
+                  <td data-label="Date">{{ b.eventDate ? (b.eventDate | date:'dd MMM yyyy') : '—' }}</td>
+                  <td data-label="Status"><app-status-badge [eventStatusId]="b.eventStatusId" [lastDay]="b.eventDate"></app-status-badge></td>
+                  <td data-label="Venue">{{ b.venues || '—' }}</td>
+                  <td data-label="Number" class="ui-tabular">{{ b.phone || 'none' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        @if (found.canUpdate) {
+          <p class="ui-small ui-faint">A function sheet already issued for one of them will then ask to be issued again.</p>
+          <div class="cu-old-actions">
+            <button type="button" class="ui-btn ui-btn-primary ui-btn-sm" (click)="updateOldNumbers()" [disabled]="oldNumbersBusy">
+              {{ oldNumbersBusy ? 'Updating…' : 'Update ' + found.bookings.length + ' booking' + (found.bookings.length === 1 ? '' : 's') }}
+            </button>
+            <button type="button" class="ui-btn ui-btn-ghost ui-btn-sm" (click)="leaveOldNumbers()" [disabled]="oldNumbersBusy">Leave them</button>
+          </div>
+        } @else {
+          <p class="ui-small">{{ found.problem }}</p>
+        }
+        @if (oldNumbersError) { <p class="ui-err" role="alert">{{ oldNumbersError }}</p> }
+      </section>
+    }
     <form [formGroup]="form" class="ui-formgrid">
       <div class="ui-field">
         <label for="cuName">Name <span class="cu-req">*</span></label>

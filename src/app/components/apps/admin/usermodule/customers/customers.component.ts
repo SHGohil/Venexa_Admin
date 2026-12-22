@@ -2,10 +2,10 @@ import { ChangeDetectionStrategy, ChangeDetectorRef, Component, DestroyRef, OnIn
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, Validators } from '@angular/forms';
 import { Subject, catchError, debounceTime, distinctUntilChanged, map, of, switchMap } from 'rxjs';
-import { CustomerDetail, CustomerRow, CustomersService } from 'src/app/shared/services/customers.service';
+import { BookingPhones, CustomerDetail, CustomerRow, CustomersService } from 'src/app/shared/services/customers.service';
 import { ConsentRow, PrivacyService } from 'src/app/shared/services/privacy.service';
 import * as FileSaver from 'file-saver';
-import { ModalService } from 'src/app/shared/services/modal.service';
+import { ModalRef, ModalService } from 'src/app/shared/services/modal.service';
 import { PermissionService } from 'src/app/shared/services/permission.service';
 import { ToastService } from 'src/app/shared/services/toast.service';
 import Swal from 'sweetalert2';
@@ -15,6 +15,12 @@ import { Router } from '@angular/router';
 import { savedPageSize } from 'src/app/shared/components/pager/pager.component';
 import { ClientPage } from 'src/app/shared/components/pager/pager.component';
 import { apiErrorText } from 'src/app/shared/utils/api-error';
+
+/** The digits of a phone number, to tell whether a save changed it (the API decides what the number really is). */
+function digitsOf(phone: string | null | undefined): string {
+  return (phone ?? '').replace(/\D/g, '');
+}
+
 @Component({
   selector: 'app-customers',
   templateUrl: './customers.component.html',
@@ -64,6 +70,17 @@ export class CustomersComponent implements OnInit {
   consents: ConsentRow[] = [];
   privacyBusy = false;
   private readonly privacy = inject(PrivacyService);
+
+  /** The open dialog, so a save that keeps it open can mark it saved. */
+  private dialogRef: ModalRef | null = null;
+
+  /**
+   * GAP-06: the customer's open and upcoming bookings that still carry another phone number (each booking keeps the number typed
+   * when it was logged). Shown to `customers.manage` holders when the dialog opens and after the number is changed; null when none.
+   */
+  oldNumbers: BookingPhones | null = null;
+  oldNumbersBusy = false;
+  oldNumbersError = '';
 
   readonly form = inject(FormBuilder).group({
     name: ['', [Validators.required, Validators.maxLength(200)]],
@@ -141,8 +158,60 @@ export class CustomersComponent implements OnInit {
       });
       // An anonymised customer is a record of what happened, not a person: nothing to edit.
       if (detail.anonymisedAt) this.form.disable(); else this.form.enable();
-      this.modal.open(dialog, { size: 'drawer', watchInputs: true });
+      this.clearOldNumbers();
+      if (!detail.anonymisedAt) this.loadOldNumbers(detail.customerId);
+      this.dialogRef = this.modal.open(dialog, { size: 'drawer', watchInputs: true });
     } });
+  }
+
+  /** The bookings of this customer still carrying another number; nothing is shown when the call fails or the role cannot change customers. */
+  private loadOldNumbers(customerId: number, then?: (found: BookingPhones | null) => void): void {
+    if (!this.perm.has('customers.manage')) { then?.(null); return; }
+    this.customers.bookingPhones(customerId).subscribe({
+      next: found => {
+        if (this.detail?.customerId !== customerId) return;   // another customer was opened meanwhile
+        this.oldNumbers = found.bookings.length ? found : null;
+        this.cdr.markForCheck();
+        then?.(this.oldNumbers);
+      },
+      error: () => then?.(null),
+    });
+  }
+
+  private clearOldNumbers(): void {
+    this.oldNumbers = null;
+    this.oldNumbersBusy = false;
+    this.oldNumbersError = '';
+  }
+
+  /** "Update N bookings": copies the customer's number onto every booking listed. */
+  updateOldNumbers(): void {
+    const detail = this.detail;
+    const found = this.oldNumbers;
+    if (!detail || !found?.canUpdate || this.oldNumbersBusy) return;
+    this.oldNumbersBusy = true;
+    this.oldNumbersError = '';
+    this.customers.updateBookingPhones(detail.customerId, found.bookings.map(b => b.eventsId)).subscribe({
+      next: result => {
+        this.oldNumbersBusy = false;
+        this.oldNumbers = null;
+        const n = result.updated;
+        this.toast.success('Bookings updated', `${n} booking${n === 1 ? ' now has' : 's now have'} ${found.customerPhone}.`);
+        // anything still listed (a booking added or changed meanwhile) shows again
+        this.loadOldNumbers(detail.customerId);
+        this.cdr.markForCheck();
+      },
+      error: e => {
+        this.oldNumbersBusy = false;
+        this.oldNumbersError = apiErrorText(e, 'The bookings were not updated. Please try again.');
+        this.cdr.markForCheck();
+      },
+    });
+  }
+
+  /** "Leave them": hides the list until the customer is opened again. */
+  leaveOldNumbers(): void {
+    this.clearOldNumbers();
   }
 
   /** Where a consent change came from, in words. */
@@ -210,9 +279,10 @@ export class CustomersComponent implements OnInit {
   openNew(dialog): void {
     this.detail = null;
     this.consents = [];
+    this.clearOldNumbers();
     this.form.enable();
     this.form.reset({ name: '', phone: '', email: '', company: '', notes: '', messageOptIn: false });
-    this.modal.open(dialog, { size: 'drawer', watchInputs: true });
+    this.dialogRef = this.modal.open(dialog, { size: 'drawer', watchInputs: true });
   }
 
   save(): void {
@@ -225,13 +295,36 @@ export class CustomersComponent implements OnInit {
     const body = { name: value.name!, phone: value.phone, email: value.email, company: value.company, notes: value.notes, messageOptIn: !!value.messageOptIn };
     this.saving = true;
 
-    const request = this.detail ? this.customers.update(this.detail.customerId, body) : this.customers.create(body);
+    const editing = this.detail;
+    const phoneChanged = !!editing && digitsOf(value.phone) !== digitsOf(editing.phone);
+    const request = editing ? this.customers.update(editing.customerId, body) : this.customers.create(body);
     (request as any).subscribe({
       next: () => {
-        this.saving = false;
-        this.modal.dismissAll();
-        this.toast.success('Saved', this.detail ? 'Customer updated.' : 'Customer added.');
-        this.load(this.detail ? this.page : 1);
+        if (!editing || !phoneChanged) {
+          this.saving = false;
+          this.modal.dismissAll();
+          this.toast.success('Saved', editing ? 'Customer updated.' : 'Customer added.');
+          this.load(editing ? this.page : 1);
+          return;
+        }
+        // GAP-06: a new number does not reach the bookings already logged with the old one. When some are open or upcoming,
+        // the dialog stays open and lists them with "Update N bookings"; otherwise it closes as before.
+        this.loadOldNumbers(editing.customerId, found => {
+          this.saving = false;
+          this.load(this.page);
+          if (!found) {
+            this.modal.dismissAll();
+            this.toast.success('Saved', 'Customer updated.');
+            return;
+          }
+          editing.name = body.name.trim();
+          editing.phone = found.customerPhone;
+          this.form.markAsPristine();
+          this.dialogRef?.markSaved();
+          const n = found.bookings.length;
+          this.toast.info('Saved', `${n} booking${n === 1 ? ' still has' : 's still have'} the old number.`);
+          this.cdr.markForCheck();
+        });
       },
       error: (error) => {
         this.saving = false;

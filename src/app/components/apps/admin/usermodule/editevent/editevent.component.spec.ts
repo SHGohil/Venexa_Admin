@@ -133,6 +133,23 @@ describe('EditeventComponent with a confirmed booking', () => {
     }));
   });
 
+  // The calendar offered to change someone else's booking to a seller who sees only their own, and the save failed with "Event not found".
+  it('locks every field and says why when the API will not show this person the booking', () => {
+    open(booking(2));
+    backend.expectOne(r => r.method === 'GET' && r.url === ruleUrl).flush('Event not found', { status: 404, statusText: 'Not Found' });
+    expect(component.readOnly).toBeTrue();
+    expect(component.form.disabled).toBeTrue();
+    expect(component.rule?.message).toBe('You cannot change this booking: it belongs to someone else, or it no longer exists.');
+    component.save();
+    backend.expectNone(r => r.method === 'POST' && r.url === saveUrl);
+  });
+
+  it('stays open for editing when the edit rule could not be read for another reason', () => {
+    open(booking(1));
+    backend.expectOne(r => r.method === 'GET' && r.url === ruleUrl).flush('Server error', { status: 500, statusText: 'Server Error' });
+    expect(component.readOnly).toBeFalse();
+  });
+
   it('locks every field, and saves nothing, when the edit rule says this person cannot change the booking', () => {
     open(booking(2));
     backend.expectOne(r => r.method === 'GET' && r.url === ruleUrl).flush({

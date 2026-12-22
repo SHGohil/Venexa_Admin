@@ -41,6 +41,27 @@ describe('PermissionService refresh', () => {
     expect(permissions.has('payments.record')).toBeFalse();
   });
 
+  // The calendar shows every booking; a seller who sees only their own must not be offered to change someone else's.
+  it('knows who is signed in and which bookings they may open', async () => {
+    const own = permissions.load();
+    backend.expectOne(me).flush({ userId: 7, roleName: 'Sales Executive', permissions: [{ key: 'events.view', scope: 'own' }] });
+    await own;
+    expect(permissions.userId).toBe(7);
+    expect(permissions.canSeeEvent(7)).toBeTrue();
+    expect(permissions.canSeeEvent(1)).toBeFalse();
+    expect(permissions.canSeeEvent(null)).toBeFalse();   // a booking with no owner is nobody's own
+
+    permissions.clear();
+    expect(permissions.userId).toBeNull();
+    expect(permissions.canSeeEvent(7)).toBeFalse();
+
+    const all = permissions.load();
+    backend.expectOne(me).flush({ userId: 2, roleName: 'Sales Manager', permissions: [{ key: 'events.view', scope: 'all' }] });
+    await all;
+    expect(permissions.canSeeEvent(1)).toBeTrue();
+    expect(permissions.canSeeEvent(null)).toBeTrue();
+  });
+
   it('makes one request when several ask at once', async () => {
     const a = permissions.load();
     const b = permissions.load();

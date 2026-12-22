@@ -34,6 +34,7 @@ export class PermissionService {
 
   private grants = new Map<string, AccessScope>();
   private role = '';
+  private uid: number | null = null;
 
   /** Emits each time the permissions change (after load or clear), so menus can rebuild. */
   readonly changes$ = new BehaviorSubject<number>(0);
@@ -111,6 +112,21 @@ export class PermissionService {
     return order.find(([needed]) => (Array.isArray(needed) ? needed : [needed]).every(p => this.has(p)))?.[1] ?? '/resetpassword';
   }
 
+  /** The signed-in user's id, from GET /api/me; null before it is known. */
+  get userId(): number | null {
+    return this.uid;
+  }
+
+  /**
+   * The user may open this booking: they see every booking, or it is theirs and they see their own. The same rule as the API's
+   * EventVisibility, which answers "not found" for any other booking. The calendar shows every booking to everyone (to see what is
+   * free), so it asks this before offering to change one.
+   */
+  canSeeEvent(ownerUserId: number | null | undefined): boolean {
+    const scope = this.scope('events.view');
+    return scope === 'all' || (scope === 'own' && ownerUserId != null && ownerUserId === this.uid);
+  }
+
   /** True when the user may edit events at all, directly or by sending a change request for approval. */
   get canEditEvents(): boolean {
     return this.has('events.edit.direct') || this.has('events.edit.request');
@@ -145,6 +161,7 @@ export class PermissionService {
     this.lastLoaded = 0;
     this.grants = new Map();
     this.role = '';
+    this.uid = null;
     try {
       localStorage.removeItem(PermissionService.CacheKey);
     } catch {
@@ -167,6 +184,7 @@ export class PermissionService {
   private apply(me: MeResponse): void {
     this.grants = new Map((me.permissions ?? []).map(p => [p.key, p.scope]));
     this.role = me.roleName ?? '';
+    this.uid = me.userId ?? null;
     this.changes$.next(this.changes$.value + 1);
   }
 }

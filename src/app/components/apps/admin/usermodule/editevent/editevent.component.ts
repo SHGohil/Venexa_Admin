@@ -178,7 +178,9 @@ export class EditeventComponent implements OnInit {
     });
 
     if (e.eventsId) {
-      this.calendar.editRule(e.eventsId).pipe(catchError(() => of(null))).subscribe(rule => {
+      // A booking the API will not show this person (someone else's, for a role that sees only its own; or deleted) answers 404:
+      // the dialog stayed open for editing and the save then failed with "Event not found". It now locks, and says why.
+      this.calendar.editRule(e.eventsId).pipe(catchError((error: HttpErrorResponse) => of(error?.status === 404 ? EditeventComponent.cannotSee : null))).subscribe(rule => {
         this.rule = rule;
         this.lockIfReadOnly();
         this.cdr.markForCheck();
@@ -192,6 +194,12 @@ export class EditeventComponent implements OnInit {
       });
     }
   }
+
+  /** The edit rule of a booking the API answers "not found" for. */
+  static readonly cannotSee: EditRule = {
+    canEdit: false, needsApproval: false, hasPendingRequest: false, pendingRequestBy: null, pendingSince: null,
+    message: 'You cannot change this booking: it belongs to someone else, or it no longer exists.',
+  };
 
   /** The status chosen in the form (0 Open, 1 Tentative, 2 Confirmed, 3 Lost). */
   get status(): number | null {

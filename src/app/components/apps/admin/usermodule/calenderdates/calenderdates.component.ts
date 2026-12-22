@@ -100,6 +100,11 @@ export class CalenderdatesComponent implements OnInit {
   editRowVersion: string | null = null;
   /** The booking open in the edit dialog (the dialog itself is <app-editevent>). */
   editing: any = null;
+  /**
+   * The booking clicked may be changed here: the user can edit bookings and may see this one. A seller who sees only their own
+   * bookings used to get the edit dialog for anyone's, and the save answered "Event not found"; it now opens read-only.
+   */
+  editingAllowed = false;
   test:any; 
   myForm: any;   
   dropdownList = [];
@@ -425,7 +430,8 @@ private applyLatestMonth(): void {
   {
     this.editing = item;
     this.viewdails = null;
-    if (!this.perm.canEditEvents) {
+    this.editingAllowed = this.perm.canEditEvents && this.perm.canSeeEvent(item?.ownerUserId);
+    if (!this.editingAllowed) {
       this.geteventdetails(item.eventsId);
     }
     this.modalService.open(content, { size: 'lg'});
@@ -443,8 +449,9 @@ private applyLatestMonth(): void {
   geteventdetails(id: number) {
     // A failed load left the read-only dialog empty, with nothing to close it on but the cross: show the row it was opened from.
     // Floor staff see the calendar without events.view, and every click raised a "Not allowed" pop-up (review CON-2, 10 Dec 2026):
-    // without it the row the calendar already has is shown, and a refusal is never a pop-up.
-    if (!this.perm.has('events.view')) {
+    // without it the row the calendar already has is shown, and a refusal is never a pop-up. So it is for someone else's booking when
+    // the user sees only their own: the API would answer "not found".
+    if (!this.perm.canSeeEvent(this.editing?.eventsId === id ? this.editing.ownerUserId : null)) {
       if (this.editing?.eventsId === id) this.viewdails = this.editing;
       return;
     }

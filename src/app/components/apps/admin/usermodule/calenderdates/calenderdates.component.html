@@ -331,11 +331,14 @@
     <h6 class="ui-modal-title">{{ (editing?.guestName || viewdails?.guestName) ? (editing?.guestName || viewdails?.guestName) : 'Booking' }}</h6>
     <button type="button" class="ui-modal-x" aria-label="Close" (click)="modal.dismiss('Cross click')"></button>
   </div>
-  @if (perm.canEditEvents) {
+  @if (editingAllowed) {
     <!-- The shared booking dialog (also used by the Daily Report): one form, one save, errors shown in place. -->
     <app-editevent [event]="editing" (saved)="onEventSaved()" (cancelled)="modal.dismiss('cancel')"></app-editevent>
   } @else {
     <div class="ui-modal-body">
+      @if (perm.canEditEvents) {
+        <p class="ui-note" role="note">This booking belongs to {{ editing?.ownerName || 'someone else' }}. You can see it on the calendar, but only its owner or someone who manages every booking can change it.</p>
+      }
       @if (viewdails) {
         <app-event-detail [details]="viewdails" [showStatus]="viewdails && viewdails.eventStatusId === 2"></app-event-detail>
       } @else {

@@ -63,6 +63,10 @@ export class LoginComponent {
   useRecovery = false;
 
   constructor() {
+    // UI-16: sent here because the session ended by itself; read from this navigation only, so a reload does not say it again. When
+    // the app is opened with an ended session, this page is drawn just after that navigation is over.
+    const arrival = this.router.currentNavigation() ?? this.router.lastSuccessfulNavigation();
+    this.notice = arrival?.extras.state?.['sessionEnded'] ?? null;
     this.loginForm = this.fb.group({
       email: ['', [Validators.required]],
       password: ['', Validators.required],

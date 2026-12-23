@@ -16,7 +16,7 @@ describe('LoginComponent: choosing your own password', () => {
   beforeEach(() => {
     localStorage.removeItem('user');
     login = jasmine.createSpyObj<LoginService>('LoginService', ['adminLogin', 'chooseOwnPassword', 'twoFactor', 'requestResetCode', 'resetWithCode']);
-    router = jasmine.createSpyObj<Router>('Router', ['navigateByUrl']);
+    router = jasmine.createSpyObj<Router>('Router', ['navigateByUrl', 'currentNavigation', 'lastSuccessfulNavigation']);
     router.navigateByUrl.and.resolveTo(true);
     TestBed.configureTestingModule({
       imports: [LoginComponent],
@@ -31,6 +31,23 @@ describe('LoginComponent: choosing your own password', () => {
     TestBed.overrideComponent(LoginComponent, { set: { template: '', styleUrls: [], imports: [] } });
     component = TestBed.createComponent(LoginComponent).componentInstance;
     component.loginForm.setValue({ email: 'asha', password: 'Typed#ByAdmin1' });
+  });
+
+  it('says that the session ended when it was opened for that reason (UI-16), and nothing otherwise', () => {
+    expect(component.notice).toBeNull();
+    const arrival = (state?: object) => ({ extras: { state } }) as unknown as ReturnType<Router['currentNavigation']>;
+    const opened = () => TestBed.createComponent(LoginComponent).componentInstance;
+    router.currentNavigation.and.returnValue(arrival({ sessionEnded: 'Your session has ended. Please sign in again.' }));
+    expect(opened().notice).toBe('Your session has ended. Please sign in again.');
+    expect(opened().noticeIsError).toBeFalse();
+
+    // a deliberate sign-out later: the earlier reason is not said again
+    router.lastSuccessfulNavigation.and.returnValue(router.currentNavigation());
+    router.currentNavigation.and.returnValue(arrival());
+    expect(opened().notice).toBeNull();
+    // the app opened with an ended session: the page is drawn after the navigation
+    router.currentNavigation.and.returnValue(null);
+    expect(opened().notice).toBe('Your session has ended. Please sign in again.');
   });
 
   it('stops on the choose card without saving the session, then signs in with the chosen password', async () => {

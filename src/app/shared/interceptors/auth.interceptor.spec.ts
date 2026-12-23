@@ -5,6 +5,7 @@ import { Router } from '@angular/router';
 import Swal from 'sweetalert2';
 import { environment } from '../../../environments/environment';
 import { withRefreshLock } from '../services/auth-token';
+import { SESSION_ENDED } from '../services/session.service';
 import { AuthInterceptor } from './auth.interceptor';
 
 const api = environment.backendAPIURL;
@@ -16,10 +17,10 @@ const settle = () => new Promise(resolve => setTimeout(resolve, 20));
 describe('AuthInterceptor session renewal', () => {
   let http: HttpClient;
   let backend: HttpTestingController;
-  let router: jasmine.SpyObj<Router>;
+  let router: { url: string; navigated: boolean; navigate: jasmine.Spy };
 
   beforeEach(() => {
-    router = jasmine.createSpyObj<Router>('Router', ['navigate']);
+    router = { url: '/customers', navigated: true, navigate: jasmine.createSpy('navigate').and.resolveTo(true) };
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(withInterceptorsFromDi()),
@@ -63,22 +64,50 @@ describe('AuthInterceptor session renewal', () => {
     expect(JSON.parse(localStorage.getItem('user')!).token).toBe('new');
   });
 
-  it('ends the session once, without an error dialog, when renewal fails with something other than 401', async () => {
-    const errors: HttpErrorResponse[] = [];
-    http.get(`${api}/a`).subscribe({ error: e => errors.push(e) });
-    http.get(`${api}/b`).subscribe({ error: e => errors.push(e) });
-    backend.expectOne(`${api}/a`).flush(null, unauthorized);
-    backend.expectOne(`${api}/b`).flush(null, unauthorized);
+  /** Two calls that fail together because the session is over; answers what their callers were told. */
+  const endWithTwoCalls = async () => {
+    const told: string[] = [];
+    for (const path of ['a', 'b']) {
+      http.post(`${api}/${path}`, {}).subscribe({ next: () => told.push('answer'), error: (e: HttpErrorResponse) => told.push(`${e.status} ${e.error}`), complete: () => told.push('ended') });
+      backend.expectOne(`${api}/${path}`).flush(null, unauthorized);
+    }
     await settle();
-
     // What the API answers when the refresh cookie has expired or another tab signed out.
     backend.expectOne(refreshUrl).flush('A refresh token is required.', { status: 400, statusText: 'Bad Request' });
     await settle();
+    return told;
+  };
 
+  it('ends the session once, when renewal fails with something other than 401, and the pages left behind are told nothing (UI-16)', async () => {
+    expect(await endWithTwoCalls()).toEqual(['ended', 'ended']);
     expect(localStorage.getItem('user')).toBeNull();
-    expect(router.navigate).toHaveBeenCalledOnceWith(['/auth/login']);
+    expect(router.navigate).toHaveBeenCalledOnceWith(['/auth/login'], { queryParams: { returnUrl: '/customers' }, state: { sessionEnded: SESSION_ENDED } });
     expect(Swal.fire).not.toHaveBeenCalled();
-    expect(errors.map(e => e.status)).toEqual([401, 401]);
+  });
+
+  it('tells a page the person chose to stay on why its call was refused', async () => {
+    router.navigate.and.resolveTo(false);   // the unsaved-changes guard: Stay
+    expect(await endWithTwoCalls()).toEqual([`401 ${SESSION_ENDED}`, `401 ${SESSION_ENDED}`]);
+    expect(Swal.fire).not.toHaveBeenCalled();
+  });
+
+  it('ends the session when the call is refused again with the renewed login', async () => {
+    let told = '';
+    http.get(`${api}/a`).subscribe({ error: () => (told = 'error'), complete: () => (told = 'ended') });
+    backend.expectOne(`${api}/a`).flush(null, unauthorized);
+    await settle();
+    backend.expectOne(refreshUrl).flush({ token: 'new' });
+    await settle();
+    backend.expectOne(`${api}/a`).flush(null, unauthorized);
+    await settle();
+    expect(told).toBe('ended');
+    expect(router.navigate).toHaveBeenCalledTimes(1);
+  });
+
+  it('answers a call made on the sign-in page itself, which stays where it is', async () => {
+    router.url = '/auth/login?returnUrl=%2Fquotes';
+    expect(await endWithTwoCalls()).toEqual([`401 ${SESSION_ENDED}`, `401 ${SESSION_ENDED}`]);
+    expect(router.navigate).not.toHaveBeenCalled();
   });
 
   it('uses the token another tab has already renewed instead of renewing again', async () => {

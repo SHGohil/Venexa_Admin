@@ -1,7 +1,11 @@
 import { Injectable, inject } from '@angular/core';
+import { Location } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
+import Swal from 'sweetalert2';
 import { environment } from '../../../environments/environment';
+import { readAuthToken } from './auth-token';
+import { ModalService } from './modal.service';
 import { PermissionService } from './permission.service';
 
 /**
@@ -15,9 +19,13 @@ export const SESSION_KEYS: readonly string[] = ['user', 'permissions'];
 export interface SignOutOptions {
   /** Retire the refresh token on the server too (the deliberate Sign out). Not when the session has already ended there. */
   retireOnServer?: boolean;
-  /** Where to come back to after signing in again (an expired session); ignored unless it is an address inside the app. */
-  returnUrl?: string | null;
 }
+
+/** What the sign-in page says when the session ended by itself. */
+export const SESSION_ENDED = 'Your session has ended. Please sign in again.';
+
+/** The sign-in page (and the password cards on it). */
+export const isSignInPage = (url: string | null | undefined): boolean => /^\/auth(\/|$|\?|#)/i.test(url ?? '');
 
 /** Ends the session the same way everywhere: the Sign out menu item, a session that could not be renewed, a changed password. */
 @Injectable({ providedIn: 'root' })
@@ -25,12 +33,19 @@ export class SessionService {
   private readonly router = inject(Router);
   private readonly permissions = inject(PermissionService);
   private readonly http = inject(HttpClient);
+  private readonly modal = inject(ModalService);
+  private readonly location = inject(Location);
+
+  /** The way to the sign-in page after the session ended, shared by the calls that find it out together. */
+  private leaving: Promise<boolean> | null = null;
+  /** The page the person chose to stay on although the session had ended, and the refused login: background calls do not ask again. */
+  private stayed: { url: string; token: string } | null = null;
 
   /**
    * Resolves true once the sign-in page is shown. The deliberate Sign out goes to the sign-in page first and ends the session only
    * when it got there: a screen with unsaved changes asks first, and "Stay" now keeps the person signed in on that screen. The
    * session used to be cleared before asking, so Stay left a screen whose every call failed (review N-UI-8, 13 Dec 2026). A
-   * session that has already ended (renewal failed, password changed) is cleared at once, as before.
+   * session that has already ended with a changed password is cleared at once; one that ended by itself goes through `ended()`.
    */
   async signOut(options: SignOutOptions = {}): Promise<boolean> {
     if (options.retireOnServer) {
@@ -44,10 +59,44 @@ export class SessionService {
     }
 
     this.clearSession();
-    const returnUrl = SessionService.comingBackTo(options.returnUrl);
-    return returnUrl
-      ? this.router.navigate(['/auth/login'], { queryParams: { returnUrl } })
-      : this.router.navigate(['/auth/login']);
+    return this.router.navigate(['/auth/login']);
+  }
+
+  /**
+   * The session ended by itself: an API call was refused and the login could not be renewed (UI-16, 23 Dec 2026). Goes to the
+   * sign-in page, which says so once, and closes what floats above the page: an open form used to stay there, over the sign-in page.
+   *
+   * A page with unsaved text asks first, so the saved login is cleared only after leaving: without the permissions the page took the
+   * text for something the person may not edit, and dropped it without asking. Answers false when they stayed: after signing in
+   * again in another tab, Save works there.
+   *
+   * `background` is a call the person did not make by saving (a poll): it does not repeat the question on the page they stayed on.
+   */
+  ended({ background = false } = {}): Promise<boolean> {
+    // while the app is starting the router has no address yet, only the browser has
+    const url = this.router.navigated ? this.router.url : this.location.path();
+    if (isSignInPage(url)) { return Promise.resolve(true); }   // a late answer to the page that was left
+    if (background && this.stayed?.url === url && this.stayed.token === readAuthToken()) { return Promise.resolve(false); }
+    this.leaving ??= this.leaveEnded(url).finally(() => { this.leaving = null; });
+    return this.leaving;
+  }
+
+  private async leaveEnded(url: string): Promise<boolean> {
+    const typed = this.modal.hasUnsavedChanges();
+    const returnUrl = safeReturnUrl(url);
+    const left = await this.router.navigate(['/auth/login'], {
+      queryParams: returnUrl ? { returnUrl } : {},
+      state: { sessionEnded: typed ? `${SESSION_ENDED} What you typed in the open window was not saved.` : SESSION_ENDED },
+    }).catch(() => false);
+    if (left === false) {
+      this.stayed = { url, token: readAuthToken() };
+      return false;
+    }
+    this.stayed = null;
+    this.clearSession();
+    this.modal.dismissAll();
+    Swal.close();   // a question that was waiting for an answer
+    return true;
   }
 
   private clearSession(): void {
@@ -55,18 +104,6 @@ export class SessionService {
       try { localStorage.removeItem(key); } catch { /* storage unavailable: nothing to remove */ }
     }
     this.permissions.clear();   // the copy in memory too, so the menu empties at once
-  }
-
-  /**
-   * Where to come back to. When the session ends again while the sign-in page is already showing (a late call's 401), the
-   * address it was already carrying is kept rather than lost.
-   */
-  private static comingBackTo(url: string | null | undefined): string | null {
-    if (typeof url === 'string' && /^\/auth(\/|$|\?)/i.test(url)) {
-      const q = url.indexOf('?');
-      return q < 0 ? null : safeReturnUrl(new URLSearchParams(url.slice(q + 1)).get('returnUrl'));
-    }
-    return safeReturnUrl(url);
   }
 }
 

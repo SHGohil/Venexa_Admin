@@ -1,12 +1,12 @@
 import { Injectable, Injector, inject } from '@angular/core';
 import { type HttpEvent, HttpBackend, HttpClient, HttpHandler, type HttpInterceptor, HttpRequest, HttpErrorResponse } from '@angular/common/http';
 import { Router } from '@angular/router';
-import { Observable, defer, firstValueFrom, throwError } from 'rxjs';
+import { EMPTY, Observable, defer, firstValueFrom, from, throwError } from 'rxjs';
 import { catchError, finalize, shareReplay, switchMap } from 'rxjs/operators';
 import Swal from 'sweetalert2';
 import { environment } from '../../../environments/environment';
 import { readAuthToken, saveRenewedToken, withRefreshLock } from '../services/auth-token';
-import { SessionService } from '../services/session.service';
+import { SESSION_ENDED, SessionService, isSignInPage } from '../services/session.service';
 import { SKIP_GLOBAL_ERROR } from './http-error.context';
 import { PermissionService } from '../services/permission.service';
 
@@ -55,17 +55,18 @@ export class AuthInterceptor implements HttpInterceptor {
       req = req.clone({ setHeaders: { Authorization: `Bearer ${token}` } });
     }
 
+    const askedFrom = this.router.url;
+
     return next.handle(req).pipe(
       catchError((error: HttpErrorResponse) => {
         if (isOwnApi && error.status === 401 && this.canRenew(req)) {
           const sentToken = (req.headers.get('Authorization') ?? '').replace(/^Bearer /, '');
           return this.renewToken(sentToken).pipe(
-            // Renewal failed: the session has already been ended (once, in renewToken), so the caller just gets its own 401 and no
-            // dialog is shown for it, however many calls were waiting.
-            catchError(() => throwError(() => error)),
+            catchError(() => this.sessionEnded(error, req, askedFrom)),
             switchMap(newToken =>
               next.handle(req.clone({ setHeaders: { Authorization: `Bearer ${newToken}` } })).pipe(
                 catchError((retryError: HttpErrorResponse) => {
+                  if (retryError.status === 401) { return this.sessionEnded(retryError, req, askedFrom); }
                   this.report(retryError, req.context.get(SKIP_GLOBAL_ERROR));
                   return throwError(() => retryError);
                 })
@@ -108,10 +109,6 @@ export class AuthInterceptor implements HttpInterceptor {
   private renewToken(rejectedToken: string): Observable<string> {
     if (!this.refreshing$) {
       this.refreshing$ = defer(() => withRefreshLock(() => this.refreshUnlessRenewed(rejectedToken))).pipe(
-        catchError(error => {
-          this.endSession();
-          return throwError(() => error);
-        }),
         finalize(() => (this.refreshing$ = null)),
         shareReplay(1)
       );
@@ -133,23 +130,26 @@ export class AuthInterceptor implements HttpInterceptor {
   }
 
   /**
-   * Returns the user to the login screen rather than leaving them on a page that silently shows nothing, and back to this page
-   * after they sign in again. The same sign-out as the menu's (F7): it used to remove only the saved login and leave the cached
-   * permissions for whoever used the PC next. The service is looked up here, not injected, because it uses HttpClient, which
-   * is built on the interceptors.
+   * The session is over: the person goes to the sign-in page, which says so, and back to this page after they sign in again
+   * (`SessionService.ended`, looked up here, not injected, because it uses HttpClient, which is built on the interceptors).
+   *
+   * The call then ends without an answer, however many were waiting: the page that made it is gone, and it used to blame the
+   * details typed ("Please check the details and try again") on top of the sign-in page (UI-16). Only a page the person chose to
+   * stay on, and the sign-in page itself, get their 401, with the reason as the API's text.
    */
-  private endSession(): void {
-    this.injector.get(SessionService).signOut({ returnUrl: this.router.url });
+  private sessionEnded(error: HttpErrorResponse, req: HttpRequest<unknown>, askedFrom: string): Observable<never> {
+    const refused = () => throwError(() => new HttpErrorResponse({
+      status: 401, statusText: error.statusText, url: error.url ?? undefined, headers: error.headers, error: SESSION_ENDED,
+    }));
+    if (isSignInPage(askedFrom)) { return refused(); }
+    return from(this.injector.get(SessionService).ended({ background: req.method === 'GET' })).pipe(
+      switchMap(left => (left ? EMPTY : refused()))
+    );
   }
 
   private report(error: HttpErrorResponse, callerHandlesIt: boolean): void {
-    // An expired or invalid token returns the user to the login screen.
-    if (error.status === 401) {
-      this.endSession();
-      return;
-    }
-
-    if (callerHandlesIt) {
+    // A 401 that gets here is the sign-in's own (sessionEnded took the others): the sign-in card says it.
+    if (error.status === 401 || callerHandlesIt) {
       return;
     }
 

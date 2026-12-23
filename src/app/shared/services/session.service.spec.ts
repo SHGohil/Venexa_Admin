@@ -1,10 +1,13 @@
+import { Location } from '@angular/common';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
+import Swal from 'sweetalert2';
 import { environment } from '../../../environments/environment';
+import { ModalService } from './modal.service';
 import { PermissionService } from './permission.service';
-import { SessionService, safeReturnUrl } from './session.service';
+import { SESSION_ENDED, SessionService, isSignInPage, safeReturnUrl } from './session.service';
 
 // F7: one sign-out for the menu and for an ended session; it removes the session and keeps the browser's preferences.
 describe('SessionService.signOut', () => {
@@ -79,23 +82,97 @@ describe('SessionService.signOut', () => {
     backend.expectOne(`${environment.backendAPIURL}/Login/logout`).flush(null, { status: 0, statusText: 'Unknown Error' });
     expect(localStorage.getItem('user')).toBeNull();
   });
+});
 
-  it('passes an address inside the app on to the sign-in page, and drops any other', async () => {
-    await session.signOut({ returnUrl: '/payments/event/12?tab=plan' });
-    expect(router.navigate).toHaveBeenCalledWith(['/auth/login'], { queryParams: { returnUrl: '/payments/event/12?tab=plan' } });
+// UI-16: the login ended with a form open, and the form stayed over the sign-in page with a message that blamed what was typed.
+describe('SessionService.ended', () => {
+  let session: SessionService;
+  let router: { url: string; navigated: boolean; navigate: jasmine.Spy };
+  let modal: jasmine.SpyObj<ModalService>;
+  let closePopup: jasmine.Spy;
+  const signedIn = (token = 'old') => localStorage.setItem('user', JSON.stringify({ token, userdata: { userId: 1 } }));
 
-    router.navigate.calls.reset();
-    await session.signOut({ returnUrl: '//evil.example/x' });
-    expect(router.navigate).toHaveBeenCalledOnceWith(['/auth/login']);
+  beforeEach(() => {
+    router = { url: '/payments/event/12?tab=plan', navigated: true, navigate: jasmine.createSpy('navigate').and.resolveTo(true) };
+    modal = jasmine.createSpyObj<ModalService>('ModalService', ['dismissAll', 'hasUnsavedChanges']);
+    modal.hasUnsavedChanges.and.returnValue(false);
+    closePopup = spyOn(Swal, 'close');
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting(), { provide: Router, useValue: router }, { provide: ModalService, useValue: modal }],
+    });
+    signedIn();
+    session = TestBed.inject(SessionService);
   });
 
-  it('keeps the address the sign-in page already carries when the session ends again there', async () => {
-    await session.signOut({ returnUrl: '/auth/login?returnUrl=%2Fquotes%2F3' });
-    expect(router.navigate).toHaveBeenCalledOnceWith(['/auth/login'], { queryParams: { returnUrl: '/quotes/3' } });
+  afterEach(() => localStorage.removeItem('user'));
 
-    router.navigate.calls.reset();
-    await session.signOut({ returnUrl: '/auth/login?returnUrl=https%3A%2F%2Fevil.example' });
-    expect(router.navigate).toHaveBeenCalledOnceWith(['/auth/login']);
+  it('goes to the sign-in page with the reason and the way back, and closes what was open above the page', async () => {
+    expect(await session.ended()).toBeTrue();
+
+    expect(router.navigate).toHaveBeenCalledOnceWith(['/auth/login'], { queryParams: { returnUrl: '/payments/event/12?tab=plan' }, state: { sessionEnded: SESSION_ENDED } });
+    expect(modal.dismissAll).toHaveBeenCalledTimes(1);
+    expect(closePopup).toHaveBeenCalledTimes(1);
+    expect(localStorage.getItem('user')).toBeNull();
+  });
+
+  it('says that what was typed in an open window was not saved', async () => {
+    modal.hasUnsavedChanges.and.returnValue(true);
+    await session.ended();
+    expect(router.navigate.calls.mostRecent().args[1].state.sessionEnded).toBe(`${SESSION_ENDED} What you typed in the open window was not saved.`);
+  });
+
+  it('goes once for calls that fail together, and not again for a late one', async () => {
+    expect(await Promise.all([session.ended(), session.ended({ background: true })])).toEqual([true, true]);
+    router.url = '/auth/login?returnUrl=%2Fquotes';
+    expect(await session.ended()).toBeTrue();
+    expect(router.navigate).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the page and the saved login while it asks and when the person stays', async () => {
+    router.navigate.and.callFake(() => {
+      expect(localStorage.getItem('user')).withContext('while the page asks').not.toBeNull();   // cleared, the page thought nothing could be edited and dropped the text
+      return Promise.resolve(false);
+    });
+    expect(await session.ended()).toBeFalse();
+    expect(localStorage.getItem('user')).not.toBeNull();
+    expect(modal.dismissAll).not.toHaveBeenCalled();
+  });
+
+  it('does not repeat the question for a poll on that page, but does for a save, on another page, and for a later login', async () => {
+    router.navigate.and.resolveTo(false);
+    await session.ended();
+    expect(await session.ended({ background: true })).toBeFalse();
+    expect(router.navigate).toHaveBeenCalledTimes(1);
+
+    await session.ended();
+    expect(router.navigate).withContext('a save').toHaveBeenCalledTimes(2);
+    router.url = '/quotes';
+    await session.ended({ background: true });
+    expect(router.navigate).withContext('another page').toHaveBeenCalledTimes(3);
+    signedIn('signed in again in another tab');
+    await session.ended({ background: true });
+    expect(router.navigate).withContext('that login ended too').toHaveBeenCalledTimes(4);
+  });
+
+  it('comes back to the address the app was opened with, when the session had already ended', async () => {
+    router.url = '/';
+    router.navigated = false;
+    spyOn(TestBed.inject(Location), 'path').and.returnValue('/invoices/4');
+    await session.ended();
+    expect(router.navigate.calls.mostRecent().args[1].queryParams).toEqual({ returnUrl: '/invoices/4' });
+  });
+
+  it('drops a way back that is not inside the app', async () => {
+    router.url = '//evil.example/x';
+    await session.ended();
+    expect(router.navigate.calls.mostRecent().args[1].queryParams).toEqual({});
+  });
+});
+
+describe('isSignInPage', () => {
+  it('knows the sign-in page from any other', () => {
+    for (const yes of ['/auth/login', '/auth/login?returnUrl=%2Fquotes', '/auth']) { expect(isSignInPage(yes)).withContext(yes).toBeTrue(); }
+    for (const no of ['/', '/authors', '/customers?from=/auth/login', '', null, undefined]) { expect(isSignInPage(no)).withContext(String(no)).toBeFalse(); }
   });
 });
 

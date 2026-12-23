@@ -149,12 +149,17 @@ export class ModalService {
     this.dialog.closeAll();
   }
 
+  /** Whether an open dialog holds something the person changed and has not saved. */
+  hasUnsavedChanges(): boolean {
+    return [...this.openHandles].some(h => h.hasUnsavedChanges());
+  }
+
   /**
    * Closes every dialog, but asks "Leave without saving?" first when one holds unsaved changes. Answers whether they were closed.
    * For actions the person did not take inside the dialog (Ctrl+K opening the quick finder), which used to discard a half-filled form.
    */
   async dismissAllAsking(): Promise<boolean> {
-    if ([...this.openHandles].some(h => h.hasUnsavedChanges())) {
+    if (this.hasUnsavedChanges()) {
       if (!(await confirmDiscard('What you changed in the open window has not been saved.'))) return false;
     }
     this.dialog.closeAll();

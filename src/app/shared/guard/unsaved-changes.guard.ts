@@ -1,4 +1,5 @@
-import { CanDeactivateFn } from '@angular/router';
+import { inject } from '@angular/core';
+import { CanDeactivateFn, Router } from '@angular/router';
 import Swal from 'sweetalert2';
 
 /** A page that can hold edits not yet saved (R-40, G-24). */
@@ -36,9 +37,16 @@ export function confirmDiscard(what = 'Your changes on this page have not been s
 /**
  * Route guard for editors: moving to another screen while there are unsaved edits asks first. Closing the tab or reloading is
  * covered by the page's own `beforeunload` listener (`warnOnUnload`), because a route guard does not see it.
+ *
+ * On the way to the sign-in page because the session ended (UI-16) the question says so, and what staying is good for.
  */
-export const unsavedChangesGuard: CanDeactivateFn<HasUnsavedChanges> = component =>
-  !component?.hasUnsavedChanges?.() || confirmDiscard();
+export const unsavedChangesGuard: CanDeactivateFn<HasUnsavedChanges> = component => {
+  if (!component?.hasUnsavedChanges?.()) { return true; }
+  const ended = inject(Router).currentNavigation()?.extras.state?.['sessionEnded'];
+  return confirmDiscard(ended
+    ? 'Your session has ended, so your changes on this page could not be saved. To keep them, choose Stay, sign in again in another tab, then come back here and save.'
+    : undefined);
+};
 
 /** For a `@HostListener('window:beforeunload', ['$event'])`: makes the browser ask before closing or reloading. */
 export function warnOnUnload(event: BeforeUnloadEvent, dirty: boolean): void {

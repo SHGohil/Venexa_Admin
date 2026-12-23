@@ -1,10 +1,16 @@
-import { ActivatedRouteSnapshot, RouterStateSnapshot } from '@angular/router';
+import { TestBed } from '@angular/core/testing';
+import { ActivatedRouteSnapshot, Router, RouterStateSnapshot } from '@angular/router';
 import Swal from 'sweetalert2';
 import { HasUnsavedChanges, unsavedChangesGuard, warnOnUnload } from './unsaved-changes.guard';
 
 describe('unsavedChangesGuard (R-40 / G-24)', () => {
-  const run = (component: HasUnsavedChanges) =>
-    unsavedChangesGuard(component, {} as ActivatedRouteSnapshot, {} as RouterStateSnapshot, {} as RouterStateSnapshot);
+  let state: Record<string, unknown> | undefined;
+  beforeEach(() => {
+    state = undefined;
+    TestBed.configureTestingModule({ providers: [{ provide: Router, useValue: { currentNavigation: () => ({ extras: { state } }) } }] });
+  });
+  const run = (component: HasUnsavedChanges) => TestBed.runInInjectionContext(() =>
+    unsavedChangesGuard(component, {} as ActivatedRouteSnapshot, {} as RouterStateSnapshot, {} as RouterStateSnapshot));
 
   it('lets a page with nothing unsaved go without asking', () => {
     const fire = spyOn(Swal, 'fire');
@@ -27,6 +33,17 @@ describe('unsavedChangesGuard (R-40 / G-24)', () => {
   it('leaves when the person chooses to', async () => {
     answers(true);
     expect(await run({ hasUnsavedChanges: () => true })).toBeTrue();
+  });
+
+  it('says that the session ended, and how to keep the text, on the way to the sign-in page (UI-16)', async () => {
+    const fire = answers(false);
+    await run({ hasUnsavedChanges: () => true });
+    state = { sessionEnded: 'Your session has ended. Please sign in again.' };
+    await run({ hasUnsavedChanges: () => true });
+    const [usual, ended] = fire.calls.allArgs().map(([o]) => (o as unknown as { text: string }).text);
+    expect(usual).toBe('Your changes on this page have not been saved.');
+    expect(ended).toContain('Your session has ended');
+    expect(ended).toContain('sign in again in another tab');
   });
 
   it('answers only once the pop-up has fully closed, not when its button is pressed', async () => {

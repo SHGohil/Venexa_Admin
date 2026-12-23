@@ -171,7 +171,7 @@ describe('AddqueryComponent from a customer record', () => {
 });
 
 // GAP-26 (23 Dec 2026): when the pick lists could not be loaded, the form showed them empty and said nothing once the error box was closed.
-describe('AddqueryComponent when its lists cannot be loaded', () => {
+describe('AddqueryComponent, the page', () => {
   let down: Set<string>;      // the lists the server does not answer for
   let asked: string[];
   let saved: string | null;
@@ -279,5 +279,46 @@ describe('AddqueryComponent when its lists cannot be loaded', () => {
     down.clear();
     again();
     expect(component.venueIdsString).toBe('6,7');
+  });
+
+  // GAP-17 (23 Dec 2026): a wrong year was saved without a word, and the enquiry went straight to History.
+  describe('with a date in the past', () => {
+    const warning = (page: HTMLElement) => page.querySelector('.aq-past')?.textContent ?? '';
+
+    beforeEach(() => down.clear());
+
+    it('warns, naming the date, and does not stop the enquiry from being saved', () => {
+      const { component, page, pickDate } = open();
+      expect(warning(page)).toBe('');
+      pickDate('2020-01-10');
+      expect(warning(page)).toContain('10 Jan 2020');
+      expect(component.stillNeeded.join()).not.toContain('date');
+
+      pickDate('2099-01-10');
+      expect(warning(page)).toBe('');
+    });
+
+    it('says nothing for today', () => {
+      const { component, page, pickDate } = open();
+      pickDate(component.todayIso);
+      expect(warning(page)).toBe('');
+    });
+
+    it('waits while the year is still being typed', () => {
+      const { fixture, page, pickDate } = open();
+      const date = page.querySelector('#eventDate')!;
+      date.dispatchEvent(new Event('focus'));
+      pickDate('0202-01-10');                      // on the way to 2027
+      expect(warning(page)).toBe('');
+      pickDate('0026-01-10');                      // "26" typed for the year, then on to the next field
+      date.dispatchEvent(new Event('blur'));
+      fixture.detectChanges();
+      expect(warning(page)).toContain('0026');
+    });
+
+    it('warns for a past day chosen on the Calendar', () => {
+      TestBed.overrideProvider(ActivatedRoute, { useValue: { snapshot: { queryParamMap: convertToParamMap({ date: '2020-01-10' }) } } });
+      expect(warning(open().page)).toContain('10 Jan 2020');
+    });
   });
 });

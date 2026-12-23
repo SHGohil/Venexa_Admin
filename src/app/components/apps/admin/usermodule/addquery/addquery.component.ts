@@ -379,6 +379,18 @@ loadSlots() {
   });
 }
 
+/** The cursor is in the date box. */
+typingDate = false;
+
+/**
+ * The event date is before today: usually a wrong year, and the enquiry then went straight to History without a word (GAP-17). Only a
+ * warning, as an old booking may be entered on purpose. While "2027" is being typed the box reads 0002, 0020 and 0202: those wait.
+ */
+get datePassed(): boolean {
+  const date = String(this.form?.controls.eventDate.value || '').slice(0, 10);
+  return !!date && date < this.todayIso && !(this.typingDate && date < '1000');
+}
+
 onDateChange(value: any) {
   this.eventDate = value;
   this.loadSlots();

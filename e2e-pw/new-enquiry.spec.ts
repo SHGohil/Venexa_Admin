@@ -146,4 +146,27 @@ test.describe('new enquiry page', () => {
     await expect(page.locator('.ng-option').first(), 'and the venues').toBeVisible();
     await expect(page.locator('#guestName')).toHaveValue('E2E Still Here');
   });
+
+  // GAP-17: a wrong year was saved without a word, and the enquiry went straight to History.
+  test('a date in the past is warned about while it is typed, and can still be saved', async ({ page }) => {
+    const past = iso(-400 - (Date.now() % 900));
+    const [year, , day] = past.split('-');
+    await signInQuick(page);
+    await page.goto('/#/daily-query');
+    await page.locator('#phonenumber').fill(phone());
+    await page.locator('#guestName').fill(`E2E Old Booking ${n}`);
+    const warning = page.locator('.aq-past');
+    await expect(warning).toHaveCount(0);
+
+    await page.locator('#eventDate').fill(past);
+    await page.locator('#eventDate').dispatchEvent('change');
+    await expect(warning).toContainText('has already passed');
+    await expect(warning).toContainText(year);
+    await expect(warning).toContainText(day);
+
+    await page.locator('.aq-slot:not([disabled])').first().click();
+    await page.getByRole('button', { name: 'Save enquiry' }).click();
+    await expect(page.locator('.aq-saved')).toContainText('Daily Report › History');
+    await expect(warning, 'gone with the cleared form').toHaveCount(0);
+  });
 });

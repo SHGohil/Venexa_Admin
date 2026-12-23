@@ -105,7 +105,7 @@
       <div class="ui-formgrid aq-grid">
         <div class="ui-field">
           <label for="eventDate">Event date</label>
-          <input class="ui-input" formControlName="eventDate" type="date" id="eventDate" (change)="onDateChange($event.target.value)">
+          <input class="ui-input" formControlName="eventDate" type="date" id="eventDate" (change)="onDateChange($event.target.value)" (focus)="typingDate = true" (blur)="typingDate = false">
         </div>
 
         <div class="ui-field">
@@ -113,6 +113,10 @@
           <input class="ui-input" formControlName="eventEndDate" type="date" id="eventEndDate" [min]="form.controls.eventDate.value">
           <span class="ui-help">Leave empty for a one-day event.</span>
         </div>
+
+        @if (datePassed) {
+          <p class="ui-note ui-warn aq-wide aq-past" role="status">{{ form.controls.eventDate.value | date:'dd MMM yyyy' }} has already passed. Please check the date and the year. If you are entering an old booking, you can still save it.</p>
+        }
 
         <!-- Date, then venue, then the slots free there (T38): the slots depend on both. -->
         <div class="ui-field aq-wide">

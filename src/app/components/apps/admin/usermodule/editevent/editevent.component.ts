@@ -331,10 +331,19 @@ export class EditeventComponent implements OnInit {
       error: (response: HttpErrorResponse) => {
         // Shown here, with the API's own reason; the dialog stays open with everything that was typed.
         this.saving = false;
-        this.error = EditeventComponent.reason(response);
-        this.cdr.markForCheck();
+        this.showRefusal(response);
       },
     });
+  }
+
+  /**
+   * The reason is at the end of the form, which is longer than the screen, while Save is always in view: without scrolling to it a
+   * refused save looked as if nothing had happened.
+   */
+  private showRefusal(response: HttpErrorResponse): void {
+    this.error = EditeventComponent.reason(response);
+    this.cdr.markForCheck();
+    setTimeout(() => this.hostRef.nativeElement.querySelector<HTMLElement>('.ee-error')?.scrollIntoView({ block: 'nearest' }));
   }
 
   /**
@@ -364,8 +373,7 @@ export class EditeventComponent implements OnInit {
       },
       error: (response: HttpErrorResponse) => {
         this.changingOwner = false;
-        this.error = EditeventComponent.reason(response);
-        this.cdr.markForCheck();
+        this.showRefusal(response);
       },
     });
   }

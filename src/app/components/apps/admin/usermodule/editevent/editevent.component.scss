@@ -39,6 +39,7 @@
 
 /* What the save will do, said before it happens (T18): .ui-note, amber (.ui-warn) when it waits for approval. */
 .ee-rule, .ee-error { margin-top: var(--space-4, 1rem); }
+.ee-error { scroll-margin-bottom: var(--space-4, 1rem); }   // scrolled to when a save is refused: not against the footer
 
 .ee-owner {
   display: flex;

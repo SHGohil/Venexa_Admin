@@ -1,7 +1,7 @@
 import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { TestBed } from '@angular/core/testing';
+import { TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { environment } from 'src/environments/environment';
 import { ModalService } from 'src/app/shared/services/modal.service';
@@ -63,6 +63,21 @@ describe('EditeventComponent with an enquiry that has no date yet', () => {
     const sent = backend.expectOne(r => r.method === 'POST' && r.url === saveUrl);
     expect(sent.request.body).toEqual(jasmine.objectContaining({ eventDate: '2027-02-14', eventEndDate: '2027-02-14', eventStatusId: 1 }));
   });
+
+  // The reason is at the end of a form longer than the screen, while Save is always in view: a refused save looked as if nothing happened.
+  it('brings the reason into view when the API refuses the save', fakeAsync(() => {
+    open(enquiry('2027-03-01T00:00:00'));
+    const scrolled = spyOn(Element.prototype, 'scrollIntoView');
+
+    component.save();
+    expect(scrolled).not.toHaveBeenCalled();
+    backend.expectOne(r => r.method === 'POST' && r.url === saveUrl).flush('The hall is taken.', { status: 400, statusText: 'Bad Request' });
+    tick();
+    expect(scrolled).toHaveBeenCalledTimes(1);
+    const shown = scrolled.calls.mostRecent().object as HTMLElement;
+    expect(shown.className).toContain('ee-error');
+    expect(shown.textContent).toBe('The hall is taken.');
+  }));
 
   // Review N-UI-4 (13 Dec 2026): extending the hold changed the booking, and the form's next save was refused as someone else's change.
   it('saves with the version the booking has after its hold was extended', () => {

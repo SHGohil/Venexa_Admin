@@ -35,6 +35,31 @@ test.describe('the booking page', () => {
     expect(problems.errors).toEqual([]);
   });
 
+  test('a refused save says why where it can be seen, also after scrolling back up', async ({ page }) => {
+    const guest = `E2E Refused ${unique()}`;
+    const booking = {
+      eventDate: `${iso(242)}T00:00:00`, eventEndDate: `${iso(242)}T00:00:00`, personName: 'E2E Exec', guestName: guest,
+      phonenumber: `92${String(unique()).padStart(8, '0')}`, venueIds: '1', eventTypeId: 1, eventTimeIds: '1', eventStatusId: 0, eventFoodtypeId: 1, comment: 'e2e', guestCount: 75,
+    };
+    const made = await bookFree(a, booking, { keepDay: true });
+    await signInQuick(page);
+    await page.goto(`/#/bookings/${made.eventsId}`);
+    await page.getByRole('button', { name: 'Edit booking', exact: true }).click();
+    await expect(page.locator('#ee-guestName')).toHaveValue(guest);
+
+    // someone else saves the booking while the dialog is open
+    await a.post(`/Events/${made.eventsId}`, { ...booking, eventsId: made.eventsId, venueIds: made.venueIds, eventTimeIds: made.eventTimeIds, comment: 'changed meanwhile' });
+    const reason = page.locator('.ee-error');
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(reason).toContainText('changed by someone else');
+    await expect(reason).toBeInViewport({ ratio: 1 });
+
+    await page.locator('#ee-guestName').scrollIntoViewIfNeeded();
+    await expect(reason).not.toBeInViewport();
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(reason).toBeInViewport({ ratio: 1 });
+  });
+
   test('the Daily Report finds a booking by name and its Details link opens the page', async ({ page }) => {
     const guest = `E2E Find ${unique()}`;
     const id = await enquiry(guest, 241);

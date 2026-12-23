@@ -107,7 +107,7 @@
               <tr>
                 <th class="cal-th cal-th-venue" scope="row" [title]="venue.venueName"><span class="ui-ellipsis">{{ venue.venueName }}</span></th>
                 @for (day of onecalendarData.days; track day.date) {
-                  <td class="cal-cell" data-cell tabindex="-1" uiKeyClick (click)="onclickdata(day, onecalendarData.month)"
+                  <td class="cal-cell" data-cell tabindex="-1" uiKeyClick (click)="onclickdata(day, $event.currentTarget)"
                       [class.cal-td-today]="isToday(day.date)" [class.cal-td-selected]="isSelected(day.date)" [class.cal-td-past]="isPast(day.date)"
                       [title]="cellCount(day, venue) ? cellCount(day, venue) + (cellCount(day, venue) === 1 ? ' booking' : ' bookings') : null"
                       [attr.aria-label]="cellLabel(day, venue)">
@@ -160,7 +160,7 @@
               <tr>
                 <th class="cal-th cal-th-venue" scope="row" [title]="venue.venueName"><span class="ui-ellipsis">{{ venue.venueName }}</span></th>
                 @for (day of weekDays; track day.date) {
-                  <td class="cal-wcell" data-cell tabindex="-1" uiKeyClick (click)="onclickdata(day, null)"
+                  <td class="cal-wcell" data-cell tabindex="-1" uiKeyClick (click)="onclickdata(day, $event.currentTarget)"
                       [class.cal-td-today]="isToday(day.date)" [class.cal-td-selected]="isSelected(day.date)" [class.cal-td-past]="isPast(day.date)"
                       [attr.aria-label]="cellLabel(day, venue)">
                     @for (e of eventsAt(day, venue); track e.eventsId) {
@@ -237,14 +237,14 @@
   }
 
   <!-- ===== the picked day, with the day before and after ===== -->
-  @if (eventdatedata && !showedit) {
-    @if (eventdatedata.previousDateEvents || eventdatedata.currentDateEvents || eventdatedata.nextDateEvents) {
+  @if (selectedDay && !showedit) {
+    <div class="cal-dayarea">
       <section class="ui-card cal-daypanel" aria-label="Chosen day" animate.enter="ui-enter">
         <header class="ui-card-head cal-daypanel-head">
-          <div><span class="ui-kicker">Chosen day</span><h2>{{ currentdate | date:'EEEE, dd MMMM yyyy' }}</h2></div>
+          <div><span class="ui-kicker">Chosen day</span><h2 tabindex="-1">{{ selectedDay | date:'EEEE, dd MMMM yyyy' }}</h2></div>
           <div class="ui-actions">
-            @if (perm.has('events.create') && selectedDay && !isPast(selectedDay)) {
-              <a class="ui-btn ui-btn-sm ui-btn-outline" routerLink="/daily-query" [queryParams]="{ date: selectedDay }">New enquiry on {{ currentdate | date:'dd MMM' }}</a>
+            @if (perm.has('events.create') && !isPast(selectedDay)) {
+              <a class="ui-btn ui-btn-sm ui-btn-outline" routerLink="/daily-query" [queryParams]="{ date: selectedDay }">New enquiry on {{ selectedDay | date:'dd MMM' }}</a>
             }
             <button type="button" class="ui-btn ui-btn-sm ui-btn-ghost" (click)="closeDay()">Close</button>
           </div>
@@ -253,7 +253,7 @@
         @if (daySlots && daySlots.slots.length && daySlotHalls.length) {
           <div class="cal-slots-wrap">
             <table class="cal-slots">
-              <caption class="ui-sr-only">Each hall's slots on {{ currentdate | date:'dd MMMM yyyy' }}</caption>
+              <caption class="ui-sr-only">Each hall's slots on {{ selectedDay | date:'dd MMMM yyyy' }}</caption>
               <tr><th scope="col">Hall</th>@for (s of daySlots.slots; track s.eventTimeId) { <th scope="col">{{ s.eventTimeName }}</th> }</tr>
               @for (h of daySlotHalls; track h.venueId) {
                 <tr>
@@ -264,17 +264,25 @@
             </table>
           </div>
         } @else if (daySlotsFailed) {
-          <p class="ui-note ui-danger cal-daypanel-help" role="alert">Which slots are free could not be loaded. <button type="button" class="ui-btn ui-btn-sm" (click)="loadDaySlots(selectedDay!)">Try again</button></p>
-        } @else if (!daySlots && selectedDay) {
+          <p class="ui-note ui-danger cal-daypanel-help" role="alert">Which slots are free could not be loaded. <button type="button" class="ui-btn ui-btn-sm" (click)="loadDaySlots(selectedDay)">Try again</button></p>
+        } @else if (!daySlots) {
           <div class="ui-skeleton cal-daypanel-help" style="height: 96px;"></div>
         }
-        <div class="cal-days">
-          <ng-container *ngTemplateOutlet="dayCol; context: { label: previousdate, events: eventdatedata.previousDateEvents, current: false }"></ng-container>
-          <ng-container *ngTemplateOutlet="dayCol; context: { label: currentdate, events: eventdatedata.currentDateEvents, current: true }"></ng-container>
-          <ng-container *ngTemplateOutlet="dayCol; context: { label: nextDate, events: eventdatedata.nextDateEvents, current: false }"></ng-container>
-        </div>
+        @if (eventdatedata) {
+          <div class="cal-days">
+            <ng-container *ngTemplateOutlet="dayCol; context: { label: previousdate, events: eventdatedata.previousDateEvents, current: false }"></ng-container>
+            <ng-container *ngTemplateOutlet="dayCol; context: { label: currentdate, events: eventdatedata.currentDateEvents, current: true }"></ng-container>
+            <ng-container *ngTemplateOutlet="dayCol; context: { label: nextDate, events: eventdatedata.nextDateEvents, current: false }"></ng-container>
+          </div>
+        } @else if (dayFailed) {
+          <p class="ui-note ui-danger cal-daypanel-help cal-days-failed" role="alert">The bookings of this day could not be loaded. <button type="button" class="ui-btn ui-btn-sm" (click)="getoncedatedata(currentdateselected)">Try again</button></p>
+        } @else {
+          <div class="cal-days" aria-hidden="true">
+            <div class="ui-skeleton cal-day-skel"></div><div class="ui-skeleton cal-day-skel cal-day-is-current"></div><div class="ui-skeleton cal-day-skel"></div>
+          </div>
+        }
       </section>
-    }
+    </div>
   }
 </div>
 

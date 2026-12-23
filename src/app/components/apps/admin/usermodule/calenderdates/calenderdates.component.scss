@@ -330,9 +330,14 @@
 }
 
 // -- The chosen day, with the day before and after ------------------------------
-.cal-daypanel { padding: 0; }
+// A click in the grid moves the page to the day. Its area is as tall as the screen, so the date always comes to the top, also while the
+// bookings are still loading (a shorter page could not scroll that far, and the end of the day stayed below the screen).
+.cal-dayarea { min-height: calc(100vh - var(--space-4, 1rem)); }
+.cal-daypanel { padding: 0; scroll-margin-top: var(--space-4, 1rem); }
+.cal-day-skel { height: 150px; }
 .cal-daypanel-head { align-items: flex-end; justify-content: space-between; }
 .cal-daypanel-help { display: block; margin: var(--space-3, 0.75rem) var(--card-pad, 1.25rem) 0; }
+.cal-days-failed { margin-bottom: var(--card-pad, 1.25rem); }
 .cal-days {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr) minmax(0, 1fr);

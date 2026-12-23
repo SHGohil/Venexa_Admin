@@ -1,7 +1,9 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { TestBed } from '@angular/core/testing';
-import { of } from 'rxjs';
+import { provideZoneChangeDetection } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { NEVER, Subject, of } from 'rxjs';
 import { environment } from 'src/environments/environment';
 import { BookingHistoryService } from 'src/app/shared/services/booking-history.service';
 import { CalenderService } from 'src/app/shared/services/calender.service';
@@ -12,6 +14,7 @@ import { ModalService } from 'src/app/shared/services/modal.service';
 import { PermissionService } from 'src/app/shared/services/permission.service';
 import { ReportsService } from 'src/app/shared/services/reports.service';
 import { ToastService } from 'src/app/shared/services/toast.service';
+import { BookingsAreaModule } from '../bookings-area.module';
 import { CalenderdatesComponent } from './calenderdates.component';
 
 // The calendar shows every booking, so sellers see what is free. A seller who sees only their own bookings was given the edit dialog
@@ -81,5 +84,98 @@ describe('CalenderdatesComponent opening a booking', () => {
     expect(component.editingAllowed).toBeFalse();
     expect(bookings.booking).toHaveBeenCalledOnceWith(5);
     expect(component.viewdails.guestName).toBe('Ravi, loaded');
+  });
+});
+
+/**
+ * UI-02 (23 Dec 2026): the chosen day's details open under the grid, which was below the screen, and the page stayed where it was, so a
+ * click on a day seemed to do nothing. While the answer was on its way, and for good when it failed, the panel also kept the date and
+ * the bookings of the day before.
+ */
+describe('CalenderdatesComponent choosing a day', () => {
+  let fixture: ComponentFixture<CalenderdatesComponent>;
+  let answers: Subject<unknown>[];
+  let scroll: jasmine.Spy;
+
+  const now = new Date();
+  const key = (day: number) => `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+  const month = {
+    month: now.getMonth() + 1,
+    venuedata: [{ venueId: 1, venueName: 'Grand Hall' }],
+    days: [10, 11].map(d => ({ date: `${key(d)}T00:00:00`, weekDay: 'Day', events: [], buffers: [] })),
+  };
+  const bookingsOn = (day: number, guestName: string) => ({
+    previousdate: `${key(day - 1)}T00:00:00`, currentdate: `${key(day)}T00:00:00`, nextdate: `${key(day + 1)}T00:00:00`, previousDateEvents: [], nextDateEvents: [],
+    currentDateEvents: [{ eventsId: day, guestName, eventStatusId: 2, eventDate: `${key(day)}T00:00:00`, venuelist: [], eventTimeIdslist: [], createdDate: now.toISOString() }],
+  });
+
+  const host = () => fixture.nativeElement as HTMLElement;
+  const panel = () => host().querySelector<HTMLElement>('.cal-daypanel');
+  const cell = (i: number) => host().querySelectorAll<HTMLElement>('td.cal-cell')[i];
+  const choose = async (i: number) => {
+    cell(i).click();
+    fixture.detectChanges();
+    await new Promise(done => setTimeout(done));
+  };
+  const answer = (send: (to: Subject<unknown>) => void) => { send(answers[answers.length - 1]); fixture.detectChanges(); };
+
+  beforeEach(async () => {
+    localStorage.setItem('user', JSON.stringify({ token: 't', userdata: { userId: 7 } }));
+    localStorage.setItem('vx.calendar', JSON.stringify({ view: 'month', hidden: [] }));
+    answers = [];
+    const calendar = jasmine.createSpyObj<CalenderService>('CalenderService', ['onecalenderdates', 'specialdates', 'currentdateevents', 'daySlots']);
+    calendar.onecalenderdates.and.returnValue(of(month) as never);
+    calendar.specialdates.and.returnValue(of([]) as never);
+    calendar.daySlots.and.returnValue(NEVER);
+    calendar.currentdateevents.and.callFake((() => { const a = new Subject<unknown>(); answers.push(a); return a; }) as never);
+    scroll = spyOn(HTMLElement.prototype, 'scrollIntoView');
+    TestBed.configureTestingModule({
+      imports: [BookingsAreaModule],
+      providers: [provideZoneChangeDetection(), provideHttpClient(), provideHttpClientTesting(), provideRouter([]), { provide: CalenderService, useValue: calendar }],   // zone: the page redraws after each answer, as main.ts sets it up
+    });
+    fixture = TestBed.createComponent(CalenderdatesComponent);
+    document.body.appendChild(fixture.nativeElement);   // the keyboard can only be on something that is in the page
+    fixture.detectChanges();
+    await new Promise(done => setTimeout(done));
+    fixture.detectChanges();
+    scroll.calls.reset();
+  });
+
+  afterEach(() => ['user', 'vx.calendar'].forEach(k => localStorage.removeItem(k)));
+
+  it('moves the page to the chosen day and puts the keyboard on its date', async () => {
+    expect(panel()).toBeNull();
+    await choose(0);
+    expect(scroll.calls.mostRecent().object).toBe(panel());
+    expect(scroll.calls.mostRecent().args[0]).toEqual(jasmine.objectContaining({ block: 'start' }));
+    expect(document.activeElement).toBe(panel()!.querySelector('h2'));
+    expect(document.activeElement!.textContent).toContain('10 ');
+  });
+
+  it("never shows one day's bookings under another day's date, and says so when a day cannot be loaded", async () => {
+    await choose(0);
+    answer(a => a.next(bookingsOn(10, 'Mehta wedding')));
+    expect(panel()!.textContent).toContain('Mehta wedding');
+
+    await choose(1);
+    expect(panel()!.querySelector('h2')!.textContent).toContain('11 ');
+    expect(panel()!.textContent).not.toContain('Mehta wedding');
+    answer(a => a.error(new Error('offline')));
+    expect(panel()!.querySelector('[role="alert"]')!.textContent).toContain('could not be loaded');
+    expect(panel()!.textContent).not.toContain('Mehta wedding');
+
+    panel()!.querySelector<HTMLButtonElement>('[role="alert"] button')!.click();
+    answer(a => a.next(bookingsOn(11, 'Shah reception')));
+    expect(panel()!.textContent).toContain('Shah reception');
+    expect(panel()!.querySelector('[role="alert"]')).toBeNull();
+  });
+
+  it('goes back to the day in the grid when the details are closed', async () => {
+    await choose(1);
+    [...panel()!.querySelectorAll('button')].find(b => b.textContent!.trim() === 'Close')!.click();
+    fixture.detectChanges();
+    expect(panel()).toBeNull();
+    expect(document.activeElement).toBe(cell(1));
+    expect(scroll.calls.mostRecent().object).toBe(cell(1));
   });
 });

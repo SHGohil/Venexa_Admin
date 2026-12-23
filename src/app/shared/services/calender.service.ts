@@ -68,7 +68,8 @@ export class CalenderService {
   const headers = new HttpHeaders().set('Authorization', `Bearer ${this.token}`);
     const url = environment.backendAPIURL+`/Eventdetailsforcalender/0?date=${encodeURIComponent(String(date))}`
 
-    return this.http.get(url, { headers, responseType: 'json' });
+    // no pop-up when it fails: the calendar says so in the day's own panel
+    return this.http.get(url, { headers, responseType: 'json', context: skipGlobalErrorDialog() });
  } 
 
  /** Every hall's slots on one day: booked, held or free (the calendar's day panel). */

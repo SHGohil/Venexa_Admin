@@ -13,7 +13,6 @@ import { ToastService } from 'src/app/shared/services/toast.service';
 import { PermissionService } from 'src/app/shared/services/permission.service';
 import { LeadSource, LeadSourcesService } from 'src/app/shared/services/lead-sources.service';
 import { LostReason, LostReasonsService } from 'src/app/shared/services/lost-reasons.service';
-import { localDayStart } from 'src/app/shared/utils/local-day';
 import { readStoredUser } from 'src/app/shared/services/auth-token';
 import { BookingHistoryService } from 'src/app/shared/services/booking-history.service';
 
@@ -38,6 +37,7 @@ export class CalenderdatesComponent implements OnInit {
   public perm = inject(PermissionService);
   private bookings = inject(BookingHistoryService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private leadSourcesService = inject(LeadSourcesService);
   /** Lead sources for the edit dialog's "How did they hear of us?" list. */
   leadSources: LeadSource[] = [];
@@ -122,7 +122,10 @@ export class CalenderdatesComponent implements OnInit {
   currentStatus: any;
 
   onecalendarData: object;
-  eventdatedata: any=[];
+  /** The chosen day's bookings with the day before and after; null until they arrive. */
+  eventdatedata: any = null;
+  /** The chosen day's bookings could not be loaded: the panel says so and offers to try again. */
+  dayFailed = false;
   currentdateselected: any;
   years: number[] = [];
   constructor() 
@@ -172,8 +175,6 @@ this.selectedIndex = this.months.indexOf(this.months[currentMonth]);
     this.restoreView();
     this.toggleSelection(this.selectedIndex);
       this.currentYear = new Date().getFullYear()
-      // Today by the local calendar (F6): toISOString() gave the UTC day, which is yesterday from midnight to 05:30 in India.
-      this.getoncedatedata(localDayStart())
       this.getSpecialDates(this.currentYear);
       // The whole-year calendar and the four pick lists used to load here too, for a form this screen no longer has (the
       // booking dialog loads its own lists), and the month was asked for twice. Only what the page draws is loaded now.
@@ -466,14 +467,37 @@ private applyLatestMonth(): void {
     const day = new Date(date).getDate();
     return day.toString().padStart(2, '0');
   }
-  onclickdata(day,name) {
-    this.showedit=false;
-   const date = day.date;
-   this.selectedDay = this.dayKey(date);
-   this.currentdateselected = date;
-   this.getoncedatedata(date);
-   this.loadDaySlots(this.selectedDay);
-   
+  /**
+   * A day chosen in the month or week grid. Its details open under the grid, which was below the screen, so a click seemed to do
+   * nothing (UI-02, 23 Dec 2026): the page now moves to them.
+   */
+  onclickdata(day, from?: EventTarget | null) {
+    this.showedit = false;
+    const date = day.date;
+    this.selectedDay = this.dayKey(date);
+    this.currentdateselected = date;
+    this.openedFrom = from instanceof HTMLElement ? from : null;
+    // another day: the last day's bookings must not stand under this one while the answer is on its way, or if it never comes
+    if (this.dayKey(this.eventdatedata?.currentdate) !== this.selectedDay) { this.eventdatedata = null; }
+    this.getoncedatedata(date);
+    this.loadDaySlots(this.selectedDay);
+    this.showDayPanel();
+  }
+
+  /** The cell the open day was chosen from: closing the day goes back to it. */
+  private openedFrom: HTMLElement | null = null;
+
+  /** Brings the chosen day's details into view, with the keyboard and the screen reader on their heading (the date). */
+  private showDayPanel(): void {
+    setTimeout(() => {
+      const panel = this.host.querySelector<HTMLElement>('.cal-daypanel');
+      this.goTo(panel?.querySelector<HTMLElement>('h2'), panel, 'start');
+    });
+  }
+
+  private goTo(focus: HTMLElement | null | undefined, area: HTMLElement | null | undefined, block: ScrollLogicalPosition): void {
+    focus?.focus({ preventScroll: true });
+    area?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block, inline: 'nearest' });
   }
   sortEventsByStatus(events, customOrder) {
     return events.sort((a, b) => {
@@ -518,7 +542,8 @@ private applyLatestMonth(): void {
   readonly slotWord: Record<DaySlotState, string> = { booked: 'Booked', held: 'On hold', free: 'Free' };
 
   getoncedatedata(date){
-    this.dayPanel.run(this.calendarService.currentdateevents(date), { next: (apidata: any = [])=>{
+    this.dayFailed = false;
+    this.dayPanel.run(this.calendarService.currentdateevents(date), { error: () => { this.eventdatedata = null; this.dayFailed = true; }, next: (apidata: any = [])=>{
       this.eventdatedata = apidata;
       // if(this.eventdatedata.previousDateEvents[0]?.eventDate)
         this.eventdatedata.currentDateEvents = this.sortEventsByStatus(this.eventdatedata.currentDateEvents, this.customOrder); 
@@ -840,8 +865,13 @@ private applyLatestMonth(): void {
 
   private addDays(d: Date, n: number): Date { const x = new Date(d); x.setDate(x.getDate() + n); return x; }
 
-  /** Closes the day panel. */
-  closeDay(): void { this.showedit = true; this.selectedDay = null; }
+  /** Closes the day panel and goes back to the day it was opened from. */
+  closeDay(): void {
+    this.showedit = true;
+    this.selectedDay = null;
+    if (this.openedFrom?.isConnected) { this.goTo(this.openedFrom, this.openedFrom, 'center'); }
+    this.openedFrom = null;
+  }
 
   /** Opens a booking from a week cell or the agenda without also picking the day underneath. */
   openBooking(item: any, content: any, ev?: Event): void {

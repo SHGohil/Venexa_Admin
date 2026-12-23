@@ -28,13 +28,13 @@
       <div class="ui-formgrid aq-grid">
         <div class="ui-field">
           <label for="phonenumber">Phone number <span class="ui-req" aria-hidden="true">*</span></label>
-          <input id="phonenumber" class="ui-input" formControlName="phonenumber" type="text" maxlength="15" minlength="6" inputmode="tel" autocomplete="off" (input)="onPhoneNumberInput($event)">
+          <input id="phonenumber" class="ui-input" formControlName="phonenumber" type="text" maxlength="15" minlength="7" inputmode="tel" autocomplete="off" (input)="onPhoneNumberInput($event)">
           @if (form.controls.phonenumber.invalid && form.controls.phonenumber.touched) {
             @if (form.controls.phonenumber.errors.required) {
               <span class="ui-err">Phone number is required.</span>
             }
             @if (form.controls.phonenumber.errors.minlength) {
-              <span class="ui-err">Invalid phone number.</span>
+              <span class="ui-err">Enter a phone number of 7 to 15 digits.</span>
             }
           }
         </div>

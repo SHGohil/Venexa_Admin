@@ -15,6 +15,8 @@ interface PayForm { bill: VendorBillRow; paidOn: string; amount: number | null; 
 /** What is being undone, so the window can say which one it is: `on` is the bill's own date, or the day the money was paid. */
 interface UndoForm { kind: 'bill' | 'payment'; id: number; vendorName: string; amount: number; on: string; billNumber: string | null; reason: string; }
 interface AdvanceForm { vendorId: number | null; paidOn: string; amount: number | null; section: number | null; tdsAmount: number | null; paymentModeId: number | null; reference: string; requestId: string; }
+/** The fields of a form that are wrong, each with what to do about it. */
+type Wrong = Partial<Record<'vendor' | 'billNumber' | 'billDate' | 'taxable' | 'gst' | 'roundOff' | 'amount' | 'mode' | 'section' | 'reason', string>>;
 interface ApplyForm { paymentId: number; vendorId: number; billId: number | null; }
 
 /**
@@ -23,7 +25,8 @@ interface ApplyForm { paymentId: number; vendorId: number; billId: number | null
  * vendors.manage; the API checks every amount.
  *
  * Paying a bill, cancelling one and reversing a payment open in a dialog (UI-01, 23 Dec 2026): the payment form used to open inside
- * the table, which is wider than its card, so part of it was cut off, and the reason box opened below the screen.
+ * the table, which is wider than its card, so part of it was cut off, and the reason box opened below the screen. Adding a bill and
+ * paying an advance do too (UI-12): they gave one message for all fields, under the form, and marked none of them.
  */
 @Component({
   selector: 'app-event-vendor-costs',
@@ -57,8 +60,8 @@ export class EventVendorCostsComponent implements OnInit {
   applying: ApplyForm | null = null;
   saving = false;
   error: string | null = null;
-  /** The fields of the open dialog that stopped the last save, each with what to do about it. */
-  wrong: { amount?: string; mode?: string; section?: string; reason?: string } = {};
+  /** Save was pressed on the open form: from then on each field that is wrong says so, until it is put right. */
+  private tried = false;
   private dialog: ModalRef | null = null;
 
   ngOnInit(): void {
@@ -95,9 +98,10 @@ export class EventVendorCostsComponent implements OnInit {
 
   // ---- add a bill -------------------------------------------------------------------------------------------------
 
-  openBill(): void {
+  openBill(dialog: TemplateRef<unknown>): void {
     this.closeForms();
     this.bill = { vendorId: null, category: '', billNumber: '', billDate: localDay(), taxable: null, gst: null, roundOff: null, description: '', requestId: newRequestId() };
+    this.show(dialog);
   }
 
   vendorChosen(): void {
@@ -118,17 +122,9 @@ export class EventVendorCostsComponent implements OnInit {
   saveBill(): void {
     const b = this.bill;
     if (!b || this.saving) { return; }
-    if (!b.vendorId || !b.billNumber.trim() || !b.taxable) {
-      this.error = 'Choose the vendor and give the bill number and its value before GST.';
-      return;
-    }
-    // a cleared date box sent "", which the API could not read (review N-FE-30 to N-FE-37)
-    if (!b.billDate) {
-      this.error = 'Give the date on the bill.';
-      return;
-    }
-    this.saving = true;
     this.error = null;
+    if (this.anyWrong() || !b.vendorId || !b.taxable) { return; }
+    this.saving = true;
     this.vendorsApi.addBill({
       eventsId: this.eventId, vendorId: b.vendorId, category: b.category || null, billNumber: b.billNumber.trim(), billDate: b.billDate,
       description: b.description.trim() || null, taxable: b.taxable, gst: b.gst ?? 0, roundOff: b.roundOff ?? 0, requestId: b.requestId,
@@ -164,10 +160,6 @@ export class EventVendorCostsComponent implements OnInit {
     const tds = p.tdsAmount ?? 0;
     const section = tds > 0 && p.section !== null ? this.sections[p.section] : null;
     this.error = null;
-    this.wrong = {};
-    if ((p.amount ?? 0) + tds <= 0) { this.wrong.amount = 'Enter the amount paid.'; }
-    if (!p.paymentModeId) { this.wrong.mode = 'Choose how it was paid.'; }
-    if (tds > 0 && !section) { this.wrong.section = 'Choose the section the TDS is deducted under.'; }
     if (this.anyWrong()) { return; }
     this.saving = true;
     this.vendorsApi.pay(p.bill.vendorBillId, {
@@ -181,9 +173,10 @@ export class EventVendorCostsComponent implements OnInit {
 
   // ---- an advance before the bill ---------------------------------------------------------------------------------
 
-  openAdvance(): void {
+  openAdvance(dialog: TemplateRef<unknown>): void {
     this.closeForms();
     this.advance = { vendorId: null, paidOn: localDay(), amount: null, section: null, tdsAmount: 0, paymentModeId: this.modes[0]?.paymentModeId ?? null, reference: '', requestId: newRequestId() };
+    this.show(dialog);
   }
 
   get advanceVendor(): VendorRow | undefined { return this.vendors.find(v => v.vendorId === this.advance?.vendorId); }
@@ -205,17 +198,10 @@ export class EventVendorCostsComponent implements OnInit {
     const a = this.advance;
     if (!a || this.saving) { return; }
     const tds = a.tdsAmount ?? 0;
-    if (!a.vendorId || (a.amount ?? 0) + tds <= 0 || !a.paymentModeId) {
-      this.error = 'Choose the vendor and give the amount paid and how it was paid.';
-      return;
-    }
-    const section = tds > 0 && a.section !== null ? this.sections[a.section] : null;
-    if (tds > 0 && !section) {
-      this.error = 'Choose the section the TDS is deducted under.';
-      return;
-    }
-    this.saving = true;
     this.error = null;
+    if (this.anyWrong() || !a.vendorId) { return; }
+    const section = tds > 0 && a.section !== null ? this.sections[a.section] : null;
+    this.saving = true;
     this.vendorsApi.payAdvance({
       eventsId: this.eventId, vendorId: a.vendorId, paidOn: a.paidOn || null, amount: a.amount ?? 0, tdsAmount: tds, tdsSection: section?.code ?? null,
       tdsRate: section?.rate ?? null, paymentModeId: a.paymentModeId, reference: a.reference.trim() || null, requestId: a.requestId,
@@ -275,7 +261,6 @@ export class EventVendorCostsComponent implements OnInit {
     const u = this.undo;
     if (!u || this.saving) { return; }
     this.error = null;
-    this.wrong = u.reason.trim() ? {} : { reason: 'Give the reason.' };
     if (this.anyWrong()) { return; }
     this.saving = true;
     const call = u.kind === 'bill' ? this.vendorsApi.cancelBill(u.id, u.reason.trim()) : this.vendorsApi.reversePayment(u.id, u.reason.trim());
@@ -294,11 +279,11 @@ export class EventVendorCostsComponent implements OnInit {
     this.advance = null;
     this.applying = null;
     this.error = null;
-    this.wrong = {};
+    this.tried = false;
     open?.close();
   }
 
-  /** Opens the payment or reason form; once something is typed, closing it asks first. */
+  /** Opens one of the forms; once something is typed, closing it asks first. */
   private show(dialog: TemplateRef<unknown>): void {
     const ref = this.modal.open(dialog, { size: 'md', watchInputs: true });
     this.dialog = ref;
@@ -307,8 +292,49 @@ export class EventVendorCostsComponent implements OnInit {
     });
   }
 
-  /** Whether the last check found something wrong; if so the cursor goes to the first field to put right. */
+  // ---- what is wrong in the open form -----------------------------------------------------------------------------
+
+  /** Every field to put right, once Save was pressed. The API checks all of it again. */
+  get wrong(): Wrong {
+    if (!this.tried) { return {}; }
+    if (this.bill) { return this.wrongInBill(this.bill); }
+    if (this.pay) { return this.wrongInMoney(this.pay); }
+    if (this.advance) { return { vendor: this.advance.vendorId ? undefined : 'Choose the vendor.', ...this.wrongInMoney(this.advance) }; }
+    return this.undo && !this.undo.reason.trim() ? { reason: 'Give the reason.' } : {};
+  }
+
+  private wrongInBill(b: BillForm): Wrong {
+    const wrong: Wrong = {};
+    const today = localDay();
+    const threeYearsAgo = `${Number(today.slice(0, 4)) - 3}${today.slice(4)}`;
+    if (!b.vendorId) { wrong.vendor = 'Choose the vendor.'; }
+    if (!b.billNumber.trim()) { wrong.billNumber = 'Give the bill number, or write "none" if it has none.'; }
+    // a cleared date box sent "", which the API could not read (review N-FE-30 to N-FE-37)
+    if (!b.billDate) { wrong.billDate = 'Give the date on the bill.'; }
+    else if (b.billDate > today) { wrong.billDate = 'The bill date cannot be in the future.'; }
+    else if (b.billDate < threeYearsAgo) { wrong.billDate = 'This is more than three years ago.'; }
+    if (!b.taxable || b.taxable < 0) { wrong.taxable = 'Give the value before GST.'; }
+    else if (!inPaise(b.taxable)) { wrong.taxable = 'Use at most two decimals.'; }
+    if ((b.gst ?? 0) < 0) { wrong.gst = 'The GST cannot be less than 0.'; }
+    else if (!inPaise(b.gst)) { wrong.gst = 'Use at most two decimals.'; }
+    else if (!wrong.taxable && (b.gst ?? 0) > round2((b.taxable ?? 0) * 0.4)) { wrong.gst = 'More than 40% of the value before GST: check both amounts.'; }
+    if (Math.abs(b.roundOff ?? 0) >= 1 || !inPaise(b.roundOff)) { wrong.roundOff = 'Less than one rupee, up or down.'; }
+    return wrong;
+  }
+
+  /** The same for a bill's payment and an advance. */
+  private wrongInMoney(f: PayForm | AdvanceForm): Wrong {
+    const tds = f.tdsAmount ?? 0;
+    return {
+      amount: (f.amount ?? 0) + tds <= 0 ? 'Enter the amount paid.' : undefined,
+      mode: f.paymentModeId ? undefined : 'Choose how it was paid.',
+      section: tds > 0 && (f.section === null || !this.sections[f.section]) ? 'Choose the section the TDS is deducted under.' : undefined,
+    };
+  }
+
+  /** Save was pressed: whether something is wrong; if so the cursor goes to the first field to put right. */
   private anyWrong(): boolean {
+    this.tried = true;
     if (!Object.values(this.wrong).some(Boolean)) { return false; }
     setTimeout(() => document.querySelector<HTMLElement>('.evc-dialog [aria-invalid="true"]')?.focus());
     return true;
@@ -334,4 +360,9 @@ export class EventVendorCostsComponent implements OnInit {
 
 function round2(value: number): number {
   return Math.round(value * 100) / 100;
+}
+
+/** Whole paise: nothing after the second decimal. */
+function inPaise(value: number | null): boolean {
+  return value === null || Math.abs(value - round2(value)) < 1e-9;
 }

@@ -5,11 +5,11 @@
 .vn-grow { flex: 1 1 280px; margin: 0; }
 .vn-check { display: inline-flex; align-items: center; gap: var(--space-2); }
 .vn-date { margin: 0; }
-.vn-form { margin: 0 var(--card-pad) var(--space-4); padding: var(--space-3); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); background: var(--surface-2); }
-.vn-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--space-3); }
-.vn-wide { grid-column: 1 / -1; }
-.vn-upper input, input.vn-upper { text-transform: uppercase; }
-.vn-actions { display: flex; justify-content: flex-end; gap: var(--space-2); margin-top: var(--space-3); }
+.vn-upper { text-transform: uppercase; }
+// a message under one field must not push down the box beside it
+.vn-fields .ui-field { align-content: start; }
+.vn-pan-why { margin: 0; }
+.vn-refused { margin: var(--space-4) 0 0; }
 .vn-row-actions { text-align: right; white-space: nowrap; }
 .vn-off td { color: var(--text-3); }
 .vn-total, .vn-note { margin: 0 var(--card-pad) var(--space-3); }

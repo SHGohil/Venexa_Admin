@@ -7,6 +7,7 @@ import { environment } from 'src/environments/environment';
 import { ModalService } from 'src/app/shared/services/modal.service';
 import { ToastService } from 'src/app/shared/services/toast.service';
 import { VendorAdvanceRow, VendorBillRow } from 'src/app/shared/services/vendors.service';
+import { localDay } from 'src/app/shared/utils/local-day';
 import { EventVendorCostsComponent } from './event-vendor-costs.component';
 
 describe('EventVendorCostsComponent', () => {
@@ -95,7 +96,7 @@ describe('EventVendorCostsComponent', () => {
   it('adds up the bill as typed and records it once per form', () => {
     component.vendors = [{ vendorId: 2, name: 'Shree Decorators', category: 'Decor', contactName: null, phone: null, email: null, address: null,
       gstin: null, pan: null, notes: null, isActive: true, bills: 0, billed: 0, owed: 0, advances: 0 }];
-    component.openBill();
+    component.openBill(dialog);
     component.bill!.vendorId = 2;
     component.vendorChosen();
     expect(component.bill!.category).toBe('Decor');
@@ -115,13 +116,45 @@ describe('EventVendorCostsComponent', () => {
     expect(component.bill).toBeNull();
   });
 
+  // UI-12: the form gave one message at a time and marked no field
+  it('names every field of the bill that is wrong, each until it is put right', () => {
+    component.openBill(dialog);
+    expect(component.wrong).toEqual({});               // nothing is said before Save
+    component.bill!.billDate = '';
+    component.bill!.roundOff = 2;
+    component.saveBill();
+    expect(component.wrong).toEqual({
+      vendor: 'Choose the vendor.', billNumber: 'Give the bill number, or write "none" if it has none.', billDate: 'Give the date on the bill.',
+      taxable: 'Give the value before GST.', roundOff: 'Less than one rupee, up or down.',
+    });
+
+    Object.assign(component.bill!, { vendorId: 2, billNumber: 'none', billDate: localDay(), taxable: 1000, gst: 400, roundOff: -0.5 });
+    expect(component.wrong).toEqual({});
+    component.bill!.gst = 400.01;
+    expect(component.wrong).toEqual({ gst: 'More than 40% of the value before GST: check both amounts.' });
+    component.bill!.gst = 18.005;
+    expect(component.wrong).toEqual({ gst: 'Use at most two decimals.' });
+    component.bill!.gst = 180;
+    component.bill!.billDate = '2999-01-01';
+    expect(component.wrong).toEqual({ billDate: 'The bill date cannot be in the future.' });
+    component.bill!.billDate = '2001-01-01';
+    expect(component.wrong).toEqual({ billDate: 'This is more than three years ago.' });
+  });
+
+  it('names every field of the advance that is wrong', () => {
+    component.modes = [];
+    component.openAdvance(dialog);
+    component.saveAdvance();
+    expect(component.wrong).toEqual({ vendor: 'Choose the vendor.', amount: 'Enter the amount paid.', mode: 'Choose how it was paid.', section: undefined });
+  });
+
   const advance: VendorAdvanceRow = {
     vendorId: 2, vendorName: 'Shree Decorators', vendorPan: 'AAACD1234E', eventsId: 12, guestName: 'Mehta wedding', eventDate: '2026-12-20',
     payment: { vendorPaymentId: 9, paidOn: '2026-12-01', amount: 9800, tdsAmount: 200, tdsSection: '194C', tdsRate: 2, mode: 'Bank transfer', reference: null, status: 'Recorded', reverseReason: null, wasAdvance: false },
   };
 
   it('works out TDS on the whole advance, since there is no bill yet, and records it for the booking', () => {
-    component.openAdvance();
+    component.openAdvance(dialog);
     component.advance!.vendorId = 2;
     component.advance!.amount = 10000;
     component.advance!.section = 1;                    // 2% of the whole 10,000
@@ -233,6 +266,22 @@ describe('EventVendorCostsComponent on screen', () => {
     sent.flush({});
     expect(box()).toBeNull();
     expect(fixture.componentInstance.pay).toBeNull();
+  });
+
+  it('adds a bill in a dialog, with each message under its own field and the cursor in the first', async () => {
+    press(host(), 'Add a vendor\'s bill');
+    expect(host().querySelector('form')).toBeNull();
+    expect([...box()!.querySelectorAll('label')].map(text).filter(l => l.endsWith('*'))).toEqual(['Vendor *', 'Bill date *', 'Bill number *', 'Value before GST (₹) *']);
+    press(box()!, 'Record the bill');
+    const said = [...box()!.querySelectorAll('.ui-field')].filter(f => f.querySelector('.ui-err')).map(f => f.querySelector('input, select')!.id);
+    expect(said).toEqual(['evcVendor', 'evcNo', 'evcTaxable']);
+    for (const id of said) {
+      const field = document.getElementById(id)!;
+      expect(field.getAttribute('aria-invalid')).withContext(id).toBe('true');
+      expect(document.getElementById(field.getAttribute('aria-describedby')!)).withContext(id).not.toBeNull();
+    }
+    await new Promise(done => setTimeout(done));
+    expect(document.activeElement?.id).toBe('evcVendor');
   });
 
   it('asks why in a dialog that names the payment, and keeps it open when the API refuses', () => {

@@ -14,6 +14,8 @@ export interface PublicInfo {
   venues: PublicVenue[];
   slots: PublicSlot[];
   eventTypes: PublicType[];
+  /** What the list asks for: "Occasion", "Menu preference", or both. */
+  eventTypeLabel: string;
   /** Set when the venue has a logo; goes on the logo's address. */
   logoVersion: string | null;
 }

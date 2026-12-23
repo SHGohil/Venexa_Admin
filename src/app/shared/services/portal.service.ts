@@ -40,7 +40,7 @@ export interface PortalView {
   business: string;
   phone: string | null;
   email: string | null;
-  event: { guestName: string | null; eventDate: string | null; eventEndDate: string | null; venues: string[]; slots: string[]; guestCount: number | null; status: string | null; eventType: string | null };
+  event: { guestName: string | null; eventDate: string | null; eventEndDate: string | null; venues: string[]; slots: string[]; guestCount: number | null; status: string | null; eventType: string | null; /** "Menu" or "Occasion": venues use event types for either. */ eventTypeLabel: string };
   quote: PortalQuote | null;
   invoices: { invoiceId: number; number: string; invoiceDate: string; dueDate: string | null; total: number }[];
   money: {

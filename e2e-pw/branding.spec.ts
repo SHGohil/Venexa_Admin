@@ -49,10 +49,13 @@ test.describe('the venue as customers see it', () => {
     await expect(page.locator('.bs-logo-err')).toContainText('PNG or JPEG');
     await drawn(page, '.bs-logo-img');   // the saved one stays
 
-    // the customer's page
+    // the customer's page. A venue's event types are food choices, occasions or both: one of each, whatever the database holds
+    const n = unique();
+    const typeId = async (eventTypeName: string): Promise<number> => (await a.post('/EventTypes', { eventTypeName })).eventTypeId;
+    const veg = await typeId(`Veg E2E ${n}`), wedding = await typeId(`Marriage E2E ${n}`);
     const id = (await bookFree(a, {
       eventDate: `${iso(320)}T00:00:00`, eventEndDate: `${iso(320)}T00:00:00`, personName: 'E2E Exec', guestName: `E2E Brand Guest ${unique()}`, phonenumber: `91${String(unique()).padStart(8, '0')}`,
-      venueIds: '7', eventTypeId: 1, eventTimeIds: '3', eventStatusId: 0, eventFoodtypeId: 1, comment: 'e2e', guestCount: 60,
+      venueIds: '7', eventTypeId: veg, eventTimeIds: '3', eventStatusId: 0, eventFoodtypeId: 1, comment: 'e2e', guestCount: 60,
     }, { keepDay: true })).eventsId;
     const q = await a.post('/Quotes', { eventsId: id, lines: [{ description: 'Hall rent', quantity: 1, unitPrice: 100000, gstRate: 18, discountPercent: 0, unit: 'event', sacCode: '997212' }] });
     await a.post(`/Quotes/${q.quoteId}/send`);
@@ -61,10 +64,20 @@ test.describe('the venue as customers see it', () => {
     await drawn(page, '.pt-logo');
     const facts = page.locator('.pt-facts');
     await expect(facts).toContainText('Enquiry received');            // not "Open"
-    await expect(facts).toContainText(/Menu\s*Vegetarian/);            // not "Occasion: Veg"
+    await expect(facts).toContainText(new RegExp(`Menu\\s*Vegetarian E2E ${n}`));   // not "Occasion: Veg"
     await expect(facts).not.toContainText(/\bOpen\b|\bVeg\b|Occasion/);
     await expect(page.locator('body')).toContainText('1,18,000.00');   // Indian grouping
     await expect(page.locator('.pt-foot')).toContainText(/until \d{2} [A-Z][a-z]{2} \d{4}\./);
+
+    // a booking for an occasion says so, and does not call it a menu
+    const party = (await bookFree(a, {
+      eventDate: `${iso(321)}T00:00:00`, eventEndDate: `${iso(321)}T00:00:00`, personName: 'E2E Exec', guestName: `E2E Occasion Guest ${n}`, phonenumber: `91${String(unique()).padStart(8, '0')}`,
+      venueIds: '7', eventTypeId: wedding, eventTimeIds: '3', eventStatusId: 0, eventFoodtypeId: 1, comment: 'e2e', guestCount: 60,
+    }, { keepDay: true })).eventsId;
+    await page.goto(`/#/portal/${(await a.post('/PortalLinks', { eventsId: party })).token}`);
+    await page.reload();   // a second link opened over the first in one tab is not read by itself
+    await expect(facts).toContainText(new RegExp(`Occasion\\s*Marriage E2E ${n}`));
+    await expect(facts).not.toContainText('Menu');
 
     // the enquiry page
     await page.goto('/#/enquire');
@@ -78,9 +91,9 @@ test.describe('the venue as customers see it', () => {
     }
     await page.locator('.pe-day.pe-free').first().click();
     await page.locator('.pe-slot:not([disabled])').first().click();
-    await expect(page.locator('label[for=peType]')).toHaveText('Menu preference');
+    await expect(page.locator('label[for=peType]')).toHaveText('Occasion or menu');
     const choices = (await page.locator('#peType option').allInnerTexts()).map(c => c.trim());
-    expect(choices).toContain('Vegetarian');
+    expect(choices).toEqual(expect.arrayContaining([`Vegetarian E2E ${n}`, `Marriage E2E ${n}`]));
     expect(choices.filter(c => /\bVeg\b|Set Up/i.test(c)), 'no shorthand or planning types').toEqual([]);
 
     // and it can be taken off again

@@ -144,7 +144,7 @@
               </div>
               @if (info.eventTypes.length) {
                 <div class="ui-field pe-wide">
-                  <label for="peType">Menu preference</label>
+                  <label for="peType">{{ info.eventTypeLabel }}</label>
                   <select id="peType" class="ui-select" formControlName="eventTypeId">
                     <option [ngValue]="null">Not sure yet</option>
                     @for (t of info.eventTypes; track t.eventTypeId) { <option [ngValue]="t.eventTypeId">{{ t.name }}</option> }

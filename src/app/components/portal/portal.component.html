@@ -110,7 +110,7 @@
         @if (view.event.venues.length) { <div><dt>Venue</dt><dd>{{ view.event.venues.join(', ') }}</dd></div> }
         @if (view.event.slots.length) { <div><dt>Time</dt><dd>{{ view.event.slots.join(', ') }}</dd></div> }
         @if (view.event.guestCount) { <div><dt>Guests</dt><dd>{{ view.event.guestCount | number }}</dd></div> }
-        @if (view.event.eventType) { <div><dt>Menu</dt><dd>{{ view.event.eventType }}</dd></div> }
+        @if (view.event.eventType) { <div><dt>{{ view.event.eventTypeLabel }}</dt><dd>{{ view.event.eventType }}</dd></div> }
         @if (view.event.status) { <div><dt>Booking</dt><dd>{{ view.event.status }}</dd></div> }
       </dl>
       @if (view.event.eventDate && statusTone !== 'lost') {

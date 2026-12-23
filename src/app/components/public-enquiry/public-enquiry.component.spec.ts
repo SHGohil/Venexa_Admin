@@ -103,3 +103,20 @@ describe('PublicEnquiryComponent form token', () => {
   }));
 });
 
+/** The list holds what the venue calls event types: food choices, occasions or both. The label was always "Menu preference". */
+describe('PublicEnquiryComponent event type label', () => {
+  it('is the one the API sends', () => {
+    TestBed.configureTestingModule({ imports: [PublicEnquiryComponent], providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])] });
+    const fixture = TestBed.createComponent(PublicEnquiryComponent);
+    const component = fixture.componentInstance;
+    fixture.detectChanges();
+    component.info = { business: 'Venue', intro: null, venues: [{ venueId: 1, name: 'Hall', description: null }], slots: [], eventTypes: [{ eventTypeId: 1, name: 'Marriage Function' }], eventTypeLabel: 'Occasion', logoVersion: null } as any;
+    component.loading = false;
+    component.venue = component.info!.venues[0];
+    component.date = '2027-01-15';
+    component.slotIds = [2];
+    fixture.changeDetectorRef.markForCheck();
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).querySelector('label[for=peType]')?.textContent?.trim()).toBe('Occasion');
+  });
+});

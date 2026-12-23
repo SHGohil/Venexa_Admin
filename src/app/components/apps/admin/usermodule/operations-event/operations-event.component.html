@@ -68,6 +68,7 @@
                 <label class="oe-f oe-f-wide"><span class="oe-lbl">Who</span>
                   <select class="ui-select" [(ngModel)]="r.ownerUserId" [disabled]="!canManage" [attr.aria-label]="'Who looks after line ' + (i + 1)">
                     <option [ngValue]="null">Nobody in particular</option>
+                    @if (notOffered(r.ownerUserId); as name) { <option [ngValue]="r.ownerUserId">{{ name }}</option> }
                     @for (p of people; track p.userId) { <option [ngValue]="p.userId">{{ p.name }}</option> }
                   </select>
                 </label>
@@ -118,6 +119,7 @@
               <div class="ui-field"><label for="tkWho">Who is responsible</label>
                 <select id="tkWho" class="ui-select" name="assignee" [(ngModel)]="taskForm.assigneeUserId" aria-label="Who is responsible">
                   <option [ngValue]="null">Unassigned</option>
+                  @if (notOffered(taskForm.assigneeUserId); as name) { <option [ngValue]="taskForm.assigneeUserId">{{ name }}</option> }
                   @for (p of people; track p.userId) { <option [ngValue]="p.userId">{{ p.name }}</option> }
                 </select>
               </div>
@@ -181,7 +183,7 @@
         <header class="oe-card-head">
           <div>
             <h2 class="oe-h">Roster</h2>
-            <p class="ui-help">Who works this event, in what role and on which shift. People without a login can be typed in by name.</p>
+            <p class="ui-help">Who works this event, in what role and on which shift. The list has people who can open Day Operations; type anyone else in by name.</p>
           </div>
         </header>
         @if (clashes.length) {
@@ -208,7 +210,8 @@
                 <div class="oe-f oe-person">
                   <span class="oe-lbl">Person</span>
                   <select class="ui-select" [(ngModel)]="s.userId" [disabled]="!canManage" [attr.aria-label]="'Person ' + (i + 1)">
-                    <option [ngValue]="null">Someone without a login (type the name)</option>
+                    <option [ngValue]="null">Someone not listed (type the name)</option>
+                    @if (notOffered(s.userId); as name) { <option [ngValue]="s.userId">{{ name }}</option> }
                     @for (p of people; track p.userId) { <option [ngValue]="p.userId">{{ p.name }}</option> }
                   </select>
                   @if (!s.userId) { <input class="ui-input" [(ngModel)]="s.name" maxlength="100" placeholder="Name" [disabled]="!canManage" [attr.aria-label]="'Name ' + (i + 1)"> }

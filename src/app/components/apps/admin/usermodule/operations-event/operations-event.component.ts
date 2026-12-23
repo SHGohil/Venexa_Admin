@@ -44,6 +44,7 @@ export class OperationsEventComponent implements OnInit, HasUnsavedChanges {
 
   eventId = 0;
   pack: OpsPack | null = null;
+  /** People who can be given work here: switched on, and able to open Day Operations (GAP-08). */
   people: OpsPerson[] = [];
   loading = true;
   failed = false;
@@ -84,6 +85,20 @@ export class OperationsEventComponent implements OnInit, HasUnsavedChanges {
 
   get canManage(): boolean { return this.perm.has('operations.manage'); }
   get canTick(): boolean { return this.perm.has('operations.tasks'); }
+
+  /**
+   * The name to show for someone this page's work already belongs to but who can no longer be given any (switched off, or without the
+   * Operations screens); null for everyone else. Without it their line showed an empty choice, as if it were nobody's (GAP-08).
+   */
+  notOffered(userId: number | null): string | null {
+    if (userId === null || this.people.some(p => p.userId === userId)) { return null; }
+    const pack = this.pack;
+    const name = pack?.runOfShow.find(r => r.ownerUserId === userId)?.ownerName
+      ?? pack?.staff.find(s => s.userId === userId)?.name
+      ?? pack?.tasks.find(t => t.assigneeUserId === userId)?.assigneeName;
+    // Until the list of people arrives nobody is "not offered": just the name.
+    return !this.people.length ? (name ?? null) : `${name ?? 'Someone removed'} (no longer available)`;
+  }
 
   /** G-20: roster people also on another booking at the same time (warned about, never refused). */
   clashes: OpsStaffClash[] = [];

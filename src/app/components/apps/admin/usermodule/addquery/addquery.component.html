@@ -14,6 +14,15 @@
     </div>
   }
 
+  <!-- The form stays: the caller's name and number can be typed while the lists are asked for again. -->
+  @if (missingLists) {
+    <div class="ui-card">
+      <app-empty-state tone="error" title="Some lists could not be loaded" [text]="'Missing: ' + missingLists + '. What you have typed is kept. Please check your connection and try again.'">
+        <button type="button" class="ui-btn" (click)="retryLists()" [disabled]="retrying">{{ retrying ? 'Trying again…' : 'Try again' }}</button>
+      </app-empty-state>
+    </div>
+  }
+
   <!-- One form, three blocks and a side panel. The side panel (which halls are free, and this enquiry as it stands) sits beside the
        form on a wide screen and under "When and where" on a narrow one. `aq-card` is a hook: the component focuses the first
        invalid field inside it. -->

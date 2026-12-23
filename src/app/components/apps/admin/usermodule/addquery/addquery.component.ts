@@ -16,6 +16,10 @@ import { BookingOwnerService, OwnerChoice } from 'src/app/shared/services/bookin
 import { readStoredUser } from 'src/app/shared/services/auth-token';
 import { HasUnsavedChanges, confirmDiscard, warnOnUnload } from 'src/app/shared/guard/unsaved-changes.guard';
 
+/** The pick lists the form asks the server for, as the "could not be loaded" panel names them. */
+const PICK_LISTS = { venues: 'venues', slots: 'times of event', types: 'types of event', owners: 'owners', sources: 'lead sources' };
+type PickList = keyof typeof PICK_LISTS;
+
 @Component({
     selector: 'app-addquery',
     templateUrl: './addquery.component.html',
@@ -161,12 +165,8 @@ export class AddqueryComponent implements OnInit, HasUnsavedChanges {
     this.loadSlots();
     this.availDate$.next(this.form.controls.eventDate.value || '');
 
-    if (this.perm.has('events.assign')) {
-      this.ownersService.owners().subscribe(list => this.owners = list);
-    }
-    if (this.perm.has('lookups.view')) {
-      this.leadSourcesService.list().subscribe(sources => this.leadSources = sources);
-    }
+    if (this.perm.has('events.assign')) { this.getowners(); }
+    if (this.perm.has('lookups.view')) { this.getleadsources(); }
 
     // Recognise a returning customer while the phone number is typed (once it looks complete).
     if (this.perm.has('customers.view')) {
@@ -261,25 +261,69 @@ export class AddqueryComponent implements OnInit, HasUnsavedChanges {
     this.phoneTyped$.next(value);
 }
 
-getvenues(){
-  this.service.getvenue().subscribe((apidata:any)=>{
-    this.venueData$= apidata;
-    
-  })
+/**
+ * The lists that could not be loaded, and those being asked for. They were left empty without a word once the error box was closed, so
+ * a hall list that failed to load read as "there are no halls" (GAP-26).
+ */
+private readonly failedLists = new Set<PickList>();
+private readonly loadingLists = new Set<PickList>();
+
+/** The missing lists in words ("venues and types of event"), or empty when every list has loaded. */
+get missingLists(): string {
+  const names = (Object.keys(PICK_LISTS) as PickList[]).filter(l => this.failedLists.has(l)).map(l => PICK_LISTS[l]);
+  return names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : names[0] ?? '';
 }
 
+/** True while a missing list is being asked for again. */
+get retrying(): boolean { return [...this.failedLists].some(l => this.loadingLists.has(l)); }
+
+/** Asks again for the missing lists only. What was typed stays, and the halls are checked again if a date is already chosen. */
+retryLists(): void {
+  const ask: Record<PickList, () => void> = {
+    venues: () => this.getvenues(), slots: () => this.loadSlots(), types: () => this.gettype(),
+    owners: () => this.getowners(), sources: () => this.getleadsources(),
+  };
+  [...this.failedLists].forEach(l => ask[l]());
+  if (this.availState === 'error') { this.availDate$.next(this.form.controls.eventDate.value || ''); }
+}
+
+/** Loads one list and remembers whether it failed. `latest` is false once a newer request for the same list was sent. */
+private loadList(list: PickList, answer: Observable<any>, use: (rows: any) => void, latest: () => boolean = () => true): void {
+  this.loadingLists.add(list);
+  answer.subscribe({
+    next: rows => { if (latest()) { this.listLoaded(list); use(rows); } },
+    error: () => { if (latest()) { this.loadingLists.delete(list); this.failedLists.add(list); } },
+  });
+}
+
+private listLoaded(list: PickList): void {
+  this.loadingLists.delete(list);
+  this.failedLists.delete(list);
+}
+
+getvenues(){
+  this.loadList('venues', this.service.getvenue(), rows => {
+    this.venueData$ = rows;
+    // "All venues" switched on while there were none to choose: choose them now, or the switch says "all" with nothing chosen.
+    if (this.isAllVenueSelected && !this.selectedVenueIds.length) { this.getValue(true); }
+  });
+}
 
 gettype(){
-  this.service.gettype().subscribe(apidata=>{
-    this.typedata = apidata as any[];
-  })
+  this.loadList('types', this.service.gettype(), rows => this.typedata = rows);
+}
+
+private getowners(): void {
+  this.loadList('owners', this.ownersService.owners(), rows => this.owners = rows);
+}
+
+private getleadsources(): void {
+  this.loadList('sources', this.leadSourcesService.list(), rows => this.leadSources = rows);
 }
 
 geteventtime(){
   const ask = ++this.slotsAsk;
-  this.service.geteventtype().subscribe(apidata=>{
-    if (ask === this.slotsAsk) { this.timedata = apidata; }
-  })
+  this.loadList('slots', this.service.geteventtype(), rows => this.timedata = rows, () => ask === this.slotsAsk);
 }
 
 /**
@@ -308,9 +352,11 @@ loadSlots() {
     return;
   }
   const ask = ++this.slotsAsk;
+  this.loadingLists.add('slots');
   forkJoin({ all: this.service.geteventtype(), free: this.service.getonTime(date, venues) }).subscribe({
     next: ({ all, free }: any) => {
       if (ask !== this.slotsAsk) { return; }   // a later date or venue was chosen meanwhile
+      this.listLoaded('slots');
       const freeIds = new Set((free ?? []).map((t: any) => t.eventTimeId));
       this.timedata = (all ?? []).filter((t: any) => t.isActive !== false)
         .map((t: any) => freeIds.has(t.eventTimeId) ? t : { ...t, eventTimeName: `${t.eventTimeName} (booked)`, disabled: true });

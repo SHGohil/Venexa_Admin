@@ -121,4 +121,29 @@ test.describe('new enquiry page', () => {
     await expect(page.locator('#guestName'), 'the form is empty again').toHaveValue('');
     await expect(page.locator('#personName'), 'and the executive is filled in again').toHaveValue('e2e');
   });
+
+  // GAP-26: the lists stayed empty without a word once the error box was closed.
+  test('lists that cannot be loaded are named, and "Try again" loads them with the typed details kept', async ({ page }) => {
+    const lists = /\/api\/(Venues|EventTypes|EventTimes)(\?|$)/;
+    await page.route(lists, route => route.abort('connectionrefused'));
+    await signInQuick(page);
+    await page.goto('/#/daily-query');
+    await page.locator('.swal2-confirm').click();
+    await expect(page.locator('.swal2-container')).toHaveCount(0);
+
+    const panel = page.getByRole('alert').filter({ hasText: 'Some lists could not be loaded' });
+    await expect(panel).toBeInViewport();
+    await expect(panel).toContainText('Missing: venues, times of event and types of event.');
+    await page.locator('#phonenumber').fill(phone());
+    await page.locator('#guestName').fill('E2E Still Here');
+
+    await page.unroute(lists);
+    await panel.getByRole('button', { name: 'Try again' }).click();
+
+    await expect(panel).toHaveCount(0);
+    expect(await page.locator('#eventTypeId option').count(), 'the types are there').toBeGreaterThan(1);
+    await page.locator('#venueIds input').click();
+    await expect(page.locator('.ng-option').first(), 'and the venues').toBeVisible();
+    await expect(page.locator('#guestName')).toHaveValue('E2E Still Here');
+  });
 });

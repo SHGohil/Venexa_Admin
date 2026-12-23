@@ -1,6 +1,8 @@
+import { Component, Input, NO_ERRORS_SCHEMA } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { FormControl, FormGroup } from '@angular/forms';
-import { Subject, of } from 'rxjs';
+import { FormControl, FormGroup, FormsModule, ReactiveFormsModule } from '@angular/forms';
+import { NgSelectModule } from '@ng-select/ng-select';
+import { Observable, Subject, defer, of, throwError } from 'rxjs';
 import Swal from 'sweetalert2';
 import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
 import { BookingOwnerService } from 'src/app/shared/services/booking-owner.service';
@@ -12,6 +14,12 @@ import { PermissionService } from 'src/app/shared/services/permission.service';
 import { ToastService } from 'src/app/shared/services/toast.service';
 import { BillingService } from 'src/app/shared/services/billing.service';
 import { AddqueryComponent } from './addquery.component';
+import { EmptyStateComponent } from 'src/app/shared/components/empty-state/empty-state.component';
+
+@Component({ selector: 'app-svg-icon', template: '' })
+class IconStub {
+  @Input() icon = '';
+}
 
 // Review 08 Dec 2026: New Enquiry read the saved login's `userdata.userId` without a check and failed to open when it was missing.
 describe('AddqueryComponent (new enquiry)', () => {
@@ -159,5 +167,117 @@ describe('AddqueryComponent from a customer record', () => {
     expect(component.form.value.phonenumber).toBe('9811000001');
     expect(component.form.value.guestName).toBe('Asha Rao');
     localStorage.removeItem('user');
+  });
+});
+
+// GAP-26 (23 Dec 2026): when the pick lists could not be loaded, the form showed them empty and said nothing once the error box was closed.
+describe('AddqueryComponent when its lists cannot be loaded', () => {
+  let down: Set<string>;      // the lists the server does not answer for
+  let asked: string[];
+  let saved: string | null;
+
+  const list = (name: string, rows: any[]): Observable<any> => defer(() => {
+    asked.push(name);
+    return down.has(name) ? throwError(() => ({ status: 0 })) : of(rows);
+  });
+
+  beforeEach(() => {
+    saved = localStorage.getItem('user');
+    localStorage.setItem('user', JSON.stringify({ token: 't', userdata: { userId: 12, userName: 'Asha' } }));
+    down = new Set(['venues', 'slots', 'types', 'owners', 'sources']);
+    asked = [];
+    TestBed.configureTestingModule({
+      declarations: [AddqueryComponent, EmptyStateComponent],
+      imports: [FormsModule, ReactiveFormsModule, NgSelectModule, IconStub],
+      schemas: [NO_ERRORS_SCHEMA],
+      providers: [
+        { provide: Router, useValue: {} },
+        { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap({}) } } },
+        { provide: EventDataService, useValue: {
+          getvenue: () => list('venues', [{ venueId: 6, venueName: 'Lotus Hall' }, { venueId: 7, venueName: 'Garden' }]),
+          geteventtype: () => list('slots', [{ eventTimeId: 1, eventTimeName: 'Morning' }]),
+          gettype: () => list('types', [{ eventTypeId: 3, eventTypeName: 'Wedding' }]),
+          getonTime: () => list('free', [{ eventTimeId: 1 }]),
+        } },
+        { provide: ToastService, useValue: {} }, { provide: CustomersService, useValue: { byPhone: () => of(null) } },
+        { provide: FollowUpsService, useValue: {} }, { provide: BillingService, useValue: {} },
+        { provide: LeadSourcesService, useValue: { list: () => list('sources', [{ leadSourceId: 1, name: 'Walk-in' }]) } },
+        { provide: PermissionService, useValue: { has: () => true } },
+        { provide: BookingOwnerService, useValue: { owners: () => list('owners', [{ userId: 12, userName: 'Asha' }]) } },
+      ],
+    });
+  });
+
+  afterEach(() => {
+    if (saved === null) { localStorage.removeItem('user'); } else { localStorage.setItem('user', saved); }
+  });
+
+  function open() {
+    const fixture = TestBed.createComponent(AddqueryComponent);
+    fixture.detectChanges();
+    const page = fixture.nativeElement as HTMLElement;
+    const panel = () => page.querySelector('.es-error');
+    const again = () => { panel()!.querySelector('button')!.click(); fixture.detectChanges(); };
+    const pickDate = (day: string) => {
+      const date = page.querySelector<HTMLInputElement>('#eventDate')!;
+      date.value = day;
+      date.dispatchEvent(new Event('input'));
+      date.dispatchEvent(new Event('change'));
+      fixture.detectChanges();
+    };
+    return { fixture, component: fixture.componentInstance, page, panel, again, pickDate };
+  }
+
+  it('says which lists are missing, and keeps the form for the caller’s name and number', () => {
+    const { page, panel } = open();
+    expect(panel()?.textContent).toContain('could not be loaded');
+    expect(panel()?.textContent).toContain('venues, times of event, types of event, owners and lead sources');
+    expect(page.querySelector('#guestName')).not.toBeNull();
+  });
+
+  it('says nothing when every list has loaded', () => {
+    down.clear();
+    expect(open().panel()).toBeNull();
+  });
+
+  it('asks again only for the missing lists, and keeps what was typed', () => {
+    down = new Set(['venues', 'types']);
+    const { component, page, panel, again } = open();
+    expect(panel()?.textContent).toContain('venues and types of event');
+    component.form.controls.guestName.setValue('Ravi');
+
+    asked = [];
+    down = new Set(['types']);
+    again();
+    expect(asked.sort()).toEqual(['types', 'venues']);
+    expect(panel()?.textContent).toContain('types of event');
+    expect(panel()?.textContent).not.toContain('venues');
+
+    down.clear();
+    again();
+    expect(panel()).toBeNull();
+    expect(page.querySelector('#eventTypeId')!.textContent).toContain('Wedding');
+    expect(component.form.controls.guestName.value).toBe('Ravi');
+  });
+
+  it('checks the free halls again for the date already chosen', () => {
+    const { page, again, pickDate } = open();
+    pickDate('2027-01-10');
+    expect(page.querySelector('.aq-avail')!.textContent).toContain('Could not check which halls are free');
+
+    down.clear();
+    again();
+    expect(page.querySelector('.aq-avail')!.textContent).toContain('Lotus Hall');
+  });
+
+  it('chooses every venue once they load, when "All venues" was already switched on', () => {
+    const { fixture, component, page, again, pickDate } = open();
+    pickDate('2027-01-10');
+    page.querySelector<HTMLInputElement>('#totalVenue')!.click();
+    fixture.detectChanges();
+
+    down.clear();
+    again();
+    expect(component.venueIdsString).toBe('6,7');
   });
 });

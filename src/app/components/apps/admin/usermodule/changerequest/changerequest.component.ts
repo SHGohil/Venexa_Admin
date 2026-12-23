@@ -69,6 +69,11 @@ export class ChangerequestComponent implements OnInit {
     }
   }
 
+  /** The request removes this detail from the booking (GAP-14): said in words, as an empty cell reads like nothing was asked. */
+  removes(request: any, field: 'guestCount' | 'budget' | 'leadSourceId'): boolean {
+    return (request?.cleared ?? []).includes(field);
+  }
+
   sourceName(id: number | null | undefined): string {
     return id == null ? '' : this.leadSourceNames.get(id) ?? `#${id}`;
   }

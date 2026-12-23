@@ -74,6 +74,14 @@ describe('ChangerequestComponent (approvals)', () => {
     expect(service.postChagereq).not.toHaveBeenCalled();
   });
 
+  // GAP-14: an emptied budget left the cell blank, which did not tell the approver that it goes.
+  it('knows which details a request removes', () => {
+    const removing = { ...request, budget: null, guestCount: null, cleared: ['budget'] };
+    expect(component.removes(removing, 'budget')).toBeTrue();
+    expect(component.removes(removing, 'guestCount')).toBeFalse();
+    expect(component.removes(request, 'budget')).toBeFalse();
+  });
+
   it('an approval never carries a decline reason', () => {
     component.post(1, request, 'left over');
     expect(sent()).toEqual(jasmine.objectContaining({ isApproved: true, declineReason: null }));

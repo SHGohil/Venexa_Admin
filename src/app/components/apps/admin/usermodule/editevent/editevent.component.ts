@@ -308,12 +308,13 @@ export class EditeventComponent implements OnInit {
       eventStatusId: this.status,
       eventFoodtypeId: number(v.eventFoodtypeId),
       comment: v.comment?.trim() ? v.comment.trim() : ' ',
-      // Left blank means "unchanged": the API keeps the saved value.
+      // A blank alone means "unchanged" to the API; what the person emptied is named in `clear` (GAP-14).
       guestCount: v.guestCount ? parseInt(v.guestCount, 10) : null,
       budget: number(v.budget),
       leadSourceId: number(v.leadSourceId),
       lostReasonId: number(v.lostReasonId),
       isStatusgivenbyuser: this.status !== 1,
+      clear: this.emptied(),
     };
 
     // One path for every booking: the API decides from the person's permissions whether the change applies or waits for approval
@@ -334,6 +335,16 @@ export class EditeventComponent implements OnInit {
         this.cdr.markForCheck();
       },
     });
+  }
+
+  /**
+   * The details the booking had when the dialog opened and that are now blank, for the API to remove (GAP-14): emptying a wrong
+   * budget saved, and the old one came back. One that was blank already is not named: the screen may not have been given its value.
+   */
+  private emptied(): string[] {
+    const blank = (value: unknown) => value == null || value === '';
+    return (['guestCount', 'budget', 'leadSourceId'] as const)
+      .filter(field => !blank(this.event?.[field]) && blank(this.form.controls[field].value));
   }
 
   /**

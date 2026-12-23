@@ -133,6 +133,25 @@ describe('EditeventComponent with a confirmed booking', () => {
     }));
   });
 
+  // GAP-14: emptying a wrong budget said "Saved" and the old one came back, as a blank alone means "unchanged" to the API.
+  it('names the details that were emptied, and only those, for the API to remove', () => {
+    open({ ...booking(2), budget: 90000 });   // no lead source on it
+    const c = component.form.controls;
+    c.budget.setValue('');
+    c.guestCount.setValue(null);   // what a number box gives when it is emptied
+    component.save();
+    const sent = backend.expectOne(r => r.method === 'POST' && r.url === saveUrl);
+    expect(sent.request.body).toEqual(jasmine.objectContaining({ budget: null, guestCount: null, leadSourceId: null, clear: ['guestCount', 'budget'] }));
+  });
+
+  it('removes nothing when no detail was emptied', () => {
+    open({ ...booking(2), budget: 0, leadSourceId: 3 });
+    component.form.controls.guestCount.setValue('90');
+    component.save();
+    const sent = backend.expectOne(r => r.method === 'POST' && r.url === saveUrl);
+    expect(sent.request.body).toEqual(jasmine.objectContaining({ budget: 0, guestCount: 90, leadSourceId: 3, clear: [] }));
+  });
+
   // The calendar offered to change someone else's booking to a seller who sees only their own, and the save failed with "Event not found".
   it('locks every field and says why when the API will not show this person the booking', () => {
     open(booking(2));

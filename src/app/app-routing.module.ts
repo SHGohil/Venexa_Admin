@@ -1,9 +1,10 @@
 import { NgModule, inject } from '@angular/core';
-import { Router, RouterModule, Routes } from '@angular/router';
+import { RouteReuseStrategy, Router, RouterModule, Routes } from '@angular/router';
 import { ContentComponent } from "./shared/components/layout/content/content.component";
 import { content } from "./shared/routes/routes";
 import { CommonModule } from '@angular/common';
 import { AdminGuard } from './shared/guard/admin.guard';
+import { RecordRouteReuseStrategy } from './shared/utils/record-route-reuse.strategy';
 
 const routes: Routes = [
   {
@@ -72,6 +73,8 @@ const routes: Routes = [
 })
 ],
 ],
+  // another record in the address opens a fresh page, instead of leaving the first record on screen
+  providers: [{ provide: RouteReuseStrategy, useClass: RecordRouteReuseStrategy }],
   exports: [RouterModule]
 })
 export class AppRoutingModule { }

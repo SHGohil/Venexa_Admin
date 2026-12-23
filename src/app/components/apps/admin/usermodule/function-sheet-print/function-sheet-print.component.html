@@ -47,7 +47,7 @@
       <div><span class="fs-label">Guests expected</span><b>{{ booking.guestCount ?? '—' }}</b>@if (booking.foodType) { <span> · {{ booking.foodType }}</span> }</div>
       <div><span class="fs-label">Booking contact</span><b>{{ booking.guestName }}</b>@if (booking.phone) { <span> · {{ booking.phone }}</span> }</div>
       @if (content.setupStyle) { <div><span class="fs-label">Set-up</span><b>{{ content.setupStyle }}</b></div> }
-      @if (content.onDayContactName) { <div><span class="fs-label">On the day</span><b>{{ content.onDayContactName }}</b>@if (content.onDayContactPhone) { <span> · {{ content.onDayContactPhone }}</span> }</div> }
+      @if (content.onDayContactName || content.onDayContactPhone) { <div><span class="fs-label">On the day</span><b>{{ content.onDayContactName || content.onDayContactPhone }}</b>@if (content.onDayContactName && content.onDayContactPhone) { <span> · {{ content.onDayContactPhone }}</span> }</div> }
     </section>
 
     @if (content.layoutNotes) { <section class="qp-text"><h3>Layout</h3><p>{{ content.layoutNotes }}</p></section> }

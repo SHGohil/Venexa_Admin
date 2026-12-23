@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { api, iso, signInQuick, watch, bookFree } from './helpers';
+import { PASSWORD, api, iso, signIn, signInQuick, watch, bookFree } from './helpers';
 
 // Phase 09: event operations. The screens only arrange what the Operations and FunctionSheets endpoints send; these tests read
 // that the arrangement says the right thing (the clock's Now mark, unsaved changes, seats against guests, sheet groups).
@@ -136,6 +136,43 @@ test.describe('function sheets', () => {
     await row.click();
     await expect(page).toHaveURL(new RegExp(`function-sheets/event/${id}`));
     await expect(page.locator('.fe-state .ui-badge')).toHaveText('Not started', { timeout: 15_000 });
+  });
+
+  // GAP-20: the sheet gave floor staff the guest's number. They now get the on-the-day contact, and whoever issues a sheet without one is reminded.
+  test('issuing without an on-the-day contact reminds, and floor staff see that contact but not the guest\'s number', async ({ page, browser }) => {
+    const guest = `E2E Number ${unique()}`;
+    const id = await confirmedEvent(guest, 7);
+    const number = (await a.get(`/Events/${id}`)).phonenumber;
+    await a.put(`/FunctionSheets/event/${id}`, { setupStyle: 'Theatre' });
+
+    await signInQuick(page);
+    await page.goto(`/#/function-sheets/event/${id}`);
+    await page.getByRole('button', { name: /^Issue/ }).first().click();
+    await expect(page.locator('.swal2-popup .ui-note')).toContainText('No on-the-day contact is filled in. Floor staff will have no number to call.');
+    await page.locator('.swal2-cancel').click();
+
+    await page.locator('#feContact').fill('E2E Hall Manager');
+    await page.locator('#fePhone').fill('9811100000');
+    await page.getByRole('button', { name: /^Issue/ }).first().click();
+    await expect(page.locator('.swal2-popup')).toContainText('The team is told');
+    await expect(page.locator('.swal2-popup .ui-note')).toHaveCount(0);
+    await page.locator('.swal2-confirm').click();
+    await expect(page.locator('.fe-state .ui-badge')).toHaveText('Issued');
+    await page.goto(`/#/function-sheets/event/${id}/print`);
+    await expect(page.locator('.fs-sheet'), 'someone who may open the booking still has the number').toContainText(number);
+
+    const floor = (await a.get('/Roles/templates')).find((t: any) => t.key === 'floor-staff');
+    const userName = `e2e_floor_number_${unique()}`;
+    const role = await a.post('/Roles', { roleName: userName, permissions: floor.permissions });
+    await a.post('/Users', { userName, password: PASSWORD, email: `${userName}@tests.invalid`, roleId: role.rolesId });
+    const theirs = await (await browser.newContext()).newPage();
+    await signIn(theirs, userName);
+    await theirs.goto(`/#/function-sheets/event/${id}/print`);
+    await expect(theirs.locator('.fs-sheet')).toContainText(guest);
+    await expect(theirs.locator('.fs-sheet')).toContainText('9811100000');
+    await expect(theirs.locator('.fs-sheet')).not.toContainText(number);
+    await expect(theirs.locator('.ui-nav a', { hasText: 'Notifications' })).toHaveCount(0);
+    await theirs.context().close();
   });
 
   test('the standard checklist says when it has unsaved changes', async ({ page }) => {

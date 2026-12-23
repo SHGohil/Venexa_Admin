@@ -117,7 +117,7 @@
           <div class="ui-field fe-wide"><label for="feKitchen">Kitchen</label><textarea id="feKitchen" class="ui-textarea" formControlName="kitchenNotes" rows="2" maxlength="2000" [readonly]="!canEdit"></textarea></div>
           <div class="ui-field fe-wide"><label for="feDecor">Decor and set-up</label><textarea id="feDecor" class="ui-textarea" formControlName="decorNotes" rows="2" maxlength="2000" [readonly]="!canEdit"></textarea></div>
           <div class="ui-field fe-wide"><label for="feSpecial">Special requests</label><textarea id="feSpecial" class="ui-textarea" formControlName="specialRequests" rows="2" maxlength="2000" [readonly]="!canEdit"></textarea></div>
-          <div class="ui-field"><label for="feContact">On the day, contact</label><input id="feContact" class="ui-input" formControlName="onDayContactName" maxlength="100" [readonly]="!canEdit"></div>
+          <div class="ui-field"><label for="feContact">On the day, contact</label><input id="feContact" class="ui-input" formControlName="onDayContactName" maxlength="100" [readonly]="!canEdit"><span class="ui-help">Who the floor staff call on the day. They do not see the guest's own number.</span></div>
           <div class="ui-field"><label for="fePhone">Their phone</label><input id="fePhone" class="ui-input" formControlName="onDayContactPhone" maxlength="40" [readonly]="!canEdit"></div>
         </div>
       </section>

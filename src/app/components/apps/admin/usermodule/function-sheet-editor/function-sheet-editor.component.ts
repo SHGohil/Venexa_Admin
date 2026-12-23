@@ -137,6 +137,27 @@ export class FunctionSheetEditorComponent implements OnInit, HasUnsavedChanges {
     });
   }
 
+  /**
+   * What is missing from the on-the-day contact, or empty. Floor staff do not see the guest's number (GAP-20), so without this contact
+   * they have nobody to call. A reminder only: a late change to the menu must not wait for a contact.
+   */
+  get contactGap(): string {
+    const name = this.form.value.onDayContactName?.trim();
+    const phone = this.form.value.onDayContactPhone?.trim();
+    if (name && phone) { return ''; }
+    if (phone) { return 'The on-the-day contact has no name. Floor staff will not know who they are calling.'; }
+    return `${name ? 'The on-the-day contact has no phone number.' : 'No on-the-day contact is filled in.'} Floor staff will have no number to call.`;
+  }
+
+  /** Puts the reminder under the text of the open box, when the contact is not complete. */
+  private remindOfContact(): void {
+    if (!this.contactGap) { return; }
+    const note = document.createElement('p');
+    note.className = 'ui-note ui-warn';
+    note.textContent = `${this.contactGap} You can still issue the sheet, or cancel and fill it in under "Notes for each team".`;
+    Swal.getHtmlContainer()?.append(note);
+  }
+
   issue(): void {
     if (!this.detail) { return; }
     const first = this.detail.issuedVersion === 0;
@@ -144,6 +165,7 @@ export class FunctionSheetEditorComponent implements OnInit, HasUnsavedChanges {
       icon: 'question',
       titleText: first ? 'Issue this sheet to the team?' : `Issue version ${this.detail!.issuedVersion + 1}?`,
       text: first ? 'The team is told, and this version is kept exactly as it is now.' : 'Say what changed since the last version, so the team knows what to look for.',
+      willOpen: () => this.remindOfContact(),
       input: first ? undefined : 'text',
       inputPlaceholder: 'For example: main course changed, 40 more guests',
       inputAttributes: { maxlength: '500' },

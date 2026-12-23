@@ -1,0 +1,86 @@
+import { Page, expect, test } from '@playwright/test';
+import { api, bookFree, iso, signInQuick } from './helpers';
+
+// UI-07 (23 Dec 2026): a notice typed on the Privacy page was lost by one click in the menu, and any half-filled window by the browser's
+// Back, a typed address or a reload. Every way out asks now, and Stay keeps the text.
+const a = api();
+const box = (page: Page) => page.locator('.cdk-dialog-container');
+const question = (page: Page) => page.locator('.swal2-popup', { hasText: 'Leave without saving?' });
+const back = (page: Page) => page.evaluate(() => history.back());
+
+async function stay(page: Page): Promise<void> {
+  await expect(question(page)).toBeVisible();
+  await page.getByRole('button', { name: 'Stay' }).click();
+  await expect(question(page)).toHaveCount(0);
+}
+
+/** Reloads, and answers whether the browser asked; the page is kept. */
+async function browserAsks(page: Page): Promise<boolean> {
+  const asked = page.waitForEvent('dialog', { timeout: 4000 }).then(async d => { const type = d.type(); await d.dismiss(); return type === 'beforeunload'; }, () => false);
+  await page.evaluate(() => { setTimeout(() => location.reload()); });
+  return asked;
+}
+
+test.describe('typed text is not lost', () => {
+  test('the Privacy notice: the menu, Back and a reload ask; once saved nothing does', async ({ page }) => {
+    const before = await a.get('/Settings/privacy');
+    await signInQuick(page);
+    await page.goto('/#/customers');
+    await page.goto('/#/settings/privacy');
+    const notice = page.locator('#psNotice');
+    const typed = `E2E unsaved ${Date.now()}`;
+    await notice.click();
+    await notice.fill(typed);
+    await page.getByRole('link', { name: 'Dashboard' }).first().click();
+    await stay(page);
+    await back(page);
+    await stay(page);
+    expect(await browserAsks(page)).toBe(true);
+    await expect(notice).toHaveValue(typed);
+    await expect(page).toHaveURL(/settings\/privacy$/);
+
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(page.locator('.toast-item')).toContainText('Saved');
+    await page.getByRole('link', { name: 'Dashboard' }).first().click();
+    await expect(page).toHaveURL(/dashboard/);
+    await expect(question(page)).toHaveCount(0);
+    await a.post('/Settings/privacy', { noticeText: before.noticeText, enquiryRetentionMonths: before.enquiryRetentionMonths, bookedRetentionYears: before.bookedRetentionYears });
+  });
+
+  test('a window: Back, a typed address and a reload ask, Leave goes, and one with nothing typed just closes', async ({ page }) => {
+    const day = `${iso(644)}T00:00:00`;
+    const { eventsId } = await bookFree(a, { eventDate: day, eventEndDate: day, personName: 'E2E Exec', guestName: 'E2E Unsaved', phonenumber: `98560${Date.now().toString().slice(-5)}`, venueIds: '3', eventTypeId: 1, eventTimeIds: '1', eventStatusId: 2, eventFoodtypeId: 1, comment: 'e2e', guestCount: 100 });
+    await signInQuick(page);
+    await page.goto('/#/quotes');
+    await page.goto('/#/customers');
+    await page.goto(`/#/bookings/${eventsId}`);
+    const addBill = page.getByRole('button', { name: "Add a vendor's bill" });
+    await addBill.click();
+    const number = box(page).getByLabel('Bill number');
+    await number.click();
+    await number.fill('F-77');
+    await back(page);
+    await expect(question(page)).toBeVisible();
+    await back(page);   // pressed again while it asks: still one question
+    await expect(page.locator('.swal2-popup')).toHaveCount(1);
+    await stay(page);
+    await page.evaluate(() => { location.hash = '#/calendar'; });
+    await stay(page);
+    expect(await browserAsks(page)).toBe(true);
+    await expect(number).toHaveValue('F-77');
+    await expect(page).toHaveURL(new RegExp(`bookings/${eventsId}$`));
+
+    await page.evaluate(() => { location.hash = '#/customers'; });
+    await page.getByRole('button', { name: 'Leave without saving' }).click();
+    await expect(page).toHaveURL(/customers$/);
+    await expect(box(page)).toHaveCount(0);
+
+    await page.goto(`/#/bookings/${eventsId}`);
+    await addBill.click();
+    await expect(box(page)).toBeVisible();
+    await back(page);
+    await expect(page).toHaveURL(/customers$/);
+    await expect(box(page)).toHaveCount(0);
+    await expect(question(page)).toHaveCount(0);
+  });
+});

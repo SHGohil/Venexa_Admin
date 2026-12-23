@@ -4,6 +4,7 @@ import { ContentComponent } from "./shared/components/layout/content/content.com
 import { content } from "./shared/routes/routes";
 import { CommonModule } from '@angular/common';
 import { AdminGuard } from './shared/guard/admin.guard';
+import { openWindowGuard } from './shared/guard/open-window.guard';
 import { RecordRouteReuseStrategy } from './shared/utils/record-route-reuse.strategy';
 
 const routes: Routes = [
@@ -53,6 +54,8 @@ const routes: Routes = [
     path: '',
     component: ContentComponent,
     canActivate: [AdminGuard],
+    canActivateChild: [openWindowGuard],   // from one staff page to another
+    canDeactivate: [openWindowGuard],      // out of the staff pages
     children: content
   },
   {

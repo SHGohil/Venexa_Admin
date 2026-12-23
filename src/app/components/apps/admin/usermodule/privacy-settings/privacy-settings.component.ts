@@ -1,8 +1,9 @@
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, HostListener, OnInit, inject } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import Swal from 'sweetalert2';
 import { concatMap, from, reduce, tap } from 'rxjs';
 import { PrivacyService, PrivacySettings, RetentionDue } from 'src/app/shared/services/privacy.service';
+import { HasUnsavedChanges, warnOnUnload } from 'src/app/shared/guard/unsaved-changes.guard';
 import { PermissionService } from 'src/app/shared/services/permission.service';
 import { ToastService } from 'src/app/shared/services/toast.service';
 
@@ -20,7 +21,7 @@ import { apiErrorText } from 'src/app/shared/utils/api-error';
   standalone: false,
   changeDetection: ChangeDetectionStrategy.Eager,
 })
-export class PrivacySettingsComponent implements OnInit {
+export class PrivacySettingsComponent implements OnInit, HasUnsavedChanges {
   /** Page of the records past retention on screen (rows per page is chosen under the list). */
   pg = new ClientPage();
   private api = inject(PrivacyService);
@@ -42,6 +43,13 @@ export class PrivacySettingsComponent implements OnInit {
   /** The list could not be loaded (said as such, not as "nothing is past its time"). */
   dueFailed = false;
 
+  /** What was last loaded or saved: leaving with another notice or other periods asks first (UI-07), as the other settings screens do. */
+  private savedForm = '';
+  private get typedForm(): string { return JSON.stringify([this.noticeText.trim(), Number(this.enquiryMonths), Number(this.bookedYears)]); }
+  hasUnsavedChanges(): boolean { return !!this.settings && !this.saving && this.typedForm !== this.savedForm; }
+  @HostListener('window:beforeunload', ['$event'])
+  onBeforeUnload(event: BeforeUnloadEvent): void { warnOnUnload(event, this.hasUnsavedChanges()); }
+
   ngOnInit(): void {
     this.load();
     if (this.perm.has('customers.privacy')) this.loadDue();
@@ -55,6 +63,7 @@ export class PrivacySettingsComponent implements OnInit {
         this.noticeText = s.noticeText ?? '';
         this.enquiryMonths = s.enquiryRetentionMonths;
         this.bookedYears = s.bookedRetentionYears;
+        this.savedForm = this.typedForm;
         this.cdr.markForCheck();
       },
       error: () => { this.error = 'The privacy settings could not be loaded.'; this.cdr.markForCheck(); },
@@ -89,9 +98,11 @@ export class PrivacySettingsComponent implements OnInit {
   save(): void {
     this.error = null;
     this.saving = true;
+    const sent = this.typedForm;
     this.api.saveSettings({ noticeText: this.noticeText.trim() || null, enquiryRetentionMonths: Number(this.enquiryMonths), bookedRetentionYears: Number(this.bookedYears) }).subscribe({
       next: () => {
         this.saving = false;
+        this.savedForm = sent;
         this.toast.success('Saved', 'Customers now see this notice; consents from now on record its version.');
         this.load();
         if (this.perm.has('customers.privacy')) this.loadDue();

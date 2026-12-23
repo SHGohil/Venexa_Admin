@@ -1,4 +1,6 @@
 import { Dialog } from '@angular/cdk/dialog';
+import { Location } from '@angular/common';
+import { SpyLocation } from '@angular/common/testing';
 import { TestBed } from '@angular/core/testing';
 import { Subject } from 'rxjs';
 import Swal from 'sweetalert2';
@@ -24,7 +26,7 @@ describe('ModalService.dismissAllAsking', () => {
         return ref;
       },
     };
-    TestBed.configureTestingModule({ providers: [{ provide: Dialog, useValue: dialog }] });
+    TestBed.configureTestingModule({ providers: [{ provide: Dialog, useValue: dialog }, { provide: Location, useClass: SpyLocation }] });
     modals = TestBed.inject(ModalService);
   });
 
@@ -67,5 +69,47 @@ describe('ModalService.dismissAllAsking', () => {
     refs[0].closed.next(undefined);
     expect(await modals.dismissAllAsking()).toBeTrue();
     expect(fire).not.toHaveBeenCalled();
+  });
+});
+
+// UI-07 (23 Dec 2026): Back, a typed address and closing the tab lost a half-filled form without a question.
+describe('ModalService: leaving by the browser', () => {
+  let modals: ModalService;
+  let dialog: { closeAll: jasmine.Spy; open: jasmine.Spy };
+  let dirty: boolean;
+  let unload: (event: Event) => void;
+
+  beforeEach(() => {
+    dirty = true;
+    const listens = spyOn(window, 'addEventListener');
+    const ref = () => ({ id: 'd', close: () => undefined, closed: new Subject<unknown>(), disableClose: false, backdropClick: new Subject<MouseEvent>(), keydownEvents: new Subject<KeyboardEvent>() });
+    dialog = { closeAll: jasmine.createSpy('closeAll'), open: jasmine.createSpy('open').and.callFake(ref) };
+    TestBed.configureTestingModule({ providers: [{ provide: Dialog, useValue: dialog }, { provide: Location, useClass: SpyLocation }] });
+    modals = TestBed.inject(ModalService);
+    modals.open({} as any, { isDirty: () => dirty });
+    unload = listens.calls.allArgs().find(([name]) => name === 'beforeunload')![1] as (event: Event) => void;
+  });
+
+  const goBack = () => (TestBed.inject(Location) as SpyLocation).simulateUrlPop('/elsewhere');
+  const closeTab = () => {
+    // called, not dispatched: Karma takes a real beforeunload for a test that reloaded the page
+    const event = new Event('beforeunload', { cancelable: true });
+    unload(event);
+    return event.defaultPrevented;
+  };
+
+  it('keeps a window with unsaved changes open on Back, for openWindowGuard to ask, and closes one without at once', () => {
+    expect(dialog.open.calls.mostRecent().args[1].closeOnNavigation).toBeFalse();   // the dialog library would close it before anything could ask
+    goBack();
+    expect(dialog.closeAll).not.toHaveBeenCalled();
+    dirty = false;
+    goBack();
+    expect(dialog.closeAll).toHaveBeenCalledTimes(1);
+  });
+
+  it('makes the browser ask before the tab closes only while something is unsaved', () => {
+    expect(closeTab()).toBeTrue();
+    dirty = false;
+    expect(closeTab()).toBeFalse();
   });
 });

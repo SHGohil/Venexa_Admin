@@ -1,8 +1,9 @@
-import { Injectable, TemplateRef, inject } from '@angular/core';
+import { DOCUMENT, Location } from '@angular/common';
+import { DestroyRef, Injectable, TemplateRef, inject } from '@angular/core';
 import { Dialog, DialogRef } from '@angular/cdk/dialog';
 import { Overlay } from '@angular/cdk/overlay';
 import { Observable } from 'rxjs';
-import { confirmDiscard } from '../guard/unsaved-changes.guard';
+import { confirmDiscard, warnOnUnload } from '../guard/unsaved-changes.guard';
 
 /** sm/md/lg/xl are centred dialogs; 'drawer' docks on the right at full height (details and long forms). */
 export type ModalSize = 'sm' | 'md' | 'lg' | 'xl' | 'drawer';
@@ -92,7 +93,11 @@ export class ModalRef {
 
 /**
  * Opens a template as a modal pop-up on the Angular CDK dialog: it traps focus, returns focus to
- * what opened it, closes on Escape or a click outside, and closes when the route changes.
+ * what opened it, closes on Escape or a click outside, and closes when the person goes Back or Forward.
+ *
+ * One that holds unsaved changes asks first, whichever way the person leaves (UI-07, 23 Dec 2026): Back, Forward and a typed address
+ * through `openWindowGuard` on the staff screens, closing the tab or reloading through the browser's own question. The dialog
+ * library closed it on Back before anything could ask.
  * Styling lives in `assets/ui/theme.css` (`.ui-modal-*`).
  */
 @Injectable({ providedIn: 'root' })
@@ -102,6 +107,14 @@ export class ModalService {
   private readonly overlay = inject(Overlay);
   /** The dialogs open now, so a page-wide action (the quick finder) can ask before it closes one holding unsaved changes. */
   private readonly openHandles = new Set<ModalRef>();
+
+  constructor() {
+    const back = inject(Location).subscribe(() => { if (!this.hasUnsavedChanges()) { this.dialog.closeAll(); } });
+    const view = inject(DOCUMENT).defaultView;
+    const unload = (event: BeforeUnloadEvent) => warnOnUnload(event, this.hasUnsavedChanges());
+    view?.addEventListener('beforeunload', unload);
+    inject(DestroyRef).onDestroy(() => { back.unsubscribe(); view?.removeEventListener('beforeunload', unload); });
+  }
 
   open(template: TemplateRef<unknown>, options: ModalOptions = {}): ModalRef {
     const handle = new ModalRef();
@@ -113,7 +126,7 @@ export class ModalService {
       hasBackdrop: true,
       autoFocus: 'first-tabbable',
       restoreFocus: true,
-      closeOnNavigation: true,
+      closeOnNavigation: false,   // see the constructor: one with unsaved changes asks first
       // The CDK defaults aria-modal to false, so screen readers could wander into the page behind the dialog.
       ariaModal: true,
       maxWidth: drawer ? '100vw' : '95vw',
@@ -156,7 +169,8 @@ export class ModalService {
 
   /**
    * Closes every dialog, but asks "Leave without saving?" first when one holds unsaved changes. Answers whether they were closed.
-   * For actions the person did not take inside the dialog (Ctrl+K opening the quick finder), which used to discard a half-filled form.
+   * For actions the person did not take inside the dialog (Ctrl+K opening the quick finder, the browser's Back), which used to
+   * discard a half-filled form.
    */
   async dismissAllAsking(): Promise<boolean> {
     if (this.hasUnsavedChanges()) {

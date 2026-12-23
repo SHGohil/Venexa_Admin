@@ -60,8 +60,8 @@ dleleteusers(id , data) {
     return this.http.post(`${environment.backendAPIURL}/Users/${id}/activate`, {});
   }
 
-  /** Moves a person's open and upcoming bookings, and their open follow-ups, to someone else. */
+  /** Moves a person's open and upcoming bookings, open follow-ups, and open event tasks and run-of-show lines (GAP-09) to someone else. */
   handover(id: number, toUserId: number) {
-    return this.http.post<{ bookings: number; followUps: number }>(`${environment.backendAPIURL}/Users/${id}/handover`, { toUserId });
+    return this.http.post<{ bookings: number; followUps: number; tasks: number; runOfShowLines: number }>(`${environment.backendAPIURL}/Users/${id}/handover`, { toUserId });
   }
 }

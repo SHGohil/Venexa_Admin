@@ -74,9 +74,9 @@ test.describe('people who leave', () => {
     const row = page.locator('tbody tr', { hasText: leaver.userName });
     await expect(row).toHaveCount(1);
 
-    // hand over: their open bookings go to someone else
+    // hand over: their open bookings (and any open follow-ups, tasks and run-of-show lines) go to someone else
     await row.getByRole('button', { name: 'Options' }).click();
-    await page.getByRole('menuitem', { name: 'Hand over bookings…' }).click();
+    await page.getByRole('menuitem', { name: 'Hand over work…' }).click();
     await expect(page.getByRole('button', { name: 'Hand over', exact: true })).toBeDisabled();
     const target = (await page.locator('#handoverTo option', { hasText: /^\s*e2e_admin \(/ }).innerText()).trim();
     await page.locator('#handoverTo').selectOption({ label: target });

@@ -343,7 +343,7 @@ switchOff(item: any) {
     customClass: { confirmButton: 'ui-swal-danger' },
   }).then(result => {
     if (!result.isConfirmed) return;
-    // A refusal (they still own open bookings, or they are the last person who can manage roles) is shown by the interceptor in the API's words.
+    // A refusal (they still have open work to hand over, GAP-09, or they are the last person who can manage roles) is shown by the interceptor in the API's words.
     this.userservice.deactivate(item.userId).subscribe(() => {
       this.getusers();
       this.toast.success('Switched off', `${item.userName} can no longer sign in.`);
@@ -413,7 +413,7 @@ saveHandover() {
     next: r => {
       this.handoverSaving = false;
       this.modalService.dismissAll();
-      this.toast.success('Handed over', `${r?.bookings ?? 0} booking(s) and ${r?.followUps ?? 0} follow-up(s) moved to ${to?.userName ?? 'them'}.`);
+      this.toast.success('Handed over', handoverText(r, to?.userName ?? 'them'));
     },
     error: () => { this.handoverSaving = false; },
   });
@@ -446,4 +446,23 @@ delete(val){
    
 }
 
+}
+
+/**
+ * What a hand-over moved, in words: only what there was (GAP-09 added tasks and run-of-show lines, which used to stay with the leaver).
+ * "2 bookings, 1 follow-up and 3 tasks moved to Asha." or "There was no open work to move to Asha."
+ */
+export function handoverText(moved: { bookings?: number; followUps?: number; tasks?: number; runOfShowLines?: number } | null | undefined, to: string): string {
+  const count = (n: number | undefined, one: string, many: string) => (n ? `${n} ${n === 1 ? one : many}` : null);
+  const parts = [
+    count(moved?.bookings, 'booking', 'bookings'),
+    count(moved?.followUps, 'follow-up', 'follow-ups'),
+    count(moved?.tasks, 'task', 'tasks'),
+    count(moved?.runOfShowLines, 'run-of-show line', 'run-of-show lines'),
+  ].filter((part): part is string => part !== null);
+  if (!parts.length) {
+    return `There was no open work to move to ${to}.`;
+  }
+  const list = parts.length === 1 ? parts[0] : `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`;
+  return `${list} moved to ${to}.`;
 }

@@ -80,7 +80,7 @@
                           <button type="button" class="ui-menu-item" cdkMenuItem (cdkMenuItemTriggered)="openAccess(item,accessDialog)">Access…</button>
                         }
                         @if (perm.has('events.assign')) {
-                          <button type="button" class="ui-menu-item" cdkMenuItem (cdkMenuItemTriggered)="openHandover(item,handoverDialog)">Hand over bookings…</button>
+                          <button type="button" class="ui-menu-item" cdkMenuItem (cdkMenuItemTriggered)="openHandover(item,handoverDialog)">Hand over work…</button>
                         }
                         <!-- not on your own row: switching yourself off always failed, and deleting yourself locked you out (review A5) -->
                         @if (item.userId !== loginid) {
@@ -233,13 +233,14 @@
 
 <ng-template #handoverDialog let-modal>
   <div class="ui-modal-head">
-    <h4 class="ui-modal-title">Hand over {{ handoverUser?.userName }}'s bookings</h4>
+    <h4 class="ui-modal-title">Hand over {{ handoverUser?.userName }}'s work</h4>
     <button type="button" class="ui-modal-x" aria-label="Close" (click)="modal.dismiss('Cross click')"></button>
   </div>
   <div class="ui-modal-body">
     <p class="ui-small ui-faint">
-      Their open and upcoming bookings and their open follow-ups move to the person you choose. Past bookings stay with
-      {{ handoverUser?.userName }}, so the reports still say who sold them. Do this before switching someone off.
+      Their open and upcoming bookings, open follow-ups, and the event tasks and run-of-show lines given to them that are not done yet
+      move to the person you choose. Past bookings and finished work stay with {{ handoverUser?.userName }}, so the reports still say
+      who did them. Someone with open work cannot be switched off until it is handed over.
     </p>
     <div class="ui-field">
       <label for="handoverTo">Give them to</label>

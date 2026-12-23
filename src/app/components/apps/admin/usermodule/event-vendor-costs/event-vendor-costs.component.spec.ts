@@ -1,7 +1,10 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { TestBed } from '@angular/core/testing';
+import { TemplateRef } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { Subject } from 'rxjs';
 import { environment } from 'src/environments/environment';
+import { ModalService } from 'src/app/shared/services/modal.service';
 import { ToastService } from 'src/app/shared/services/toast.service';
 import { VendorAdvanceRow, VendorBillRow } from 'src/app/shared/services/vendors.service';
 import { EventVendorCostsComponent } from './event-vendor-costs.component';
@@ -10,6 +13,8 @@ describe('EventVendorCostsComponent', () => {
   const api = environment.backendAPIURL;
   let component: EventVendorCostsComponent;
   let backend: HttpTestingController;
+  /** Stands in for the dialogs' templates; the dialogs themselves are drawn in the second group below. */
+  const dialog = {} as TemplateRef<unknown>;
 
   const bill: VendorBillRow = {
     vendorBillId: 4, vendorId: 2, vendorName: 'Shree Decorators', vendorGstin: '36AAACD1234E1Z5', vendorPan: 'AAACD1234E', eventsId: 12, guestName: 'Mehta wedding',
@@ -18,12 +23,18 @@ describe('EventVendorCostsComponent', () => {
   };
 
   beforeEach(() => {
+    const modal = jasmine.createSpyObj<ModalService>('ModalService', ['open']);
+    modal.open.and.callFake(() => {
+      const closed = new Subject<unknown>();
+      return { closed, close: () => closed.next(undefined) } as unknown as ReturnType<ModalService['open']>;
+    });
     TestBed.configureTestingModule({
       imports: [EventVendorCostsComponent],
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
         { provide: ToastService, useValue: jasmine.createSpyObj<ToastService>('ToastService', ['success', 'error']) },
+        { provide: ModalService, useValue: modal },
       ],
     });
     component = TestBed.createComponent(EventVendorCostsComponent).componentInstance;
@@ -41,7 +52,7 @@ describe('EventVendorCostsComponent', () => {
   afterEach(() => backend.verify());
 
   it('suggests TDS on the value before GST, less what was already kept back, and pays the rest of the bill', () => {
-    component.openPay(bill);
+    component.openPay(bill, dialog);
     expect(component.pay!.amount).toBe(35400);
 
     component.pay!.section = 1;                        // 2% of 30,000
@@ -50,7 +61,7 @@ describe('EventVendorCostsComponent', () => {
     expect(component.pay!.amount).toBe(34800);
 
     const partPaid = { ...bill, paid: 20000, tds: 400, due: 15000 };
-    component.openPay(partPaid);
+    component.openPay(partPaid, dialog);
     component.pay!.section = 1;
     component.sectionChosen(partPaid);
     expect(component.pay!.tdsAmount).toBe(200);        // 600 due on the bill, 400 already kept back
@@ -63,7 +74,7 @@ describe('EventVendorCostsComponent', () => {
   });
 
   it('sends the payment with its section and shows the API\'s reason when it is refused', () => {
-    component.openPay(bill);
+    component.openPay(bill, dialog);
     component.pay!.section = 1;
     component.sectionChosen(bill);
     component.savePay();
@@ -75,10 +86,10 @@ describe('EventVendorCostsComponent', () => {
   });
 
   it('refuses TDS with no section before asking the API', () => {
-    component.openPay(bill);
+    component.openPay(bill, dialog);
     component.pay!.tdsAmount = 300;
     component.savePay();
-    expect(component.error).toContain('section');
+    expect(component.wrong.section).toContain('section');
   });
 
   it('adds up the bill as typed and records it once per form', () => {
@@ -141,5 +152,103 @@ describe('EventVendorCostsComponent', () => {
     backend.expectOne(`${api}/Vendors/payments/9/apply`).flush('The advance is more than this bill still needs.', { status: 409, statusText: 'Conflict' });
     expect(component.error).toContain('more than this bill');
     expect(component.applying).not.toBeNull();
+  });
+});
+
+/**
+ * UI-01 (23 Dec 2026): the bills table was wider than its card at every desktop and tablet size, so what is owed and the Pay button
+ * were out of sight, and the payment form opened inside that table. The reason box of Cancel and Reverse opened below the screen.
+ */
+describe('EventVendorCostsComponent on screen', () => {
+  const api = environment.backendAPIURL;
+  let fixture: ComponentFixture<EventVendorCostsComponent>;
+  let backend: HttpTestingController;
+
+  const payment = { vendorPaymentId: 71, paidOn: '2026-12-21', amount: 20000, tdsAmount: 500, tdsSection: '194C', tdsRate: 1, mode: 'Cash', reference: null, status: 'Recorded', reverseReason: null, wasAdvance: false };
+  const bills = [{
+    vendorBillId: 4, vendorId: 2, vendorName: 'Spice Route Caterers', vendorGstin: null, vendorPan: null, eventsId: 12, guestName: 'Mehta wedding', eventDate: '2026-12-20', category: 'Catering',
+    billNumber: 'B-2/2026-27', billDate: '2026-12-20', description: null, taxable: 80000, gst: 16000, roundOff: 0, total: 96000, status: 'Recorded', cancelReason: null, paid: 20000, tds: 500, due: 75500, payments: [payment],
+  }, {
+    vendorBillId: 5, vendorId: 3, vendorName: 'DJ Neel', vendorGstin: null, vendorPan: null, eventsId: 12, guestName: 'Mehta wedding', eventDate: '2026-12-20', category: 'Sound and DJ',
+    billNumber: 'B-3/2026-27', billDate: '2026-12-19', description: null, taxable: 144000, gst: 0, roundOff: 0, total: 144000, status: 'Recorded', cancelReason: null, paid: 0, tds: 0, due: 144000, payments: [],
+  }];
+  const costs = { eventsId: 12, revenue: 0, revenueBasis: 'Not priced', cost: 224000, margin: -224000, marginPercent: null, owed: 219500, bills, advancesHeld: 0, advances: [] };
+
+  const text = (el: Element | null | undefined) => ((el as HTMLElement | null)?.innerText ?? '').replace(/\s+/g, ' ').trim();
+  const host = () => fixture.nativeElement as HTMLElement;
+  const box = () => document.querySelector('.cdk-dialog-container');
+  const press = (where: ParentNode, name: string) => {
+    [...where.querySelectorAll('button')].find(b => text(b) === name)!.click();
+    fixture.detectChanges();
+  };
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      imports: [EventVendorCostsComponent],
+      providers: [provideHttpClient(), provideHttpClientTesting(),
+        { provide: ToastService, useValue: jasmine.createSpyObj<ToastService>('ToastService', ['success', 'error']) }],
+    });
+    fixture = TestBed.createComponent(EventVendorCostsComponent);
+    fixture.componentRef.setInput('eventId', 12);
+    fixture.componentRef.setInput('canManage', true);
+    backend = TestBed.inject(HttpTestingController);
+    fixture.detectChanges();
+    backend.expectOne(`${api}/Vendors/event/12`).flush(costs);
+    backend.expectOne(`${api}/Vendors/options`).flush({ categories: ['Catering'], tdsSections: [{ code: '194C', label: '194C (1%)', rate: 1 }] });
+    backend.expectOne(r => r.url === `${api}/Vendors`).flush([]);
+    backend.expectOne(r => r.url.startsWith(`${api}/PaymentModes`)).flush([{ paymentModeId: 1, name: 'Cash', isActive: true }]);
+    fixture.detectChanges();
+  });
+
+  afterEach(() => TestBed.inject(ModalService).dismissAll());
+
+  it('shows each bill in four columns, with the money paid and the TDS adding up to what is owed', () => {
+    expect(host().querySelectorAll('.evc-table thead th').length).toBe(4);
+    const cells = [...host().querySelectorAll('.evc-table tbody tr')[0].querySelectorAll('td')].map(text);
+    expect(cells[0]).toBe('Spice Route Caterers Catering Bill B-2/2026-27 · 20 Dec 2026');
+    expect(cells[1]).toBe('96,000.00 80,000.00 + GST 16,000.00');
+    expect(cells[2]).toBe('75,500.00 paid 20,000.00 + TDS 500.00');   // 96,000 less both; it used to read "20,000.00 incl. TDS 500.00"
+    const plain = [...host().querySelectorAll('.evc-table tbody tr')[2].querySelectorAll('td')].map(text);
+    expect(plain[1]).toBe('144,000.00 no GST');
+    expect(plain[2]).toBe('144,000.00');
+  });
+
+  it('opens the payment in a dialog, says what is wrong under the field, and closes after a save', async () => {
+    press(host().querySelectorAll('.evc-table tbody tr')[0], 'Pay');
+    expect(host().querySelector('form')).toBeNull();
+    expect(text(box()?.querySelector('.ui-modal-title'))).toBe('Pay Spice Route Caterers');
+    expect(text(box())).toContain('Bill B-2/2026-27 of 20 Dec 2026. Still owed: ₹75,500.00.');
+
+    fixture.componentInstance.pay!.amount = 0;
+    press(box()!, 'Record the payment');
+    expect(text(box()?.querySelector('.ui-err'))).toBe('Enter the amount paid.');
+    await new Promise(done => setTimeout(done));
+    expect(document.activeElement?.id).toBe('evcAmount');
+
+    fixture.componentInstance.pay!.amount = 75500;
+    press(box()!, 'Record the payment');
+    expect(box()?.querySelector('.ui-err')).toBeNull();
+    const sent = backend.expectOne(`${api}/Vendors/bills/4/pay`);
+    expect(sent.request.body).toEqual(jasmine.objectContaining({ amount: 75500, paymentModeId: 1 }));
+    sent.flush({});
+    expect(box()).toBeNull();
+    expect(fixture.componentInstance.pay).toBeNull();
+  });
+
+  it('asks why in a dialog that names the payment, and keeps it open when the API refuses', () => {
+    press(host().querySelectorAll('.evc-table tbody tr')[1], 'Reverse');
+    expect(text(box())).toContain('₹20,500.00 to Spice Route Caterers on 21 Dec 2026, TDS included.');
+    press(box()!, 'Reverse the payment');
+    expect(text(box()?.querySelector('.ui-err'))).toBe('Give the reason.');
+
+    fixture.componentInstance.undo!.reason = 'Typed twice';
+    press(box()!, 'Reverse the payment');
+    backend.expectOne(`${api}/Vendors/payments/71/reverse`).flush('This payment is already reversed.', { status: 409, statusText: 'Conflict' });
+    fixture.detectChanges();
+    expect(text(box()?.querySelector('[role="alert"]'))).toBe('This payment is already reversed.');
+
+    press(box()!, 'Keep it');
+    expect(box()).toBeNull();
+    expect(fixture.componentInstance.undo).toBeNull();
   });
 });

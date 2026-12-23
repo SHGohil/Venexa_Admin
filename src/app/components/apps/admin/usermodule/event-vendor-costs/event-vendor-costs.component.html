@@ -92,17 +92,17 @@
     <h3 class="evc-sub">Advances, no bill yet</h3>
     <div class="ui-table-wrap">
       <table class="ui-table evc-table">
-        <thead><tr><th>Vendor</th><th>Paid</th><th class="ui-num">Paid + TDS</th><th></th></tr></thead>
+        <thead><tr><th>Vendor</th><th>Paid</th><th class="ui-num">Paid + TDS</th><th><span class="ui-sr-only">Actions</span></th></tr></thead>
         <tbody>
           @for (a of liveAdvances; track a.payment.vendorPaymentId) {
             <tr>
               <td data-label="Vendor">{{ a.vendorName }}</td>
-              <td data-label="Paid">{{ a.payment.paidOn | date:'dd MMM yyyy' }} by {{ a.payment.mode }}@if (a.payment.reference) { ({{ a.payment.reference }}) }@if (a.payment.tdsAmount > 0) { <div class="ui-small ui-faint">TDS {{ a.payment.tdsAmount | number:'1.2-2' }} under {{ a.payment.tdsSection }}</div> }</td>
+              <td data-label="Paid"><div class="evc-v">{{ a.payment.paidOn | date:'dd MMM yyyy' }} by {{ a.payment.mode }}@if (a.payment.reference) { ({{ a.payment.reference }}) }@if (a.payment.tdsAmount > 0) { <div class="ui-small ui-faint">TDS {{ a.payment.tdsAmount | number:'1.2-2' }} under {{ a.payment.tdsSection }}</div> }</div></td>
               <td data-label="Paid + TDS" class="ui-num ui-tabular">{{ a.payment.amount + a.payment.tdsAmount | number:'1.2-2' }}</td>
               <td class="evc-row-actions">
                 @if (canManage) {
                   <button type="button" class="ui-btn ui-btn-sm" (click)="openApply(a)" [disabled]="!billsFor(a.vendorId).length" [attr.title]="billsFor(a.vendorId).length ? null : 'Record this vendor\'s bill first'">Count against a bill</button>
-                  <button type="button" class="ui-btn ui-btn-sm ui-btn-ghost" (click)="openUndo('payment', a.payment.vendorPaymentId)">Reverse</button>
+                  <button type="button" class="ui-btn ui-btn-sm ui-btn-ghost" (click)="openReverse(a.payment, a.vendorName, undoDialog)">Reverse</button>
                 }
               </td>
             </tr>
@@ -132,63 +132,39 @@
   @if (live.length) {
     <div class="ui-table-wrap">
       <table class="ui-table evc-table">
-        <thead><tr><th>Vendor</th><th>Bill</th><th class="ui-num">Before GST</th><th class="ui-num">GST</th><th class="ui-num">Total</th><th class="ui-num">Paid + TDS</th><th class="ui-num">Owed</th><th></th></tr></thead>
+        <thead><tr><th>Vendor and bill</th><th class="ui-num">Bill total</th><th class="ui-num">Owed</th><th><span class="ui-sr-only">Actions</span></th></tr></thead>
         <tbody>
           @for (b of live; track b.vendorBillId) {
             <tr>
-              <td data-label="Vendor">{{ b.vendorName }}<div class="ui-small ui-faint">{{ b.category }}@if (b.description) { · {{ b.description }} }</div></td>
-              <td data-label="Bill">{{ b.billNumber }}<div class="ui-small ui-faint">{{ b.billDate | date:'dd MMM yyyy' }}</div></td>
-              <td data-label="Before GST" class="ui-num ui-tabular">{{ b.taxable | number:'1.2-2' }}</td>
-              <td data-label="GST" class="ui-num ui-tabular">{{ b.gst | number:'1.2-2' }}</td>
-              <td data-label="Total" class="ui-num ui-tabular">{{ b.total | number:'1.2-2' }}</td>
-              <td data-label="Paid + TDS" class="ui-num ui-tabular">{{ b.paid | number:'1.2-2' }}@if (b.tds > 0) { <div class="ui-small ui-faint">incl. TDS {{ b.tds | number:'1.2-2' }}</div> }</td>
-              <td data-label="Owed" class="ui-num ui-tabular" [class.evc-owed]="b.due > 0">{{ b.due | number:'1.2-2' }}</td>
+              <td data-label="Vendor">
+                <div class="evc-v evc-name">{{ b.vendorName }}
+                  <div class="ui-small ui-faint">{{ b.category }}@if (b.description) { · {{ b.description }} }</div>
+                  <div class="ui-small ui-faint">Bill {{ b.billNumber }} · <span class="ui-nowrap">{{ b.billDate | date:'dd MMM yyyy' }}</span></div>
+                </div>
+              </td>
+              <td data-label="Bill total" class="ui-num ui-tabular">
+                <div class="evc-v">{{ b.total | number:'1.2-2' }}
+                  <div class="ui-small ui-faint evc-part">@if (b.gst > 0) { <span>{{ b.taxable | number:'1.2-2' }}</span>&ngsp;<span>+ GST {{ b.gst | number:'1.2-2' }}</span> } @else { <span>no GST</span> }</div>
+                </div>
+              </td>
+              <td data-label="Owed" class="ui-num ui-tabular">
+                <div class="evc-v"><span [class.evc-owed]="b.due > 0">{{ b.due | number:'1.2-2' }}</span>
+                  @if (b.paid + b.tds > 0) { <div class="ui-small ui-faint evc-part"><span>paid {{ b.paid | number:'1.2-2' }}</span>@if (b.tds > 0) {&ngsp;<span>+ TDS {{ b.tds | number:'1.2-2' }}</span> }</div> }
+                </div>
+              </td>
               <td class="evc-row-actions">
-                @if (canManage && b.due > 0) { <button type="button" class="ui-btn ui-btn-sm" (click)="openPay(b)">Pay</button> }
-                @if (canManage && !hasPayments(b)) { <button type="button" class="ui-btn ui-btn-sm ui-btn-ghost" (click)="openUndo('bill', b.vendorBillId)">Cancel</button> }
+                @if (canManage && b.due > 0) { <button type="button" class="ui-btn ui-btn-sm" [attr.aria-label]="'Pay ' + b.vendorName + ', bill ' + b.billNumber" (click)="openPay(b, payDialog)">Pay</button> }
+                @if (canManage && !hasPayments(b)) { <button type="button" class="ui-btn ui-btn-sm ui-btn-ghost" [attr.aria-label]="'Cancel bill ' + b.billNumber + ' of ' + b.vendorName" (click)="openCancelBill(b, undoDialog)">Cancel</button> }
               </td>
             </tr>
             @for (p of b.payments; track p.vendorPaymentId) {
               <tr class="evc-payment" [class.evc-reversed]="p.status === 'Reversed'">
-                <td colspan="5" class="ui-small">@if (p.wasAdvance) { <span class="ui-badge ui-neutral">Advance</span> }Paid {{ p.paidOn | date:'dd MMM yyyy' }} by {{ p.mode }}@if (p.reference) { ({{ p.reference }}) }@if (p.tdsAmount > 0) { · TDS {{ p.tdsAmount | number:'1.2-2' }} under {{ p.tdsSection }} }@if (p.status === 'Reversed') { · reversed: {{ p.reverseReason }} }</td>
-                <td class="ui-num ui-tabular ui-small">{{ p.amount + p.tdsAmount | number:'1.2-2' }}</td>
-                <td></td>
+                <td colspan="3" class="ui-small"><div class="evc-v">@if (p.wasAdvance) { <span class="ui-badge ui-neutral">Advance</span> }<b class="ui-tabular">{{ p.amount | number:'1.2-2' }}</b> paid {{ p.paidOn | date:'dd MMM yyyy' }} by {{ p.mode }}@if (p.reference) { ({{ p.reference }}) }@if (p.tdsAmount > 0) { + TDS <span class="ui-tabular">{{ p.tdsAmount | number:'1.2-2' }}</span> under {{ p.tdsSection }} }@if (p.status === 'Reversed') { · reversed: {{ p.reverseReason }} }</div></td>
                 <td class="evc-row-actions">@if (canManage && p.status === 'Recorded') {
                   @if (p.wasAdvance) { <button type="button" class="ui-btn ui-btn-sm ui-btn-ghost" (click)="unapply(p.vendorPaymentId)" [disabled]="saving" title="Back to advances, off this bill">Move back</button> }
-                  <button type="button" class="ui-btn ui-btn-sm ui-btn-ghost" (click)="openUndo('payment', p.vendorPaymentId)">Reverse</button>
+                  <button type="button" class="ui-btn ui-btn-sm ui-btn-ghost" (click)="openReverse(p, b.vendorName, undoDialog)">Reverse</button>
                 }</td>
               </tr>
-            }
-            @if (pay && pay.billId === b.vendorBillId) {
-              <tr><td colspan="8">
-                <form class="evc-form" (ngSubmit)="savePay()" [attr.aria-label]="'Pay bill ' + b.billNumber">
-                  <div class="evc-grid">
-                    <div class="ui-field"><label [attr.for]="'evcPaidOn' + b.vendorBillId">Paid on</label><input [id]="'evcPaidOn' + b.vendorBillId" class="ui-input" type="date" name="paidOn" [(ngModel)]="pay.paidOn"></div>
-                    <div class="ui-field"><label [attr.for]="'evcSection' + b.vendorBillId">TDS kept back</label>
-                      <select [id]="'evcSection' + b.vendorBillId" class="ui-select" name="section" [(ngModel)]="pay.section" (ngModelChange)="sectionChosen(b)">
-                        <option [ngValue]="null">No TDS</option>
-                        @for (s of sections; track $index) { <option [ngValue]="$index">{{ s.label }}</option> }
-                      </select>
-                    </div>
-                    @if (pay.section !== null) {
-                      <div class="ui-field"><label [attr.for]="'evcTds' + b.vendorBillId">TDS amount (₹)</label><input [id]="'evcTds' + b.vendorBillId" class="ui-input ui-num" type="number" min="0" step="0.01" name="tdsAmount" [(ngModel)]="pay.tdsAmount">
-                        <span class="ui-help">On the value before GST.@if (!b.vendorPan) { The vendor has no PAN: section 206AA asks for 20%. }</span></div>
-                    }
-                    <div class="ui-field"><label [attr.for]="'evcAmount' + b.vendorBillId">Amount paid (₹)</label><input [id]="'evcAmount' + b.vendorBillId" class="ui-input ui-num" type="number" min="0" step="0.01" name="amount" [(ngModel)]="pay.amount"></div>
-                    <div class="ui-field"><label [attr.for]="'evcMode' + b.vendorBillId">Paid by</label>
-                      <select [id]="'evcMode' + b.vendorBillId" class="ui-select" name="mode" [(ngModel)]="pay.paymentModeId">
-                        @for (m of modes; track m.paymentModeId) { <option [ngValue]="m.paymentModeId">{{ m.name }}</option> }
-                      </select>
-                    </div>
-                    <div class="ui-field"><label [attr.for]="'evcRef' + b.vendorBillId">Reference (optional)</label><input [id]="'evcRef' + b.vendorBillId" class="ui-input" name="reference" [(ngModel)]="pay.reference" maxlength="100" placeholder="UTR, cheque number…"></div>
-                  </div>
-                  @if (error) { <p class="ui-note ui-danger" role="alert">{{ error }}</p> }
-                  <div class="evc-actions">
-                    <button type="button" class="ui-btn ui-btn-ghost" (click)="closeForms()">Cancel</button>
-                    <button type="submit" class="ui-btn ui-btn-primary" [disabled]="saving">{{ saving ? 'Saving…' : 'Record the payment' }}</button>
-                  </div>
-                </form>
-              </td></tr>
             }
           }
         </tbody>
@@ -196,18 +172,6 @@
     </div>
   } @else if (!bill && !liveAdvances.length) {
     <p class="ui-help evc-help">No vendor bills for this booking yet.</p>
-  }
-
-  @if (undo; as u) {
-    <form class="evc-form" (ngSubmit)="saveUndo()" aria-label="Give a reason">
-      <div class="ui-field"><label [attr.for]="'evcReason' + eventId">{{ u.kind === 'bill' ? 'Why is the bill cancelled?' : 'Why is the payment reversed?' }}</label>
-        <input [id]="'evcReason' + eventId" class="ui-input" name="reason" [(ngModel)]="u.reason" maxlength="500" required></div>
-      @if (error) { <p class="ui-note ui-danger" role="alert">{{ error }}</p> }
-      <div class="evc-actions">
-        <button type="button" class="ui-btn ui-btn-ghost" (click)="closeForms()">Keep it</button>
-        <button type="submit" class="ui-btn ui-btn-danger" [disabled]="saving">{{ u.kind === 'bill' ? 'Cancel the bill' : 'Reverse the payment' }}</button>
-      </div>
-    </form>
   }
 
   @if (cancelled.length) {
@@ -221,3 +185,74 @@
 } @else {
   <div class="ui-skeleton" style="height: 64px;"></div>
 }
+
+<!-- ===== pay a bill ===== -->
+<ng-template #payDialog let-modal>
+  @if (pay; as p) {
+    <div class="ui-modal-head">
+      <h6 class="ui-modal-title">Pay {{ p.bill.vendorName }}</h6>
+      <button type="button" class="ui-modal-x" aria-label="Close" (click)="modal.dismiss('Cross click')"></button>
+    </div>
+    <div class="ui-modal-body evc-dialog">
+      <p class="ui-help evc-form-help">Bill {{ p.bill.billNumber }} of {{ p.bill.billDate | date:'dd MMM yyyy' }}. Still owed: <b class="ui-tabular">₹{{ p.bill.due | number:'1.2-2' }}</b>.</p>
+      <form id="evcPayForm" class="ui-formgrid" (ngSubmit)="savePay()" [attr.aria-label]="'Pay bill ' + p.bill.billNumber">
+        <div class="ui-field"><label for="evcPaidOn">Paid on</label><input id="evcPaidOn" class="ui-input" type="date" name="paidOn" [(ngModel)]="p.paidOn"></div>
+        <div class="ui-field"><label for="evcSection">TDS kept back</label>
+          <select id="evcSection" class="ui-select" name="section" [(ngModel)]="p.section" (ngModelChange)="sectionChosen(p.bill)" [attr.aria-invalid]="wrong.section ? 'true' : null" [attr.aria-describedby]="wrong.section ? 'evcSectionErr' : null">
+            <option [ngValue]="null">No TDS</option>
+            @for (s of sections; track $index) { <option [ngValue]="$index">{{ s.label }}</option> }
+          </select>
+          @if (wrong.section) { <span class="ui-err" id="evcSectionErr">{{ wrong.section }}</span> }
+        </div>
+        @if (p.section !== null) {
+          <div class="ui-field evc-wide"><label for="evcTds">TDS amount (₹)</label><input id="evcTds" class="ui-input ui-num" type="number" min="0" step="0.01" name="tds" [(ngModel)]="p.tdsAmount">
+            <span class="ui-help">On the value before GST.@if (!p.bill.vendorPan) { The vendor has no PAN: section 206AA asks for 20%. }</span></div>
+        }
+        <div class="ui-field"><label for="evcAmount">Amount paid (₹) <span class="ui-req" aria-hidden="true">*</span></label>
+          <input id="evcAmount" class="ui-input ui-num" type="number" min="0" step="0.01" name="amount" [(ngModel)]="p.amount" aria-required="true" [attr.aria-invalid]="wrong.amount ? 'true' : null" [attr.aria-describedby]="wrong.amount ? 'evcAmountErr' : null">
+          @if (wrong.amount) { <span class="ui-err" id="evcAmountErr">{{ wrong.amount }}</span> }
+        </div>
+        <div class="ui-field"><label for="evcMode">Paid by <span class="ui-req" aria-hidden="true">*</span></label>
+          <select id="evcMode" class="ui-select" name="mode" [(ngModel)]="p.paymentModeId" aria-required="true" [attr.aria-invalid]="wrong.mode ? 'true' : null" [attr.aria-describedby]="wrong.mode ? 'evcModeErr' : null">
+            @for (m of modes; track m.paymentModeId) { <option [ngValue]="m.paymentModeId">{{ m.name }}</option> }
+          </select>
+          @if (wrong.mode) { <span class="ui-err" id="evcModeErr">{{ wrong.mode }}</span> }
+        </div>
+        <div class="ui-field evc-wide"><label for="evcRef">Reference (optional)</label><input id="evcRef" class="ui-input" name="reference" [(ngModel)]="p.reference" maxlength="100" placeholder="UTR, cheque number…"></div>
+      </form>
+      @if (error) { <p class="ui-note ui-danger evc-refused" role="alert">{{ error }}</p> }
+    </div>
+    <div class="ui-modal-foot">
+      <button type="button" class="ui-btn" (click)="modal.dismiss('cancel')">Cancel</button>
+      <button type="submit" form="evcPayForm" class="ui-btn ui-btn-primary" [disabled]="saving">{{ saving ? 'Saving…' : 'Record the payment' }}</button>
+    </div>
+  }
+</ng-template>
+
+<!-- ===== cancel a bill, or reverse a payment or an advance ===== -->
+<ng-template #undoDialog let-modal>
+  @if (undo; as u) {
+    <div class="ui-modal-head">
+      <h6 class="ui-modal-title">{{ u.kind === 'bill' ? 'Cancel this bill?' : 'Reverse this payment?' }}</h6>
+      <button type="button" class="ui-modal-x" aria-label="Close" (click)="modal.dismiss('Cross click')"></button>
+    </div>
+    <div class="ui-modal-body evc-dialog">
+      <p class="ui-help evc-form-help">
+        @if (u.kind === 'bill') { {{ u.vendorName }}, bill {{ u.billNumber }} of {{ u.on | date:'dd MMM yyyy' }}: <b class="ui-tabular">₹{{ u.amount | number:'1.2-2' }}</b>. }
+        @else { <b class="ui-tabular">₹{{ u.amount | number:'1.2-2' }}</b> to {{ u.vendorName }} on {{ u.on | date:'dd MMM yyyy' }}, TDS included. }
+        It stays on record with your reason.
+      </p>
+      <form id="evcUndoForm" (ngSubmit)="saveUndo()" aria-label="Give a reason">
+        <div class="ui-field"><label for="evcReason">{{ u.kind === 'bill' ? 'Why is the bill cancelled?' : 'Why is the payment reversed?' }} <span class="ui-req" aria-hidden="true">*</span></label>
+          <input id="evcReason" class="ui-input" name="reason" [(ngModel)]="u.reason" maxlength="500" aria-required="true" [attr.aria-invalid]="wrong.reason ? 'true' : null" [attr.aria-describedby]="wrong.reason ? 'evcReasonErr' : null">
+          @if (wrong.reason) { <span class="ui-err" id="evcReasonErr">{{ wrong.reason }}</span> }
+        </div>
+      </form>
+      @if (error) { <p class="ui-note ui-danger evc-refused" role="alert">{{ error }}</p> }
+    </div>
+    <div class="ui-modal-foot">
+      <button type="button" class="ui-btn" (click)="modal.dismiss('cancel')">Keep it</button>
+      <button type="submit" form="evcUndoForm" class="ui-btn ui-btn-danger" [disabled]="saving">{{ u.kind === 'bill' ? 'Cancel the bill' : 'Reverse the payment' }}</button>
+    </div>
+  }
+</ng-template>

@@ -1,17 +1,19 @@
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, Input, OnInit, inject } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, Input, OnInit, TemplateRef, inject } from '@angular/core';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { forkJoin, of } from 'rxjs';
+import { ModalRef, ModalService } from 'src/app/shared/services/modal.service';
 import { PaymentMode, PaymentsService } from 'src/app/shared/services/payments.service';
 import { ToastService } from 'src/app/shared/services/toast.service';
-import { EventCosts, TdsSectionOption, VendorAdvanceRow, VendorBillRow, VendorRow, VendorsService } from 'src/app/shared/services/vendors.service';
+import { EventCosts, TdsSectionOption, VendorAdvanceRow, VendorBillRow, VendorPaymentRow, VendorRow, VendorsService } from 'src/app/shared/services/vendors.service';
 import { apiErrorText } from 'src/app/shared/utils/api-error';
 import { localDay } from 'src/app/shared/utils/local-day';
 import { newRequestId } from 'src/app/shared/utils/request-id';
 
 interface BillForm { vendorId: number | null; category: string; billNumber: string; billDate: string; taxable: number | null; gst: number | null; roundOff: number | null; description: string; requestId: string; }
-interface PayForm { billId: number; paidOn: string; amount: number | null; section: number | null; tdsAmount: number | null; paymentModeId: number | null; reference: string; requestId: string; }
-interface UndoForm { kind: 'bill' | 'payment'; id: number; reason: string; }
+interface PayForm { bill: VendorBillRow; paidOn: string; amount: number | null; section: number | null; tdsAmount: number | null; paymentModeId: number | null; reference: string; requestId: string; }
+/** What is being undone, so the window can say which one it is: `on` is the bill's own date, or the day the money was paid. */
+interface UndoForm { kind: 'bill' | 'payment'; id: number; vendorName: string; amount: number; on: string; billNumber: string | null; reason: string; }
 interface AdvanceForm { vendorId: number | null; paidOn: string; amount: number | null; section: number | null; tdsAmount: number | null; paymentModeId: number | null; reference: string; requestId: string; }
 interface ApplyForm { paymentId: number; vendorId: number; billId: number | null; }
 
@@ -19,6 +21,9 @@ interface ApplyForm { paymentId: number; vendorId: number; billId: number | null
  * A booking's vendors: their bills (the event's cost before GST), what was paid against each with the TDS kept back, advances paid
  * before a bill came (counted against the bill once it is recorded), and the margin left from the booking's income. Recording needs
  * vendors.manage; the API checks every amount.
+ *
+ * Paying a bill, cancelling one and reversing a payment open in a dialog (UI-01, 23 Dec 2026): the payment form used to open inside
+ * the table, which is wider than its card, so part of it was cut off, and the reason box opened below the screen.
  */
 @Component({
   selector: 'app-event-vendor-costs',
@@ -35,6 +40,7 @@ export class EventVendorCostsComponent implements OnInit {
   private readonly vendorsApi = inject(VendorsService);
   private readonly payments = inject(PaymentsService);
   private readonly toast = inject(ToastService);
+  private readonly modal = inject(ModalService);
   private readonly cdr = inject(ChangeDetectorRef);
 
   costs: EventCosts | null = null;
@@ -51,6 +57,9 @@ export class EventVendorCostsComponent implements OnInit {
   applying: ApplyForm | null = null;
   saving = false;
   error: string | null = null;
+  /** The fields of the open dialog that stopped the last save, each with what to do about it. */
+  wrong: { amount?: string; mode?: string; section?: string; reason?: string } = {};
+  private dialog: ModalRef | null = null;
 
   ngOnInit(): void {
     this.load();
@@ -131,9 +140,10 @@ export class EventVendorCostsComponent implements OnInit {
 
   // ---- pay a bill -------------------------------------------------------------------------------------------------
 
-  openPay(b: VendorBillRow): void {
+  openPay(b: VendorBillRow, dialog: TemplateRef<unknown>): void {
     this.closeForms();
-    this.pay = { billId: b.vendorBillId, paidOn: localDay(), amount: b.due, section: null, tdsAmount: 0, paymentModeId: this.modes[0]?.paymentModeId ?? null, reference: '', requestId: newRequestId() };
+    this.pay = { bill: b, paidOn: localDay(), amount: b.due, section: null, tdsAmount: 0, paymentModeId: this.modes[0]?.paymentModeId ?? null, reference: '', requestId: newRequestId() };
+    this.show(dialog);
   }
 
   /**
@@ -152,18 +162,15 @@ export class EventVendorCostsComponent implements OnInit {
     const p = this.pay;
     if (!p || this.saving) { return; }
     const tds = p.tdsAmount ?? 0;
-    if ((p.amount ?? 0) + tds <= 0 || !p.paymentModeId) {
-      this.error = 'Give the amount paid and how it was paid.';
-      return;
-    }
     const section = tds > 0 && p.section !== null ? this.sections[p.section] : null;
-    if (tds > 0 && !section) {
-      this.error = 'Choose the section the TDS is deducted under.';
-      return;
-    }
-    this.saving = true;
     this.error = null;
-    this.vendorsApi.pay(p.billId, {
+    this.wrong = {};
+    if ((p.amount ?? 0) + tds <= 0) { this.wrong.amount = 'Enter the amount paid.'; }
+    if (!p.paymentModeId) { this.wrong.mode = 'Choose how it was paid.'; }
+    if (tds > 0 && !section) { this.wrong.section = 'Choose the section the TDS is deducted under.'; }
+    if (this.anyWrong()) { return; }
+    this.saving = true;
+    this.vendorsApi.pay(p.bill.vendorBillId, {
       paidOn: p.paidOn || null, amount: p.amount ?? 0, tdsAmount: tds, tdsSection: section?.code ?? null, tdsRate: section?.rate ?? null,
       paymentModeId: p.paymentModeId, reference: p.reference.trim() || null, requestId: p.requestId,
     }).subscribe({
@@ -252,20 +259,25 @@ export class EventVendorCostsComponent implements OnInit {
 
   // ---- cancel a bill or reverse a payment -------------------------------------------------------------------------
 
-  openUndo(kind: 'bill' | 'payment', id: number): void {
+  openCancelBill(b: VendorBillRow, dialog: TemplateRef<unknown>): void {
     this.closeForms();
-    this.undo = { kind, id, reason: '' };
+    this.undo = { kind: 'bill', id: b.vendorBillId, vendorName: b.vendorName, amount: b.total, on: b.billDate, billNumber: b.billNumber, reason: '' };
+    this.show(dialog);
+  }
+
+  openReverse(p: VendorPaymentRow, vendorName: string, dialog: TemplateRef<unknown>): void {
+    this.closeForms();
+    this.undo = { kind: 'payment', id: p.vendorPaymentId, vendorName, amount: p.amount + p.tdsAmount, on: p.paidOn, billNumber: null, reason: '' };
+    this.show(dialog);
   }
 
   saveUndo(): void {
     const u = this.undo;
     if (!u || this.saving) { return; }
-    if (!u.reason.trim()) {
-      this.error = 'Say why.';
-      return;
-    }
-    this.saving = true;
     this.error = null;
+    this.wrong = u.reason.trim() ? {} : { reason: 'Give the reason.' };
+    if (this.anyWrong()) { return; }
+    this.saving = true;
     const call = u.kind === 'bill' ? this.vendorsApi.cancelBill(u.id, u.reason.trim()) : this.vendorsApi.reversePayment(u.id, u.reason.trim());
     call.subscribe({
       next: () => this.done(u.kind === 'bill' ? 'Bill cancelled' : 'Payment reversed'),
@@ -274,12 +286,32 @@ export class EventVendorCostsComponent implements OnInit {
   }
 
   closeForms(): void {
+    const open = this.dialog;
+    this.dialog = null;
     this.bill = null;
     this.pay = null;
     this.undo = null;
     this.advance = null;
     this.applying = null;
     this.error = null;
+    this.wrong = {};
+    open?.close();
+  }
+
+  /** Opens the payment or reason form; once something is typed, closing it asks first. */
+  private show(dialog: TemplateRef<unknown>): void {
+    const ref = this.modal.open(dialog, { size: 'md', watchInputs: true });
+    this.dialog = ref;
+    ref.closed.subscribe(() => {
+      if (this.dialog === ref) { this.closeForms(); this.cdr.markForCheck(); }
+    });
+  }
+
+  /** Whether the last check found something wrong; if so the cursor goes to the first field to put right. */
+  private anyWrong(): boolean {
+    if (!Object.values(this.wrong).some(Boolean)) { return false; }
+    setTimeout(() => document.querySelector<HTMLElement>('.evc-dialog [aria-invalid="true"]')?.focus());
+    return true;
   }
 
   private done(title: string): void {
@@ -295,6 +327,8 @@ export class EventVendorCostsComponent implements OnInit {
     this.saving = false;
     this.error = apiErrorText(e, fallback);
     this.cdr.markForCheck();
+    // the reason is at the end of the form, which on a phone held sideways is longer than the screen
+    setTimeout(() => document.querySelector('.evc-dialog .ui-note.ui-danger')?.scrollIntoView({ block: 'nearest' }));
   }
 }
 

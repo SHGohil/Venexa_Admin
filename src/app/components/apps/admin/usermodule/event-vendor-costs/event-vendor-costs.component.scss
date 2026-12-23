@@ -7,6 +7,21 @@
 .evc-total { margin: var(--space-2) 0 0; }
 .evc-actions { display: flex; justify-content: flex-end; gap: var(--space-2); margin-top: var(--space-3); }
 .evc-table { margin-top: var(--space-3); }
+// the panel is a narrow column on the booking page: closer columns, and long names and bill numbers wrap instead of widening the table
+@media (min-width: 701px) {
+  .ui-table.evc-table th, .ui-table.evc-table td, .ui-table.evc-table td:first-child, .ui-table.evc-table th:first-child,
+  .ui-table.evc-table td:last-child, .ui-table.evc-table th:last-child { padding-left: var(--space-3); padding-right: var(--space-3); }
+  .evc-name { min-width: 8rem; }
+}
+.evc-v { min-width: 0; }
+// on a phone each cell is a line of its own card: a payment line starts at the left, and a cell with no button takes no space
+@media (max-width: 700px) {
+  .evc-payment .evc-v { overflow-wrap: anywhere; }
+  .ui-table.evc-table .evc-row-actions:empty { display: none; }
+}
+.evc-name { overflow-wrap: anywhere; }
+.evc-part { white-space: normal; }
+.evc-part > span { white-space: nowrap; }
 .evc-row-actions { white-space: nowrap; text-align: right; }
 .evc-row-actions .ui-btn + .ui-btn { margin-left: var(--space-1); }
 .evc-owed { font-weight: 600; }
@@ -15,4 +30,6 @@
 .evc-head-actions { display: flex; gap: var(--space-2); flex-wrap: wrap; }
 .evc-sub { margin: var(--space-3) 0 0; font-size: .875rem; font-weight: 600; }
 .evc-form-help { margin: 0 0 var(--space-2); }
+.evc-dialog .evc-form-help { margin-bottom: var(--space-4); }
+.evc-refused { margin: var(--space-4) 0 0; }
 .evc-payment .ui-badge { margin-right: var(--space-1); }

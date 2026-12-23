@@ -53,7 +53,7 @@ export class EditeventComponent implements OnInit {
   form = new FormGroup({
     personName: new FormControl('', Validators.required),
     guestName: new FormControl('', Validators.required),
-    phonenumber: new FormControl('', [Validators.required, Validators.minLength(6), Validators.maxLength(15)]),
+    phonenumber: new FormControl('', [Validators.required, Validators.minLength(7), Validators.maxLength(15)]),   // 7: the API's rule, and New Enquiry's
     eventDate: new FormControl('', Validators.required),
     eventEndDate: new FormControl(''),
     eventTypeId: new FormControl<string | null>(null, Validators.required),

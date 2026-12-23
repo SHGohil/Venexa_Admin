@@ -24,9 +24,11 @@ describe('EditeventComponent with an enquiry that has no date yet', () => {
   });
 
   const open = (event: any) => {
-    component = TestBed.createComponent(EditeventComponent).componentInstance;
+    const fixture = TestBed.createComponent(EditeventComponent);
+    component = fixture.componentInstance;
     component.event = event;
     component.ngOnInit();
+    return fixture;
   };
 
   beforeEach(() => {
@@ -77,6 +79,24 @@ describe('EditeventComponent with an enquiry that has no date yet', () => {
     const shown = scrolled.calls.mostRecent().object as HTMLElement;
     expect(shown.className).toContain('ee-error');
     expect(shown.textContent).toBe('The hall is taken.');
+  }));
+
+  // Six digits looked fine here until the API refused them on save (it needs seven, as New Enquiry does).
+  it('asks for a phone number of at least 7 digits before anything is sent', fakeAsync(() => {
+    const rule = 'Enter a phone number of 7 to 15 digits.';
+    const fixture = open(enquiry('2027-03-01T00:00:00'));
+    const shown = () => { tick(); return [...fixture.nativeElement.querySelectorAll('.ui-err')].map((e: HTMLElement) => e.textContent); };
+    expect(shown()).not.toContain(rule);   // drawn once first: that fills the form
+
+    component.form.controls.phonenumber.setValue('981112');
+    component.save();
+    expect(shown()).toContain(rule);
+    backend.expectNone(r => r.method === 'POST' && r.url === saveUrl);
+
+    component.form.controls.phonenumber.setValue('9811122');
+    component.save();
+    const sent = backend.expectOne(r => r.method === 'POST' && r.url === saveUrl);
+    expect(sent.request.body).toEqual(jasmine.objectContaining({ phonenumber: '9811122' }));
   }));
 
   // Review N-UI-4 (13 Dec 2026): extending the hold changed the booking, and the form's next save was refused as someone else's change.

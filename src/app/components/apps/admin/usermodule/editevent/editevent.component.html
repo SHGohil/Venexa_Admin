@@ -46,7 +46,7 @@
       <label for="ee-phonenumber">Guest phone number <span class="ui-req" aria-hidden="true">*</span></label>
       <input id="ee-phonenumber" class="ui-input" type="text" inputmode="tel" maxlength="15" formControlName="phonenumber" (input)="onPhoneInput($event)">
       @if (form.controls.phonenumber.invalid && form.controls.phonenumber.touched) {
-        <span class="ui-err">{{ form.controls.phonenumber.errors?.['required'] ? 'Phone number is required.' : 'Enter a valid phone number.' }}</span>
+        <span class="ui-err">{{ form.controls.phonenumber.errors?.['required'] ? 'Phone number is required.' : 'Enter a phone number of 7 to 15 digits.' }}</span>
       }
     </div>
 

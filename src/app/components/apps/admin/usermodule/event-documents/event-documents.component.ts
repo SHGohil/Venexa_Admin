@@ -4,12 +4,10 @@ import { ModalService } from 'src/app/shared/services/modal.service';
 import { PermissionService } from 'src/app/shared/services/permission.service';
 import { ToastService } from 'src/app/shared/services/toast.service';
 import Swal from 'sweetalert2';
+import { apiErrorText } from 'src/app/shared/utils/api-error';
 
-function errorText(e: any, fallback: string): string {
-  const body = e?.error;
-  if (typeof body === 'string' && body.trim()) { return body; }
-  return body?.errors ? String(Object.values(body.errors).flat().join(' ')) : fallback;
-}
+/** The checks here can name several things at once, so a longer message is allowed. */
+const errorText = (e: unknown, fallback: string): string => apiErrorText(e, fallback, 1000);
 
 /** On a booking's payments page: the agreement from draft to signed, and every document emailed to the customer. */
 import { ClientPage } from 'src/app/shared/components/pager/pager.component';

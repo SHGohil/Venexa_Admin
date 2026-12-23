@@ -14,7 +14,7 @@ import { Router } from '@angular/router';
 /** The Customers screen: find a customer, see everything they have booked, correct their details. */
 import { savedPageSize } from 'src/app/shared/components/pager/pager.component';
 import { ClientPage } from 'src/app/shared/components/pager/pager.component';
-import { apiErrorText } from 'src/app/shared/utils/api-error';
+import { apiErrorText, apiErrorTextAsync } from 'src/app/shared/utils/api-error';
 
 /** The digits of a phone number, to tell whether a save changed it (the API decides what the number really is). */
 function digitsOf(phone: string | null | undefined): string {
@@ -233,7 +233,11 @@ export class CustomersComponent implements OnInit {
     this.privacyBusy = true;
     this.privacy.exportData(id).subscribe({
       next: blob => { this.privacyBusy = false; FileSaver.saveAs(blob, `customer-${id}-data.json`); this.cdr.markForCheck(); },
-      error: () => { this.privacyBusy = false; Swal.fire({ icon: 'error', title: 'Could not download the data' }); this.cdr.markForCheck(); },
+      error: async e => {
+        this.privacyBusy = false;
+        this.cdr.markForCheck();
+        Swal.fire({ icon: 'error', title: 'Could not download the data', text: await apiErrorTextAsync(e, 'Please try again.') });
+      },
     });
   }
 

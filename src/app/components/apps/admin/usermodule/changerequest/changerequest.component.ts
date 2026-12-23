@@ -9,6 +9,7 @@ import { PermissionService } from 'src/app/shared/services/permission.service';
 import { LeadSourcesService } from 'src/app/shared/services/lead-sources.service';
 import { LostReasonsService } from 'src/app/shared/services/lost-reasons.service';
 import { ClientPage } from 'src/app/shared/components/pager/pager.component';
+import { apiErrorText } from 'src/app/shared/utils/api-error';
 @Component({
     selector: 'app-changerequest',
     templateUrl: './changerequest.component.html',
@@ -295,11 +296,10 @@ else{
     
     error => {
       this.deciding = false;
-      const body = error?.error;
       Swal.fire({
         icon: 'error',
         titleText: this.isapproved ? 'Not approved' : 'Not declined',
-        text: typeof body === 'string' && body ? body : body?.detail || body?.title || 'The decision could not be saved. Please try again.',
+        text: apiErrorText(error, 'The decision could not be saved. Please try again.'),
       });
     
     })

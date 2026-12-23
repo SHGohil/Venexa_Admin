@@ -15,6 +15,7 @@ import Swal from 'sweetalert2';
 import { BookingOwnerService, OwnerChoice } from 'src/app/shared/services/booking-owner.service';
 import { readStoredUser } from 'src/app/shared/services/auth-token';
 import { HasUnsavedChanges, confirmDiscard, warnOnUnload } from 'src/app/shared/guard/unsaved-changes.guard';
+import { apiErrorText } from 'src/app/shared/utils/api-error';
 
 /** The pick lists the form asks the server for, as the "could not be loaded" panel names them. */
 const PICK_LISTS = { venues: 'venues', slots: 'times of event', types: 'types of event', owners: 'owners', sources: 'lead sources' };
@@ -576,19 +577,6 @@ onSelectTime(event: any) {
     this.loadSlots();
   }
 
-  /** The most useful sentence in an API error: plain text, or the first validation message. */
-  private errorText(err: any): string {
-    const body = err?.error;
-    if (typeof body === 'string' && body) {
-      return body;
-    }
-    const first = body?.errors ? Object.values(body.errors)[0] : null;
-    if (Array.isArray(first) && first[0]) {
-      return String(first[0]);
-    }
-    return body?.title || 'The enquiry could not be saved. Please try again.';
-  }
-
   /** Picking an owner fills in the attending executive unless a name was typed by hand; "Me" puts the signed-in person back. */
   onOwnerChange(): void {
     const id = this.form.controls.ownerUserId.value;
@@ -667,7 +655,7 @@ onSelectTime(event: any) {
             error: (error) => Swal.fire({
               icon: 'warning',
               title: 'The enquiry was saved, but not the follow-up',
-              text: this.errorText(error),
+              text: apiErrorText(error, 'You can add it on the booking\'s own page.'),
             }),
           });
         }
@@ -678,7 +666,7 @@ onSelectTime(event: any) {
         Swal.fire({
           icon: 'error',
           title: 'The enquiry was not saved',
-          text: this.errorText(error),
+          text: apiErrorText(error, 'Please check the details and try again.'),
         });
       },
     });

@@ -14,6 +14,7 @@ import { PermissionService } from 'src/app/shared/services/permission.service';
 import { BookingOwnerService, OwnerChoice } from 'src/app/shared/services/booking-owner.service';
 import { DIALOG_DATA } from '@angular/cdk/dialog';
 import { ModalRef } from 'src/app/shared/services/modal.service';
+import { apiErrorText, apiRefusalText } from 'src/app/shared/utils/api-error';
 
 /** How a save ended: applied to the booking, or sent for someone to approve. */
 export type EventSaveResult = 'updated' | 'requested' | 'moved';
@@ -380,18 +381,11 @@ export class EditeventComponent implements OnInit {
 
   /** The API's reason in words: a plain-text refusal as it is, a validation or problem response summarised. */
   static reason(response: HttpErrorResponse): string {
-    if (response.status === 0) return 'The server did not respond. Check the connection and try again.';
-    const body = response.error;
-    if (typeof body === 'string' && body.trim()) return body.trim();
-    if (body && typeof body === 'object') {
-      const errors = body.errors && typeof body.errors === 'object' ? Object.values(body.errors).flat() : [];
-      if (errors.length && typeof errors[0] === 'string') return errors[0] as string;
-      if (typeof body.detail === 'string' && body.detail) return body.detail;
-    }
+    const said = apiRefusalText(response);
+    if (said) return said;
     if (response.status === 409) return 'Someone else changed this booking while you were editing it. Close it, open it again and redo your change.';
     if (response.status === 403) return 'You are not allowed to make this change.';
     if (response.status === 404) return 'This booking no longer exists, or you can no longer see it.';
-    if (body && typeof body === 'object' && typeof body.title === 'string' && body.title) return body.title;
-    return 'The booking was not saved. Please try again.';
+    return apiErrorText(response, 'The booking was not saved. Please try again.');
   }
 }

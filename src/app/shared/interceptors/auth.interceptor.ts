@@ -9,6 +9,7 @@ import { readAuthToken, saveRenewedToken, withRefreshLock } from '../services/au
 import { SESSION_ENDED, SessionService, isSignInPage } from '../services/session.service';
 import { SKIP_GLOBAL_ERROR } from './http-error.context';
 import { PermissionService } from '../services/permission.service';
+import { apiErrorText } from '../utils/api-error';
 
 /**
  * Attaches the bearer token to every call to our own API, renews the session on
@@ -172,30 +173,9 @@ export class AuthInterceptor implements HttpInterceptor {
     return 'Something went wrong';
   }
 
-  /**
-   * The API returns a plain string for deliberate rejections ("Select Venues",
-   * "Venue already booked...") and a ProblemDetails object for faults. Show the
-   * former as-is, since it is written for the user; summarise the latter.
-   */
+  /** The API's own words, else the technical reason: the same as beside a form (`apiErrorText`). */
   private messageFor(error: HttpErrorResponse): string {
-    if (error.status === 0) {
-      return 'The server did not respond. Check your connection and try again.';
-    }
-
-    const body = error.error;
-
-    if (typeof body === 'string' && body.trim() && body.length < 300) {
-      return body;
-    }
-
-    if (body && typeof body === 'object') {
-      if (typeof body.title === 'string') {
-        return body.detail
-          ? `${body.title} (${body.detail})`
-          : body.title;
-      }
-    }
-
-    return 'Please try again. If it keeps happening, contact support.';
+    const title = (error.error as { title?: unknown } | null)?.title;
+    return apiErrorText(error, typeof title === 'string' && title ? title : 'Please try again. If it keeps happening, contact support.');
   }
 }

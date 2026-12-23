@@ -50,6 +50,18 @@ describe('LoginComponent: choosing your own password', () => {
     expect(opened().notice).toBe('Your session has ended. Please sign in again.');
   });
 
+  // UI-15 (23 Dec 2026): a server fault and the limit on tries were answered with "Wrong username or password."
+  it('blames the username or password only when they can be wrong', () => {
+    const says = (status: number, error: unknown = null) => LoginComponent.signInRefusal(new HttpErrorResponse({ status, error }));
+    expect(says(400)).toBe('Wrong username or password.');
+    expect(says(400, 'User did not registered')).toBe('Wrong username or password.');
+    expect(says(400, 'This account is switched off. Ask your administrator.')).toBe('This account is switched off. Ask your administrator.');
+    expect(says(0)).toContain('Check your connection');
+    expect(says(429)).toContain('wait a minute');
+    for (const status of [403, 404, 500, 502]) { expect(says(status)).withContext(String(status)).toContain('Something went wrong on the server'); }
+    expect(says(502, '<html><title>502 Bad Gateway</title></html>')).toContain('Something went wrong on the server');
+  });
+
   it('stops on the choose card without saving the session, then signs in with the chosen password', async () => {
     login.adminLogin.and.returnValues(
       of({ mustChangePassword: true, token: 'first-token', userdata: { userId: 7 } }),

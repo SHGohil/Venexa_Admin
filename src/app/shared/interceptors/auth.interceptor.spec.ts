@@ -125,6 +125,23 @@ describe('AuthInterceptor session renewal', () => {
     expect(result).toBe('ok');
   });
 
+  it('says in the error box why a call failed, in the API\'s words or by the real reason (UI-15)', () => {
+    const says = (status: number, body: object | string | null) => {
+      (Swal.fire as unknown as jasmine.Spy).calls.reset();
+      http.get(`${api}/a`).subscribe({ error: () => {} });
+      backend.expectOne(`${api}/a`).flush(body, { status, statusText: 'x' });
+      const shown = (Swal.fire as unknown as jasmine.Spy).calls.mostRecent().args[0];
+      return `${shown.titleText}: ${shown.text}`;
+    };
+    expect(says(400, 'Select Venues')).toBe('Something went wrong: Select Venues');
+    expect(says(400, { title: 'One or more validation errors occurred.', errors: { Name: ['The name is too long.'] } })).toBe('Something went wrong: The name is too long.');
+    expect(says(403, null)).toBe('Not allowed: You are not allowed to do this. Ask an administrator if you need it.');
+    backend.match(`${api}/me`);   // a 403 also reads the person's permissions again (UI-12 of the review)
+    expect(says(404, { title: 'Not Found' })).toBe('Not found: This no longer exists, or you cannot see it.');
+    expect(says(500, { title: 'An unexpected error occurred.' })).toContain('Server error: Something went wrong on the server.');
+    expect(says(400, null)).toBe('Something went wrong: Please try again. If it keeps happening, contact support.');
+  });
+
   it('still reports a failure of the retried call itself', async () => {
     http.get(`${api}/a`).subscribe({ error: () => {} });
     backend.expectOne(`${api}/a`).flush(null, unauthorized);

@@ -7,7 +7,7 @@ import { PermissionService } from 'src/app/shared/services/permission.service';
 import { PostponeDone, PostponePlan, PostponeRequest, PostponeService, moveWasRequested } from 'src/app/shared/services/postpone.service';
 import { ToastService } from 'src/app/shared/services/toast.service';
 import { localDay } from 'src/app/shared/utils/local-day';
-import { apiErrorText } from 'src/app/shared/utils/api-error';
+import { apiErrorText, apiRefusalText } from 'src/app/shared/utils/api-error';
 
 /**
  * "Move to another date…" on a booking (backlog T36): for someone who changes bookings directly (events.edit.direct). Someone whose
@@ -175,10 +175,10 @@ export class MoveBookingComponent {
   }
 
   private text(e: HttpErrorResponse): string {
-    const said = apiErrorText(e, '');
+    const said = apiRefusalText(e);
     if (said) return said;
     if (e.status === 404) return 'This booking cannot be found, or you cannot see it.';
     if (e.status === 403) return 'You are not allowed to move bookings.';
-    return this.asksForApproval ? 'The move was not sent. Please try again.' : 'The booking was not moved. Please try again.';
+    return apiErrorText(e, this.asksForApproval ? 'The move was not sent. Please try again.' : 'The booking was not moved. Please try again.');
   }
 }

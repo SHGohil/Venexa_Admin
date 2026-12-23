@@ -5,14 +5,12 @@ import { LAYOUT_STYLES, OperationsService, OpsLayout, OpsPack, OpsPerson, OpsTas
 import { PermissionService } from 'src/app/shared/services/permission.service';
 import { ToastService } from 'src/app/shared/services/toast.service';
 import Swal from 'sweetalert2';
+import { apiErrorText } from 'src/app/shared/utils/api-error';
 
 function pad(n: number): string { return String(n).padStart(2, '0'); }
 function iso(d: Date): string { return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; }
-function errorText(e: any, fallback: string): string {
-  const body = e?.error;
-  if (typeof body === 'string' && body.trim()) { return body; }
-  return body?.errors ? String(Object.values(body.errors).flat().join(' ')) : fallback;
-}
+/** The checks here can name several things at once, so a longer message is allowed. */
+const errorText = (e: unknown, fallback: string): string => apiErrorText(e, fallback, 1000);
 
 interface RunRow { day: string; startTime: string; endTime: string; title: string; notes: string; ownerUserId: number | null; }
 interface StaffRow { userId: number | null; name: string; roleLabel: string; shiftStart: string; shiftEnd: string; notes: string; }

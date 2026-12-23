@@ -14,7 +14,7 @@ import Swal from 'sweetalert2';
 
 /** Quotes: build an offer from the rate card with GST, send it, and record the customer's answer. */
 import { savedPageSize } from 'src/app/shared/components/pager/pager.component';
-import { apiErrorText } from 'src/app/shared/utils/api-error';
+import { apiErrorText, apiRefusalText } from 'src/app/shared/utils/api-error';
 import { Latest } from 'src/app/shared/utils/latest';
 @Component({
   selector: 'app-quotes',
@@ -120,7 +120,7 @@ export class QuotesComponent implements OnInit {
     this.router.navigate([], { relativeTo: this.route, queryParams: { open: null }, queryParamsHandling: 'merge', replaceUrl: true });
     this.billing.quote(id, true).subscribe({
       next: detail => { if (this.editorTpl) { this.openDetail(detail, this.editorTpl); } },
-      error: () => this.toast.error('This quote cannot be opened', 'It may have been deleted, or it is not one you may see.'),
+      error: e => this.toast.error('This quote cannot be opened', apiErrorText(e, 'Please try again.')),
     });
   }
 
@@ -356,7 +356,7 @@ export class QuotesComponent implements OnInit {
       error: err => {
         if (seq !== this.previewSeq) { return; }
         this.previewState = 'failed';
-        this.previewError = typeof err?.error === 'string' && err.error.length < 300 ? err.error : null;
+        this.previewError = apiRefusalText(err);
         this.cdr.markForCheck();
       },
     });

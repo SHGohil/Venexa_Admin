@@ -7,6 +7,7 @@ import { BillingService } from 'src/app/shared/services/billing.service';
 import { FollowUpsService, FollowUpType } from 'src/app/shared/services/follow-ups.service';
 import { PermissionService } from 'src/app/shared/services/permission.service';
 import { ToastService } from 'src/app/shared/services/toast.service';
+import { apiErrorText } from 'src/app/shared/utils/api-error';
 
 function pad(n: number): string { return String(n).padStart(2, '0'); }
 function dayIn(days: number): string {
@@ -14,11 +15,8 @@ function dayIn(days: number): string {
   d.setDate(d.getDate() + days);
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
-function errorText(e: any, fallback: string): string {
-  const body = e?.error;
-  if (typeof body === 'string' && body.trim()) { return body; }
-  return body?.errors ? String(Object.values(body.errors).flat().join(' ')) : fallback;
-}
+/** The checks here can name several things at once, so a longer message is allowed. */
+const errorText = (e: unknown, fallback: string): string => apiErrorText(e, fallback, 1000);
 
 interface StepRow extends NextStep { dueDate: string; made: boolean; busy: boolean; }
 type Tab = 'summary' | 'reply' | 'quote' | 'history';

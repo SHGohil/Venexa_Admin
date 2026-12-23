@@ -41,7 +41,7 @@ export class SendPortalLinkComponent {
     this.options = null;
     this.portal.sendOptions(this.eventId).subscribe({
       next: o => { this.options = o; this.email = o.email ?? ''; this.loading = false; this.cdr.markForCheck(); },
-      error: (e: HttpErrorResponse) => { this.loading = false; this.error = this.text(e); this.cdr.markForCheck(); },
+      error: (e: HttpErrorResponse) => { this.loading = false; this.error = apiErrorText(e, 'The link could not be sent. Please try again.'); this.cdr.markForCheck(); },
     });
   }
 
@@ -68,14 +68,7 @@ export class SendPortalLinkComponent {
         this.sent.emit(r);
         this.cdr.markForCheck();
       },
-      error: (e: HttpErrorResponse) => { this.busy = null; this.error = this.text(e); this.cdr.markForCheck(); },
+      error: (e: HttpErrorResponse) => { this.busy = null; this.error = apiErrorText(e, 'The link could not be sent. Please try again.'); this.cdr.markForCheck(); },
     });
-  }
-
-  private text(e: HttpErrorResponse): string {
-    const said = apiErrorText(e, '');
-    if (said) return said;
-    if (e.status === 0) return 'The server did not respond. Check the connection and try again.';
-    return 'The link could not be sent. Please try again.';
   }
 }

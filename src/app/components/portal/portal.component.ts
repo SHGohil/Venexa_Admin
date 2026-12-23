@@ -6,15 +6,9 @@ import { inject, ChangeDetectionStrategy, ChangeDetectorRef, Component, OnDestro
 import { ActivatedRoute } from '@angular/router';
 import { PortalOrder, PortalService, PortalView, PublicNotice } from 'src/app/shared/services/portal.service';
 import { telHref, waHref } from 'src/app/shared/utils/phone-links';
-import { apiErrorText } from 'src/app/shared/utils/api-error';
+import { guestErrorText } from 'src/app/shared/utils/api-error';
 
 declare const Razorpay: any;
-
-function errorText(e: any, fallback: string): string {
-  const body = e?.error;
-  if (typeof body === 'string' && body.trim()) { return body; }
-  return body?.title || fallback;
-}
 
 /**
  * The customer's own page, reached only by its private link (no sign-in). Shows the booking, the quote (with acceptance),
@@ -148,7 +142,7 @@ export class PortalComponent implements OnInit, OnDestroy {
       next: () => { this.changingMessages = false; if (this.view) this.view.messagesOn = on; this.cdr.markForCheck(); },
       error: e => {
         this.changingMessages = false;
-        this.messagesError = apiErrorText(e, 'That did not work. Please try again.');
+        this.messagesError = guestErrorText(e, 'That did not work. Please try again.');
         this.cdr.markForCheck();
       },
     });
@@ -338,7 +332,7 @@ export class PortalComponent implements OnInit, OnDestroy {
     this.acceptError = null;
     this.api.accept(this.token, this.view.quote.quoteId, this.acceptName.trim()).subscribe({
       next: () => { this.accepting = false; this.load(); },
-      error: e => { this.accepting = false; this.acceptError = errorText(e, 'We could not record your acceptance. Please try again.'); this.cdr.markForCheck(); },
+      error: e => { this.accepting = false; this.acceptError = guestErrorText(e, 'We could not record your acceptance. Please try again.'); this.cdr.markForCheck(); },
     });
   }
 
@@ -360,7 +354,7 @@ export class PortalComponent implements OnInit, OnDestroy {
     this.respondError = null;
     this.api.respond(this.token, q.quoteId, this.respondKind, this.respondName.trim(), this.respondMessage.trim()).subscribe({
       next: () => { this.responding = false; this.respondKind = null; this.respondMessage = ''; this.load(); },
-      error: e => { this.responding = false; this.respondError = errorText(e, 'We could not send your answer. Please try again.'); this.cdr.markForCheck(); },
+      error: e => { this.responding = false; this.respondError = guestErrorText(e, 'We could not send your answer. Please try again.'); this.cdr.markForCheck(); },
     });
   }
 
@@ -382,7 +376,7 @@ export class PortalComponent implements OnInit, OnDestroy {
     this.signError = null;
     this.api.sign(this.token, agreement.agreementId, this.signName.trim()).subscribe({
       next: () => { this.signing = false; this.load(); },
-      error: e => { this.signing = false; this.signError = errorText(e, 'We could not record your signature. Please try again.'); this.cdr.markForCheck(); },
+      error: e => { this.signing = false; this.signError = guestErrorText(e, 'We could not record your signature. Please try again.'); this.cdr.markForCheck(); },
     });
   }
 
@@ -393,7 +387,7 @@ export class PortalComponent implements OnInit, OnDestroy {
     this.payMessage = null;
     this.api.pay(this.token, this.amount!).subscribe({
       next: order => this.checkout(order),
-      error: e => { this.paying = false; this.payError = errorText(e, 'We could not start the payment. Please try again.'); this.cdr.markForCheck(); },
+      error: e => { this.paying = false; this.payError = guestErrorText(e, 'We could not start the payment. Please try again.'); this.cdr.markForCheck(); },
     });
   }
 
@@ -402,7 +396,7 @@ export class PortalComponent implements OnInit, OnDestroy {
       // Development only: no money moves. Behaves like the gateway telling the server the payment arrived.
       this.api.simulate(this.token, order.attemptId).subscribe({
         next: () => this.waitForPayment(order.attemptId),
-        error: e => { this.paying = false; this.payError = errorText(e, 'The test payment failed.'); this.cdr.markForCheck(); },
+        error: e => { this.paying = false; this.payError = guestErrorText(e, 'The test payment failed.'); this.cdr.markForCheck(); },
       });
       return;
     }

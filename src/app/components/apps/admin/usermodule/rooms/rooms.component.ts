@@ -6,6 +6,7 @@ import { ToastService } from 'src/app/shared/services/toast.service';
 
 /** Which venues are made of which, and how much setup and clearing-up time each holds. A change is refused if it would double-sell a booking. */
 import { ClientPage } from 'src/app/shared/components/pager/pager.component';
+import { apiErrorText } from 'src/app/shared/utils/api-error';
 @Component({
   selector: 'app-rooms',
   templateUrl: './rooms.component.html',
@@ -120,7 +121,7 @@ export class RoomsComponent implements OnInit {
           this.problems = body.problems;
           this.problemCount = body.problemCount ?? body.problems.length;
         } else {
-          this.problems = [typeof body === 'string' ? body : 'Please check the details.'];
+          this.problems = [apiErrorText(error, 'Please check the details.')];
           this.problemCount = 1;
         }
         this.cdr.markForCheck();

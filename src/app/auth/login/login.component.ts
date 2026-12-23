@@ -8,7 +8,7 @@ import {LoginService} from '../../shared/services/login.service'
 import { PermissionService } from '../../shared/services/permission.service';
 import { safeReturnUrl } from '../../shared/services/session.service';
 import { PrototypeSkinService } from '../../shared/services/prototype-skin.service';
-import { apiErrorText } from 'src/app/shared/utils/api-error';
+import { SERVER_FAULT, apiErrorText, apiRefusalText, technicalReason } from 'src/app/shared/utils/api-error';
 import { environment } from 'src/environments/environment';
 
 /** Which card the page shows: signing in, asking for a reset code, using it, or choosing your own password after an administrator set it. */
@@ -173,13 +173,15 @@ export class LoginComponent {
   /**
    * Why sign-in was refused, in words a person can act on. The API words it itself: one message for an unknown name, a wrong
    * password and a locked account (so sign-in cannot reveal which accounts exist), naming the lockout rule. An older API's
-   * misspelt "did not register" text is still replaced.
+   * misspelt "did not register" text is still replaced. An answer without words is blamed on what was typed only when it can be: a
+   * server fault and the limit on tries said "Wrong username or password" too (UI-15, 23 Dec 2026).
    */
   static signInRefusal(error: HttpErrorResponse): string {
-    const body = typeof error?.error === 'string' ? error.error.trim() : '';
-    if (error?.status === 0) return 'The server did not respond. Check your connection and try again.';
-    if (!body || /did not regist/i.test(body)) return 'Wrong username or password.';
-    return body;
+    const said = apiRefusalText(error);
+    if (said && !/did not regist/i.test(said)) return said;
+    // the sign-in address itself refused or missing is a fault of the installation, not something the person can see or ask for
+    if (error?.status === 403 || error?.status === 404) return SERVER_FAULT;
+    return technicalReason(error) ?? 'Wrong username or password.';
   }
 
   showPassword(){

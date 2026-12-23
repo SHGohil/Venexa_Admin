@@ -6,6 +6,7 @@ import { SpecialdatesService } from 'src/app/shared/services/specialdates.servic
 import { ToastService } from 'src/app/shared/services/toast.service';
 import Swal from 'sweetalert2';
 import { PermissionService } from 'src/app/shared/services/permission.service';
+import { apiErrorText } from 'src/app/shared/utils/api-error';
 
 @Component({
     selector: 'app-specialdates',
@@ -192,7 +193,7 @@ export class SpecialdatesComponent implements OnInit, HasUnsavedChanges {
         Swal.fire({
           icon: 'error',
           title: 'Not saved',
-          text: 'The special dates could not be saved. Please try again.',
+          text: apiErrorText(error, 'The special dates could not be saved. Please try again.'),
         });
       
       })

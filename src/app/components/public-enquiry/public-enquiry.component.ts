@@ -5,7 +5,7 @@ import { environment } from 'src/environments/environment';
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { FormBuilder, Validators } from '@angular/forms';
 import { PublicAvailability, PublicDay, PublicEnquiryService, PublicInfo, PublicSlot, PublicVenue } from 'src/app/shared/services/public-enquiry.service';
-import { apiErrorText } from 'src/app/shared/utils/api-error';
+import { guestErrorText } from 'src/app/shared/utils/api-error';
 import { Latest } from 'src/app/shared/utils/latest';
 
 function pad(n: number): string { return String(n).padStart(2, '0'); }
@@ -266,7 +266,7 @@ export class PublicEnquiryComponent implements OnInit {
         // made, and a new one would be too fresh for an immediate retry.
         if (error?.status === 410) { this.formToken = null; this.loadToken(); }
         this.error = error?.status === 429 ? 'You have sent several enquiries already. Please try again later, or call us.'
-          : apiErrorText(error, 'Sorry, we could not send that. Please try again, or call us.');
+          : guestErrorText(error, 'Sorry, we could not send that. Please try again, or call us.');
         // The time was taken meanwhile. The month reloaded, but the chosen day kept its old taken times, so the taken one stayed
         // ticked and sending again gave the same refusal (review P-12). It is now marked taken and unticked.
         if (error?.status === 409) {

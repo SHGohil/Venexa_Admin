@@ -4,6 +4,7 @@ import { PermissionService } from 'src/app/shared/services/permission.service';
 import { ToastService } from 'src/app/shared/services/toast.service';
 import Swal from 'sweetalert2';
 import { Latest } from 'src/app/shared/utils/latest';
+import { apiErrorText } from 'src/app/shared/utils/api-error';
 
 function pad(n: number): string { return String(n).padStart(2, '0'); }
 function iso(d: Date): string { return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; }
@@ -136,7 +137,7 @@ export class OperationsDayComponent implements OnInit, OnDestroy {
     this.runBusy.add(id);
     this.api.runDone(id, !r.done).subscribe({
       next: u => { this.runBusy.delete(id); Object.assign(r, { done: u.done, doneAt: u.doneAt, doneByName: u.doneByName }); this.cdr.markForCheck(); },
-      error: () => { this.runBusy.delete(id); Swal.fire({ icon: 'error', title: 'Could not update', text: 'Please try again.' }); this.cdr.markForCheck(); },
+      error: e => { this.runBusy.delete(id); Swal.fire({ icon: 'error', title: 'Could not update', text: apiErrorText(e, 'Please try again.') }); this.cdr.markForCheck(); },
     });
   }
 
@@ -149,7 +150,7 @@ export class OperationsDayComponent implements OnInit, OnDestroy {
         Object.assign(task, { done: updated.done, doneAt: updated.doneAt, doneByName: updated.doneByName, overdue: updated.overdue });
         this.cdr.markForCheck();
       },
-      error: () => { this.busy.delete(task.eventTaskId); Swal.fire({ icon: 'error', title: 'Could not update', text: 'Please try again.' }); this.cdr.markForCheck(); },
+      error: e => { this.busy.delete(task.eventTaskId); Swal.fire({ icon: 'error', title: 'Could not update', text: apiErrorText(e, 'Please try again.') }); this.cdr.markForCheck(); },
     });
   }
 

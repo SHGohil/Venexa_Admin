@@ -5,13 +5,10 @@ import { ModalRef, ModalService } from 'src/app/shared/services/modal.service';
 import { PermissionService } from 'src/app/shared/services/permission.service';
 import { ToastService } from 'src/app/shared/services/toast.service';
 import Swal from 'sweetalert2';
+import { apiErrorText, apiErrorTextAsync } from 'src/app/shared/utils/api-error';
 
-function errorText(e: any, fallback: string): string {
-  const body = e?.error;
-  if (e?.error instanceof Blob) { return fallback; }
-  if (typeof body === 'string' && body.trim()) { return body; }
-  return body?.errors ? String(Object.values(body.errors).flat().join(' ')) : fallback;
-}
+/** The checks here can name several things at once, so a longer message is allowed. */
+const errorText = (e: unknown, fallback: string): string => apiErrorText(e, fallback, 1000);
 
 /** "Download PDF" and "Email to customer" for one quote, invoice, receipt or agreement. */
 @Component({
@@ -56,7 +53,11 @@ export class DocumentActionsComponent {
         FileSaver.saveAs(blob, `${name}.pdf`);
         this.cdr.markForCheck();
       },
-      error: () => { this.downloading = false; Swal.fire({ icon: 'error', title: 'Could not download', text: 'The PDF could not be made. Please try again.' }); this.cdr.markForCheck(); },
+      error: async e => {
+        this.downloading = false;
+        this.cdr.markForCheck();
+        Swal.fire({ icon: 'error', title: 'Could not download', text: await apiErrorTextAsync(e, 'The PDF could not be made. Please try again.') });
+      },
     });
   }
 

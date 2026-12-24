@@ -764,6 +764,14 @@ html.vx-luxe .ui-set-status { display: inline-flex; align-items: center; gap: 6p
   html.vx-luxe .ui-set-foot > .ui-btn-primary { flex: 1 1 100%; }
 }
 
+/* A Save bar that stays at the bottom of the screen (.ui-savebar): a field reached with Tab stops above it (UI-06), also while the
+   bar holds a message, and above "Back to the top", which sits over the bar instead of on Save (3rem of the room is for it).
+   The bar's own buttons are always on screen, so reaching them must not scroll the page. */
+html.vx-luxe:has(.ui-savebar) { --savebar-room: 10.5rem; scroll-padding-bottom: var(--savebar-room); }
+html.vx-luxe:has(.ui-savebar > .ui-err) { --savebar-room: 13rem; }
+html.vx-luxe .ui-savebar :is(button, a) { scroll-margin-bottom: calc(-1 * var(--savebar-room)); }
+html.vx-luxe:has(.ui-savebar) .tap-top { bottom: calc(var(--savebar-room) - 3rem); }
+
 /* the related-settings strip */
 html.vx-luxe .ui-setnav { display: flex; align-items: center; gap: var(--space-2); overflow-x: auto; scrollbar-width: none; margin-top: calc(-1 * var(--space-2)); padding: 2px; }
 html.vx-luxe .ui-setnav::-webkit-scrollbar { display: none; }

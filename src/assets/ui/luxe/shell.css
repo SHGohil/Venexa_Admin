@@ -160,6 +160,11 @@ html.vx-luxe .vx-help-note { margin-top: .25rem; border-top: 1px solid var(--vx-
   html.vx-luxe .vx-top .ui-account { padding: .2rem; margin-left: .15rem; }
 }
 @media (max-width: 380px) { html.vx-luxe .vx-top .ui-btn-ghost { width: 36px; } }
+/* phones: the header's panels hang from the edge of the screen, not from their own button, or they run off the left side (UI-09) */
+@media (max-width: 640px) {
+  html.vx-luxe .vx-top .ui-dd { position: static; }
+  html.vx-luxe .vx-top .ui-dd-panel { right: .75rem; max-width: calc(100vw - 1.5rem); }
+}
 
 /* ===================================================== Header menus (Phase 04) ===================================================== */
 /* every menu item: icon + label on one line */

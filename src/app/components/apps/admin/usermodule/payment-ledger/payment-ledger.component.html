@@ -99,7 +99,7 @@
             <app-empty-state icon="receipt" title="Nothing recorded yet" text="Payments, deposits and refunds for this booking are listed here, each with its receipt."></app-empty-state>
           } @else {
             <div class="ui-table-wrap">
-              <table class="ui-table">
+              <table class="ui-table ui-table-wide">
                 <thead><tr><th>Date</th><th>What</th><th>Receipt</th><th class="ui-num">Amount</th><th><span class="ui-sr-only">Actions</span></th></tr></thead>
                 <tbody>
                   @for (row of pg.rows(ledger.payments); track row.paymentId) {
@@ -121,9 +121,9 @@
                       <td data-label="Receipt" class="pl-nowrap">
                         @if (row.receiptNumber) { <a [routerLink]="['/payments', row.paymentId, 'receipt']" target="_blank">{{ row.receiptNumber }}</a> } @else { — }
                       </td>
-                      <td data-label="Amount" class="ui-num ui-tabular pl-amt" [class.pl-out]="signed(row) < 0">{{ signed(row) < 0 ? '−' : '' }}₹{{ (signed(row) < 0 ? -signed(row) : signed(row)) | number:'1.2-2' }}
+                      <td data-label="Amount" class="ui-num ui-tabular pl-amt" [class.pl-out]="signed(row) < 0"><div class="pl-amount">{{ signed(row) < 0 ? '−' : '' }}₹{{ (signed(row) < 0 ? -signed(row) : signed(row)) | number:'1.2-2' }}
                         @if (row.tdsAmount) { <span class="ui-small ui-faint pl-block">+ ₹{{ row.tdsAmount | number:'1.2-2' }} TDS</span> }
-                      </td>
+                      </div></td>
                       <td class="ui-actions-cell">
                         <div class="ui-actions">
                           @if (row.status === 'Recorded' && row.tdsAmount && perm.has('payments.record')) {

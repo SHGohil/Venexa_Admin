@@ -20,7 +20,7 @@
 .pay-block { display: block; }
 .pay-bal { font-weight: var(--fw-semibold, 600); }
 .pay-over { color: var(--lost-ink, var(--lost)); }
-.pay-late td:first-child { box-shadow: inset 3px 0 0 var(--lost); }
+.pay-late { box-shadow: inset 3px 0 0 var(--lost); }
 
 // The finder's answers float over the list
 .pay-choices {

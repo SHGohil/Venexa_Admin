@@ -22,7 +22,7 @@
               @if (isMultiDay(e)) { · to {{ e.eventEndDate | date:'dd MMM' }} }
             </span>
           </div></td>
-          <td data-label="Guest" class="bk-guest"><div class="bk-v">
+          <td data-label="Guest" class="bk-guest ui-td-name"><div class="bk-v">
             <b>{{ e.guestName || '(no guest name)' }}</b>
             @if (e.phonenumber) { <span class="ui-small ui-faint ui-tabular">{{ e.phonenumber }}</span> }
           </div></td>

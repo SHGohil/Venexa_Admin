@@ -5,7 +5,7 @@
 .fu-tabs { padding: 0 calc(var(--card-pad, 1.25rem) - 0.75rem); }
 
 /* an overdue row carries a red edge as well as its "Overdue" pill */
-.fu-late td:first-child { box-shadow: inset 3px 0 0 var(--lost); }
+.fu-late { box-shadow: inset 3px 0 0 var(--lost); }
 
 .fu-badge-late { margin-left: 0.4rem; vertical-align: 1px; }
 

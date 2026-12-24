@@ -51,12 +51,12 @@
       <app-empty-state icon="search" title="None with that status" text="No booking with money owed has that status just now."></app-empty-state>
     } @else {
       <div class="ui-table-wrap">
-        <table class="ui-table">
+        <table class="ui-table ui-table-wide">
           <thead><tr><th>Booking</th><th>Event date</th><th class="ui-num">Owed</th><th class="ui-num">Received</th><th class="ui-num">Still to pay</th><th class="ui-num">Overdue</th><th>Next due</th><th>Status</th></tr></thead>
           <tbody>
             @for (row of pg.rows(shownRows); track row.eventsId) {
               <tr class="pay-row ui-clickable" tabindex="0" uiKeyClick (click)="open(row.eventsId)" [class.pay-late]="row.overdue > 0">
-                <td data-label="Booking"><b>{{ row.guestName || 'Guest' }}</b><span class="ui-small ui-faint pay-block ui-tabular">{{ row.phonenumber }}</span></td>
+                <td data-label="Booking" class="ui-td-name"><b>{{ row.guestName || 'Guest' }}</b><span class="ui-small ui-faint pay-block ui-tabular">{{ row.phonenumber }}</span></td>
                 <td data-label="Event date" class="ui-tabular">{{ row.eventDate ? (row.eventDate | date:'dd MMM yyyy') : '—' }}</td>
                 <td data-label="Owed" class="ui-num ui-tabular">₹{{ row.billed | number:'1.2-2' }}</td>
                 <td data-label="Received" class="ui-num ui-tabular">₹{{ row.received | number:'1.2-2' }}</td>

@@ -59,7 +59,7 @@
               @for (row of rows; track row.messageId) {
                 <tr>
                   <td data-label="When" class="ui-tabular">{{ row.createdDate | date:'dd MMM, h:mm a' }}</td>
-                  <td data-label="To"><b>{{ row.toName || '—' }}</b><br><span class="ui-small ui-faint">{{ row.toPhone }}</span></td>
+                  <td data-label="To" class="ui-td-name"><b>{{ row.toName || '—' }}</b><br><span class="ui-small ui-faint">{{ row.toPhone }}</span></td>
                   <td data-label="Message" class="ms-msg ui-td-stack">
                     <span class="ui-kicker ms-kind">{{ templateName(row.templateKey) }}</span>
                     <span class="ms-body">{{ row.body }}</span>
@@ -94,7 +94,7 @@
             @for (t of tpg.rows(templates); track t.messageTemplateId) {
               <tr>
                 <td data-label="Message"><b>{{ t.name }}</b></td>
-                <td data-label="To">{{ t.audience }}</td>
+                <td data-label="To" class="ui-td-name">{{ t.audience }}</td>
                 <td data-label="Says" class="ms-says ui-td-stack">{{ t.body }}</td>
                 <td data-label="On">
                   <input type="checkbox" class="ui-switch" role="switch" [checked]="t.isEnabled" [disabled]="!canChange" #onBox (change)="toggleTemplate(t, onBox)" [attr.aria-label]="'Send ' + t.name">

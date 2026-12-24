@@ -16,14 +16,14 @@
           <tbody>
             @for (item of pg.rows(changerequestdata); track item.eventChangeRequestId) {
               <tr class="ui-clickable cr-row" tabindex="0" uiKeyClick (click)="onviewdeails(item, content)">
-                <td data-label="Guest"><b>{{ item.guestName || '(no guest name)' }}</b>@if (isMove(item)) { <span class="ui-tag cr-kind">Move</span> }</td>
+                <td data-label="Guest" class="ui-td-name"><b>{{ item.guestName || '(no guest name)' }}</b>@if (isMove(item)) { <span class="ui-tag cr-kind">Move</span> }</td>
                 <td data-label="Event date" class="ui-tabular">{{ item.eventDate | date:'dd MMM yyyy' }}@if (item.eventEndDate && (item.eventEndDate | date:'yyyyMMdd') !== (item.eventDate | date:'yyyyMMdd')) { – {{ item.eventEndDate | date:'dd MMM' }} }</td>
                 <td data-label="Halls and slots">
                   <span>@for (v of item.venuelist; track v.venueId; let last = $last) { {{ v.venueName }}@if (!last) {, } }</span>
                   @if (item.eventTimeIdslist?.length) { <span class="ui-small ui-faint cr-block">@for (t of item.eventTimeIdslist; track t.eventTimeId; let last = $last) { {{ t.eventTimeName }}@if (!last) {, } }</span> }
                 </td>
                 <td data-label="Status"><app-status-badge [eventStatusId]="item.eventStatusId"></app-status-badge></td>
-                <td data-label="Requested by">{{ item.requestedByName || item.createdByName || '—' }}@if (item.requestedDate) { <span class="ui-small ui-faint cr-block">{{ item.requestedDate | date:'dd MMM, h:mm a' }}</span> }</td>
+                <td data-label="Requested by" class="ui-td-name">{{ item.requestedByName || item.createdByName || '—' }}@if (item.requestedDate) { <span class="ui-small ui-faint cr-block">{{ item.requestedDate | date:'dd MMM, h:mm a' }}</span> }</td>
                 <td class="ui-actions-cell"><div class="ui-actions"><span class="ui-btn ui-btn-sm ui-btn-ghost" aria-hidden="true">Review</span></div></td>
               </tr>
             }
@@ -55,11 +55,11 @@
           <tbody>
             @for (item of pgRecent.rows(recentDecided); track item.eventChangeRequestId) {
               <tr>
-                <td data-label="Guest"><b>{{ item.guestName || '(no guest name)' }}</b>@if (isMove(item)) { <span class="ui-tag cr-kind">Move</span> }</td>
+                <td data-label="Guest" class="ui-td-name"><b>{{ item.guestName || '(no guest name)' }}</b>@if (isMove(item)) { <span class="ui-tag cr-kind">Move</span> }</td>
                 <td data-label="Event date" class="ui-tabular">{{ item.eventDate | date:'dd MMM yyyy' }}@if (item.eventEndDate && (item.eventEndDate | date:'yyyyMMdd') !== (item.eventDate | date:'yyyyMMdd')) { – {{ item.eventEndDate | date:'dd MMM' }} }</td>
                 <td data-label="Outcome">@if (item.isApproved) { <span class="ui-badge ui-confirmed">Approved</span> } @else { <span class="ui-badge ui-lost">Declined</span> }</td>
-                <td data-label="Asked by">{{ item.requestedByName || item.createdByName || '—' }}</td>
-                <td data-label="Decided by">{{ item.modifiedByName || '—' }}@if (item.eventChangeDateTimeStamp) { <span class="ui-small ui-faint cr-block">{{ item.eventChangeDateTimeStamp | date:'dd MMM, h:mm a' }}</span> }</td>
+                <td data-label="Asked by" class="ui-td-name">{{ item.requestedByName || item.createdByName || '—' }}</td>
+                <td data-label="Decided by" class="ui-td-name">{{ item.modifiedByName || '—' }}@if (item.eventChangeDateTimeStamp) { <span class="ui-small ui-faint cr-block">{{ item.eventChangeDateTimeStamp | date:'dd MMM, h:mm a' }}</span> }</td>
                 <td data-label="Reason" class="cr-reason">@if (item.declineReason) { {{ item.declineReason }} } @else if (!item.isApproved) { <span class="ui-faint">No reason given</span> } @else { <span class="ui-faint">—</span> }</td>
               </tr>
             }

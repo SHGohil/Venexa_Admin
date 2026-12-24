@@ -42,7 +42,7 @@
 .pl-amt { font-weight: var(--fw-semibold, 600); }
 .pl-out { color: var(--text-2); }
 .pl-off td { color: var(--text-3); }
-.pl-off .pl-amt { text-decoration: line-through; }
+.pl-off .pl-amount { text-decoration: line-through; }
 
 .pl-side-body { padding: var(--space-4, 1rem) var(--card-pad, 1.25rem) var(--card-pad, 1.25rem); display: grid; gap: var(--space-3, 0.75rem); }
 .pl-side-body > p { margin: 0; }

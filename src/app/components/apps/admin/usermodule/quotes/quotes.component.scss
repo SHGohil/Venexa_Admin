@@ -34,7 +34,6 @@
     td.ui-td-stack > .ui-input { flex: none; width: 100%; }   // the description under its label: it had 26px left beside the codes
     .qt-codes { margin-top: 0; > .ui-input { flex: 1; } }
   }
-  @media (min-width: 701px) and (max-width: 1100px) { th, td { padding-inline: var(--space-2, 0.5rem); } }   // tablets: GST and the amount nearer
   .qt-small { width: 5.5rem; text-align: right; }
   .qt-med { width: 8rem; text-align: right; }
   .qt-codes { display: flex; gap: .375rem; margin-top: .375rem; }

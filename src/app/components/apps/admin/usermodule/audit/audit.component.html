@@ -54,8 +54,8 @@
             @for (r of rows; track r.auditEntryId) {
               <tr>
                 <td data-label="When" class="al-when">{{ r.at | date:'dd MMM yyyy, h:mm a' }}</td>
-                <td data-label="What happened"><span class="al-dot" [class]="'al-dot ' + tone(r.action)" aria-hidden="true"></span>{{ sentence(r) }}</td>
-                <td data-label="Details" class="al-details">{{ r.details || '—' }}</td>
+                <td data-label="What happened" class="ui-td-name"><span class="al-dot" [class]="'al-dot ' + tone(r.action)" aria-hidden="true"></span>{{ sentence(r) }}</td>
+                <td data-label="Details" class="al-details ui-td-name">{{ r.details || '—' }}</td>
               </tr>
             }
           </tbody>

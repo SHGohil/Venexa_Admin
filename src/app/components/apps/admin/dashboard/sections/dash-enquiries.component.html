@@ -23,7 +23,7 @@
     @default {
       @if (rows().length) {
         <div class="ui-table-wrap">
-          <table class="ui-table">
+          <table class="ui-table ui-table-wide">
             <caption class="ui-sr-only">Open and tentative enquiries for upcoming dates, newest first</caption>
             <thead>
               <tr>
@@ -39,17 +39,17 @@
             <tbody>
               @for (e of rows(); track e.id) {
                 <tr class="ui-clickable" (click)="open.emit(e)">
-                  <td data-label="Customer">
+                  <td data-label="Customer" class="ui-td-name">
                     <div class="db-cust">
                       <span class="ui-avatar" aria-hidden="true">{{ initials(e.customer) }}</span>
-                      <button type="button" class="db-open ui-ellipsis" [title]="e.customer">{{ e.customer }}<span class="ui-sr-only">: open booking</span></button>
+                      <button type="button" class="db-open">{{ e.customer }}<span class="ui-sr-only">: open booking</span></button>
                     </div>
                   </td>
-                  <td data-label="Event"><span class="ui-ellipsis">{{ e.title }}</span></td>
+                  <td data-label="Event">{{ e.title }}</td>
                   <td data-label="Received" class="ui-tabular db-hide-sm">{{ e.created ? (e.created | date:'dd MMM') : '—' }}</td>
                   <td data-label="Event date" class="ui-tabular">{{ e.date | date:'dd MMM yyyy' }}</td>
                   <td data-label="Status"><app-status-badge [eventStatusId]="e.statusId"></app-status-badge></td>
-                  <td data-label="Assigned" class="db-hide-sm"><span class="ui-ellipsis" [title]="e.owner || 'Unassigned'">{{ e.owner || 'Unassigned' }}</span></td>
+                  <td data-label="Assigned" class="ui-td-name db-hide-sm">{{ e.owner || 'Unassigned' }}</td>
                   @if (canFollowUps()) {
                     <td data-label="Next follow-up">
                       @let n = next(e);

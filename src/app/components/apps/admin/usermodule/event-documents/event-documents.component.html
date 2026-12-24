@@ -56,7 +56,7 @@
               <td data-label="Document">{{ kindLabel(m.kind) }}<br><span class="ui-small ui-faint">{{ m.subject }}</span></td>
               <td data-label="To">{{ m.to }}</td>
               <td data-label="When" class="ui-tabular">{{ (m.sentAt || m.createdDate) | date:'dd MMM yyyy, h:mm a' }}</td>
-              <td data-label="By">{{ m.sentBy }}</td>
+              <td data-label="By" class="ui-td-name">{{ m.sentBy }}</td>
               <td data-label="Result"><app-fin-status [status]="m.status"></app-fin-status>@if (m.error) { <span class="ui-small ui-faint ed-block">{{ m.error }}</span> }</td>
             </tr>
           }

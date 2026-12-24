@@ -52,7 +52,7 @@
           <tbody>
             @for (item of pg.rows(filteredUsers); track item.userId) {
               <tr [class.us-row-off]="item.isActive === false">
-                <td data-label="User">
+                <td data-label="User" class="ui-td-name">
                   <div class="us-who">
                     <span class="ui-avatar" aria-hidden="true">{{ (item.userName || '?').slice(0,2).toUpperCase() }}</span>
                     <span class="us-id"><b>{{item.userName}}</b><span class="us-email">{{item.email}}</span>@if (item.mobileNumber) { <span class="us-mobile-inline">{{ item.mobileNumber }}</span> }</span>

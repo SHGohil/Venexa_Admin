@@ -25,7 +25,7 @@
         <tbody>
           @for (a of liveAdvances; track a.payment.vendorPaymentId) {
             <tr>
-              <td data-label="Vendor">{{ a.vendorName }}</td>
+              <td data-label="Vendor" class="ui-td-name">{{ a.vendorName }}</td>
               <td data-label="Paid"><div class="evc-v">{{ a.payment.paidOn | date:'dd MMM yyyy' }} by {{ a.payment.mode }}@if (a.payment.reference) { ({{ a.payment.reference }}) }@if (a.payment.tdsAmount > 0) { <div class="ui-small ui-faint">TDS {{ a.payment.tdsAmount | number:'1.2-2' }} under {{ a.payment.tdsSection }}</div> }</div></td>
               <td data-label="Paid + TDS" class="ui-num ui-tabular">{{ a.payment.amount + a.payment.tdsAmount | number:'1.2-2' }}</td>
               <td class="evc-row-actions">
@@ -65,7 +65,7 @@
         <tbody>
           @for (b of live; track b.vendorBillId) {
             <tr>
-              <td data-label="Vendor">
+              <td data-label="Vendor" class="ui-td-name">
                 <div class="evc-v evc-name">{{ b.vendorName }}
                   <div class="ui-small ui-faint">{{ b.category }}@if (b.description) { · {{ b.description }} }</div>
                   <div class="ui-small ui-faint">Bill {{ b.billNumber }} · <span class="ui-nowrap">{{ b.billDate | date:'dd MMM yyyy' }}</span></div>

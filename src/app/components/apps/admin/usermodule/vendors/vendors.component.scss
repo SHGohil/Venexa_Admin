@@ -13,6 +13,7 @@
 .vn-row-actions { text-align: right; white-space: nowrap; }
 .vn-off td { color: var(--text-3); }
 .vn-total, .vn-note { margin: 0 var(--card-pad) var(--space-3); }
+.vn-note { white-space: normal; }   // under an amount, which never wraps itself
 .vn-strong { font-weight: var(--fw-semibold); }
 .vn-loss { color: var(--lost-ink); }
 .vn-detail { margin-top: var(--space-4); }

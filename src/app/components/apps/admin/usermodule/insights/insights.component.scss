@@ -19,7 +19,7 @@
 .in-updating { color: var(--primary-ink); font-weight: 600; }
 
 // ---- blocks
-.in-block { padding: var(--card-pad, 1.25rem); display: grid; gap: var(--space-4, 1rem); align-content: start; min-width: 0; }
+.in-block { padding: var(--card-pad, 1.25rem); display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4, 1rem); align-content: start; min-width: 0; }   // the chart must not hold the page wide when a tablet is turned
 .in-block-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--space-2, .5rem) var(--space-4, 1rem);
   h2 { margin: 2px 0 0; font: var(--type-section, 700 1.1875rem/1.3 inherit); letter-spacing: var(--ls-section, -.015em); }
   .ui-kicker { margin: 0; }
@@ -118,6 +118,7 @@ th[aria-sort="ascending"] .in-arrow { transform: rotate(180deg); }
   .in-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .in-reset { grid-column: 1 / -1; }
   .in-cellbar .in-bar-track { display: none; }
+  th:not([aria-sort]) .in-arrow { display: none; }   // no room kept for the arrow of a column that is not the sorted one
 }
 @media (max-width: 760px) {
   .in-today-grid, .in-two { grid-template-columns: minmax(0, 1fr); }

@@ -204,7 +204,7 @@
         <section class="ui-card in-block in-table-card">
           <h3 class="in-h3">{{ tab === 'sources' ? 'Which source brings the best customers' : tab === 'team' ? 'How each person is doing' : 'Which kinds of event turn into bookings' }}</h3>
           <div class="ui-table-wrap">
-            <table class="ui-table in-sortable">
+            <table class="ui-table ui-table-keep in-sortable">
               <caption class="ui-sr-only">{{ tab === 'sources' ? 'Enquiries by source' : tab === 'team' ? 'Enquiries by executive' : 'Enquiries by event type' }}, sortable by any column</caption>
               <thead>
                 <tr>
@@ -220,7 +220,7 @@
               <tbody>
                 @for (s of sorted; track s.key) {
                   <tr>
-                    <td data-label="Name"><b>{{ s.name }}</b></td>
+                    <td data-label="Name" class="ui-td-name"><b>{{ s.name }}</b></td>
                     <td data-label="Enquiries" class="in-num">{{ s.enquiries | number }}</td>
                     <td data-label="Confirmed" class="in-num">{{ s.confirmed | number }}</td>
                     <td data-label="Lost" class="in-num">{{ s.lost | number }}</td>

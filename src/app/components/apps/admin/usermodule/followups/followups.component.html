@@ -16,7 +16,7 @@
     </div>
 
     <div class="ui-table-wrap">
-      <table class="ui-table">
+      <table class="ui-table ui-table-wide">
         <thead>
           <tr>
             <th>Guest</th>
@@ -53,7 +53,7 @@
           <tbody>
             @for (row of rows; track row.followUpId) {
               <tr [class.fu-late]="row.isOverdue">
-                <td data-label="Guest">
+                <td data-label="Guest" class="ui-td-name">
                   @if (perm.has('events.view') && row.eventsId) {
                     <a class="fu-guest" [routerLink]="['/bookings', row.eventsId]"><b>{{ row.guestName || 'Booking ' + row.eventsId }}</b></a>
                   } @else {
@@ -73,7 +73,7 @@
                   @if (view === 'done') { {{ row.doneAt | date:'dd MMM yyyy' }} }
                   @else { {{ row.dueDate | date:'dd MMM yyyy' }} @if (row.isOverdue) { <span class="ui-badge ui-lost fu-badge-late">Overdue</span> } }
                 </td>
-                <td data-label="Assigned to">{{ row.assignedToName || '—' }}</td>
+                <td data-label="Assigned to" class="ui-td-name">{{ row.assignedToName || '—' }}</td>
                 <td class="ui-actions-cell">
                   @if (view !== 'done' && perm.has('followups.manage')) {
                     <div class="ui-actions">

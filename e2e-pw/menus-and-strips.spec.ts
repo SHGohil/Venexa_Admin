@@ -19,6 +19,29 @@ const whole = (el: Locator, box: string) => expect.poll(() => el.evaluate((e, cs
 
 const slides = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
 
+test('the open settings tab and the chosen month are in sight on a phone and a tablet', async ({ page }) => {
+  await signInQuick(page);
+  for (const size of [PHONE, { width: 768, height: 1024 }]) {
+    await page.setViewportSize(size);
+    await open(page, '/settings/assistant');
+    await whole(page.locator('.ui-setnav [aria-current="page"]'), '.ui-setnav');
+  }
+  await page.setViewportSize(PHONE);
+  await open(page, '/settings/checklist');
+  await whole(page.locator('.ui-setnav [aria-current="page"]'), '.ui-setnav');
+  await whole(page.locator('.ui-setnav-all'), '.ui-setnav');   // the way back stays
+
+  await open(page, '/calendar');
+  await page.getByRole('button', { name: 'Filters' }).click();
+  const months = page.getByRole('group', { name: 'Month' });
+  for (const month of ['Dec', 'Jan', 'Sep']) {
+    await months.getByRole('button', { name: month }).evaluate((b: HTMLElement) => b.click());
+    await expect(months.locator('[aria-pressed="true"]')).toHaveText(month);
+    await whole(months.locator('[aria-pressed="true"]'), '.cal-month-strip');
+  }
+  expect(await slides(page), 'the filters are no wider than the phone').toBeLessThanOrEqual(0);
+});
+
 test('the page path in the header does not run into itself on a tablet', async ({ page }) => {
   await signInQuick(page);
   for (const width of [641, 768, 1024]) {

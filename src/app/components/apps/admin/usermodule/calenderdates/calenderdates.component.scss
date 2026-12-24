@@ -7,6 +7,7 @@
 .cal-controls {
   padding: var(--space-4, 1rem) var(--card-pad, 1.25rem);
   display: grid;
+  grid-template-columns: minmax(0, 1fr);   // never wider than the screen: the months slide, the halls wrap
   gap: var(--space-3, 0.75rem);
 }
 

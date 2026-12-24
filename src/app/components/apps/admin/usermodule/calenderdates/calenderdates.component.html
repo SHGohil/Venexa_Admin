@@ -39,7 +39,7 @@
 
     <div id="cal-fold" class="cal-fold" [class.cal-folded]="!filtersOpen">
     @if (view !== 'week') {
-      <div class="cal-month-strip" role="group" aria-label="Month">
+      <div class="cal-month-strip" uiStrip role="group" aria-label="Month">
         @for (month of months; track month; let i = $index) {
           <button type="button" class="ui-chip" [class.ui-on]="selectedIndex === i" [attr.aria-pressed]="selectedIndex === i" (click)="toggleSelection(i)">{{ month.slice(0,3) }}</button>
         }

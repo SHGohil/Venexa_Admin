@@ -1,6 +1,7 @@
 import { AfterViewInit, Directive, DoCheck, ElementRef, HostListener, Input, OnDestroy, OnInit, inject } from '@angular/core';
 import { FormGroupDirective, NgControl } from '@angular/forms';
 import { Subscription } from 'rxjs';
+import { bringIntoView } from '../utils/bring-into-view';
 import { goToFirstMistake } from '../utils/first-mistake';
 import { isWrong } from '../validators/related-fields';
 
@@ -247,4 +248,39 @@ export class UiFocusInvalidDirective implements OnInit, OnDestroy {
   }
 }
 
-export const A11Y_DIRECTIVES = [UiDropdownDirective, UiTabsDirective, UiKeyClickDirective, UiGridNavDirective, UiFieldA11yDirective, UiFocusInvalidDirective];
+/**
+ * A strip of links or buttons that slides sideways on a small screen (tab bars, filters, and `uiStrip`: the settings tabs, the
+ * calendar's months): the chosen one is in sight when the strip appears, when another is chosen and when the screen is turned.
+ */
+@Directive({ selector: '[uiStrip], .ui-tabs, .ui-seg', standalone: false })
+export class UiStripDirective implements AfterViewInit, OnDestroy {
+  private host = inject(ElementRef<HTMLElement>).nativeElement as HTMLElement;
+  private chosen?: MutationObserver;
+  private size?: ResizeObserver;
+  private item: HTMLElement | null = null;
+
+  private show = () => {
+    const item = this.host.querySelector<HTMLElement>('[aria-current="page"], [aria-pressed="true"], [aria-selected="true"]');
+    if (!item) return;
+    if (item !== this.item) {
+      if (this.item) this.size?.unobserve(this.item);
+      this.size?.observe(item);   // the font arrives a moment later and makes it wider
+      this.item = item;
+    }
+    bringIntoView(this.host, item, 'across');
+  };
+
+  ngAfterViewInit(): void {
+    this.chosen = new MutationObserver(this.show);
+    this.chosen.observe(this.host, { subtree: true, attributes: true, attributeFilter: ['aria-current', 'aria-pressed', 'aria-selected'] });
+    this.size = new ResizeObserver(this.show);   // also runs once now, and when a folded strip opens
+    this.size.observe(this.host);
+  }
+
+  ngOnDestroy(): void {
+    this.chosen?.disconnect();
+    this.size?.disconnect();
+  }
+}
+
+export const A11Y_DIRECTIVES = [UiDropdownDirective, UiTabsDirective, UiStripDirective, UiKeyClickDirective, UiGridNavDirective, UiFieldA11yDirective, UiFocusInvalidDirective];

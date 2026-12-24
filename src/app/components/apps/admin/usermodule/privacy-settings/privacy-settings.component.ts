@@ -14,6 +14,7 @@ import { ToastService } from 'src/app/shared/services/toast.service';
  */
 import { ClientPage } from 'src/app/shared/components/pager/pager.component';
 import { apiErrorText } from 'src/app/shared/utils/api-error';
+import { pageError } from 'src/app/shared/utils/page-error';
 @Component({
   selector: 'app-privacy-settings',
   templateUrl: './privacy-settings.component.html',
@@ -41,7 +42,7 @@ export class PrivacySettingsComponent implements OnInit, HasUnsavedChanges {
   chosen = new Set<string>();
   clearing = false;
   /** The list could not be loaded (said as such, not as "nothing is past its time"). */
-  dueFailed = false;
+  dueFailed = '';
 
   /** What was last loaded or saved: leaving with another notice or other periods asks first (UI-07), as the other settings screens do. */
   private savedForm = '';
@@ -66,17 +67,17 @@ export class PrivacySettingsComponent implements OnInit, HasUnsavedChanges {
         this.savedForm = this.typedForm;
         this.cdr.markForCheck();
       },
-      error: () => { this.error = 'The privacy settings could not be loaded.'; this.cdr.markForCheck(); },
+      error: e => { this.error = pageError(e); this.cdr.markForCheck(); },
     });
   }
 
   loadDue(): void {
-    this.dueFailed = false;
+    this.dueFailed = '';
     this.api.due().subscribe({
       // Every row starts ticked, except one the person unticked to keep: a reload (after a save or a removal) ticked those
       // again, ready for a removal that cannot be undone.
       next: d => { this.due = d; this.chosen = new Set(d.map(x => this.key(x)).filter(k => !this.kept.has(k))); this.cdr.markForCheck(); },
-      error: () => { this.due = []; this.dueFailed = true; this.cdr.markForCheck(); },
+      error: e => { this.due = []; this.dueFailed = pageError(e); this.cdr.markForCheck(); },
     });
   }
 

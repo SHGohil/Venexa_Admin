@@ -43,7 +43,7 @@
           <tbody><tr><td colspan="3"><div class="ui-skeleton" style="height: 120px;"></div></td></tr></tbody>
         }
         @if (!loading && failed) {
-          <tbody><tr><td colspan="3"><app-empty-state icon="search" title="The log could not be loaded" text="Please check your connection and try again."><button type="button" class="ui-btn" (click)="load(page)">Try again</button></app-empty-state></td></tr></tbody>
+          <tbody><tr><td colspan="3"><app-empty-state tone="error" title="The log could not be loaded" [text]="failed"><button type="button" class="ui-btn" (click)="load(page)">Try again</button></app-empty-state></td></tr></tbody>
         }
         @if (!loading && !failed && !rows.length) {
           <tbody><tr><td colspan="3">@if (filtering) { <app-empty-state icon="search" title="Nothing matches" text="No change was recorded for this choice. Clear the filters to see everything."><button type="button" class="ui-btn" (click)="clearFilters()">Clear filters</button></app-empty-state> }

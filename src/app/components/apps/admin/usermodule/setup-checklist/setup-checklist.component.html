@@ -3,7 +3,7 @@
   <app-settings-nav></app-settings-nav>
 
   @if (error) {
-    <div class="ui-card sc-card"><app-empty-state icon="search" title="The checklist could not be loaded" text="Please check your connection and try again."><button type="button" class="ui-btn" (click)="load()">Try again</button></app-empty-state></div>
+    <div class="ui-card sc-card"><app-empty-state tone="error" title="The checklist could not be loaded" [text]="error"><button type="button" class="ui-btn" (click)="load()">Try again</button></app-empty-state></div>
   }
 
   <div class="sc-layout">

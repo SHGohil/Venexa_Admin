@@ -27,7 +27,7 @@
     @if (loading) {
       <div class="md-pad"><div class="ui-skeleton" style="height: 140px; border-radius: var(--r-lg);"></div></div>
     } @else if (failed) {
-      <app-empty-state icon="search" title="This list could not be loaded" text="Please check your connection and try again."><button type="button" class="ui-btn" (click)="load()">Try again</button></app-empty-state>
+      <app-empty-state tone="error" title="This list could not be loaded" [text]="failed"><button type="button" class="ui-btn" (click)="load()">Try again</button></app-empty-state>
     } @else if (!rows.length) {
       <app-empty-state icon="database" title="No {{ active.label.toLowerCase() }} yet" text="Add the first one with the button above."></app-empty-state>
     } @else if (!shown.length) {

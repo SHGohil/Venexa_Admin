@@ -1,5 +1,5 @@
 <div class="ui-stack-lg">
-  <app-page-header title="Users" subtitle="People who can sign in, and the role each has{{ usersLoading ? '' : ' · ' + (userdata?.length || 0) + ' user' + (userdata?.length === 1 ? '' : 's') }}">
+  <app-page-header title="Users" subtitle="People who can sign in, and the role each has{{ usersLoading || usersFailed ? '' : ' · ' + (userdata?.length || 0) + ' user' + (userdata?.length === 1 ? '' : 's') }}">
     @if (perm.has('users.manage')) {
       <button class="ui-btn ui-btn-primary" (click)="add(content)">+ Add user</button>
     }
@@ -40,7 +40,7 @@
           </tbody>
         }
         @if (!usersLoading && usersFailed) {
-          <tbody><tr><td colspan="6"><app-empty-state icon="search" title="The users could not be loaded" text="Please check your connection and try again."><button type="button" class="ui-btn" (click)="getusers()">Try again</button></app-empty-state></td></tr></tbody>
+          <tbody><tr><td colspan="6"><app-empty-state tone="error" title="The users could not be loaded" [text]="usersFailed"><button type="button" class="ui-btn" (click)="getusers()">Try again</button></app-empty-state></td></tr></tbody>
         }
         @if (!usersLoading && !usersFailed && !userdata?.length) {
           <tbody><tr><td colspan="6"><app-empty-state icon="users" title="No users yet" text="Add the people who will use Venexa, each with a role."></app-empty-state></td></tr></tbody>

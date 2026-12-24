@@ -8,6 +8,7 @@ import { FinalCountDue, FinalCountsService } from 'src/app/shared/services/final
 
 /** Tax invoices issued from accepted quotes. They are made from the Quotes screen and are never edited, only cancelled. */
 import { savedPageSize } from 'src/app/shared/components/pager/pager.component';
+import { pageError } from 'src/app/shared/utils/page-error';
 @Component({
   selector: 'app-invoices',
   templateUrl: './invoices.component.html',
@@ -34,7 +35,7 @@ export class InvoicesComponent implements OnInit {
   page = 1;
   loading = true;
   /** The list could not be loaded: say so, rather than "no invoices". */
-  loadFailed = false;
+  loadFailed = '';
   /** Bookings held in the last 60 days, invoiced, with plates on the quote and no final count yet. */
   countsDue: FinalCountDue[] = [];
 
@@ -50,12 +51,13 @@ export class InvoicesComponent implements OnInit {
       .subscribe(rows => { this.countsDue = rows; this.cdr.markForCheck(); });
 
     this.pageRequests$.pipe(
-      switchMap(page => this.billing.invoices(this.status, this.search, page, this.pageSize).pipe(catchError(() => of(null)))),
+      switchMap(page => this.billing.invoices(this.status, this.search, page, this.pageSize).pipe(catchError(e => of(pageError(e))))),
       takeUntilDestroyed(this.destroyRef),
     ).subscribe(answer => {
-      this.loadFailed = answer === null;
-      this.rows = answer?.items ?? [];
-      this.total = answer?.total ?? 0;
+      const page = typeof answer === 'string' ? null : answer;
+      this.loadFailed = typeof answer === 'string' ? answer : '';
+      this.rows = page?.items ?? [];
+      this.total = page?.total ?? 0;
       this.loading = false;
       this.cdr.markForCheck();
     });
@@ -79,7 +81,7 @@ export class InvoicesComponent implements OnInit {
 
   load(page: number): void {
     this.loading = true;
-    this.loadFailed = false;
+    this.loadFailed = '';
     this.page = page;
     this.pageRequests$.next(page);
   }

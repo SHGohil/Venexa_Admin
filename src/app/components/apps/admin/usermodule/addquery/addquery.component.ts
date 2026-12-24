@@ -16,6 +16,7 @@ import { BookingOwnerService, OwnerChoice } from 'src/app/shared/services/bookin
 import { readStoredUser } from 'src/app/shared/services/auth-token';
 import { HasUnsavedChanges, confirmDiscard, warnOnUnload } from 'src/app/shared/guard/unsaved-changes.guard';
 import { apiErrorText } from 'src/app/shared/utils/api-error';
+import { keepQuiet, pageError } from 'src/app/shared/utils/page-error';
 
 /** The pick lists the form asks the server for, as the "could not be loaded" panel names them. */
 const PICK_LISTS = { venues: 'venues', slots: 'times of event', types: 'types of event', owners: 'owners', sources: 'lead sources' };
@@ -268,6 +269,8 @@ export class AddqueryComponent implements OnInit, HasUnsavedChanges {
  */
 private readonly failedLists = new Set<PickList>();
 private readonly loadingLists = new Set<PickList>();
+/** Why the last of them failed. */
+listsReason = '';
 
 /** The missing lists in words ("venues and types of event"), or empty when every list has loaded. */
 get missingLists(): string {
@@ -293,7 +296,7 @@ private loadList(list: PickList, answer: Observable<any>, use: (rows: any) => vo
   this.loadingLists.add(list);
   answer.subscribe({
     next: rows => { if (latest()) { this.listLoaded(list); use(rows); } },
-    error: () => { if (latest()) { this.loadingLists.delete(list); this.failedLists.add(list); } },
+    error: e => { if (latest()) { this.loadingLists.delete(list); this.failedLists.add(list); this.listsReason = pageError(e); } },
   });
 }
 
@@ -372,7 +375,8 @@ loadSlots() {
         : 'Slots already booked on that date at these venues are marked and cannot be picked.';
     },
     // A failed check must not read as "everything is free": say so, and offer the slots without marking any.
-    error: () => {
+    error: e => {
+      keepQuiet(e);   // the note under the slots says it
       if (ask !== this.slotsAsk) { return; }
       this.slotsNote = 'Could not check which slots are free on that date. Check the Calendar before promising one.';
       this.geteventtime();

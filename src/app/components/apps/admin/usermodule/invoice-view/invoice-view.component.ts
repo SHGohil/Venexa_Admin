@@ -5,6 +5,7 @@ import { PermissionService } from 'src/app/shared/services/permission.service';
 import { EventLedger, PaymentsService } from 'src/app/shared/services/payments.service';
 import { ToastService } from 'src/app/shared/services/toast.service';
 import Swal from 'sweetalert2';
+import { pageError } from 'src/app/shared/utils/page-error';
 
 /** An issued invoice laid out as a document, for printing or saving as a PDF. Cancelling is the only change allowed. */
 @Component({
@@ -23,7 +24,7 @@ export class InvoiceViewComponent implements OnInit, OnDestroy {
 
   invoice: InvoiceDetail | null = null;
   loading = true;
-  failed = false;
+  failed = '';
   working = false;
   /**
    * The booking's money (Phase 08.1, review I11): the booking-level ledger, not a settlement of this invoice. Payments are
@@ -52,7 +53,7 @@ export class InvoiceViewComponent implements OnInit, OnDestroy {
     const id = Number(this.route.snapshot.paramMap.get('id'));
     this.billing.invoice(id).subscribe({
       next: invoice => { this.invoice = invoice; this.loading = false; this.loadBookingLedger(); this.loadQr(); this.cdr.markForCheck(); },
-      error: () => { this.failed = true; this.loading = false; this.cdr.markForCheck(); },
+      error: e => { this.failed = pageError(e, 'It may have been deleted, or you may not be allowed to see it.'); this.loading = false; this.cdr.markForCheck(); },
     });
   }
 

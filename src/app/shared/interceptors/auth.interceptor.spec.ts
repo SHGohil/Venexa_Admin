@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import Swal from 'sweetalert2';
+import { keepQuiet, pageError } from '../utils/page-error';
 import { environment } from '../../../environments/environment';
 import { withRefreshLock } from '../services/auth-token';
 import { SESSION_ENDED } from '../services/session.service';
@@ -11,8 +12,18 @@ import { AuthInterceptor } from './auth.interceptor';
 const api = environment.backendAPIURL;
 const refreshUrl = `${api}/Login/refresh`;
 
-/** The renewal waits for a cross-tab lock and a promise, so let those settle before looking for the next request. */
-const settle = () => new Promise(resolve => setTimeout(resolve, 20));
+/**
+ * The renewal waits for a cross-tab lock and a promise, so let those settle before looking for the next request. The browser answers in
+ * order: once it has said which locks are held, every lock asked for before that has been given (on a busy computer 20 ms was too short).
+ */
+const settle = async () => {
+  await new Promise(resolve => setTimeout(resolve, 20));
+  await navigator.locks?.query();
+  await new Promise(resolve => setTimeout(resolve, 0));
+};
+
+/** Each test of a failed load gets a minute of its own: what a page said in the one before does not count. */
+let minutes = 0;
 
 describe('AuthInterceptor session renewal', () => {
   let http: HttpClient;
@@ -128,7 +139,7 @@ describe('AuthInterceptor session renewal', () => {
   it('says in the error box why a call failed, in the API\'s words or by the real reason (UI-15)', () => {
     const says = (status: number, body: object | string | null) => {
       (Swal.fire as unknown as jasmine.Spy).calls.reset();
-      http.get(`${api}/a`).subscribe({ error: () => {} });
+      http.post(`${api}/a`, {}).subscribe({ error: () => {} });
       backend.expectOne(`${api}/a`).flush(body, { status, statusText: 'x' });
       const shown = (Swal.fire as unknown as jasmine.Spy).calls.mostRecent().args[0];
       return `${shown.titleText}: ${shown.text}`;
@@ -142,8 +153,62 @@ describe('AuthInterceptor session renewal', () => {
     expect(says(400, null)).toBe('Something went wrong: Please try again. If it keeps happening, contact support.');
   });
 
+  // UI-18 (24 Dec 2026): a failed load was said in the pop-up and on the page; one server fault raised a pop-up for the page's filters too.
+  describe('a failed load', () => {
+    const shown = () => (Swal.fire as unknown as jasmine.Spy).calls.allArgs().map(a => a[0].titleText);
+    const fails = (path: string, status: number, said?: (e: HttpErrorResponse) => void) => {
+      http.get(`${api}/${path}`).subscribe({ error: e => said?.(e) });
+      return () => backend.expectOne(`${api}/${path}`).flush(null, { status, statusText: 'x' });
+    };
+    beforeEach(() => { jasmine.clock().install(); jasmine.clock().mockDate(new Date(Date.now() + 60_000 * ++minutes)); });
+    afterEach(() => jasmine.clock().uninstall());
+
+    it('raises the pop-up only when no page has said it', () => {
+      fails('list', 500, e => pageError(e))();
+      fails('refresh', 404, e => keepQuiet(e))();
+      jasmine.clock().tick(6000);
+      expect(shown()).toEqual([]);
+
+      fails('filters', 500)();
+      expect(shown()).toEqual([]);   // the page is given a moment
+      jasmine.clock().tick(300);
+      expect(shown()).toEqual(['Server error']);
+    });
+
+    it('is said once when the page and its filters fail together, whichever answers first', () => {
+      const list = fails('list', 500, e => pageError(e));
+      const filters = fails('filters', 500);
+      filters();
+      jasmine.clock().tick(1000);
+      expect(shown()).toEqual([]);   // the list has not answered yet
+      list();
+      jasmine.clock().tick(6000);
+      expect(shown()).toEqual([]);
+    });
+
+    it('still says what the page does not: another reason, or a failure later on', () => {
+      fails('list', 500, e => pageError(e))();
+      fails('one', 404)();
+      jasmine.clock().tick(300);
+      expect(shown()).toEqual(['Not found']);
+      jasmine.clock().tick(3000);
+      fails('details', 500)();
+      jasmine.clock().tick(300);
+      expect(shown()).toEqual(['Not found', 'Server error']);
+    });
+
+    it('does not wait for ever for a load that never answers', () => {
+      const slow = fails('slow', 500);
+      fails('filters', 500)();
+      jasmine.clock().tick(5500);
+      expect(shown()).toEqual(['Server error']);
+      slow();
+      jasmine.clock().tick(6000);
+    });
+  });
+
   it('still reports a failure of the retried call itself', async () => {
-    http.get(`${api}/a`).subscribe({ error: () => {} });
+    http.post(`${api}/a`, {}).subscribe({ error: () => {} });
     backend.expectOne(`${api}/a`).flush(null, unauthorized);
     await settle();
     backend.expectOne(refreshUrl).flush({ token: 'new' });

@@ -16,6 +16,7 @@ import Swal from 'sweetalert2';
 import { savedPageSize } from 'src/app/shared/components/pager/pager.component';
 import { apiErrorText, apiRefusalText } from 'src/app/shared/utils/api-error';
 import { Latest } from 'src/app/shared/utils/latest';
+import { pageError } from 'src/app/shared/utils/page-error';
 @Component({
   selector: 'app-quotes',
   templateUrl: './quotes.component.html',
@@ -49,7 +50,7 @@ export class QuotesComponent implements OnInit {
   page = 1;
   loading = true;
   /** The list could not be loaded: say so, rather than "no quotes". */
-  loadFailed = false;
+  loadFailed = '';
 
   business: BusinessProfile | null = null;
   states: StateRow[] = [];
@@ -217,10 +218,10 @@ export class QuotesComponent implements OnInit {
 
   load(page: number): void {
     this.loading = true;
-    this.loadFailed = false;
+    this.loadFailed = '';
     this.list.run(this.billing.quotes(this.status, this.search, page, this.pageSize), {
       next: result => { this.rows = result.items; this.total = result.total; this.page = page; this.loading = false; this.cdr.markForCheck(); },
-      error: () => { this.loading = false; this.loadFailed = true; this.cdr.markForCheck(); },
+      error: e => { this.loading = false; this.loadFailed = pageError(e); this.cdr.markForCheck(); },
     });
   }
 

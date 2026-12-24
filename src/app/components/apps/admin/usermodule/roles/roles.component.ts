@@ -24,6 +24,7 @@ interface RoleDraft {
  * the people holding that role on their very next request, with no sign-out and no deploy.
  */
 import { ClientPage } from 'src/app/shared/components/pager/pager.component';
+import { pageError } from 'src/app/shared/utils/page-error';
 @Component({
   selector: 'app-roles',
   templateUrl: './roles.component.html',
@@ -43,7 +44,7 @@ export class RolesComponent implements OnInit {
   groups: PermissionGroup[] = [];
   loading = true;
   /** The list could not be loaded: said as such, not as an empty table. */
-  failed = false;
+  failed = '';
   saving = false;
   draft: RoleDraft = this.blankDraft();
   private modalRef?: ModalRef;
@@ -74,13 +75,13 @@ export class RolesComponent implements OnInit {
 
   loadRoles(): void {
     this.loading = true;
-    this.failed = false;
+    this.failed = '';
     this.api.list().subscribe({
       next: roles => {
         this.roles = roles;
         this.loading = false;
       },
-      error: () => { this.loading = false; this.failed = true; },
+      error: e => { this.loading = false; this.failed = pageError(e); },
     });
   }
 

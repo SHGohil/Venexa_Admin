@@ -7,6 +7,7 @@ import { ToastService } from 'src/app/shared/services/toast.service';
 /** Which venues are made of which, and how much setup and clearing-up time each holds. A change is refused if it would double-sell a booking. */
 import { ClientPage } from 'src/app/shared/components/pager/pager.component';
 import { apiErrorText } from 'src/app/shared/utils/api-error';
+import { pageError } from 'src/app/shared/utils/page-error';
 @Component({
   selector: 'app-rooms',
   templateUrl: './rooms.component.html',
@@ -29,7 +30,7 @@ export class RoomsComponent implements OnInit {
   slots: string[] = [];
   loading = true;
   /** The rooms could not be loaded: said as such, not as an empty table. */
-  failed = false;
+  failed = '';
 
   editing: RoomRow | null = null;
   before = 0;
@@ -51,10 +52,10 @@ export class RoomsComponent implements OnInit {
   }
 
   load(): void {
-    this.failed = false;
+    this.failed = '';
     this.api.get().subscribe({
       next: view => { this.rooms = view.venues; this.slots = view.slotsInOrder; this.loading = false; this.cdr.markForCheck(); },
-      error: () => { this.loading = false; this.failed = !this.rooms.length; this.cdr.markForCheck(); },
+      error: e => { this.loading = false; if (!this.rooms.length) { this.failed = pageError(e); } this.cdr.markForCheck(); },
     });
   }
 

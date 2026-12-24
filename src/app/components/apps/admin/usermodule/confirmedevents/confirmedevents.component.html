@@ -35,7 +35,7 @@
     @if (reportLoading) {
       <div class="ce-pad"><div class="ui-skeleton" style="height: 160px;"></div></div>
     } @else if (reportFailed) {
-      <app-empty-state tone="error" title="The confirmed events could not be loaded" text="Please check your connection and try again."><button type="button" class="ui-btn" [disabled]="loadingMore" (click)="load(page)">Try again</button></app-empty-state>
+      <app-empty-state tone="error" title="The confirmed events could not be loaded" [text]="reportFailed"><button type="button" class="ui-btn" [disabled]="loadingMore" (click)="load(page)">Try again</button></app-empty-state>
     } @else if (!reportdata?.length) {
       @if (narrowed) {
         <app-empty-state icon="search" title="No confirmed bookings match" text="Nothing matches the guest, hall or dates chosen."><button type="button" class="ui-btn" (click)="clearFilters()">Clear the filters</button></app-empty-state>

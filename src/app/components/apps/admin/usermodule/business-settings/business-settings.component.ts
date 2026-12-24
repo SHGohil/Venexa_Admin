@@ -6,6 +6,7 @@ import { ToastService } from 'src/app/shared/services/toast.service';
 import Swal from 'sweetalert2';
 import { of, switchMap, tap } from 'rxjs';
 import { apiErrorText } from 'src/app/shared/utils/api-error';
+import { pageError } from 'src/app/shared/utils/page-error';
 
 /** The venue's own details: printed on quotes and invoices, and its state decides CGST+SGST versus IGST. */
 /**
@@ -41,7 +42,7 @@ export class BusinessSettingsComponent implements OnInit, HasUnsavedChanges {
   states: StateRow[] = [];
   loading = true;
   /** The settings could not be loaded: the form is not shown, so defaults cannot be saved over the real values. */
-  failed = false;
+  failed = '';
   saving = false;
 
   /** The logo's address (with its version), or null when there is none. */
@@ -99,7 +100,7 @@ export class BusinessSettingsComponent implements OnInit, HasUnsavedChanges {
 
   load(): void {
     this.loading = true;
-    this.failed = false;
+    this.failed = '';
     this.billing.states().subscribe(states => { this.states = states; this.cdr.markForCheck(); });
     this.billing.business(true).subscribe({
       next: b => {
@@ -116,7 +117,7 @@ export class BusinessSettingsComponent implements OnInit, HasUnsavedChanges {
         this.loading = false;
         this.cdr.markForCheck();
       },
-      error: () => { this.loading = false; this.failed = true; this.cdr.markForCheck(); },
+      error: e => { this.loading = false; this.failed = pageError(e); this.cdr.markForCheck(); },
     });
   }
 

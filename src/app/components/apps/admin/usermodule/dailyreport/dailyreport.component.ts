@@ -15,6 +15,7 @@ import { LostReason, LostReasonsService } from 'src/app/shared/services/lost-rea
 import { ClientPage } from 'src/app/shared/components/pager/pager.component';
 import { readStoredUser } from 'src/app/shared/services/auth-token';
 import { ActivatedRoute, Router } from '@angular/router';
+import { pageError } from 'src/app/shared/utils/page-error';
 @Component({
     selector: 'app-dailyreport',
     templateUrl: './dailyreport.component.html',
@@ -210,19 +211,19 @@ this.form = this.fb.group({
    * charts and the donut drew the same five numbers, with colours fixed in code.
    */
   analytics: { total: number; open: number; tentative: number; confirmed: number; lost: number } | null = null;
-  analyticsFailed = false;
+  analyticsFailed = '';
 
   getanalytics (val){
     this.year = Number(val);
     // Analytics needs dashboard.view; this page needs reports.view. Without the first, skip the call (no "Not allowed" pop-up).
     if (!this.perm.has('dashboard.view')) { this.analytics = null; return; }
-    this.analyticsFailed = false;
+    this.analyticsFailed = '';
     this.analyticsCall.run(this.todaysservice.getanalytics(val), {
       next: (apidata: any) => {
         this.analytics = { total: apidata.total, open: apidata.open, tentative: apidata.tentative, confirmed: apidata.confirmed, lost: apidata.lost };
         this.total = apidata.total;
       },
-      error: () => { this.analytics = null; this.analyticsFailed = true; },
+      error: e => { this.analytics = null; this.analyticsFailed = pageError(e); },
     });
   }
 
@@ -367,7 +368,7 @@ noofdays(val: string): number {
   /** An upcoming-events tab. The API returns only this status (0 = Open) and only today onwards. */
   getreport(id){
     this.currentstate = id;
-    this.listFailed = false;
+    this.listFailed = '';
     this.reportdata = null;
     this.searching = false;   // a date search still on its way is dropped below
     this.listCall.run(this.service.getDailyquery(id, { when: 'upcoming' }), {
@@ -377,7 +378,7 @@ noofdays(val: string): number {
         this.dateFilter();
         this.uniqueNames = this.uniqueExecutives(this.reportdata);
       },
-      error: () => { this.reportdata = []; this.filtered_data = []; this.listFailed = true; },
+      error: e => { this.reportdata = []; this.filtered_data = []; this.listFailed = pageError(e); },
     });
   }
   onNameChange(value) {
@@ -389,7 +390,7 @@ noofdays(val: string): number {
   /** The History tab: events before today, newest first. */
   fullhistory(id) {
     this.currentstate = id;
-    this.listFailed = false;
+    this.listFailed = '';
     this.reportdata = null;
     this.searching = false;   // a date search still on its way is dropped below
     this.listCall.run(this.service.getDailyquery(id, { when: 'past' }), {
@@ -404,7 +405,7 @@ noofdays(val: string): number {
           .sort((a, b) => new Date(b.eventDate).getTime() - new Date(a.eventDate).getTime());
         this.uniqueNames = this.uniqueExecutives(this.reportdata);
       },
-      error: () => { this.reportdata = []; this.filtered_data = []; this.listFailed = true; },
+      error: e => { this.reportdata = []; this.filtered_data = []; this.listFailed = pageError(e); },
     });
   }
 
@@ -429,7 +430,7 @@ noofdays(val: string): number {
     // events; the other tabs search every date, as the range search always has.
     const day = (value: any) => String(value).slice(0, 10);
     // A failed load before must not leave "could not be loaded" over the new answer; the list shows its loading state meanwhile.
-    this.listFailed = false;
+    this.listFailed = '';
     this.reportdata = null;
     this.searching = true;
     this.listCall.run(this.service.getDailyquery(this.statusid ?? 0, {
@@ -456,7 +457,7 @@ noofdays(val: string): number {
           return dateA.getTime() - dateB.getTime();
         });
       },
-      error: () => { this.searching = false; this.reportdata = []; this.filtered_data = []; this.listFailed = true; },
+      error: e => { this.searching = false; this.reportdata = []; this.filtered_data = []; this.listFailed = pageError(e); },
     });
   }
   /** A date search is on its way (the button waits, so it is not sent twice). */
@@ -570,7 +571,7 @@ geteventdetails(id: number) {
   // ---- the list: search, hall and order over the rows the tab loaded (as the executive filter always worked) ---------------------
   rangeError: string | null = null;
   /** The tab's list could not be loaded: said as such, never shown as an empty list. */
-  listFailed = false;
+  listFailed = '';
   search = '';
   hallId: number | null = null;
   sort: 'date' | 'date-desc' | 'created' = 'date';

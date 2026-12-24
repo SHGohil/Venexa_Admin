@@ -33,7 +33,7 @@
         @if (!loading && !rows.length) {
           <tbody><tr><td colspan="9">
             @if (loadFailed) {
-              <app-empty-state tone="error" title="The invoices could not be loaded" text="Please check your connection and try again."><button type="button" class="ui-btn" (click)="load(page)">Try again</button></app-empty-state>
+              <app-empty-state tone="error" title="The invoices could not be loaded" [text]="loadFailed"><button type="button" class="ui-btn" (click)="load(page)">Try again</button></app-empty-state>
             } @else if (search || status) {
               <app-empty-state icon="search" title="No invoices match" text="Try another word, or clear the filter."></app-empty-state>
             } @else {

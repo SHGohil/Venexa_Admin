@@ -11,6 +11,7 @@ import { SetupService } from 'src/app/shared/services/setup.service';
 import { InsightReport, InsightUse, InsightsService } from 'src/app/shared/services/insights.service';
 import { ReportsService } from 'src/app/shared/services/reports.service';
 import { formatValue, plural } from 'src/app/shared/utils/format';
+import { pageError } from 'src/app/shared/utils/page-error';
 import {
   Attention, Change, DAY, DashEvent, Kpi, LOADING, Load, Period, PeriodKey, addDays, change, resolvePeriod, startOfDay, ymd,
   pctText,
@@ -24,10 +25,13 @@ interface Bookings { upcoming: DashEvent[]; enquiries: DashEvent[]; tentative: D
 
 const PERIOD_KEY = 'vx-dash-period';
 
-/** The API's own words when it sent a short sentence; otherwise the fallback. */
-function apiText(err: any, fallback: string): string {
+/**
+ * What a card that could not be loaded says: `error` names the card (for the small ones, which have no heading of their own), or is the
+ * API's own short sentence; `reason` is why, for a card whose heading already says what is missing.
+ */
+function notLoaded(err: any, fallback: string): { state: 'error'; error: string; reason: string } {
   const text = typeof err?.error === 'string' ? err.error.trim() : '';
-  return text && text.length < 200 ? text : fallback;
+  return { state: 'error', error: text && !text.startsWith('<') && text.length < 200 ? text : fallback, reason: pageError(err) };
 }
 
 /**
@@ -105,7 +109,7 @@ export class DashboardDataService {
         before: this.insights.report(ymd(p.prevFrom), ymd(p.prevTo), null, ''),
       }).pipe(
         map(data => ({ state: 'ready', data }) as Load<{ now: InsightReport; before: InsightReport }>),
-        catchError(err => of({ state: 'error', error: apiText(err, 'The figures for this period could not be loaded.') } as const)),
+        catchError(err => of(notLoaded(err, 'The figures for this period could not be loaded.'))),
         startWith(LOADING),
       )),
       takeUntilDestroyed(this.destroyRef),
@@ -120,7 +124,7 @@ export class DashboardDataService {
       this.loadVenueUse();
       this.todays.getTodaysquerys().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
         next: (rows: any) => this.todaysCount.set((rows || []).length),
-        error: () => this.todaysFailed.set(true),
+        error: e => { pageError(e); this.todaysFailed.set(true); },
       });
     } else {
       this.loadYearCounts();
@@ -232,7 +236,7 @@ export class DashboardDataService {
     target.set(LOADING);
     source.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: r => target.set({ state: 'ready', data: shape(r) }),
-      error: err => target.set({ state: 'error', error: apiText(err, fallback) }),
+      error: err => target.set(notLoaded(err, fallback)),
     });
   }
 

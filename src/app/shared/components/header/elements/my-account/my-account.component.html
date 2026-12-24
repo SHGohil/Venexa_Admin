@@ -26,7 +26,7 @@
   <form (ngSubmit)="saveDetails(modal)">
    <div class="ui-modal-body ma-form">
     @if (detailsLoadFailed) {
-      <div class="ui-note ui-danger" role="alert">Your details could not be loaded. Close this and try again.</div>
+      <div class="ui-note ui-danger" role="alert">Your details could not be loaded. {{ detailsLoadFailed }}</div>
     } @else if (!details) {
       <div class="ui-skeleton" style="height: 140px;"></div>
     } @else {
@@ -72,7 +72,7 @@
     @switch (tfStep) {
       @case ('status') {
         @if (tfLoadFailed) {
-          <div class="ui-note ui-danger" role="alert">This could not be loaded. Close it and try again.</div>
+          <div class="ui-note ui-danger" role="alert">This could not be loaded. {{ tfLoadFailed }}</div>
         } @else if (!tf) {
           <div class="ui-skeleton" style="height: 120px;"></div>
         } @else if (tf.enabled) {

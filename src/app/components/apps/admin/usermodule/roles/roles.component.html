@@ -1,5 +1,5 @@
 <div class="ui-stack-lg">
-  <app-page-header title="Roles" subtitle="Named sets of permissions given to people{{ loading ? '' : ' · ' + roles.length + ' role' + (roles.length === 1 ? '' : 's') }}">
+  <app-page-header title="Roles" subtitle="Named sets of permissions given to people{{ loading || failed ? '' : ' · ' + roles.length + ' role' + (roles.length === 1 ? '' : 's') }}">
     @if (templates.length) {
       <button class="ui-btn" (click)="openStandard(standardDialog)">Add standard roles…</button>
     }
@@ -29,7 +29,7 @@
             }
           </tbody>
         } @else if (failed) {
-          <tbody><tr><td colspan="4"><app-empty-state icon="search" title="The roles could not be loaded" text="Please check your connection and try again."><button type="button" class="ui-btn" (click)="loadRoles()">Try again</button></app-empty-state></td></tr></tbody>
+          <tbody><tr><td colspan="4"><app-empty-state tone="error" title="The roles could not be loaded" [text]="failed"><button type="button" class="ui-btn" (click)="loadRoles()">Try again</button></app-empty-state></td></tr></tbody>
         } @else {
           <tbody>
             @for (role of pg.rows(roles); track role.rolesId) {

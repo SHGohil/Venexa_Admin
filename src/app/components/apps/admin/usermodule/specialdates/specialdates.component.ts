@@ -7,6 +7,7 @@ import { ToastService } from 'src/app/shared/services/toast.service';
 import Swal from 'sweetalert2';
 import { PermissionService } from 'src/app/shared/services/permission.service';
 import { apiErrorText } from 'src/app/shared/utils/api-error';
+import { pageError } from 'src/app/shared/utils/page-error';
 
 @Component({
     selector: 'app-specialdates',
@@ -40,7 +41,7 @@ export class SpecialdatesComponent implements OnInit, HasUnsavedChanges {
   calendarLoading = true;
   datesLoading = true;
   /** Either list could not be loaded: say so, and keep Save off. */
-  loadFailed = false;
+  loadFailed = '';
   saving = false;
 
   get canSave(): boolean {
@@ -49,7 +50,7 @@ export class SpecialdatesComponent implements OnInit, HasUnsavedChanges {
 
   /** Loads the year and the saved dates again after a failure. */
   reload(): void {
-    this.loadFailed = false;
+    this.loadFailed = '';
     this.getcalederdates(this.currentYear);
     this.getselecteddate();
   }
@@ -122,16 +123,16 @@ export class SpecialdatesComponent implements OnInit, HasUnsavedChanges {
         this.calenderdata = apidata;
         this.calendarLoading = false;
       },
-      error: () => {
+      error: e => {
         this.calendarLoading = false;
-        this.loadFailed = true;
+        this.loadFailed = pageError(e);
       },
     });
   }
 
   getselecteddate() {
     this.datesLoading = true;
-    this.service.specialdates().subscribe({ error: () => { this.datesLoading = false; this.loadFailed = true; }, next: (apidata: []) => {
+    this.service.specialdates().subscribe({ error: e => { this.datesLoading = false; this.loadFailed = pageError(e); }, next: (apidata: []) => {
       this.datesLoading = false;
       // Replace the list rather than appending to it. This runs again after every save,
       // and appending put each date in the array twice, so the header count doubled and

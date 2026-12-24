@@ -128,12 +128,13 @@ test.describe('new enquiry page', () => {
     await page.route(lists, route => route.abort('connectionrefused'));
     await signInQuick(page);
     await page.goto('/#/daily-query');
-    await page.locator('.swal2-confirm').click();
-    await expect(page.locator('.swal2-container')).toHaveCount(0);
 
     const panel = page.getByRole('alert').filter({ hasText: 'Some lists could not be loaded' });
     await expect(panel).toBeInViewport();
     await expect(panel).toContainText('Missing: venues, times of event and types of event.');
+    await expect(panel).toContainText('The server did not respond.');
+    await page.waitForTimeout(1000);   // the panel says it: no pop-up over the form as well (UI-18)
+    await expect(page.locator('.swal2-container')).toHaveCount(0);
     await page.locator('#phonenumber').fill(phone());
     await page.locator('#guestName').fill('E2E Still Here');
 

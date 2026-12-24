@@ -18,6 +18,7 @@ interface Shape { kind: 'circle' | 'rect' | 'dot'; x: number; y: number; w: numb
 
 /** Everything the floor team needs for one booking: run of show, tasks, roster and layout. */
 import { HasUnsavedChanges, warnOnUnload } from 'src/app/shared/guard/unsaved-changes.guard';
+import { pageError } from 'src/app/shared/utils/page-error';
 @Component({
   selector: 'app-operations-event',
   templateUrl: './operations-event.component.html',
@@ -45,7 +46,7 @@ export class OperationsEventComponent implements OnInit, HasUnsavedChanges {
   /** People who can be given work here: switched on, and able to open Day Operations (GAP-08). */
   people: OpsPerson[] = [];
   loading = true;
-  failed = false;
+  failed = '';
   tab: 'run' | 'tasks' | 'staff' | 'layout' = 'run';
   saving = false;
 
@@ -75,7 +76,7 @@ export class OperationsEventComponent implements OnInit, HasUnsavedChanges {
       this.eventId = id;
       this.pack = null;
       this.loading = true;
-      this.failed = false;
+      this.failed = '';
       this.cdr.markForCheck();
       this.load();
     });
@@ -114,7 +115,7 @@ export class OperationsEventComponent implements OnInit, HasUnsavedChanges {
     const id = this.eventId;
     this.api.pack(id).subscribe({
       next: p => { if (id !== this.eventId) { return; } this.apply(p, saved); this.loading = false; this.cdr.markForCheck(); },
-      error: () => { this.failed = true; this.loading = false; this.cdr.markForCheck(); },
+      error: e => { this.failed = pageError(e, 'It may have been deleted, or you may not be allowed to see it.'); this.loading = false; this.cdr.markForCheck(); },
     });
   }
 

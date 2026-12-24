@@ -10,7 +10,8 @@ function iso(d: Date): string { return `${d.getFullYear()}-${pad(d.getMonth() + 
 /** What goes to the accountant: pick the days, see what is in them, download a Tally file or a spreadsheet. */
 import { ClientPage } from 'src/app/shared/components/pager/pager.component';
 import { Latest } from 'src/app/shared/utils/latest';
-import { apiErrorText, apiErrorTextAsync } from 'src/app/shared/utils/api-error';
+import { apiErrorTextAsync } from 'src/app/shared/utils/api-error';
+import { pageError } from 'src/app/shared/utils/page-error';
 @Component({
   selector: 'app-accounting',
   templateUrl: './accounting.component.html',
@@ -83,7 +84,7 @@ export class AccountingComponent implements OnInit {
     this.error = null;
     this.check$.run(this.api.preview(this.from, this.to), {   // the answer for the dates chosen last (review UI-9)
       next: p => { this.preview = p; this.loading = false; this.cdr.markForCheck(); },
-      error: e => { this.preview = null; this.loading = false; this.error = apiErrorText(e, 'These days could not be checked.'); this.cdr.markForCheck(); },
+      error: e => { this.preview = null; this.loading = false; this.error = pageError(e); this.cdr.markForCheck(); },
     });
   }
 

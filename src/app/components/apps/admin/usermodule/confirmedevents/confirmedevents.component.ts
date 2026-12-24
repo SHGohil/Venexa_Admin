@@ -7,6 +7,7 @@ import { ReportsService } from 'src/app/shared/services/reports.service';
 import { EventDataService } from 'src/app/shared/services/event-data.service';
 import { savedPageSize } from 'src/app/shared/components/pager/pager.component';
 import { Latest } from 'src/app/shared/utils/latest';
+import { pageError } from 'src/app/shared/utils/page-error';
 @Component({
     selector: 'app-confirmedevents',
     templateUrl: './confirmedevents.component.html',
@@ -46,7 +47,7 @@ export class ConfirmedeventsComponent implements OnInit {
   viewdails: any = null;
   reportLoading = true;
   /** The list could not be loaded: say so, rather than "no confirmed bookings". Cleared when an answer arrives, so a retry keeps it on screen meanwhile. */
-  reportFailed = false;
+  reportFailed = '';
   total = 0;
   page = 1;
   loadingMore = false;
@@ -92,12 +93,12 @@ geteventdetails(id: number, row?: any) {
         this.total = total;
         this.page = page;
         this.reportLoading = false;
-        this.reportFailed = false;
+        this.reportFailed = '';
         this.loadingMore = false;
       },
-      error: () => {
+      error: e => {
         this.reportLoading = false;
-        this.reportFailed = true;
+        this.reportFailed = pageError(e);
         this.loadingMore = false;
       }
     });

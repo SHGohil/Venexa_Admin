@@ -128,7 +128,7 @@
         <ng-container *ngTemplateOutlet="legend"></ng-container>
       </section>
     } @else if (monthFailed) {
-      <div class="ui-card"><app-empty-state tone="error" title="This month could not be loaded" text="Nothing can be said about these days until it loads."><button type="button" class="ui-btn" (click)="retryMonth()">Try again</button></app-empty-state></div>
+      <div class="ui-card"><app-empty-state tone="error" title="This month could not be loaded" [text]="monthFailed + ' Nothing can be said about these days until it loads.'"><button type="button" class="ui-btn" (click)="retryMonth()">Try again</button></app-empty-state></div>
     } @else {
       <div class="ui-skeleton" style="height: 320px; border-radius: var(--radius-card, var(--r-lg));"></div>
     }
@@ -141,7 +141,7 @@
         <div class="ui-skeleton" style="height: 260px;"></div>
       } @else if (weekFailed) {
         <div class="ui-note ui-danger cal-fail" role="alert">
-          The week could not be loaded, so nothing can be said about these days.
+          The week could not be loaded, so nothing can be said about these days. {{ weekFailed }}
           <button type="button" class="ui-btn ui-btn-sm" (click)="loadWeek()">Try again</button>
         </div>
       } @else {
@@ -190,7 +190,7 @@
   <!-- ===== agenda: the month as a list (the phone's default) ===== -->
   @if (view === 'agenda') {
     @if (!onecalendarData && monthFailed) {
-      <div class="ui-card"><app-empty-state tone="error" title="This month could not be loaded" text="Nothing can be said about these days until it loads."><button type="button" class="ui-btn" (click)="retryMonth()">Try again</button></app-empty-state></div>
+      <div class="ui-card"><app-empty-state tone="error" title="This month could not be loaded" [text]="monthFailed + ' Nothing can be said about these days until it loads.'"><button type="button" class="ui-btn" (click)="retryMonth()">Try again</button></app-empty-state></div>
     } @else if (!onecalendarData) {
       <div class="ui-skeleton" style="height: 240px; border-radius: var(--radius-card, var(--r-lg));"></div>
     } @else if (!agendaDays.length && !earlierDays) {
@@ -264,7 +264,7 @@
             </table>
           </div>
         } @else if (daySlotsFailed) {
-          <p class="ui-note ui-danger cal-daypanel-help" role="alert">Which slots are free could not be loaded. <button type="button" class="ui-btn ui-btn-sm" (click)="loadDaySlots(selectedDay)">Try again</button></p>
+          <p class="ui-note ui-danger cal-daypanel-help" role="alert">Which slots are free could not be loaded. {{ daySlotsFailed }} <button type="button" class="ui-btn ui-btn-sm" (click)="loadDaySlots(selectedDay)">Try again</button></p>
         } @else if (!daySlots) {
           <div class="ui-skeleton cal-daypanel-help" style="height: 96px;"></div>
         }
@@ -275,7 +275,7 @@
             <ng-container *ngTemplateOutlet="dayCol; context: { label: nextDate, events: eventdatedata.nextDateEvents, current: false }"></ng-container>
           </div>
         } @else if (dayFailed) {
-          <p class="ui-note ui-danger cal-daypanel-help cal-days-failed" role="alert">The bookings of this day could not be loaded. <button type="button" class="ui-btn ui-btn-sm" (click)="getoncedatedata(currentdateselected)">Try again</button></p>
+          <p class="ui-note ui-danger cal-daypanel-help cal-days-failed" role="alert">The bookings of this day could not be loaded. {{ dayFailed }} <button type="button" class="ui-btn ui-btn-sm" (click)="getoncedatedata(currentdateselected)">Try again</button></p>
         } @else {
           <div class="cal-days" aria-hidden="true">
             <div class="ui-skeleton cal-day-skel"></div><div class="ui-skeleton cal-day-skel cal-day-is-current"></div><div class="ui-skeleton cal-day-skel"></div>

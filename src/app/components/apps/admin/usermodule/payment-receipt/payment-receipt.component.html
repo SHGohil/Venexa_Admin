@@ -1,7 +1,7 @@
 @if (loading) {
   <div class="ui-skeleton" style="height: 320px; border-radius: var(--r-lg);"></div>
 } @else if (failed || !receipt || !business) {
-  <div class="ui-card ui-empty"><strong>This receipt could not be opened.</strong></div>
+  <div class="ui-card"><app-empty-state tone="error" title="This receipt could not be opened" [text]="failed"></app-empty-state></div>
 } @else {
   <div class="qp-actions no-print">
     <div class="ui-docbar-id">

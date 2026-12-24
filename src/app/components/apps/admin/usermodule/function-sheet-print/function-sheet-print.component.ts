@@ -4,6 +4,7 @@ import { ActivatedRoute } from '@angular/router';
 import { forkJoin, map, of, switchMap } from 'rxjs';
 import { BillingService, Letterhead } from 'src/app/shared/services/billing.service';
 import { FunctionSheetsService, IssuedSheet, SheetBooking, SheetContent, SheetDetail } from 'src/app/shared/services/function-sheets.service';
+import { pageError } from 'src/app/shared/utils/page-error';
 
 interface MenuSection {
   name: string;
@@ -33,7 +34,7 @@ export class FunctionSheetPrintComponent implements OnInit {
   booking: SheetBooking | null = null;
   issued: IssuedSheet | null = null;
   loading = true;
-  failed = false;
+  failed = '';
   eventId = 0;
   private readonly destroyRef = inject(DestroyRef);
 
@@ -48,7 +49,7 @@ export class FunctionSheetPrintComponent implements OnInit {
   private load(id: number, wanted: number): void {
     this.eventId = id;
     this.loading = true;
-    this.failed = false;
+    this.failed = '';
     forkJoin({
       detail: this.sheets.get(this.eventId),
       // The letterhead, not the business profile: that needs quotes.view, which the Operations and Floor staff who print sheets lack.
@@ -65,7 +66,7 @@ export class FunctionSheetPrintComponent implements OnInit {
         this.loading = false;
         this.cdr.markForCheck();
       },
-      error: () => { this.failed = true; this.loading = false; this.cdr.markForCheck(); },
+      error: e => { this.failed = pageError(e, 'It may have been deleted, or you may not be allowed to see it.'); this.loading = false; this.cdr.markForCheck(); },
     });
   }
 

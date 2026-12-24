@@ -15,6 +15,7 @@ import { LeadSource, LeadSourcesService } from 'src/app/shared/services/lead-sou
 import { LostReason, LostReasonsService } from 'src/app/shared/services/lost-reasons.service';
 import { readStoredUser } from 'src/app/shared/services/auth-token';
 import { BookingHistoryService } from 'src/app/shared/services/booking-history.service';
+import { pageError } from 'src/app/shared/utils/page-error';
 
 @Component({
     selector: 'app-calenderdates',
@@ -125,7 +126,7 @@ export class CalenderdatesComponent implements OnInit {
   /** The chosen day's bookings with the day before and after; null until they arrive. */
   eventdatedata: any = null;
   /** The chosen day's bookings could not be loaded: the panel says so and offers to try again. */
-  dayFailed = false;
+  dayFailed = '';
   currentdateselected: any;
   years: number[] = [];
   constructor() 
@@ -217,7 +218,7 @@ getonecaledetdata(month){
  */
 private readonly monthRequests$ = new Subject<{ year: number; month: number; reveal: boolean }>();
 /** The month could not be loaded: the grid and agenda say so instead of showing the month before under the new label. */
-monthFailed = false;
+monthFailed = '';
 /** Which month onecalendarData holds ("2026-12"), and the last request, for Try again. */
 private shownMonthKey = '';
 private lastMonthRequest: { year: number; month: number; reveal: boolean } | null = null;
@@ -227,11 +228,11 @@ private applyLatestMonth(): void {
       const key = `${r.year}-${r.month}`;
       // Another month: drop the one on screen, so a slow or failed answer never leaves last month's bookings under this label.
       if (key !== this.shownMonthKey) this.onecalendarData = null;
-      this.monthFailed = false;
+      this.monthFailed = '';
       this.lastMonthRequest = r;
       return this.calendarService.onecalenderdates(r.year, r.month).pipe(
         map(data => ({ data, reveal: r.reveal, key })),
-        catchError(() => { this.monthFailed = true; return EMPTY; }),
+        catchError(e => { this.monthFailed = pageError(e); return EMPTY; }),
       );
     }),
     takeUntilDestroyed(this.destroyRef),
@@ -522,15 +523,15 @@ private applyLatestMonth(): void {
    * are setup time). The panel listed the bookings but never said what was still free (review, UI improvement 4).
    */
   daySlots: DaySlots | null = null;
-  daySlotsFailed = false;
+  daySlotsFailed = '';
   private readonly daySlotsCall = new Latest();
 
   loadDaySlots(day: string): void {
     this.daySlots = null;
-    this.daySlotsFailed = false;
+    this.daySlotsFailed = '';
     this.daySlotsCall.run(this.calendarService.daySlots(day), {
       next: d => { this.daySlots = d; },
-      error: () => { this.daySlotsFailed = true; },
+      error: e => { this.daySlotsFailed = pageError(e); },
     });
   }
 
@@ -542,8 +543,8 @@ private applyLatestMonth(): void {
   readonly slotWord: Record<DaySlotState, string> = { booked: 'Booked', held: 'On hold', free: 'Free' };
 
   getoncedatedata(date){
-    this.dayFailed = false;
-    this.dayPanel.run(this.calendarService.currentdateevents(date), { error: () => { this.eventdatedata = null; this.dayFailed = true; }, next: (apidata: any = [])=>{
+    this.dayFailed = '';
+    this.dayPanel.run(this.calendarService.currentdateevents(date), { error: e => { this.eventdatedata = null; this.dayFailed = pageError(e); }, next: (apidata: any = [])=>{
       this.eventdatedata = apidata;
       // if(this.eventdatedata.previousDateEvents[0]?.eventDate)
         this.eventdatedata.currentDateEvents = this.sortEventsByStatus(this.eventdatedata.currentDateEvents, this.customOrder); 
@@ -630,7 +631,7 @@ private applyLatestMonth(): void {
   weekDays: any[] = [];
   weekVenues: any[] = [];
   weekLoading = false;
-  weekFailed = false;
+  weekFailed = '';
   private readonly storeKey = 'vx.calendar';
 
   /** Restores the person's last view and hall filter; a phone starts on the agenda, where a 31-column grid is unreadable. */
@@ -713,7 +714,7 @@ private applyLatestMonth(): void {
     const months = [[start.getFullYear(), start.getMonth() + 1]];
     if (end.getMonth() !== start.getMonth()) months.push([end.getFullYear(), end.getMonth() + 1]);
     this.weekLoading = true;
-    this.weekFailed = false;
+    this.weekFailed = '';
     this.weekRequests$.next({ start, end, months });
   }
 
@@ -723,12 +724,12 @@ private applyLatestMonth(): void {
     this.weekRequests$.pipe(
       switchMap(({ start, end, months }) => forkJoin(months.map(([y, m]) => this.calendarService.onecalenderdates(y, m))).pipe(
         map((answers: any[]) => ({ start, end, answers })),
-        catchError(() => of(null)),
+        catchError(e => of(pageError(e))),
       )),
       takeUntilDestroyed(this.destroyRef),
     ).subscribe(week => {
       this.weekLoading = false;
-      if (!week) { this.weekFailed = true; this.weekDays = []; return; }
+      if (typeof week === 'string') { this.weekFailed = week; this.weekDays = []; return; }
       const from = this.dayKey(week.start);
       const to = this.dayKey(week.end);
       this.weekDays = week.answers.flatMap(a => a?.days ?? []).filter((d: any) => this.dayKey(d.date) >= from && this.dayKey(d.date) <= to);

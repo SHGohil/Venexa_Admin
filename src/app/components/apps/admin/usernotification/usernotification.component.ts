@@ -5,6 +5,7 @@ import { ModalService } from 'src/app/shared/services/modal.service';
 import {NotificationService } from '../../../../shared/services/notification.service'
 import { PermissionService } from 'src/app/shared/services/permission.service';
 import { ClientPage } from 'src/app/shared/components/pager/pager.component';
+import { pageError } from 'src/app/shared/utils/page-error';
 @Component({
     selector: 'app-usernotification',
     templateUrl: './usernotification.component.html',
@@ -27,9 +28,9 @@ export class UsernotificationComponent implements OnInit {
   viewdetails: any;
   notificationLoading = true;
   /** The list could not be loaded: say so, rather than "Nothing new". */
-  notificationFailed = false;
+  notificationFailed = '';
   /** The booking behind the opened notice could not be loaded. */
-  detailFailed = false;
+  detailFailed = '';
   /** The notice whose booking is loading, so a slow answer for one opened earlier is ignored. */
   openEventId: number | null = null;
 
@@ -69,7 +70,7 @@ export class UsernotificationComponent implements OnInit {
   }
 
   geteventdetails(id: number) {
-    this.detailFailed = false;
+    this.detailFailed = '';
     if (this.cannotSeeBookings) return;
     this.notification.getEventdetail(id).subscribe({
       next: (apidata: any) => {
@@ -77,9 +78,9 @@ export class UsernotificationComponent implements OnInit {
         this.viewdetails = apidata;
         this.cdr.markForCheck();
       },
-      error: () => {
+      error: e => {
         if (id !== this.openEventId) return;
-        this.detailFailed = true;
+        this.detailFailed = pageError(e);
         this.cdr.markForCheck();
       },
     });
@@ -87,15 +88,15 @@ export class UsernotificationComponent implements OnInit {
 
   
   getNotificationData() {
-    this.notificationFailed = false;
+    this.notificationFailed = '';
     this.notification.getnotification().subscribe({
       next: apiData => {
         this.usernotificationData = Array.isArray(apiData) ? apiData : [];
         this.notificationLoading = false;
       },
-      error: () => {
+      error: e => {
         this.notificationLoading = false;
-        this.notificationFailed = !this.usernotificationData.length;
+        if (!this.usernotificationData.length) { this.notificationFailed = pageError(e); }
       },
     });
   }

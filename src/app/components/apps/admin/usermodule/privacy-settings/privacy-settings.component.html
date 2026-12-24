@@ -61,8 +61,7 @@
     </div>
   } @else {
     <div class="ui-card ps-failed">
-      <app-empty-state icon="search" title="The privacy settings could not be loaded" text="Nothing is shown, so nothing can be saved over them by mistake."><button type="button" class="ui-btn" (click)="load()">Try again</button></app-empty-state>
-      <p class="ui-err ps-err-line" role="alert">{{ error }}</p>
+      <app-empty-state tone="error" title="The privacy settings could not be loaded" [text]="error + ' Nothing is shown, so nothing can be saved over them by mistake.'"><button type="button" class="ui-btn" (click)="load()">Try again</button></app-empty-state>
     </div>
   }
 
@@ -82,7 +81,7 @@
       @if (due === null) {
         <div class="ps-pad"><div class="ui-skeleton" style="height: 90px;"></div></div>
       } @else if (dueFailed) {
-        <app-empty-state icon="search" title="The list could not be loaded" text="Please try again."><button type="button" class="ui-btn" (click)="loadDue()">Try again</button></app-empty-state>
+        <app-empty-state tone="error" title="The list could not be loaded" [text]="dueFailed"><button type="button" class="ui-btn" (click)="loadDue()">Try again</button></app-empty-state>
       } @else if (!due.length) {
         <app-empty-state icon="shield" title="Nothing is past its time" text="Customers and enquiries appear here once they are older than the periods above."></app-empty-state>
       } @else {

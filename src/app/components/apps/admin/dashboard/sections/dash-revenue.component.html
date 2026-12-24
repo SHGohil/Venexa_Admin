@@ -19,7 +19,7 @@
       <div class="ui-skeleton db-sk-chart"></div>
     }
     @case ('error') {
-      <app-empty-state icon="trending" title="Revenue could not be loaded" [text]="$any(report()).error">
+      <app-empty-state tone="error" icon="trending" title="Revenue could not be loaded" [text]="$any(report()).reason">
         <button type="button" class="ui-btn ui-btn-sm" (click)="retry.emit()">Try again</button>
       </app-empty-state>
     }

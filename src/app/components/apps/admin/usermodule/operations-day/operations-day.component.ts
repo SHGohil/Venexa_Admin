@@ -5,6 +5,7 @@ import { ToastService } from 'src/app/shared/services/toast.service';
 import Swal from 'sweetalert2';
 import { Latest } from 'src/app/shared/utils/latest';
 import { apiErrorText } from 'src/app/shared/utils/api-error';
+import { keepQuiet, pageError } from 'src/app/shared/utils/page-error';
 
 function pad(n: number): string { return String(n).padStart(2, '0'); }
 function iso(d: Date): string { return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; }
@@ -28,7 +29,7 @@ export class OperationsDayComponent implements OnInit, OnDestroy {
   mine = false;
   data: OpsDay | null = null;
   loading = true;
-  failed = false;
+  failed = '';
   busy = new Set<number>();
   /** The clock, for the Now / Next marks on today's run of show. The API keeps no progress for a line. */
   nowHm = hm(new Date());
@@ -59,7 +60,7 @@ export class OperationsDayComponent implements OnInit, OnDestroy {
     this.lastRefresh = nowMs;
     this.day.run(this.api.day(this.date, this.mine), {
       next: d => { this.data = d; this.updatedAt = new Date(); this.cdr.markForCheck(); },
-      error: () => {},
+      error: e => keepQuiet(e),
     });
   }
 
@@ -73,10 +74,10 @@ export class OperationsDayComponent implements OnInit, OnDestroy {
     // rather than stand under the new date until it answers (review UI-8). A refresh of the same day keeps them.
     if (this.data && this.data.date.slice(0, 10) !== this.date) { this.data = null; }
     this.loading = !this.data;
-    this.failed = false;
+    this.failed = '';
     this.day.run(this.api.day(this.date, this.mine), {
       next: d => { this.data = d; this.loading = false; this.updatedAt = new Date(); this.cdr.markForCheck(); },
-      error: () => { this.loading = false; this.failed = true; this.cdr.markForCheck(); },
+      error: e => { this.loading = false; this.failed = pageError(e); this.cdr.markForCheck(); },
     });
     this.lastRefresh = Date.now();
   }

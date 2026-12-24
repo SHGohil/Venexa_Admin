@@ -13,6 +13,7 @@ import { telHref, waHref } from 'src/app/shared/utils/phone-links';
 import { savedPageSize } from 'src/app/shared/components/pager/pager.component';
 import { apiErrorText } from 'src/app/shared/utils/api-error';
 import { Latest } from 'src/app/shared/utils/latest';
+import { pageError } from 'src/app/shared/utils/page-error';
 @Component({
   selector: 'app-followups',
   templateUrl: './followups.component.html',
@@ -37,7 +38,7 @@ export class FollowupsComponent implements OnInit {
   page = 1;
   loading = true;
   /** The list could not be loaded: say so, rather than "nothing due". */
-  loadFailed = false;
+  loadFailed = '';
   summary: FollowUpSummary | null = null;
 
   /** The follow-up open in a dialog. */
@@ -90,7 +91,7 @@ export class FollowupsComponent implements OnInit {
 
   load(page: number): void {
     this.loading = true;
-    this.loadFailed = false;
+    this.loadFailed = '';
     this.summaryCall.run(this.followUps.summary(), { next: s => { this.summary = s; this.cdr.markForCheck(); }, error: () => {} });
     this.listCall.run(this.followUps.list(this.view, page, this.pageSize), {
       next: result => {
@@ -100,9 +101,9 @@ export class FollowupsComponent implements OnInit {
         this.loading = false;
         this.cdr.markForCheck();
       },
-      error: () => {
+      error: e => {
         this.loading = false;
-        this.loadFailed = true;
+        this.loadFailed = pageError(e);
         this.cdr.markForCheck();
       },
     });

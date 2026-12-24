@@ -1,7 +1,7 @@
 @if (loading) {
   <div class="ui-skeleton" style="height: 360px; border-radius: var(--r-lg);"></div>
 } @else if (failed || !detail) {
-  <div class="ui-card"><app-empty-state icon="search" title="This function sheet could not be opened" text="The booking may have been deleted, or you may not be allowed to see it.">
+  <div class="ui-card"><app-empty-state tone="error" title="This function sheet could not be opened" [text]="failed">
     <a class="ui-btn" routerLink="/function-sheets">All function sheets</a>
   </app-empty-state></div>
 } @else {

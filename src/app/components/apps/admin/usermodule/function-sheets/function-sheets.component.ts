@@ -9,6 +9,7 @@ function iso(date: Date): string {
 
 /** Confirmed events in a window of dates, each with the state of its function sheet. */
 import { ClientPage } from 'src/app/shared/components/pager/pager.component';
+import { pageError } from 'src/app/shared/utils/page-error';
 @Component({
   selector: 'app-function-sheets',
   templateUrl: './function-sheets.component.html',
@@ -29,7 +30,7 @@ export class FunctionSheetsComponent implements OnInit {
   /** The rows the chosen group shows; set on load and when the group changes, never rebuilt by a getter. */
   shown: SheetListRow[] = [];
   loading = true;
-  failed = false;
+  failed = '';
   private group = 'all';
 
   /** Groups of the states the API sends. "Needs attention" is Not started or Needs reissue, as in the subtitle. */
@@ -43,10 +44,10 @@ export class FunctionSheetsComponent implements OnInit {
 
   load(): void {
     this.loading = true;
-    this.failed = false;
+    this.failed = '';
     this.sheets.list(this.from, this.to).subscribe({
       next: rows => { this.rows = rows; this.refilter(); this.loading = false; this.cdr.markForCheck(); },
-      error: () => { this.rows = []; this.refilter(); this.failed = true; this.loading = false; this.cdr.markForCheck(); },
+      error: e => { this.rows = []; this.refilter(); this.failed = pageError(e); this.loading = false; this.cdr.markForCheck(); },
     });
   }
 

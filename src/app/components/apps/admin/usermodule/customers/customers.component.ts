@@ -15,6 +15,7 @@ import { Router } from '@angular/router';
 import { savedPageSize } from 'src/app/shared/components/pager/pager.component';
 import { ClientPage } from 'src/app/shared/components/pager/pager.component';
 import { apiErrorText, apiErrorTextAsync } from 'src/app/shared/utils/api-error';
+import { pageError } from 'src/app/shared/utils/page-error';
 
 /** The digits of a phone number, to tell whether a save changed it (the API decides what the number really is). */
 function digitsOf(phone: string | null | undefined): string {
@@ -60,7 +61,7 @@ export class CustomersComponent implements OnInit {
   search = '';
   loading = true;
   /** The list could not be loaded: say so, rather than "no customers". */
-  loadFailed = false;
+  loadFailed = '';
 
   /** The customer open in the dialog, or null when adding a new one. */
   detail: CustomerDetail | null = null;
@@ -101,12 +102,12 @@ export class CustomersComponent implements OnInit {
     this.pageRequests$.pipe(
       switchMap(page => this.customers.list(this.search, page, this.pageSize).pipe(
         map(result => ({ page, result })),
-        catchError(() => of(null)),
+        catchError(e => of(pageError(e))),
       )),
       takeUntilDestroyed(this.destroyRef),
     ).subscribe(answer => {
-      this.loadFailed = !answer;
-      if (answer) {
+      this.loadFailed = typeof answer === 'string' ? answer : '';
+      if (typeof answer !== 'string') {
         this.rows = answer.result.items;
         this.total = answer.result.total;
         this.page = answer.page;
@@ -130,7 +131,7 @@ export class CustomersComponent implements OnInit {
 
   load(page: number): void {
     this.loading = true;
-    this.loadFailed = false;
+    this.loadFailed = '';
     this.pageRequests$.next(page);
   }
 
@@ -140,9 +141,9 @@ export class CustomersComponent implements OnInit {
   openCustomer(row: CustomerRow, dialog): void {
     if (this.opening) { return; }
     this.opening = true;
-    this.customers.get(row.customerId).subscribe({ error: () => {
+    this.customers.get(row.customerId).subscribe({ error: e => {
       this.opening = false;
-      this.toast.error('Could not open the customer', 'Please try again.');
+      this.toast.error('Could not open the customer', pageError(e));
     }, next: detail => {
       this.opening = false;
       this.detail = detail; this.epg.reset();

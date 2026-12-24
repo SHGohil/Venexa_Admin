@@ -5,7 +5,7 @@
     @if (loading) {
       <div class="ui-skeleton" style="height: 40px;"></div>
     } @else if (loadFailed) {
-      <p class="ui-small ui-err ef-none" role="alert">The follow-ups could not be loaded. <button type="button" class="ui-btn ui-btn-sm ui-btn-ghost" (click)="load()">Try again</button></p>
+      <p class="ui-small ui-err ef-none" role="alert">The follow-ups could not be loaded. {{ loadFailed }} <button type="button" class="ui-btn ui-btn-sm ui-btn-ghost" (click)="load()">Try again</button></p>
     } @else if (!rows.length) {
       <p class="ui-small ui-faint ef-none">Nothing planned yet.</p>
     } @else {

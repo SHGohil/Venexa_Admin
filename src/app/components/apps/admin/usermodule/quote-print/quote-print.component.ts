@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit, inject }
 import { ActivatedRoute } from '@angular/router';
 import { forkJoin } from 'rxjs';
 import { BillingService, BusinessProfile, QuoteDetail } from 'src/app/shared/services/billing.service';
+import { pageError } from 'src/app/shared/utils/page-error';
 
 /** A quote laid out as a document, for printing or saving as a PDF from the browser's print dialog. */
 @Component({
@@ -19,13 +20,13 @@ export class QuotePrintComponent implements OnInit {
   quote: QuoteDetail | null = null;
   business: BusinessProfile | null = null;
   loading = true;
-  failed = false;
+  failed = '';
 
   ngOnInit(): void {
     const id = Number(this.route.snapshot.paramMap.get('id'));
     forkJoin({ quote: this.billing.quote(id, true), business: this.billing.business(true) }).subscribe({
       next: ({ quote, business }) => { this.quote = quote; this.business = business; this.loading = false; this.cdr.markForCheck(); },
-      error: () => { this.failed = true; this.loading = false; this.cdr.markForCheck(); },
+      error: e => { this.failed = pageError(e, 'It may have been deleted, or you may not be allowed to see it.'); this.loading = false; this.cdr.markForCheck(); },
     });
   }
 

@@ -10,6 +10,7 @@ import { SESSION_ENDED, SessionService, isSignInPage } from '../services/session
 import { SKIP_GLOBAL_ERROR } from './http-error.context';
 import { PermissionService } from '../services/permission.service';
 import { apiErrorText } from '../utils/api-error';
+import { faultReference, isHandled, isServerWide, pageSaidSince } from '../utils/page-error';
 
 /**
  * Attaches the bearer token to every call to our own API, renews the session on
@@ -23,7 +24,8 @@ import { apiErrorText } from '../utils/api-error';
  * application code only 8 passed an error callback, so a failed request left
  * the user looking at an empty table or a spinner that never resolved, with
  * nothing logged. Handling it here covers every call rather than 62 call sites.
- * Callers that show their own message opt out with skipGlobalErrorDialog().
+ * Callers that show their own message opt out with skipGlobalErrorDialog(); a page that could not load says why with pageError(),
+ * which does the same.
  */
 @Injectable()
 export class AuthInterceptor implements HttpInterceptor {
@@ -57,6 +59,8 @@ export class AuthInterceptor implements HttpInterceptor {
     }
 
     const askedFrom = this.router.url;
+    const isLoad = isOwnApi && req.method === 'GET';
+    if (isLoad) { this.loads++; }
 
     return next.handle(req).pipe(
       catchError((error: HttpErrorResponse) => {
@@ -68,7 +72,7 @@ export class AuthInterceptor implements HttpInterceptor {
               next.handle(req.clone({ setHeaders: { Authorization: `Bearer ${newToken}` } })).pipe(
                 catchError((retryError: HttpErrorResponse) => {
                   if (retryError.status === 401) { return this.sessionEnded(retryError, req, askedFrom); }
-                  this.report(retryError, req.context.get(SKIP_GLOBAL_ERROR));
+                  this.failed(retryError, req);
                   return throwError(() => retryError);
                 })
               )
@@ -82,11 +86,12 @@ export class AuthInterceptor implements HttpInterceptor {
           if (error.status === 403) {
             void this.injector.get(PermissionService).refreshIfOlderThan(10_000);
           }
-          this.report(error, req.context.get(SKIP_GLOBAL_ERROR));
+          this.failed(error, req);
         }
 
         return throwError(() => error);
-      })
+      }),
+      finalize(() => { if (isLoad) { this.loads--; } })
     );
   }
 
@@ -148,19 +153,37 @@ export class AuthInterceptor implements HttpInterceptor {
     );
   }
 
-  private report(error: HttpErrorResponse, callerHandlesIt: boolean): void {
-    // A 401 that gets here is the sign-in's own (sessionEnded took the others): the sign-in card says it.
-    if (error.status === 401 || callerHandlesIt) {
-      return;
-    }
+  /** Loads on their way to our API. */
+  private loads = 0;
 
-    // A fault on the server carries the request's trace id (T40): shown so a person can quote it, and support can find the log lines.
-    const trace = error.status >= 500 ? (error.headers?.get('X-Trace-Id') ?? (error.error as any)?.traceId ?? null) : null;
+  private failed(error: HttpErrorResponse, req: HttpRequest<unknown>): void {
+    // A 401 that gets here is the sign-in's own (sessionEnded took the others): the sign-in card says it.
+    if (error.status === 401 || req.context.get(SKIP_GLOBAL_ERROR)) { return; }
+    if (req.method === 'GET') { this.reportLoad(error); } else { this.report(error); }
+  }
+
+  /**
+   * A failed load waits a moment, so that the page can say it itself (`pageError`); the pop-up is for what no page says. When the
+   * server is the trouble, one message is enough: a page's list, its filters and its counts fail together, so once the page has said
+   * it, no pop-up follows for the rest. That is known when the page's loads have all answered (UI-18, 24 Dec 2026).
+   */
+  private reportLoad(error: HttpErrorResponse, failedAt = Date.now()): void {
+    setTimeout(() => {
+      if (isHandled(error)) { return; }
+      if (isServerWide(error)) {
+        if (pageSaidSince(failedAt - 1500)) { return; }
+        if (this.loads > 0 && Date.now() - failedAt < 5000) { this.reportLoad(error, failedAt); return; }
+      }
+      this.report(error);
+    }, 250);
+  }
+
+  private report(error: HttpErrorResponse): void {
     Swal.fire({
       icon: 'error',
       titleText: this.titleFor(error),
       text: this.messageFor(error),
-      footer: trace && /^[0-9a-f]{32}$/i.test(trace) ? `Reference ${trace}: quote it if you report this.` : undefined,
+      footer: faultReference(error) ?? undefined,
     });
   }
 

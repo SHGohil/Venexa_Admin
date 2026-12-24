@@ -1,11 +1,11 @@
 <div class="ui-stack-lg">
-  <app-page-header title="Change Requests" subtitle="{{ changerequestLoading ? '' : changerequestdata.length + ' pending request' + (changerequestdata.length === 1 ? '' : 's') }}"></app-page-header>
+  <app-page-header title="Change Requests" subtitle="{{ changerequestLoading || changerequestFailed ? '' : changerequestdata.length + ' pending request' + (changerequestdata.length === 1 ? '' : 's') }}"></app-page-header>
 
   <section class="ui-card cr-card" aria-label="Pending change requests">
     @if (changerequestLoading) {
       <div class="cr-pad"><div class="ui-skeleton" style="height: 140px;"></div></div>
     } @else if (changerequestFailed) {
-      <app-empty-state tone="error" title="The change requests could not be loaded" text="Please check your connection and try again."><button type="button" class="ui-btn" (click)="getspecialdates()">Try again</button></app-empty-state>
+      <app-empty-state tone="error" title="The change requests could not be loaded" [text]="changerequestFailed"><button type="button" class="ui-btn" (click)="getspecialdates()">Try again</button></app-empty-state>
     } @else if (!changerequestdata?.length) {
       <app-empty-state icon="check-circle" title="Nothing waiting for approval" text="When someone whose changes need approval edits a booking or asks to move one, the request waits here."></app-empty-state>
     } @else {
@@ -45,7 +45,7 @@
     @if (recentLoading) {
       <div class="cr-pad"><div class="ui-skeleton" style="height: 80px;"></div></div>
     } @else if (recentFailed) {
-      <app-empty-state tone="error" title="The decided requests could not be loaded" text="Please check your connection and try again."><button type="button" class="ui-btn" (click)="loadRecent()">Try again</button></app-empty-state>
+      <app-empty-state tone="error" title="The decided requests could not be loaded" [text]="recentFailed"><button type="button" class="ui-btn" (click)="loadRecent()">Try again</button></app-empty-state>
     } @else if (!recentDecided.length) {
       <app-empty-state icon="clock" title="Nothing decided in the last 30 days" text="Approved and declined requests are listed here, with the reason for a decline."></app-empty-state>
     } @else {
@@ -81,7 +81,7 @@
     @if (cannotSeeBookings) {
       <app-empty-state icon="lock" title="Your role cannot open bookings" text="Ask whoever manages roles to add “Events” (events.view) to your role."></app-empty-state>
     } @else if (detailFailed) {
-      <app-empty-state tone="error" title="The booking could not be loaded" text="It may have been deleted, or the connection dropped."><button type="button" class="ui-btn" (click)="geteventdetails(changedetails.eventsId)">Try again</button></app-empty-state>
+      <app-empty-state tone="error" title="The booking could not be loaded" [text]="detailFailed"><button type="button" class="ui-btn" (click)="geteventdetails(changedetails.eventsId)">Try again</button></app-empty-state>
     } @else if (!viewdails) { <div class="ui-skeleton" style="height: 220px;" aria-busy="true" aria-label="Loading the booking"></div> }
 
     @if (viewdails && changedetails) {

@@ -5,7 +5,7 @@
   @if (loading) {
     <div class="ui-skeleton" style="height: 260px; border-radius: var(--r-lg);"></div>
   } @else if (failed) {
-    <div class="ui-card"><app-empty-state icon="search" title="The website enquiry settings could not be loaded" text="Nothing is shown, so nothing can be saved over them by mistake."><button type="button" class="ui-btn" (click)="load()">Try again</button></app-empty-state></div>
+    <div class="ui-card"><app-empty-state tone="error" title="The website enquiry settings could not be loaded" [text]="failed + ' Nothing is shown, so nothing can be saved over them by mistake.'"><button type="button" class="ui-btn" (click)="load()">Try again</button></app-empty-state></div>
   } @else {
     <form class="ui-card ui-set" [formGroup]="form" (ngSubmit)="save()">
       <div class="ui-set-sec">

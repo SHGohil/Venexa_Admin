@@ -46,7 +46,7 @@ describe('SpecialdatesComponent Save lock', () => {
   it('stays off when either list failed, until a reload brings both back', () => {
     calendar.next([]);
     dates.error(new Error('offline'));
-    expect(page.loadFailed).toBeTrue();
+    expect(page.loadFailed).toContain('Please try again.');
     expect(page.canSave).toBeFalse();
 
     page.reload();

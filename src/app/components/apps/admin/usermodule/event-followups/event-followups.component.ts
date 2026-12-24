@@ -7,6 +7,7 @@ import { PermissionService } from 'src/app/shared/services/permission.service';
 import { ToastService } from 'src/app/shared/services/toast.service';
 import Swal from 'sweetalert2';
 import { apiErrorText } from 'src/app/shared/utils/api-error';
+import { pageError } from 'src/app/shared/utils/page-error';
 
 /** The follow-ups of one event, with a small form to plan another. Shown inside the event edit dialogs. */
 @Component({
@@ -33,7 +34,7 @@ export class EventFollowupsComponent implements OnChanges {
   rows: FollowUpRow[] = [];
   loading = false;
   /** The follow-ups could not be loaded (it said "Nothing planned yet"). */
-  loadFailed = false;
+  loadFailed = '';
   saving = false;
 
   private readonly fb = inject(FormBuilder);
@@ -66,10 +67,10 @@ export class EventFollowupsComponent implements OnChanges {
       return;
     }
     this.loading = true;
-    this.loadFailed = false;
+    this.loadFailed = '';
     this.followUps.forEvent(id).subscribe({
       next: rows => { this.rows = rows; this.loading = false; this.cdr.markForCheck(); },
-      error: () => { this.rows = []; this.loading = false; this.loadFailed = true; this.cdr.markForCheck(); },
+      error: e => { this.rows = []; this.loading = false; this.loadFailed = pageError(e); this.cdr.markForCheck(); },
     });
   }
 

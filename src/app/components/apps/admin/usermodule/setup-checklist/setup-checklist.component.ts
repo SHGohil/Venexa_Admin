@@ -3,6 +3,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { ModuleState, SetupChecklist, SetupService, SetupStep } from 'src/app/shared/services/setup.service';
 import { PermissionService } from 'src/app/shared/services/permission.service';
 import { apiErrorText } from 'src/app/shared/utils/api-error';
+import { pageError } from 'src/app/shared/utils/page-error';
 
 /**
  * Getting set up (backlog T34): the steps a new venue goes through, each done or not according to its own data and each with the
@@ -61,7 +62,7 @@ export class SetupChecklistComponent implements OnInit {
     this.error = null;
     this.api.checklist().subscribe({
       next: c => { this.noteDone(c); this.checklist = c; this.cdr.markForCheck(); },
-      error: () => { this.error = 'The checklist could not be loaded.'; this.cdr.markForCheck(); },
+      error: e => { this.error = pageError(e); this.cdr.markForCheck(); },
     });
   }
 

@@ -46,7 +46,7 @@
           }
           @if (!loading && loadFailed) {
             <tbody><tr><td colspan="5">
-              <app-empty-state tone="error" title="The messages could not be loaded" text="Please check your connection and try again."><button type="button" class="ui-btn" (click)="loadOutbox(page)">Try again</button></app-empty-state>
+              <app-empty-state tone="error" title="The messages could not be loaded" [text]="loadFailed"><button type="button" class="ui-btn" (click)="loadOutbox(page)">Try again</button></app-empty-state>
             </td></tr></tbody>
           }
           @if (!loading && !loadFailed && !rows.length) {
@@ -112,7 +112,7 @@
   }
 
   @if (tab === 'settings' && settingsFailed) {
-    <div class="ui-card"><app-empty-state tone="error" title="The messaging settings could not be loaded" text="Nothing is shown, so nothing can be saved over them by mistake."><button type="button" class="ui-btn" (click)="loadSettings()">Try again</button></app-empty-state></div>
+    <div class="ui-card"><app-empty-state tone="error" title="The messaging settings could not be loaded" [text]="settingsFailed + ' Nothing is shown, so nothing can be saved over them by mistake.'"><button type="button" class="ui-btn" (click)="loadSettings()">Try again</button></app-empty-state></div>
   }
   @if (tab === 'settings' && settings) {
     <div class="ui-card ms-settings">

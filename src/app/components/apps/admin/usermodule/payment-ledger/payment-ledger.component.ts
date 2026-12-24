@@ -28,6 +28,7 @@ const GATEWAY_REFUND_LABELS: Record<GatewayRefundStatus, string> = {
 import { ClientPage } from 'src/app/shared/components/pager/pager.component';
 import { apiErrorText } from 'src/app/shared/utils/api-error';
 import { rupees, sumRupees } from 'src/app/shared/utils/format';
+import { pageError } from 'src/app/shared/utils/page-error';
 @Component({
   selector: 'app-payment-ledger',
   templateUrl: './payment-ledger.component.html',
@@ -51,7 +52,7 @@ export class PaymentLedgerComponent implements OnInit {
   modes: PaymentMode[] = [];
   invoices: InvoiceRow[] = [];
   loading = true;
-  failed = false;
+  failed = '';
   saving = false;
   links: PortalLinkRow[] = [];
   linksFailed = false;
@@ -186,15 +187,15 @@ export class PaymentLedgerComponent implements OnInit {
 
   private load(): void {
     this.payments.ledger(this.eventId, true).subscribe({
-      next: ledger => { this.ledger = ledger; this.failed = false; this.loading = false; this.cdr.markForCheck(); },
-      error: () => {
+      next: ledger => { this.ledger = ledger; this.failed = ''; this.loading = false; this.cdr.markForCheck(); },
+      error: e => {
         this.loading = false;
         // A refresh after a save that failed once replaced the whole page with "could not be opened" (review N-FE-16 to N-FE-29):
         // the figures already on screen stay, with a word that they may be out of date.
         if (this.ledger) {
           this.toast.error('Not refreshed', 'The figures could not be loaded again and may be out of date. Reload the page to try again.');
         } else {
-          this.failed = true;
+          this.failed = pageError(e, 'It may not exist, or it is not one you may see.');
         }
         this.cdr.markForCheck();
       },

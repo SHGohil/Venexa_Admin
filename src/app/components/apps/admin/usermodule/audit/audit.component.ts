@@ -7,6 +7,7 @@ import { auditSentence } from './audit-sentence';
 
 /** The access log screen (/settings/audit): newest first, filterable by kind of change. */
 import { savedPageSize } from 'src/app/shared/components/pager/pager.component';
+import { pageError } from 'src/app/shared/utils/page-error';
 @Component({
   selector: 'app-audit',
   templateUrl: './audit.component.html',
@@ -59,7 +60,7 @@ export class AuditComponent implements OnInit {
   filter = '';
   loading = true;
   /** The page could not be loaded: said as such, not as "nothing recorded". */
-  failed = false;
+  failed = '';
 
   ngOnInit(): void {
     this.load(1);
@@ -89,7 +90,7 @@ export class AuditComponent implements OnInit {
 
   load(page: number): void {
     this.loading = true;
-    this.failed = false;
+    this.failed = '';
     this.latest.run(this.audit.page(page, this.pageSize, this.filter, { who: this.who, from: this.from, to: this.to }), {
       next: result => {
         this.rows = result.items;
@@ -98,12 +99,12 @@ export class AuditComponent implements OnInit {
         this.loading = false;
         this.cdr.markForCheck();
       },
-      error: () => {
+      error: e => {
         // the error and the previous filter's rows used to show together (review A12)
         this.rows = [];
         this.total = 0;
         this.loading = false;
-        this.failed = true;
+        this.failed = pageError(e);
         this.cdr.markForCheck();
       },
     });

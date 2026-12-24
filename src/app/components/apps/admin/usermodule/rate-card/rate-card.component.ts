@@ -9,6 +9,7 @@ import Swal from 'sweetalert2';
 /** What the venue sells and at what price and GST rate. Quotes copy a row's values, so editing a price never changes a quote already made. */
 import { ClientPage } from 'src/app/shared/components/pager/pager.component';
 import { apiErrorText } from 'src/app/shared/utils/api-error';
+import { pageError } from 'src/app/shared/utils/page-error';
 @Component({
   selector: 'app-rate-card',
   templateUrl: './rate-card.component.html',
@@ -29,7 +30,7 @@ export class RateCardComponent implements OnInit {
   items: RateItem[] = [];
   loading = true;
   /** The rate card could not be loaded: say so, rather than "your rate card is empty". */
-  loadFailed = false;
+  loadFailed = '';
   saving = false;
   editing: RateItem | null = null;
 
@@ -68,10 +69,10 @@ export class RateCardComponent implements OnInit {
 
   load(): void {
     this.loading = true;
-    this.loadFailed = false;
+    this.loadFailed = '';
     this.billing.rateItems().subscribe({
       next: items => { this.items = items; this.loading = false; this.cdr.markForCheck(); },
-      error: () => { this.loading = false; this.loadFailed = true; this.cdr.markForCheck(); },
+      error: e => { this.loading = false; this.loadFailed = pageError(e); this.cdr.markForCheck(); },
     });
   }
 

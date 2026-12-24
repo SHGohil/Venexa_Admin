@@ -82,11 +82,17 @@ test.describe('settings', () => {
     // an id nobody has: the API answers 404, as it does for a booking outside the person's own scope
     for (const [url, text] of [
       ['/#/payments/event/987654321', "This booking's money could not be opened"],
-      ['/#/quotes/987654321/print', 'This quote could not be opened.'],
-      ['/#/payments/987654321/receipt', 'This receipt could not be opened.'],
+      ['/#/quotes/987654321/print', 'This quote could not be opened'],
+      ['/#/payments/987654321/receipt', 'This receipt could not be opened'],
+      ['/#/invoices/987654321', 'This invoice could not be opened'],
+      ['/#/function-sheets/event/987654321', 'This function sheet could not be opened'],
+      ['/#/operations/event/987654321', 'This event could not be opened'],
     ]) {
       await page.goto(url);
-      await expect(page.getByText(text), url).toBeVisible({ timeout: 15_000 });
+      const box = page.locator('app-empty-state', { hasText: text });
+      await expect(box, url).toBeVisible({ timeout: 15_000 });
+      await expect(box, `${url}: the reason`).toContainText(/may have been deleted|may not exist/);
+      await page.waitForTimeout(600);
       await expect(page.locator('.swal2-popup'), `${url}: no second error pop-up`).toHaveCount(0);
     }
   });

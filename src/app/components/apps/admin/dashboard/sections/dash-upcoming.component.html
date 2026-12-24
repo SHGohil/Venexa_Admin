@@ -15,7 +15,7 @@
       </ul>
     }
     @case ('error') {
-      <app-empty-state icon="calender" title="Upcoming events could not be loaded" [text]="$any(bookings()).error">
+      <app-empty-state tone="error" icon="calender" title="Upcoming events could not be loaded" [text]="$any(bookings()).reason">
         <button type="button" class="ui-btn ui-btn-sm" (click)="retry.emit()">Try again</button>
       </app-empty-state>
     }

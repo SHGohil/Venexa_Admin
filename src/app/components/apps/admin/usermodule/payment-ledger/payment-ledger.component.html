@@ -6,7 +6,7 @@
   </div>
 } @else if (failed || !ledger) {
   <div class="ui-card">
-    <app-empty-state icon="wallet" title="This booking's money could not be opened" text="It may not exist, or it is not one you may see. The list of dues has every booking with money owed.">
+    <app-empty-state tone="error" icon="wallet" title="This booking's money could not be opened" [text]="failed + ' The list of dues has every booking with money owed.'">
       <a class="ui-btn ui-btn-sm" routerLink="/payments">All dues</a>
     </app-empty-state>
   </div>

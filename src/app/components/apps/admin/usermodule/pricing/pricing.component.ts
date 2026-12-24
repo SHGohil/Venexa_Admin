@@ -10,6 +10,7 @@ import Swal from 'sweetalert2';
 /** Seasonal price changes and packages. Both only decide what a quote line starts as; quotes keep their own copy. */
 import { ClientPage } from 'src/app/shared/components/pager/pager.component';
 import { apiErrorText } from 'src/app/shared/utils/api-error';
+import { pageError } from 'src/app/shared/utils/page-error';
 @Component({
   selector: 'app-pricing',
   templateUrl: './pricing.component.html',
@@ -39,8 +40,8 @@ export class PricingComponent implements OnInit {
   items: RateItem[] = [];
   loading = true;
   /** A list could not be loaded: its tab says so, rather than "none yet". */
-  rulesFailed = false;
-  packagesFailed = false;
+  rulesFailed = '';
+  packagesFailed = '';
   saving = false;
   editingRule: PriceRule | null = null;
   editingPackage: SalesPackage | null = null;
@@ -89,10 +90,10 @@ export class PricingComponent implements OnInit {
   load(): void {
     this.loading = true;
     this.pending = 2;
-    this.rulesFailed = false;
-    this.packagesFailed = false;
-    this.pricing.rules().subscribe({ next: r => { this.rules = r; this.loaded(); }, error: () => { this.rulesFailed = true; this.loaded(); } });
-    this.pricing.packages().subscribe({ next: p => { this.packages = p; this.loaded(); }, error: () => { this.packagesFailed = true; this.loaded(); } });
+    this.rulesFailed = '';
+    this.packagesFailed = '';
+    this.pricing.rules().subscribe({ next: r => { this.rules = r; this.loaded(); }, error: e => { this.rulesFailed = pageError(e); this.loaded(); } });
+    this.pricing.packages().subscribe({ next: p => { this.packages = p; this.loaded(); }, error: e => { this.packagesFailed = pageError(e); this.loaded(); } });
   }
 
   private loaded(): void {

@@ -15,6 +15,7 @@ import { ActivatedRoute } from '@angular/router';
  */
 import { ClientPage } from 'src/app/shared/components/pager/pager.component';
 import { apiErrorText } from 'src/app/shared/utils/api-error';
+import { pageError } from 'src/app/shared/utils/page-error';
 @Component({
   selector: 'app-master-data',
   templateUrl: './master-data.component.html',
@@ -43,7 +44,7 @@ export class MasterDataComponent implements OnInit {
   private term = '';
   loading = true;
   /** The list could not be loaded: said as such, not as "none yet". */
-  failed = false;
+  failed = '';
   saving = false;
   editing: any = null;
   private readonly fb = inject(FormBuilder);
@@ -71,10 +72,10 @@ export class MasterDataComponent implements OnInit {
 
   load(): void {
     this.loading = true;
-    this.failed = false;
+    this.failed = '';
     this.latest.run(this.api.list(this.active), {
       next: rows => { this.rows = rows; this.filter(); this.loading = false; this.cdr.markForCheck(); },
-      error: () => { this.rows = []; this.filter(); this.failed = true; this.loading = false; this.cdr.markForCheck(); },
+      error: e => { this.rows = []; this.filter(); this.failed = pageError(e); this.loading = false; this.cdr.markForCheck(); },
     });
   }
 

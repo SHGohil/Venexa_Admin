@@ -5,6 +5,7 @@ import { PublicEnquiryService } from 'src/app/shared/services/public-enquiry.ser
 import { ToastService } from 'src/app/shared/services/toast.service';
 import Swal from 'sweetalert2';
 import { apiErrorText } from 'src/app/shared/utils/api-error';
+import { pageError } from 'src/app/shared/utils/page-error';
 
 /** The owner's switch for the public enquiry page: on or off, which venues it shows, and who is told when an enquiry arrives. */
 @Component({
@@ -29,7 +30,7 @@ export class PublicEnquirySettingsComponent implements OnInit, HasUnsavedChanges
   chosen = new Set<number>();
   loading = true;
   /** The settings could not be loaded: the form is not shown, so defaults cannot be saved over the real values. */
-  failed = false;
+  failed = '';
   saving = false;
 
   private readonly fb = inject(FormBuilder);
@@ -43,7 +44,7 @@ export class PublicEnquirySettingsComponent implements OnInit, HasUnsavedChanges
 
   load(): void {
     this.loading = true;
-    this.failed = false;
+    this.failed = '';
     this.api.venues().subscribe({ next: v => { this.venues = v; this.cdr.markForCheck(); } });
     this.api.settings(true).subscribe({
       next: s => {
@@ -52,7 +53,7 @@ export class PublicEnquirySettingsComponent implements OnInit, HasUnsavedChanges
         this.loading = false;
         this.cdr.markForCheck();
       },
-      error: () => { this.loading = false; this.failed = true; this.cdr.markForCheck(); },
+      error: e => { this.loading = false; this.failed = pageError(e); this.cdr.markForCheck(); },
     });
   }
 

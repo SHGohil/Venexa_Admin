@@ -13,6 +13,7 @@ import { UserAccessDetail, UserAccessService, UserOverride } from 'src/app/share
 import { ClientPage } from 'src/app/shared/components/pager/pager.component';
 import { readStoredUser } from 'src/app/shared/services/auth-token';
 import { BookingOwnerService } from 'src/app/shared/services/booking-owner.service';
+import { pageError } from '../../../../../shared/utils/page-error';
 /**
  * 10 to 15 digits, as the API checks (spaces, '+' and '-' allowed, for numbers saved before this rule): a one-digit number used to
  * be accepted (review A15).
@@ -52,7 +53,7 @@ userdata: any[];
   /** Which accounts the list shows: every one, those that can sign in, or those switched off. */
   statusFilter: 'all' | 'active' | 'off' = 'all';
   /** The list could not be loaded: said as such, not as "no users". */
-  usersFailed = false;
+  usersFailed = '';
 
   get activeCount(): number { return (this.userdata ?? []).filter(u => u.isActive !== false).length; }
   get offCount(): number { return (this.userdata ?? []).filter(u => u.isActive === false).length; }
@@ -123,7 +124,7 @@ onPhoneNumberInput(event: any) {
   this.userForm.get('mobileNumber').setValue(value, { emitEvent: false });
 }
 getusers(){
-  this.usersFailed = false;
+  this.usersFailed = '';
   this.userservice.getUsers().subscribe({
     next: (apidata: any) => {
       this.userdata = apidata;
@@ -131,9 +132,9 @@ getusers(){
       this.total$ = apidata;
       this.usersLoading = false;
     },
-    error: () => {
+    error: e => {
       this.usersLoading = false;
-      this.usersFailed = !this.userdata;
+      if (!this.userdata) { this.usersFailed = pageError(e); }
     },
   })
 }

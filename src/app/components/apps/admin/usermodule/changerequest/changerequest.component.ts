@@ -10,6 +10,7 @@ import { LeadSourcesService } from 'src/app/shared/services/lead-sources.service
 import { LostReasonsService } from 'src/app/shared/services/lost-reasons.service';
 import { ClientPage } from 'src/app/shared/components/pager/pager.component';
 import { apiErrorText } from 'src/app/shared/utils/api-error';
+import { pageError } from '../../../../../shared/utils/page-error';
 @Component({
     selector: 'app-changerequest',
     templateUrl: './changerequest.component.html',
@@ -41,15 +42,15 @@ export class ChangerequestComponent implements OnInit {
   // genuinely-empty results.
   changerequestLoading = true;
   /** The queue could not be loaded: say so, rather than "nothing waiting". */
-  changerequestFailed = false;
+  changerequestFailed = '';
   /** The booking as it stands could not be loaded for the comparison. */
-  detailFailed = false;
+  detailFailed = '';
   /** A decision is on its way: the buttons wait for it. */
   deciding = false;
   /** Approved or declined in the last 30 days, newest first (GAP-07): a decided request used to vanish from this screen. */
   recentDecided: any[] = [];
   recentLoading = true;
-  recentFailed = false;
+  recentFailed = '';
   /** Page of the recently decided list. */
   pgRecent = new ClientPage();
   /** The request whose booking is loading, so a slow answer for an earlier one is ignored. */
@@ -94,7 +95,7 @@ export class ChangerequestComponent implements OnInit {
   }
 
   getspecialdates(){
-    this.changerequestFailed = false;
+    this.changerequestFailed = '';
     this.changerequestLoading = true;
     this.service.getchangerequest().subscribe({
       next: (apidata: any) => {
@@ -109,15 +110,15 @@ export class ChangerequestComponent implements OnInit {
       this.changerequestdata = apidata?.pending ?? [];
       this.changerequestLoading = false;
       },
-      error: () => {
+      error: e => {
         this.changerequestLoading = false;
-        this.changerequestFailed = true;
+        this.changerequestFailed = pageError(e);
       },
     })
   }
 
   loadRecent(): void {
-    this.recentFailed = false;
+    this.recentFailed = '';
     this.recentLoading = true;
     this.service.getRecentlyDecided().subscribe({
       next: (apidata: any) => {
@@ -126,9 +127,9 @@ export class ChangerequestComponent implements OnInit {
         this.recentDecided = decided.sort((a, b) => String(b.eventChangeDateTimeStamp ?? '').localeCompare(String(a.eventChangeDateTimeStamp ?? '')));
         this.recentLoading = false;
       },
-      error: () => {
+      error: e => {
         this.recentLoading = false;
-        this.recentFailed = true;
+        this.recentFailed = pageError(e);
       },
     });
   }
@@ -148,7 +149,7 @@ export class ChangerequestComponent implements OnInit {
 {
   // The booking of the previous request stayed on screen (and the buttons stayed live) until this one's arrived.
   this.viewdails = null;
-  this.detailFailed = false;
+  this.detailFailed = '';
   this.deciding = false;
   this.changedetails = val;
   this.showAllFields = false;
@@ -168,7 +169,7 @@ get cannotSeeBookings(): boolean { return !this.perm.has('events.view'); }
 
 geteventdetails(id: number) {
   const requestId = this.openRequestId;
-  this.detailFailed = false;
+  this.detailFailed = '';
   if (this.cannotSeeBookings) return;
   this.rservice.getEventdetails(id).subscribe({
     next: (apidata: any) => {
@@ -176,9 +177,9 @@ geteventdetails(id: number) {
       this.viewdails = apidata;
       this.cdr.markForCheck();
     },
-    error: () => {
+    error: e => {
       if (requestId !== this.openRequestId) return;
-      this.detailFailed = true;
+      this.detailFailed = pageError(e);
       this.cdr.markForCheck();
     },
   });

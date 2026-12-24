@@ -27,7 +27,7 @@
     @if (loading) {
       <div class="rm-pad"><div class="ui-skeleton" style="height: 120px;"></div></div>
     } @else if (failed) {
-      <app-empty-state icon="search" title="The rooms could not be loaded" text="Please check your connection and try again."><button type="button" class="ui-btn" (click)="load()">Try again</button></app-empty-state>
+      <app-empty-state tone="error" title="The rooms could not be loaded" [text]="failed"><button type="button" class="ui-btn" (click)="load()">Try again</button></app-empty-state>
     } @else if (!rooms.length) {
       <app-empty-state icon="layers" title="No venues yet" text="Venues are added under Master Data; their rules are set here."></app-empty-state>
     } @else {

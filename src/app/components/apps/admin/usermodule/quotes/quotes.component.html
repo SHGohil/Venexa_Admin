@@ -40,7 +40,7 @@
         }
         @if (!loading && loadFailed) {
           <tbody><tr><td colspan="6">
-            <app-empty-state tone="error" title="The quotes could not be loaded" text="Please check your connection and try again."><button type="button" class="ui-btn" (click)="load(page)">Try again</button></app-empty-state>
+            <app-empty-state tone="error" title="The quotes could not be loaded" [text]="loadFailed"><button type="button" class="ui-btn" (click)="load(page)">Try again</button></app-empty-state>
           </td></tr></tbody>
         }
         @if (!loading && !loadFailed && !rows.length) {

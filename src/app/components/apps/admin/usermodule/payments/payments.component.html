@@ -36,7 +36,7 @@
         } @else if (searching) {
           <p class="ui-small ui-faint pay-find-note" role="status">Searching…</p>
         } @else if (noMatch) {
-          <p class="ui-small pay-find-note" [class.ui-err]="searchFailed" role="status">{{ searchFailed ? 'The search did not work. Please try again.' : 'No booking matches "' + term.trim() + '".' }}</p>
+          <p class="ui-small pay-find-note" [class.ui-err]="searchFailed" role="status">{{ searchFailed ? 'The search did not work. ' + searchFailed : 'No booking matches "' + term.trim() + '".' }}</p>
         }
       </div>
     </div>
@@ -44,7 +44,7 @@
     @if (loading) {
       <div class="pay-pad"><div class="ui-skeleton" style="height: 160px;"></div></div>
     } @else if (failed) {
-      <div class="ui-note ui-danger pay-fail" role="alert">The list of dues could not be loaded, so it is not known what is owed. <button type="button" class="ui-btn ui-btn-sm" (click)="load()">Try again</button></div>
+      <div class="ui-note ui-danger pay-fail" role="alert">The list of dues could not be loaded, so it is not known what is owed. {{ failed }} <button type="button" class="ui-btn ui-btn-sm" (click)="load()">Try again</button></div>
     } @else if (!rows.length) {
       <app-empty-state icon="wallet" title="Nothing is owed" text="Accepted quotes and issued invoices appear here until they are paid in full."></app-empty-state>
     } @else if (!shownRows.length) {

@@ -10,7 +10,7 @@
     <div class="ui-skeleton" style="height: 160px; border-radius: var(--r-lg);"></div>
   } @else if (loadFailed) {
     <div class="ui-card">
-      <app-empty-state tone="error" title="The rate card could not be loaded" text="Please check your connection and try again."><button type="button" class="ui-btn" (click)="load()">Try again</button></app-empty-state>
+      <app-empty-state tone="error" title="The rate card could not be loaded" [text]="loadFailed"><button type="button" class="ui-btn" (click)="load()">Try again</button></app-empty-state>
     </div>
   } @else if (!items.length) {
     <div class="ui-card">

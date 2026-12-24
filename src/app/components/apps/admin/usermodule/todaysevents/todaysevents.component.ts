@@ -4,6 +4,7 @@ import { ReportsService } from 'src/app/shared/services/reports.service';
 import { ModalService } from 'src/app/shared/services/modal.service';
 import { PermissionService } from 'src/app/shared/services/permission.service';
 import { ClientPage } from 'src/app/shared/components/pager/pager.component';
+import { pageError } from 'src/app/shared/utils/page-error';
 @Component({
     selector: 'app-todaysevents',
     templateUrl: './todaysevents.component.html',
@@ -27,7 +28,7 @@ export class TodayseventsComponent implements OnInit {
   showtab:boolean=true;
   todaysLoading = true;
   /** Today's list could not be loaded: say so, rather than "nothing on today". */
-  todaysFailed = false;
+  todaysFailed = '';
   
   ngOnInit(): void {
     // currentDate was declared but never assigned, so the template's
@@ -38,7 +39,7 @@ export class TodayseventsComponent implements OnInit {
  
   gettodaysdata(){
     this.todaysLoading = true;
-    this.todaysFailed = false;
+    this.todaysFailed = '';
 
     this.todaysservice.getTodaysquerys().subscribe((apidata:[])=>{
 
@@ -50,7 +51,7 @@ export class TodayseventsComponent implements OnInit {
 
          console.error('Could not load the events for today:', error);
          this.todaysLoading = false;
-         this.todaysFailed = true;
+         this.todaysFailed = pageError(error);
 
       })
   }

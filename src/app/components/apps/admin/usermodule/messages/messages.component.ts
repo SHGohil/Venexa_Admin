@@ -13,6 +13,7 @@ import { savedPageSize } from 'src/app/shared/components/pager/pager.component';
 import { ClientPage } from 'src/app/shared/components/pager/pager.component';
 import { apiErrorText } from 'src/app/shared/utils/api-error';
 import { Latest } from 'src/app/shared/utils/latest';
+import { pageError } from 'src/app/shared/utils/page-error';
 @Component({
   selector: 'app-messages',
   templateUrl: './messages.component.html',
@@ -43,7 +44,7 @@ export class MessagesComponent implements OnInit {
   page = 1;
   loading = true;
   /** The outbox could not be loaded: it showed "No messages here" as if nothing had been sent (review A8). */
-  loadFailed = false;
+  loadFailed = '';
   /** Message ids whose Retry is on its way, so a second click queues nothing twice (review A10). */
   retrying = new Set<number>();
   private readonly outboxCall = new Latest();
@@ -77,10 +78,10 @@ export class MessagesComponent implements OnInit {
   }
 
   /** The settings could not be loaded: the Settings tab said nothing at all. */
-  settingsFailed = false;
+  settingsFailed = '';
 
   loadSettings(): void {
-    this.settingsFailed = false;
+    this.settingsFailed = '';
     this.api.settings().subscribe({
       next: s => {
         this.settings = s;
@@ -88,7 +89,7 @@ export class MessagesComponent implements OnInit {
         if (!this.canChange) { this.settingsForm.controls.quietStartHour.disable(); this.settingsForm.controls.quietEndHour.disable(); }
         this.cdr.markForCheck();
       },
-      error: () => { this.settingsFailed = true; this.cdr.markForCheck(); },
+      error: e => { this.settingsFailed = pageError(e); this.cdr.markForCheck(); },
     });
   }
 
@@ -117,12 +118,12 @@ export class MessagesComponent implements OnInit {
 
   loadOutbox(page: number): void {
     this.loading = true;
-    this.loadFailed = false;
+    this.loadFailed = '';
     this.page = page;
     // An earlier filter's answer arriving last replaced the list for the filter now chosen (review A9): only the latest call counts.
     this.outboxCall.run(this.api.outbox(this.status, page, this.pageSize), {
       next: ({ items, total }) => { this.rows = items; this.total = total; this.loading = false; this.cdr.markForCheck(); },
-      error: () => { this.rows = []; this.loadFailed = true; this.loading = false; this.cdr.markForCheck(); },
+      error: e => { this.rows = []; this.loadFailed = pageError(e); this.loading = false; this.cdr.markForCheck(); },
     });
     this.api.summary().subscribe({ next: s => { this.summary = s; this.cdr.markForCheck(); } });
   }

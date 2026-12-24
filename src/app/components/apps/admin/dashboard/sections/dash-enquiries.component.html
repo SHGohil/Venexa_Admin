@@ -16,7 +16,7 @@
       </div>
     }
     @case ('error') {
-      <app-empty-state icon="edit" title="Enquiries could not be loaded" [text]="$any(bookings()).error">
+      <app-empty-state tone="error" icon="edit" title="Enquiries could not be loaded" [text]="$any(bookings()).reason">
         <button type="button" class="ui-btn ui-btn-sm" (click)="retry.emit()">Try again</button>
       </app-empty-state>
     }

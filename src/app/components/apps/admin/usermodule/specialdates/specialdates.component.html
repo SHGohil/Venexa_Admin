@@ -15,7 +15,7 @@
     @if (perm.has('specialdates.manage')) { Tick or untick days, then <b>Save</b>. }</p>
 
   @if (loadFailed) {
-    <div class="ui-card"><app-empty-state tone="error" title="The special dates could not be loaded" text="Nothing can be changed until they load, so no saved date is lost."><button type="button" class="ui-btn" (click)="reload()">Try again</button></app-empty-state></div>
+    <div class="ui-card"><app-empty-state tone="error" title="The special dates could not be loaded" [text]="loadFailed + ' Nothing can be changed until they load, so no saved date is lost.'"><button type="button" class="ui-btn" (click)="reload()">Try again</button></app-empty-state></div>
   } @else if (calendarLoading || datesLoading) {
     <div class="ui-grid ui-cols" aria-busy="true" aria-label="Loading the special dates">
       @for (i of [1,2,3]; track i) { <div class="ui-skeleton" style="height: 220px; border-radius: var(--r-lg);"></div> }

@@ -11,6 +11,7 @@ import { SessionService } from "src/app/shared/services/session.service";
 import { readStoredUser } from "src/app/shared/services/auth-token";
 import { apiErrorText } from 'src/app/shared/utils/api-error';
 import * as FileSaver from 'file-saver';
+import { pageError } from 'src/app/shared/utils/page-error';
 
 /** GET api/me/two-factor */
 export interface TwoFactorStatus { enabled: boolean; enabledAt: string | null; recoveryCodesLeft: number }
@@ -86,7 +87,7 @@ export class MyAccountComponent {
     this.detailsError = null;
     this.currentPassword = '';
     this.modal.open(template, { size: 'sm', isDirty: () => this.detailsDirty && !this.savingDetails });
-    this.detailsLoadFailed = false;
+    this.detailsLoadFailed = '';
     this.http.get<any>(`${environment.backendAPIURL}/me/details`).subscribe({
       next: d => {
         this.details = d;
@@ -95,12 +96,12 @@ export class MyAccountComponent {
         this.cdr.markForCheck();
       },
       // It kept its loading placeholder for good, with Save off and nothing said.
-      error: () => { this.detailsLoadFailed = true; this.cdr.markForCheck(); },
+      error: e => { this.detailsLoadFailed = pageError(e); this.cdr.markForCheck(); },
     });
   }
 
   /** My details could not be loaded. */
-  detailsLoadFailed = false;
+  detailsLoadFailed = '';
 
   saveDetails(ref: ModalRef): void {
     if (!this.details || this.savingDetails) { return; }
@@ -120,7 +121,7 @@ export class MyAccountComponent {
 
   // ---- two-step sign-in (review 9b, week-one gaps, 15 Dec 2026) -------------------------------------------------------------
   tf: TwoFactorStatus | null = null;
-  tfLoadFailed = false;
+  tfLoadFailed = '';
   tfStep: TwoFactorStep = 'status';
   tfPurpose: TwoFactorPurpose = 'setup';
   tfPassword = '';
@@ -143,10 +144,10 @@ export class MyAccountComponent {
 
   loadTwoFactor(): void {
     this.tf = null;
-    this.tfLoadFailed = false;
+    this.tfLoadFailed = '';
     this.http.get<TwoFactorStatus>(`${environment.backendAPIURL}/me/two-factor`, { context: skipGlobalErrorDialog() }).subscribe({
       next: s => { this.tf = s; this.cdr.markForCheck(); },
-      error: () => { this.tfLoadFailed = true; this.cdr.markForCheck(); },
+      error: e => { this.tfLoadFailed = pageError(e); this.cdr.markForCheck(); },
     });
   }
 

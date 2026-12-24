@@ -36,7 +36,7 @@
         }
       </div>
     } @else if (analyticsFailed) {
-      <div class="ui-note ui-danger dr-fail" role="alert">The figures for {{ year }} could not be loaded. <button type="button" class="ui-btn ui-btn-sm" (click)="getanalytics(year)">Try again</button></div>
+      <div class="ui-note ui-danger dr-fail" role="alert">The figures for {{ year }} could not be loaded. {{ analyticsFailed }} <button type="button" class="ui-btn ui-btn-sm" (click)="getanalytics(year)">Try again</button></div>
     } @else {
       <div class="dr-year-body"><div class="ui-skeleton" style="height: 56px;"></div></div>
     }
@@ -103,7 +103,7 @@
     </div>
 
     <div class="dr-count" aria-live="polite">
-      @if (reportdata) {
+      @if (reportdata && !listFailed) {
         <b>{{ filteredRows.length }}</b> {{ filteredRows.length === 1 ? 'booking' : 'bookings' }}
         @if (searched) { <span class="ui-faint">from {{ startDate | date:'dd MMM yyyy' }} to {{ endDate | date:'dd MMM yyyy' }}</span> }
         @else { <span class="ui-faint">{{ activeTab === 'history' ? 'before today' : hasUndated ? 'from today on, or with no date yet' : 'from today on' }}</span> }
@@ -114,7 +114,7 @@
     @if (!reportdata) {
       <div class="dr-pad"><div class="ui-skeleton" style="height: 160px;"></div></div>
     } @else if (listFailed) {
-      <div class="ui-note ui-danger dr-fail" role="alert">This list could not be loaded, so it is not known what is in it. <button type="button" class="ui-btn ui-btn-sm" (click)="setActiveTab(activeTab)">Try again</button></div>
+      <div class="ui-note ui-danger dr-fail" role="alert">This list could not be loaded, so it is not known what is in it. {{ listFailed }} <button type="button" class="ui-btn ui-btn-sm" (click)="setActiveTab(activeTab)">Try again</button></div>
     } @else if (!filteredRows.length) {
       @if (narrowed) {
         <app-empty-state icon="search" title="No bookings match" text="Nothing in this tab matches the name, hall or executive chosen.">

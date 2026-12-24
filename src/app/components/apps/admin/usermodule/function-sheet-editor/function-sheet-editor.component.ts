@@ -9,6 +9,7 @@ import Swal from 'sweetalert2';
 /** Writes an event's function sheet, issues it to the team, and shows what has been issued before. */
 import { HasUnsavedChanges, warnOnUnload } from 'src/app/shared/guard/unsaved-changes.guard';
 import { apiErrorText } from 'src/app/shared/utils/api-error';
+import { pageError } from 'src/app/shared/utils/page-error';
 @Component({
   selector: 'app-function-sheet-editor',
   templateUrl: './function-sheet-editor.component.html',
@@ -34,7 +35,7 @@ export class FunctionSheetEditorComponent implements OnInit, HasUnsavedChanges {
   detail: SheetDetail | null = null;
   dishes: MenuItem[] = [];
   loading = true;
-  failed = false;
+  failed = '';
   saving = false;
   dirty = false;
   eventId = 0;
@@ -75,7 +76,7 @@ export class FunctionSheetEditorComponent implements OnInit, HasUnsavedChanges {
   private load(): void {
     this.sheets.get(this.eventId).subscribe({
       next: detail => { this.show(detail); this.loading = false; this.cdr.markForCheck(); },
-      error: () => { this.failed = true; this.loading = false; this.cdr.markForCheck(); },
+      error: e => { this.failed = pageError(e, 'The booking may have been deleted, or you may not be allowed to see it.'); this.loading = false; this.cdr.markForCheck(); },
     });
   }
 

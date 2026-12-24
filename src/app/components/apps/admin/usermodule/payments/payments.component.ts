@@ -8,6 +8,7 @@ import { PermissionService } from 'src/app/shared/services/permission.service';
 /** Who still owes money and who is overdue, worst first, plus a way to open any event's ledger. */
 import { ClientPage } from 'src/app/shared/components/pager/pager.component';
 import { Latest } from 'src/app/shared/utils/latest';
+import { pageError } from 'src/app/shared/utils/page-error';
 @Component({
   selector: 'app-payments',
   templateUrl: './payments.component.html',
@@ -27,7 +28,7 @@ export class PaymentsComponent implements OnInit {
   loading = true;
   private readonly search = new Latest();
   /** The list could not be loaded: said as such, never shown as "nothing is due". */
-  failed = false;
+  failed = '';
   /** Display filter over the API's own payment status (no status is worked out here). */
   show: 'all' | 'Overdue' | 'Part paid' | 'Unpaid' = 'all';
 
@@ -45,10 +46,10 @@ export class PaymentsComponent implements OnInit {
 
   load(): void {
     this.loading = true;
-    this.failed = false;
+    this.failed = '';
     this.payments.outstanding().subscribe({
       next: rows => { this.rows = rows; this.loading = false; this.cdr.markForCheck(); },
-      error: () => { this.rows = []; this.loading = false; this.failed = true; this.cdr.markForCheck(); },
+      error: e => { this.rows = []; this.loading = false; this.failed = pageError(e); this.cdr.markForCheck(); },
     });
   }
 
@@ -71,17 +72,17 @@ export class PaymentsComponent implements OnInit {
   private find(term: string): void {
     if (term.trim().length < 2) { this.search.stop(); this.choices = []; this.searching = false; this.answeredFor = null; this.cdr.markForCheck(); return; }
     this.searching = true;
-    this.searchFailed = false;
+    this.searchFailed = '';
     const asked = term.trim();
     this.search.run(this.payments.eventSearch(asked), {   // the answer for what was typed last (review UI-9)
       next: choices => { this.choices = choices; this.searching = false; this.answeredFor = asked; this.cdr.markForCheck(); },
-      error: () => { this.choices = []; this.searching = false; this.searchFailed = true; this.answeredFor = asked; this.cdr.markForCheck(); },
+      error: e => { this.choices = []; this.searching = false; this.searchFailed = pageError(e); this.answeredFor = asked; this.cdr.markForCheck(); },
     });
   }
 
   /** What the last answer was for: "No booking matches" is said only for what is in the box now, not while typing. */
   answeredFor: string | null = null;
-  searchFailed = false;
+  searchFailed = '';
   get noMatch(): boolean { return !this.searching && !this.choices.length && this.answeredFor !== null && this.answeredFor === this.term.trim(); }
 
   open(eventId: number): void {

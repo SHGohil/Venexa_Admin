@@ -135,7 +135,7 @@ export function pctText(c: Change): string {
 // ------------------------------------------------------------------------------------------------------------
 
 /** What a widget is doing: still loading, loaded, or failed (with the API's own words where it gave any). */
-export type Load<T> = { state: 'loading' } | { state: 'ready'; data: T } | { state: 'error'; error: string };
+export type Load<T> = { state: 'loading' } | { state: 'ready'; data: T } | { state: 'error'; error: string; reason: string };
 
 export const LOADING = { state: 'loading' } as const;
 

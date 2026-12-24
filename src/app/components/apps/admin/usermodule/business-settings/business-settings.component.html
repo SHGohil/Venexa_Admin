@@ -5,7 +5,7 @@
   @if (loading) {
     <div class="ui-skeleton" style="height: 320px; border-radius: var(--r-lg);"></div>
   } @else if (failed) {
-    <div class="ui-card"><app-empty-state icon="search" title="The business profile could not be loaded" text="Nothing is shown, so empty details cannot be saved over it by mistake."><button type="button" class="ui-btn" (click)="load()">Try again</button></app-empty-state></div>
+    <div class="ui-card"><app-empty-state tone="error" title="The business profile could not be loaded" [text]="failed + ' Nothing is shown, so empty details cannot be saved over it by mistake.'"><button type="button" class="ui-btn" (click)="load()">Try again</button></app-empty-state></div>
   } @else {
     <form class="ui-card ui-set bs-card" [formGroup]="form" (ngSubmit)="save()">
       @if (!form.value.stateCode) {

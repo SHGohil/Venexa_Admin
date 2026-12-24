@@ -19,9 +19,9 @@ test.describe('getting set up', () => {
 
     // the Setup menu starts with the checklist, then follows its order
     const setupMenu = await page.locator('.ui-nav a').evaluateAll(els => els.map(e => e.textContent!.trim()));
-    expect(setupMenu.indexOf('Getting Set Up')).toBeLessThan(setupMenu.indexOf('Business Profile'));
-    expect(setupMenu.indexOf('Business Profile')).toBeLessThan(setupMenu.indexOf('Rate Card'));
-    expect(setupMenu).toContain('New Enquiry');
+    expect(setupMenu.indexOf('Getting set up')).toBeLessThan(setupMenu.indexOf('Business profile'));
+    expect(setupMenu.indexOf('Business profile')).toBeLessThan(setupMenu.indexOf('Rate card'));
+    expect(setupMenu).toContain('New enquiry');
 
     await page.locator('.sc-step', { hasText: 'Privacy notice' }).getByRole('link').click();
     await expect(page).toHaveURL(/settings\/privacy/);
@@ -35,13 +35,13 @@ test.describe('getting set up', () => {
       await signInQuick(page);
       const problems = watch(page);
       await page.goto('/#/settings/setup');
-      for (const name of ['Day Operations', 'Function Sheets', 'Booking Agreements', 'Assistant', 'Accounts Export'])
+      for (const name of ['Day operations', 'Function sheets', 'Booking agreements', 'Assistant', 'Accounts export'])
         await page.locator('.sc-module', { hasText: name }).locator('input').uncheck();
       await page.getByRole('button', { name: 'Save', exact: true }).click();
       await expect(page.locator('.toast-item', { hasText: 'Saved' })).toBeVisible();
 
       const menu = (await page.locator('.ui-nav').innerText()).replace(/\s+/g, ' ');
-      for (const gone of ['Day Operations', 'Function Sheets', 'Accounts Export']) expect(menu, `${gone} left the menu`).not.toContain(gone);
+      for (const gone of ['Day operations', 'Function sheets', 'Accounts export']) expect(menu, `${gone} left the menu`).not.toContain(gone);
       expect(menu).toContain('Calendar');
 
       // a booking with money, to open the screens that used to show agreements and function sheets

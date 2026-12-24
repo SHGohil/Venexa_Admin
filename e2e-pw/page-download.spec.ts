@@ -15,7 +15,7 @@ async function onDashboard(page: Page): Promise<void> {
 }
 
 const openReports = async (page: Page) => {
-  const link = page.getByRole('link', { name: 'Business Reports' });
+  const link = page.getByRole('link', { name: 'Business reports' });
   if (!await link.isVisible()) { await page.getByRole('button', { name: 'Insights' }).click(); }
   await link.click();
 };

@@ -102,7 +102,7 @@ test('a wrong password is said on the sign-in card, not in a pop-up (R-41)', asy
   await page.locator('#password').fill('not-a-password');
   await page.getByRole('button', { name: 'Sign in' }).click();
   // an unknown user name gets the same words as a wrong password (review S6)
-  await expect(page.locator('.lg-signin-err')).toContainText('Sign-in failed: check your user name and password.');
+  await expect(page.locator('.lg-signin-err')).toContainText('Sign-in failed: check your username and password.');
   await expect(page.locator('.swal2-popup')).toHaveCount(0);
   expect(problems.failed.filter(f => !/\/Login/.test(f))).toEqual([]);
 });
@@ -170,11 +170,11 @@ test('the event operations page asks before leaving with an unsaved run of show'
   await signInQuick(page);
   await page.goto(`/#/operations/event/${id}`);
   await page.getByRole('button', { name: '+ Add a line' }).click();
-  await page.locator('.ui-nav a', { hasText: 'Day Operations' }).click();
+  await page.locator('.ui-nav a', { hasText: 'Day operations' }).click();
   await expect(page.locator('.swal2-popup')).toContainText('Leave without saving?');
   await page.getByRole('button', { name: 'Stay' }).click();
   await expect(page).toHaveURL(new RegExp(`#/operations/event/${id}`));
-  await page.locator('.ui-nav a', { hasText: 'Day Operations' }).click();
+  await page.locator('.ui-nav a', { hasText: 'Day operations' }).click();
   await page.getByRole('button', { name: 'Leave without saving' }).click();
   await expect(page).toHaveURL(/#\/operations$/);
 });

@@ -116,17 +116,17 @@ describe('AddqueryComponent (new enquiry)', () => {
     expect(component.lastSaved).toBeNull();
   });
 
-  it('says which booking number the enquiry got and where the Daily Report lists it', () => {
+  it('says which booking number the enquiry got and where the Daily report lists it', () => {
     localStorage.setItem('user', JSON.stringify({ token: 't', userdata: { userId: 12 } }));
     const component = TestBed.createComponent(AddqueryComponent).componentInstance;
 
     component.lastSaved = { eventsId: 4, guestName: 'Priya Shah ', listedUnder: 'Enquiries' };
-    expect(component.savedText).toBe("Priya Shah's enquiry is booking no. 4. You'll find it under Daily Report › Enquiries.");
+    expect(component.savedText).toBe("Priya Shah's enquiry is booking no. 4. You'll find it under Daily report › Enquiries.");
     component.lastSaved = { eventsId: 5, guestName: '', listedUnder: 'History' };
-    expect(component.savedText).toBe("The enquiry is booking no. 5. You'll find it under Daily Report › History.");
+    expect(component.savedText).toBe("The enquiry is booking no. 5. You'll find it under Daily report › History.");
   });
 
-  it('leaves out where to find it for someone who cannot open the Daily Report', () => {
+  it('leaves out where to find it for someone who cannot open the Daily report', () => {
     localStorage.setItem('user', JSON.stringify({ token: 't', userdata: { userId: 12 } }));
     TestBed.overrideProvider(PermissionService, { useValue: { has: (key: string) => key !== 'reports.view' } });
     const component = TestBed.createComponent(AddqueryComponent).componentInstance;

@@ -31,7 +31,7 @@ test('a confirmed booking opens its details, with a loading state first and no l
       if (rows.some(r => r.guestName === guest)) target = p;
       if (rows.length < 100) break;
     }
-    if (!target) throw new Error(`${guest} is not in the Confirmed Events list`);
+    if (!target) throw new Error(`${guest} is not in the Confirmed events list`);
     for (let p = 2; p <= target; p++) {
       await page.getByRole('button', { name: 'Next' }).click();
       await expect(page.locator('.ui-pager-info').first()).toContainText(`${(p - 1) * 100 + 1}–`);

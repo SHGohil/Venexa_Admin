@@ -15,7 +15,7 @@
     <!-- the booking, as the floor team needs it -->
     <section class="ui-card oe-summary" aria-label="The booking">
       <dl class="oe-facts">
-        <div><dt>Status</dt><dd><span class="ui-badge" [class.ui-confirmed]="pack.event.confirmed" [class.ui-tentative]="!pack.event.confirmed">{{ pack.event.status || (pack.event.confirmed ? 'Confirmed' : 'Not confirmed') }}</span></dd></div>
+        <div><dt>Status</dt><dd><span class="ui-badge" [class.ui-confirmed]="pack.event.confirmed" [class.ui-tentative]="!pack.event.confirmed">{{ (pack.event.status | statusWord) || (pack.event.confirmed ? 'Confirmed' : 'Not confirmed') }}</span></dd></div>
         <div><dt>When</dt><dd>{{ dateText }}</dd></div>
         @if (pack.event.slots.length) { <div class="oe-fact-wide"><dt>Slot</dt><dd>{{ pack.event.slots.join(' · ') }}</dd></div> }
         <div><dt>Guests</dt><dd class="ui-tabular">{{ pack.event.guestCount || '—' }}</dd></div>
@@ -25,7 +25,7 @@
     </section>
 
     @if (!pack.event.confirmed) {
-      <div class="ui-note ui-warn oe-note" role="status">This booking is not confirmed yet ({{ pack.event.status }}), so it does not appear in the day view. You can plan ahead here.</div>
+      <div class="ui-note ui-warn oe-note" role="status">This booking is not confirmed yet ({{ pack.event.status | statusWord }}), so it does not appear in the day view. You can plan ahead here.</div>
     }
     @if (!canManage) {
       <p class="ui-help oe-readonly">You can see this plan but not change it.@if (canTick) { You can tick tasks done. }</p>
@@ -184,7 +184,7 @@
         <header class="oe-card-head">
           <div>
             <h2 class="oe-h">Roster</h2>
-            <p class="ui-help">Who works this event, in what role and on which shift. The list has people who can open Day Operations; type anyone else in by name.</p>
+            <p class="ui-help">Who works this event, in what role and on which shift. The list has people who can open Day operations; type anyone else in by name.</p>
           </div>
         </header>
         @if (clashes.length) {

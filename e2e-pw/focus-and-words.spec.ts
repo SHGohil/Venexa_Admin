@@ -128,3 +128,61 @@ test.describe('the cursor goes to the next step (UI-37)', () => {
     await expect(page.getByText('Accepted by Asha Rao')).toBeFocused();
   });
 });
+
+test.describe('one name for one thing (UI-40)', () => {
+  test('a page has the same name in the menu, in its heading and in the browser tab', async ({ page, context }) => {
+    await signInQuick(page);
+    const menu = [...readFileSync('src/app/shared/services/nav.service.ts', 'utf8').matchAll(/\{ path: "([^"]+)", title: "([^"]+)"/g)].map(m => ({ path: m[1], title: m[2] }));
+    expect(menu.length).toBeGreaterThan(40);
+    const left = [...menu];
+    const wrong: string[] = [];
+    await Promise.all([page, ...await Promise.all([1, 2, 3].map(() => context.newPage()))].map(async p => {
+      for (let next = left.shift(); next; next = left.shift()) {
+        const { path, title } = next;
+        await p.goto(`/#${path}`);
+        const heading = p.locator('main h1').first();
+        await expect(heading, path).toBeVisible();
+        // the Dashboard greets the person instead
+        if (path !== '/dashboard') { await expect(heading, path).toHaveText(title).catch(async () => wrong.push(`${title}: heading "${await heading.innerText()}"`)); }
+        if (await p.title() !== `${title} · Venexa`) { wrong.push(`${title}: tab "${await p.title()}"`); }
+      }
+    }));
+    expect(wrong).toEqual([]);
+  });
+
+  test('a confirmed booking is "Confirmed" on the function sheet, on Event operations and in the edit window', async ({ page }) => {
+    const { eventsId } = await booking(2);
+    await signInQuick(page);
+    await page.goto(`/#/operations/event/${eventsId}`);
+    await expect(page.locator('.ui-badge', { hasText: /^Confirm/ })).toHaveText('Confirmed');
+    await page.goto(`/#/function-sheets/event/${eventsId}`);
+    await expect(page.locator('.fe-facts')).toContainText('Confirmed');
+    await page.goto(`/#/bookings/${eventsId}`);
+    await page.getByRole('button', { name: /^Edit/ }).first().click();
+    await expect(page.getByLabel('Event status').locator('option', { hasText: 'Confirm' })).toHaveText('Confirmed');
+  });
+
+  test('a phone number that is wrong is not called missing', async ({ page }) => {
+    await signInQuick(page);
+    await page.goto('/#/daily-query');
+    const note = page.locator('.aq-missing');
+    await page.getByRole('button', { name: /^Save/ }).first().click();
+    await expect(note).toContainText('Please add phone number,');
+    await page.locator('#phonenumber').fill('12345');
+    await page.getByRole('button', { name: /^Save/ }).first().click();
+    await expect(note).toContainText('Please add a phone number of 7 to 15 digits,');
+  });
+
+  test('an import with one row says "1 row", and an empty file is called empty', async ({ page }) => {
+    await signInQuick(page);
+    await page.goto('/#/settings/import');
+    const check = async (text: string): Promise<void> => {
+      await page.locator('#imFile').setInputFiles({ name: 'people.csv', mimeType: 'text/csv', buffer: Buffer.from(text) });
+      await page.getByRole('button', { name: 'Check the file' }).click();
+    };
+    await check('Name,Phone\nE2E One Row,12');
+    await expect(page.locator('.im-bad')).toContainText('1 problem to fix in 1 row. Nothing was saved.');
+    await check('');
+    await expect(page.getByText('The file is empty.')).toBeVisible();
+  });
+});

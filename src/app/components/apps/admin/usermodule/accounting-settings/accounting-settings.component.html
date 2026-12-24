@@ -65,7 +65,7 @@
                     <td data-label="Account in Tally"><input class="ui-input" [name]="'mode' + m.paymentModeId" [(ngModel)]="m.ledger" (ngModelChange)="form.markAsDirty()" [ngModelOptions]="{standalone: true}" maxlength="200" [placeholder]="form.value.tallyDefaultReceiptLedger || 'Default bank account'" [attr.aria-label]="'Account for ' + m.name"></td>
                   </tr>
                 } @empty {
-                  <tr><td colspan="2" class="ui-help">No payment modes yet. They are added under Master Data.</td></tr>
+                  <tr><td colspan="2" class="ui-help">No payment modes yet. They are added under Master data.</td></tr>
                 }
               </tbody>
             </table>

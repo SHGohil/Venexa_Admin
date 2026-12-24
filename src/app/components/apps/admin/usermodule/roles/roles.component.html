@@ -78,7 +78,7 @@
           <input type="checkbox" class="ui-check-input" [id]="'tpl-' + t.key" [(ngModel)]="chosen[t.key]" [disabled]="t.roleExists">
           <span class="roles-template-text">
             <b>{{ t.name }}</b>
-            @if (t.roleExists) { <span class="ui-badge ui-neutral">Already exists</span> } @else { <span class="ui-help">{{ t.permissions.length }} permissions</span> }
+            @if (t.roleExists) { <span class="ui-badge ui-neutral">Already exists</span> } @else { <span class="ui-help">{{ t.permissions.length }} {{ t.permissions.length === 1 ? 'permission' : 'permissions' }}</span> }
             <span class="ui-small">{{ t.description }}</span>
           </span>
         </label>

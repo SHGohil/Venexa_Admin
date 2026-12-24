@@ -26,6 +26,7 @@ import { PageHeaderComponent } from "./components/page-header/page-header.compon
 import { EventCardCompactComponent } from "./components/event-card-compact/event-card-compact.component";
 import { EventDetailComponent } from "./components/event-detail/event-detail.component";
 import { ToastContainerComponent } from "./components/toast-container/toast-container.component";
+import { StatusWordPipe } from "./utils/booking-status";
 
 @NgModule({
   declarations: [
@@ -51,10 +52,11 @@ import { ToastContainerComponent } from "./components/toast-container/toast-cont
     RouterModule,
     FormsModule,
     ReactiveFormsModule,
+    StatusWordPipe,
     // DragulaModule.forRoot(),
   ],
   providers: [NavService, LayoutService, DecimalPipe],
   exports: [FormsModule, ReactiveFormsModule,
-    LoaderComponent, TapToTopComponent, SvgIconComponent, StatusBadgeComponent, PageHeaderComponent, EmptyStateComponent, PagerComponent, EventCardCompactComponent, EventDetailComponent, ToastContainerComponent, ...A11Y_DIRECTIVES],
+    LoaderComponent, TapToTopComponent, SvgIconComponent, StatusBadgeComponent, PageHeaderComponent, EmptyStateComponent, PagerComponent, EventCardCompactComponent, EventDetailComponent, ToastContainerComponent, StatusWordPipe, ...A11Y_DIRECTIVES],
 })
 export class SharedModule {}

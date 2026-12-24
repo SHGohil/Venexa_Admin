@@ -167,7 +167,7 @@ test.describe('new enquiry page', () => {
 
     await page.locator('.aq-slot:not([disabled])').first().click();
     await page.getByRole('button', { name: 'Save enquiry' }).click();
-    await expect(page.locator('.aq-saved')).toContainText('Daily Report › History');
+    await expect(page.locator('.aq-saved')).toContainText('Daily report › History');
     await expect(warning, 'gone with the cleared form').toHaveCount(0);
   });
 });

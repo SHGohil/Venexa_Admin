@@ -20,7 +20,7 @@ import { BookingTableComponent } from './booking-table/booking-table.component';
 
 /** R-33: Bookings: calendar, daily report, today's and confirmed events, the booking page and New Enquiry. Loaded only when one of its addresses is first opened (shared/routes/routes.ts). */
 const routes: Routes = [
-    {path:'daily-query', title:'Daily query · Venexa', component:AddqueryComponent, canActivate:[PermissionGuard], canDeactivate:[unsavedChangesGuard], data:{permission:'events.create'}},
+    {path:'daily-query', title:'New enquiry · Venexa', component:AddqueryComponent, canActivate:[PermissionGuard], canDeactivate:[unsavedChangesGuard], data:{permission:'events.create'}},
     {path:'todays-events', title:"Today's events · Venexa", component:TodayseventsComponent, canActivate:[PermissionGuard], data:{permission:'reports.view'}},
     {path:'daily-report', title:'Daily report · Venexa', component:DailyreportComponent, canActivate:[PermissionGuard], data:{permission:'reports.view', alsoPermission:['events.view']}},
     {path:'confirmed-events', title:'Confirmed events · Venexa', component:ConfirmedeventsComponent, canActivate:[PermissionGuard], data:{permission:'events.view'}},

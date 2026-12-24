@@ -1,5 +1,5 @@
 <div class="ui-stack-lg">
-  <app-page-header title="Confirmed Events" subtitle="{{ reportLoading || reportFailed ? '' : total + (when === 'upcoming' ? ' coming up' : ' past') + (narrowed ? ' matching' : '') }}"></app-page-header>
+  <app-page-header title="Confirmed events" subtitle="{{ reportLoading || reportFailed ? '' : total + (when === 'upcoming' ? ' coming up' : ' past') + (narrowed ? ' matching' : '') }}"></app-page-header>
 
   <div class="ui-tabs" role="tablist" aria-label="Which confirmed bookings">
     <button type="button" role="tab" class="ui-tab" [class.ui-active]="when === 'upcoming'" [attr.aria-selected]="when === 'upcoming'" (click)="setWhen('upcoming')">Upcoming</button>

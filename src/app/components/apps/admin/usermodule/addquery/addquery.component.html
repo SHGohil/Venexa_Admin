@@ -1,5 +1,5 @@
 <div class="ui-stack-lg">
-  <app-page-header title="New Enquiry" subtitle="Log a guest's enquiry: who, when, which hall"></app-page-header>
+  <app-page-header title="New enquiry" subtitle="Log a guest's enquiry: who, when, which hall"></app-page-header>
 
   @if (lastSaved; as s) {
     <div class="ui-note ui-success aq-saved" role="status">
@@ -165,7 +165,7 @@
         } @else {
           <p class="aq-avail-date">{{ form.controls.eventDate.value | date:'EEEE, dd MMM yyyy' }}
             @if (form.controls.eventEndDate.value && form.controls.eventEndDate.value !== form.controls.eventDate.value) { <span class="ui-help"> · first day shown</span> }
-            @if (availState === 'ready' && availability.length) { <span class="ui-help"> · {{ availability.length }} halls, scroll for more</span> }
+            @if (availState === 'ready' && availability.length) { <span class="ui-help"> · {{ availability.length }} {{ availability.length === 1 ? 'hall' : 'halls, scroll for more' }}</span> }
           </p>
           @if (availState === 'loading') {
             <div class="aq-avail-rows" aria-busy="true">

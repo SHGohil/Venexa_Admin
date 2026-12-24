@@ -39,7 +39,7 @@ test.describe('signing in', () => {
     await page.locator('button[type=submit]').click();
     // R-41: said on the card, not in a pop-up. The API words it (review S6): the same text for an unknown name, a wrong password
     // and a locked account, naming the lockout rule.
-    await expect(page.locator('.lg-signin-err')).toContainText('Sign-in failed: check your user name and password.');
+    await expect(page.locator('.lg-signin-err')).toContainText('Sign-in failed: check your username and password.');
     await expect(page.locator('.swal2-popup')).toHaveCount(0);
     await expect(page).toHaveURL(/auth\/login/);
 
@@ -74,7 +74,7 @@ test.describe('signing in', () => {
     await signIn(page, 'e2e_viewer');
     const menu = (await page.locator('body').innerText()).replace(/\s+/g, ' ');
     expect(menu).toMatch(/Calendar/i);
-    for (const hidden of ['Payments', 'Invoices', 'Customers', 'Roles', 'Accounts Export', 'Assistant']) expect(menu, `${hidden} is hidden`).not.toContain(hidden);
+    for (const hidden of ['Payments', 'Invoices', 'Customers', 'Roles', 'Accounts export', 'Assistant']) expect(menu, `${hidden} is hidden`).not.toContain(hidden);
 
     for (const blocked of [/\/payments/, /settings\/roles/]) {
       await page.goto(`/#/${blocked === undefined ? '' : blocked.source.replace('\\/', '/')}`);

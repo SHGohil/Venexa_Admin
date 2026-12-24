@@ -215,7 +215,7 @@ describe('AuthInterceptor session renewal', () => {
     await settle();
     backend.expectOne(`${api}/a`).flush('Venue already booked.', { status: 409, statusText: 'Conflict' });
 
-    expect(Swal.fire).toHaveBeenCalledTimes(1);
+    expect(Swal.fire).toHaveBeenCalledOnceWith(jasmine.objectContaining({ titleText: 'Could not do that', text: 'Venue already booked.' }));   // it was headed "Conflict" (UI-40)
     expect(router.navigate).not.toHaveBeenCalled();
   });
 });

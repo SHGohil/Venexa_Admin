@@ -11,7 +11,7 @@ const box = async (item: Locator) => (await item.boundingBox())!;
 const cutTexts = (page: Page, row: string) => page.locator(row).evaluateAll(rows => rows.flatMap(r =>
   Array.from(r.querySelectorAll<HTMLInputElement>('input:not([type=time]):not([type=number])')).filter(i => i.scrollWidth > i.clientWidth + 1).map(i => i.value)));
 
-for (const form of [...WINDOWS, ...PAGES].filter(f => ['a seasonal price', 'a package', 'a payment', 'Accounting & Calendar'].includes(f.name))) {
+for (const form of [...WINDOWS, ...PAGES].filter(f => ['a seasonal price', 'a package', 'a payment', 'Accounting and calendar'].includes(f.name))) {
   test(`${form.name}: fields beside each other stay level when one of them has a message (UI-28)`, async ({ page }) => {
     const seed = await seedForms();
     await signInQuick(page);

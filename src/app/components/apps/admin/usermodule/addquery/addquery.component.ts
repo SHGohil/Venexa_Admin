@@ -89,7 +89,7 @@ export class AddqueryComponent implements OnInit, HasUnsavedChanges {
     const s = this.lastSaved;
     if (!s) { return ''; }
     const name = s.guestName?.trim();
-    const where = this.perm.has('reports.view') && this.perm.has('events.view') ? ` You'll find it under Daily Report › ${s.listedUnder}.` : '';
+    const where = this.perm.has('reports.view') && this.perm.has('events.view') ? ` You'll find it under Daily report › ${s.listedUnder}.` : '';
     return `${name ? `${name}'s enquiry` : 'The enquiry'} is booking no. ${s.eventsId}.${where}`;
   }
 
@@ -506,7 +506,7 @@ get stillNeeded(): string[] {
 private missing(): string[] {
   const c = this.form.controls;
   const missing: string[] = [];
-  if (c.phonenumber.invalid) { missing.push('phone number'); }
+  if (c.phonenumber.invalid) { missing.push(c.phonenumber.errors?.required ? 'phone number' : 'a phone number of 7 to 15 digits'); }
   if (c.guestName.invalid) { missing.push('guest name'); }
   if (c.personName.invalid) { missing.push('attending sales executive'); }
   if (!this.venueIdsString) { missing.push('at least one venue'); }

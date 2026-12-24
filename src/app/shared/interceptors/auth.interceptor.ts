@@ -191,7 +191,7 @@ export class AuthInterceptor implements HttpInterceptor {
     if (error.status === 0) return 'Cannot reach the server';
     if (error.status === 403) return 'Not allowed';
     if (error.status === 404) return 'Not found';
-    if (error.status === 409) return 'Conflict';
+    if (error.status === 409) return 'Could not do that';
     if (error.status >= 500) return 'Server error';
     return 'Something went wrong';
   }

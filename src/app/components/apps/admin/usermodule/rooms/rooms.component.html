@@ -29,7 +29,7 @@
     } @else if (failed) {
       <app-empty-state tone="error" title="The rooms could not be loaded" [text]="failed"><button type="button" class="ui-btn" (click)="load()">Try again</button></app-empty-state>
     } @else if (!rooms.length) {
-      <app-empty-state icon="layers" title="No venues yet" text="Venues are added under Master Data; their rules are set here."></app-empty-state>
+      <app-empty-state icon="layers" title="No venues yet" text="Venues are added under Master data; their rules are set here."></app-empty-state>
     } @else {
       <div class="ui-table-wrap">
         <table class="ui-table">

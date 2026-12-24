@@ -6,6 +6,7 @@ import { of, throwError } from 'rxjs';
 import { OperationsService, OpsPack } from 'src/app/shared/services/operations.service';
 import { PermissionService } from 'src/app/shared/services/permission.service';
 import { ToastService } from 'src/app/shared/services/toast.service';
+import { StatusWordPipe } from 'src/app/shared/utils/booking-status';
 import { OperationsEventComponent } from './operations-event.component';
 
 // GAP-08: only people who can open Day Operations are offered. A line given to someone else before that still says whose it is.
@@ -21,7 +22,7 @@ describe('OperationsEventComponent (who can be given work)', () => {
 
   async function render() {
     TestBed.configureTestingModule({
-      imports: [FormsModule],
+      imports: [FormsModule, StatusWordPipe],
       declarations: [OperationsEventComponent],
       schemas: [NO_ERRORS_SCHEMA],
       providers: [

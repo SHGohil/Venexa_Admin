@@ -41,6 +41,14 @@ export async function seedForms(): Promise<Seed> {
 
 const field = (id: string) => (page: Page) => page.locator(`#${id}`);
 const go = async (page: Page, path: string) => { await page.goto(`/#${path}`); };
+/** Follow-ups, on the page of the list that has this guest: a day with more of them than one page holds put a new one on the second. */
+const followUp = async (page: Page, guest: string) => {
+  await go(page, '/follow-ups');
+  await expect(page.locator('tbody tr').first()).toBeVisible();
+  const next = page.locator('.ui-pager').getByRole('button', { name: 'Next' });
+  while (!(await row(page, guest).isVisible()) && await next.isVisible() && await next.isEnabled()) { await next.click(); }
+  return row(page, guest);
+};
 const INSTALMENT = ['Enter an amount above zero.', 'Choose the due date.'];
 
 /** Windows: Save is in the foot of the window, outside the form. */
@@ -114,18 +122,18 @@ export const WINDOWS: FormCase[] = [
   },
   {
     name: 'a follow-up done, with the next one', save: 'Save', first: field('fuNextDate'),
-    open: async (page, at) => { await go(page, '/follow-ups'); await row(page, at.guest).getByRole('button', { name: 'Done', exact: true }).click(); },
+    open: async (page, at) => { await (await followUp(page, at.guest)).getByRole('button', { name: 'Done', exact: true }).click(); },
     spoil: async page => { await page.locator('#fuPlanNext').check(); },
     says: ['Choose the day of the next follow-up.'],
   },
   {
     name: 'a follow-up moved to a past day', save: 'Save', first: field('fuDueDate'),
-    open: async (page, at) => { await go(page, '/follow-ups'); await row(page, at.guest).getByRole('button', { name: 'Reschedule' }).click(); },
+    open: async (page, at) => { await (await followUp(page, at.guest)).getByRole('button', { name: 'Reschedule' }).click(); },
     spoil: async page => { await page.locator('#fuDueDate').fill(iso(-3)); },
     says: ['Choose today or a later day.'],
   },
   {
-    name: 'a venue in Master Data', save: 'Save', first: field('mdName'),
+    name: 'a venue in Master data', save: 'Save', first: field('mdName'),
     open: async page => { await go(page, '/settings/master-data'); await press(page, /^\+ Add / as RegExp); },
     spoil: async () => undefined,
     says: ['A name is required.'],
@@ -163,19 +171,19 @@ export const WINDOWS: FormCase[] = [
 /** Forms on a page of their own. */
 export const PAGES: FormCase[] = [
   {
-    name: 'Accounting & Calendar', save: 'Save', first: field('asSales'),
+    name: 'Accounting and calendar', save: 'Save', first: field('asSales'),
     open: async page => { await go(page, '/settings/accounting'); },
     spoil: async page => { for (const id of ['asSales', 'asIgst', 'asBank']) await page.locator(`#${id}`).fill(''); },
     says: ['Enter the name of this account in Tally.', 'Enter the name of this account in Tally.', 'Enter the name of this account in Tally.'],
   },
   {
-    name: 'Documents & Email', save: 'Save', first: field('dsReply'),
+    name: 'Documents and email', save: 'Save', first: field('dsReply'),
     open: async page => { await go(page, '/settings/documents'); },
     spoil: async page => { await page.locator('#dsReply').fill('nope'); },
     says: ['Enter a valid email address.'],
   },
   {
-    name: 'Business Profile', save: 'Save', first: field('bsState'),
+    name: 'Business profile', save: 'Save', first: field('bsState'),
     open: async page => { await go(page, '/settings/business'); },
     spoil: async page => {
       await page.locator('#bsState').selectOption('');

@@ -85,10 +85,10 @@
           <h3 class="im-title im-ok">Imported: {{ report.created }} added@if (report.skipped) {, {{ report.skipped }} skipped}.</h3>
         } @else if (report.errors.length) {
           <span class="ui-badge ui-lost">Not saved</span>
-          <h3 class="im-title im-bad">{{ report.errors.length }} {{ report.errors.length === 1 ? 'problem' : 'problems' }} to fix in {{ report.rows }} rows. Nothing was saved.</h3>
+          <h3 class="im-title im-bad">{{ report.errors.length }} {{ report.errors.length === 1 ? 'problem' : 'problems' }} to fix in {{ report.rows }} {{ report.rows === 1 ? 'row' : 'rows' }}. Nothing was saved.</h3>
         } @else {
           <span class="ui-badge ui-open">Checked</span>
-          <h3 class="im-title">The file is ready: {{ report.created }} to add@if (report.skipped) {, {{ report.skipped }} to skip} from {{ report.rows }} rows.</h3>
+          <h3 class="im-title">The file is ready: {{ report.created }} to add@if (report.skipped) {, {{ report.skipped }} to skip} from {{ report.rows }} {{ report.rows === 1 ? 'row' : 'rows' }}.</h3>
           <button type="button" class="ui-btn ui-btn-primary im-go" (click)="run(true)" [disabled]="!canImport || busy">{{ busy ? 'Importing…' : 'Import ' + report.created + ' ' + (report.created === 1 ? 'row' : 'rows') }}</button>
         }
       </div>

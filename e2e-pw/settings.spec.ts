@@ -49,13 +49,13 @@ test.describe('settings', () => {
     await expect(page.locator('.sh-link')).toHaveCount(20);   // the admin may open all twenty
 
     await page.getByLabel('Find a setting').fill('GST');
-    await expect(page.locator('.sh-link', { hasText: 'Business Profile' })).toBeVisible();
+    await expect(page.locator('.sh-link', { hasText: 'Business profile' })).toBeVisible();
     await expect(page.locator('.sh-link', { hasText: 'Users' })).toHaveCount(0);
-    await page.locator('.sh-link', { hasText: 'Business Profile' }).click();
+    await page.locator('.sh-link', { hasText: 'Business profile' }).click();
     await expect(page).toHaveURL(/settings\/business/);
     const crumb = page.getByRole('navigation', { name: 'Breadcrumb' });
     await expect(crumb).toContainText('All settings');
-    await expect(crumb).toContainText('Business Profile');
+    await expect(crumb).toContainText('Business profile');
     await page.getByRole('navigation', { name: 'Your venue settings' }).getByRole('link', { name: 'All settings' }).click();
     await expect(page).toHaveURL(/#\/settings$/);
   });

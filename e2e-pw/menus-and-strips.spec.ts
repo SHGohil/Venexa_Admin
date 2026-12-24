@@ -46,7 +46,7 @@ test('the menu shows the open page after a refresh, and marks only that one', as
   await page.setViewportSize({ width: 1366, height: 768 });
   await signInQuick(page);
   const current = page.locator('.ui-sidebar [aria-current="page"]');
-  for (const [path, title] of [['/settings/audit', 'Access Log'], ['/settings/specials', 'Special Dates'], ['/payments/received', 'Money received'], ['/payments', 'Payments']]) {
+  for (const [path, title] of [['/settings/audit', 'Access log'], ['/settings/specials', 'Special dates'], ['/payments/received', 'Money received'], ['/payments', 'Payments']]) {
     await open(page, path);
     await page.reload();
     await expect(current).toHaveText([title]);
@@ -97,7 +97,7 @@ test('a long hall name fits the form on a phone', async ({ page }) => {
   await page.locator('ng-select').first().click();
   await page.locator('.ng-option', { hasText: HALL }).first().click();
   await expect(page.locator('.ng-value', { hasText: HALL })).toBeVisible();
-  expect(await slides(page), 'New Enquiry').toBeLessThanOrEqual(0);
+  expect(await slides(page), 'New enquiry').toBeLessThanOrEqual(0);
 });
 
 test('an invoice and a quote show the amount of every line on a phone', async ({ page }) => {

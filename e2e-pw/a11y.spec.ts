@@ -152,7 +152,7 @@ test.describe('keyboard and screen readers', () => {
   test('the menu says where you are, opens and closes from the keyboard, and the account menu opens with a tap', async ({ page }) => {
     await signInQuick(page);
     await page.goto('/#/daily-report');
-    await expect(page.locator('.ui-nav a[aria-current="page"]')).toHaveText(/Daily Report/);
+    await expect(page.locator('.ui-nav a[aria-current="page"]')).toHaveText(/Daily report/);
 
     const account = page.getByRole('button', { name: 'Account menu' });
     await expect(account).toHaveAttribute('aria-expanded', 'false');

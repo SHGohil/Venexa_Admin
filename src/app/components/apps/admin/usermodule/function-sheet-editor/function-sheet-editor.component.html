@@ -32,7 +32,7 @@
         <div><dt>Venue</dt><dd>{{ detail.booking.venues.join(', ') || '—' }}</dd></div>
         <div><dt>Time</dt><dd>{{ detail.booking.slots.join(', ') || '—' }}</dd></div>
         <div><dt>Guests expected</dt><dd class="ui-tabular">{{ detail.booking.guestCount ?? '—' }}</dd></div>
-        <div><dt>Booking</dt><dd>{{ detail.booking.status }}{{ detail.booking.eventType ? ' · ' + detail.booking.eventType : '' }}</dd></div>
+        <div><dt>Booking</dt><dd>{{ detail.booking.status | statusWord }}{{ detail.booking.eventType ? ' · ' + detail.booking.eventType : '' }}</dd></div>
       </dl>
     </section>
 

@@ -223,7 +223,7 @@
                     <span class="cal-aitem-side">
                       <span class="ui-badge" [class.ui-confirmed]="statusKey(e) === 'confirmed'" [class.ui-tentative]="statusKey(e) === 'tentative'" [class.ui-open]="statusKey(e) === 'open'" [class.ui-lost]="statusKey(e) === 'lost'" [class.ui-neutral]="statusKey(e) === 'lapsed'">{{ statusWord(e) }}</span>
                       @if (statusKey(e) === 'tentative' && e.holdExpiresAt) { <small class="ui-faint">until {{ e.holdExpiresAt | date:'dd MMM, h:mm a' }}</small> }
-                      @if (e.guestCount) { <small class="ui-faint">{{ e.guestCount }} guests</small> }
+                      @if (e.guestCount) { <small class="ui-faint">{{ e.guestCount }} {{ e.guestCount === 1 ? 'guest' : 'guests' }}</small> }
                     </span>
                   </button>
                 </li>

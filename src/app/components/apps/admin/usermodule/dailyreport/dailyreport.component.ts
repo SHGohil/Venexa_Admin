@@ -16,6 +16,7 @@ import { ClientPage } from 'src/app/shared/components/pager/pager.component';
 import { readStoredUser } from 'src/app/shared/services/auth-token';
 import { ActivatedRoute, Router } from '@angular/router';
 import { pageError } from 'src/app/shared/utils/page-error';
+import { statusWord } from 'src/app/shared/utils/booking-status';
 @Component({
     selector: 'app-dailyreport',
     templateUrl: './dailyreport.component.html',
@@ -537,7 +538,7 @@ geteventdetails(id: number) {
       // the whole column empty.
       // trim(): the stored names end in a line break, which would sit inside the cell.
       EventType: (event?.eventType?.eventTypeName ?? event?.eventTypeName)?.trim(),
-      Status: event?.eventStatusName,
+      Status: statusWord(event?.eventStatusName),
       FoodType: event?.eventFoodTypeName,
     }));
     // The API keeps no bump-in/bump-out times (G-41), so these columns are added only when a row actually has one: otherwise

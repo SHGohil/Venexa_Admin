@@ -130,7 +130,7 @@
             @for (v of vendors; track v.vendorId) { <option [ngValue]="v.vendorId">{{ v.name }} · {{ v.category }}</option> }
           </select>
           @if (wrong.vendor) { <span class="ui-err" id="evcVendorErr">{{ wrong.vendor }}</span> }
-          @if (!vendors.length) { <span class="ui-help">Add vendors first, under Vendors &amp; Costs.</span> }
+          @if (!vendors.length) { <span class="ui-help">Add vendors first, under Vendors and costs.</span> }
         </div>
         <div class="ui-field"><label for="evcCat">For</label>
           <select id="evcCat" class="ui-select" name="category" [(ngModel)]="b.category">
@@ -186,7 +186,7 @@
             @for (v of vendors; track v.vendorId) { <option [ngValue]="v.vendorId">{{ v.name }} · {{ v.category }}</option> }
           </select>
           @if (wrong.vendor) { <span class="ui-err" id="evcAdvVendorErr">{{ wrong.vendor }}</span> }
-          @if (!vendors.length) { <span class="ui-help">Add vendors first, under Vendors &amp; Costs.</span> }
+          @if (!vendors.length) { <span class="ui-help">Add vendors first, under Vendors and costs.</span> }
         </div>
         <div class="ui-field"><label for="evcAdvOn">Paid on</label><input id="evcAdvOn" class="ui-input" type="date" name="paidOn" [(ngModel)]="a.paidOn"></div>
         <div class="ui-field"><label for="evcAdvAmount">Amount paid (₹) <span class="ui-req" aria-hidden="true">*</span></label>

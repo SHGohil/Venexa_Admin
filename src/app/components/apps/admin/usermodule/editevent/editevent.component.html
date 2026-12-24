@@ -87,7 +87,7 @@
       <label for="ee-eventStatusId">Event status</label>
       <select id="ee-eventStatusId" class="ui-select" formControlName="eventStatusId">
         @for (item of statuses; track item.eventStatusId) {
-          <option [value]="'' + item.eventStatusId">{{ item.eventStatusName }}</option>
+          <option [value]="'' + item.eventStatusId">{{ item.eventStatusName | statusWord }}</option>
         }
       </select>
       @if (form.controls.eventStatusId.invalid && form.controls.eventStatusId.touched) { <span class="ui-err">Choose a status.</span> }

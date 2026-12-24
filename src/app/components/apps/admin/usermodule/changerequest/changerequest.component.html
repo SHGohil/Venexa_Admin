@@ -1,5 +1,5 @@
 <div class="ui-stack-lg">
-  <app-page-header title="Change Requests" subtitle="{{ changerequestLoading || changerequestFailed ? '' : changerequestdata.length + ' pending request' + (changerequestdata.length === 1 ? '' : 's') }}"></app-page-header>
+  <app-page-header title="Change requests" subtitle="{{ changerequestLoading || changerequestFailed ? '' : changerequestdata.length + ' pending request' + (changerequestdata.length === 1 ? '' : 's') }}"></app-page-header>
 
   <section class="ui-card cr-card" aria-label="Pending change requests">
     @if (changerequestLoading) {
@@ -187,8 +187,8 @@
         </div>
           <div class="cr-compare-row" [class.cr-changed]="fieldChanged(viewdails.eventStatusName, changedetails.eventStatusName)">
             <span class="cr-compare-field">Status</span>
-            <span class="cr-compare-val">{{viewdails.eventStatusName}}</span>
-            <span class="cr-compare-val cr-compare-val-new">{{changedetails.eventStatusName}}</span>
+            <span class="cr-compare-val">{{ viewdails.eventStatusName | statusWord }}</span>
+            <span class="cr-compare-val cr-compare-val-new">{{ changedetails.eventStatusName | statusWord }}</span>
           </div>
           <div class="cr-compare-row" [class.cr-changed]="fieldChanged(viewdails.eventFoodTypeId ?? null, changedetails.eventFoodtypeId ?? null)">
             <span class="cr-compare-field">Food type</span>

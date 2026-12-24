@@ -24,8 +24,6 @@ export interface Menu {
   anyPermission?: string[];
   /** Further permissions the page's data needs besides `permission`; the item is shown only with all of them (CON-4, CON-5). */
   alsoPermission?: string[];
-  /** Marked as the current page only on its own address, not on the pages under it. */
-  exact?: boolean;
 }
 
 @Injectable({
@@ -155,7 +153,7 @@ export class NavService implements OnDestroy {
     { path: "/notification", title: "Notification", icon: "bell", type: "link", permission: "notifications.view" },
     // In the order a new venue sets things up (the setup checklist's order), the checklist itself first.
     { headTitle1: "Settings" },
-    { path: "/settings", title: "All settings", icon: "grid", type: "link", anyPermission: SETTINGS_PERMISSIONS, exact: true },
+    { path: "/settings", title: "All settings", icon: "grid", type: "link", anyPermission: SETTINGS_PERMISSIONS },
     { path: "/settings/setup", title: "Getting Set Up", icon: "list-check", type: "link", permission: "settings.manage" },
     { path: "/settings/business", title: "Business Profile", icon: "briefcase", type: "link", permission: "settings.manage" },
     { path: "/settings/master-data", title: "Master Data", icon: "database", type: "link", permission: "lookups.manage" },
@@ -178,6 +176,14 @@ export class NavService implements OnDestroy {
     { path: "/settings/roles", title: "Roles", icon: "shield", type: "link", permission: "roles.manage" },
     { path: "/settings/audit", title: "Access Log", icon: "eye", type: "link", permission: "audit.view" },
   ];
+
+  /** The menu item a page belongs to: the longest address that fits, so /payments/received is "Money received" and not "Payments" as well. */
+  itemFor(url: string): Menu | undefined {
+    const page = url.split(/[?#]/)[0];
+    return (this.items.value ?? [])
+      .filter(i => i.path && (page === i.path || page.startsWith(i.path + '/')))
+      .sort((a, b) => b.path!.length - a.path!.length)[0];
+  }
 
   /** The items the signed-in user may see, with headings dropped when nothing under them is visible. */
   private buildMenu(): Menu[] {

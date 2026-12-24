@@ -36,6 +36,8 @@ export class SidebarComponent {
   /** PROTOTYPE luxe sidebar: items above the first heading (the dashboard), then the headings as collapsible groups. */
   topItems: Menu[] = [];
   groups: NavGroup[] = [];
+  /** The menu item of the page on screen. */
+  current?: Menu;
   /** Groups opened or closed by hand; otherwise the group holding the current page is open. */
   private openState = new Map<string, boolean>();
   userName = '';
@@ -64,11 +66,13 @@ export class SidebarComponent {
       .subscribe(menuItems => {
         this.menuItems = menuItems;
         this.buildGroups(menuItems);
+        this.current = this.navServices.itemFor(this.router.url);
       });
 
     this.router.events
       .pipe(takeUntilDestroyed())
       .subscribe((event) => {
+        if (event instanceof NavigationEnd) { this.current = this.navServices.itemFor(this.router.url); }
         const menuItems = this.menuItems;
         if (menuItems && event instanceof NavigationEnd) {
           menuItems.filter(items => {

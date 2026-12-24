@@ -68,9 +68,7 @@ export class HeaderComponent implements OnInit {
 
   /** The menu item the current page belongs to (the longest menu path the URL starts with). */
   private get menuItem(): Menu | undefined {
-    const url = this.router.url.split(/[?#]/)[0];
-    const items = ((this.navServices.items.value as Menu[]) ?? []).filter(i => i.path && (url === i.path || url.startsWith(i.path + "/")));
-    return items.sort((a, b) => b.path!.length - a.path!.length)[0];
+    return this.navServices.itemFor(this.router.url);
   }
 
   /** On a detail page (e.g. /payments/event/12) the menu page it belongs to, shown as a link back to it. */

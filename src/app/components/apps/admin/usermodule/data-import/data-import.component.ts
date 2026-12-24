@@ -11,6 +11,7 @@ import { ToastService } from 'src/app/shared/services/toast.service';
 import { ClientPage } from 'src/app/shared/components/pager/pager.component';
 import { apiErrorText } from 'src/app/shared/utils/api-error';
 import { Latest } from 'src/app/shared/utils/latest';
+import { pageError } from 'src/app/shared/utils/page-error';
 /** A check's problems, then its notes, as CSV rows (Row, Column, Problem, Kind) for Excel (review, UI improvement 16). */
 export function problemsCsv(r: Pick<ImportReport, 'errors' | 'warnings'>): string {
   const cell = (v: unknown) => { const t = String(v ?? ''); return /[",\r\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t; };
@@ -41,6 +42,8 @@ export class DataImportComponent implements OnInit {
   ];
   kind: ImportKind = 'customers';
   columns: Record<string, ImportColumn[]> = {};
+  /** Why the list of columns could not be loaded, or ''. */
+  columnsFailed = '';
   file: File | null = null;
   busy = false;
   report: ImportReport | null = null;
@@ -57,7 +60,16 @@ export class DataImportComponent implements OnInit {
   get lastImport(): LastImport | null { return this.lastImports.find(l => l.kind === this.kind) ?? null; }
 
   ngOnInit(): void {
-    this.api.columns().subscribe({ next: c => { this.columns = c; this.cdr.markForCheck(); }, error: () => {} });
+    this.loadLists();
+  }
+
+  /** What each file may hold, and what was brought in last. Failing was said by the general pop-up only (UI-19). */
+  loadLists(): void {
+    this.columnsFailed = '';
+    this.api.columns().subscribe({
+      next: c => { this.columns = c; this.cdr.markForCheck(); },
+      error: e => { this.columnsFailed = pageError(e); this.cdr.markForCheck(); },
+    });
     this.loadLast();
   }
 

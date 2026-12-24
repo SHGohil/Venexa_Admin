@@ -11,7 +11,7 @@ function iso(d: Date): string { return `${d.getFullYear()}-${pad(d.getMonth() + 
 import { ClientPage } from 'src/app/shared/components/pager/pager.component';
 import { Latest } from 'src/app/shared/utils/latest';
 import { apiErrorTextAsync } from 'src/app/shared/utils/api-error';
-import { pageError } from 'src/app/shared/utils/page-error';
+import { isRefused, pageError } from 'src/app/shared/utils/page-error';
 @Component({
   selector: 'app-accounting',
   templateUrl: './accounting.component.html',
@@ -33,7 +33,13 @@ export class AccountingComponent implements OnInit {
   history: AccountingHistoryRow[] = [];
   loading = false;
   private readonly check$ = new Latest();
+  /** The days must be corrected: they are the wrong way round, or the API refused them (too many at a time). */
   error: string | null = null;
+  /** Why the days, and the earlier downloads, could not be loaded, or '' (UI-19: each offers to try again). */
+  failed = '';
+  historyFailed = '';
+  /** Until the earlier downloads arrive the page does not say that there are none. */
+  historyLoaded = false;
   downloading: 'tally' | 'csv' | null = null;
 
   ngOnInit(): void {
@@ -79,17 +85,27 @@ export class AccountingComponent implements OnInit {
   // ---- loading -------------------------------------------------------------------------------------
 
   check(): void {
+    this.failed = '';
     if (!this.rangeValid) { this.check$.stop(); this.preview = null; this.error = this.from && this.to ? 'The end date is before the start date.' : null; this.cdr.markForCheck(); return; }
     this.loading = true;
     this.error = null;
     this.check$.run(this.api.preview(this.from, this.to), {   // the answer for the dates chosen last (review UI-9)
       next: p => { this.preview = p; this.loading = false; this.cdr.markForCheck(); },
-      error: e => { this.preview = null; this.loading = false; this.error = pageError(e); this.cdr.markForCheck(); },
+      error: e => {
+        this.preview = null; this.loading = false;
+        if (isRefused(e)) { this.error = pageError(e); } else { this.failed = pageError(e); }
+        this.cdr.markForCheck();
+      },
     });
   }
 
-  private loadHistory(): void {
-    this.api.history().subscribe({ next: h => { this.history = h; this.cdr.markForCheck(); } });
+  /** Also after each download: a refresh that fails then leaves the list on screen as it is, and the general pop-up says why. */
+  loadHistory(): void {
+    this.historyFailed = '';
+    this.api.history().subscribe({
+      next: h => { this.history = h; this.historyLoaded = true; this.cdr.markForCheck(); },
+      error: e => { if (!this.historyLoaded) { this.historyFailed = pageError(e); this.cdr.markForCheck(); } },
+    });
   }
 
   // ---- download -------------------------------------------------------------------------------------

@@ -14,6 +14,7 @@ import { MarginRow, TdsPayableRow, VendorAdvanceRow, VendorBillRow, VendorReport
 import { apiErrorText, apiErrorTextAsync } from 'src/app/shared/utils/api-error';
 import { localDay } from 'src/app/shared/utils/local-day';
 import { Latest } from 'src/app/shared/utils/latest';
+import { isRefused, pageError } from 'src/app/shared/utils/page-error';
 
 type Tab = 'vendors' | 'dues' | 'margin' | 'tds';
 
@@ -122,7 +123,20 @@ export class VendorsComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.form.controls.gstin.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.form.controls.pan.updateValueAndValidity());
+    this.loadCategories();
+    this.load();
+  }
+
+  private loadCategories(): void {
     this.api.options().subscribe({ next: o => { this.categories = o.categories; this.cdr.markForCheck(); }, error: () => undefined });
+  }
+
+  /** The dates of a report were refused: only other dates help, so there is no Try again. */
+  refused = false;
+
+  /** Try again after a failed load: the kinds of vendor too, if they did not arrive either. */
+  retry(): void {
+    if (!this.categories.length) { this.loadCategories(); }
     this.load();
   }
 
@@ -134,7 +148,7 @@ export class VendorsComponent implements OnInit, OnDestroy {
   load(): void {
     this.loading = true;
     this.failed = null;
-    const fail = (e: unknown) => { this.loading = false; this.failed = apiErrorText(e, 'This list could not be loaded.'); this.cdr.markForCheck(); };
+    const fail = (e: unknown) => { this.loading = false; this.failed = pageError(e); this.refused = isRefused(e); this.cdr.markForCheck(); };
     const ok = () => { this.loading = false; this.cdr.markForCheck(); };
     // one answer at a time, for the tab, search and dates asked for last (review UI-9)
     switch (this.tab) {

@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { Subject, throwError } from 'rxjs';
+import { Subject, of, throwError } from 'rxjs';
 import { ImportReport } from 'src/app/shared/services/import.service';
 import { ImportService } from 'src/app/shared/services/import.service';
 import { ToastService } from 'src/app/shared/services/toast.service';
@@ -15,13 +15,25 @@ describe('DataImportComponent file limits', () => {
   const choose = (file: File) => page.onFile({ files: [file], value: 'x' } as unknown as HTMLInputElement);
 
   beforeEach(() => {
-    api = jasmine.createSpyObj<ImportService>('ImportService', ['columns', 'run', 'template']);
+    api = jasmine.createSpyObj<ImportService>('ImportService', ['columns', 'last', 'run', 'template']);
     TestBed.configureTestingModule({
       declarations: [DataImportComponent],
       providers: [{ provide: ImportService, useValue: api }, { provide: ToastService, useValue: jasmine.createSpyObj('ToastService', ['success']) }],
     });
     TestBed.overrideTemplate(DataImportComponent, '');
     page = TestBed.createComponent(DataImportComponent).componentInstance;   // ngOnInit is not run
+  });
+
+  it('says on the page that the columns could not be loaded, and loads them again (UI-19)', () => {
+    api.columns.and.returnValue(throwError(() => ({ status: 500 })));
+    api.last.and.returnValue(of([]));
+    page.ngOnInit();
+    expect(page.columnsFailed).not.toBe('');
+
+    api.columns.and.returnValue(of({ customers: [], ratecard: [], bookings: [] } as never));
+    page.loadLists();
+    expect(page.columnsFailed).toBe('');
+    expect(page.columns['customers']).toEqual([]);
   });
 
   it('says the limits', () => {

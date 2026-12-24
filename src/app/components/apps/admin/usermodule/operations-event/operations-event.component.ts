@@ -67,7 +67,7 @@ export class OperationsEventComponent implements OnInit, HasUnsavedChanges {
   private destroyRef = inject(DestroyRef);
 
   ngOnInit(): void {
-    this.api.people().subscribe({ next: p => { this.people = p; this.cdr.markForCheck(); } });
+    this.loadPeople();
     // The roster clash warning links to the other booking on this same page: the router keeps the component, so the page must
     // follow the address, or it kept showing (and saving to) the first booking.
     this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(params => {
@@ -81,6 +81,21 @@ export class OperationsEventComponent implements OnInit, HasUnsavedChanges {
       this.load();
     });
   }
+
+  private loadPeople(): void {
+    this.api.people().subscribe({ next: p => { this.people = p; this.cdr.markForCheck(); } });
+  }
+
+  /** Try again when the event could not be opened: the people to give work to as well, if they did not arrive either. */
+  retry(): void {
+    this.loading = true;
+    this.failed = '';
+    if (!this.people.length) { this.loadPeople(); }
+    this.load(this.savedBefore);
+  }
+
+  /** The list whose save went through just before the page could not be read again: Try again takes that list from the server. */
+  private savedBefore?: 'run' | 'staff' | 'layout';
 
   get canManage(): boolean { return this.perm.has('operations.manage'); }
   get canTick(): boolean { return this.perm.has('operations.tasks'); }
@@ -115,7 +130,11 @@ export class OperationsEventComponent implements OnInit, HasUnsavedChanges {
     const id = this.eventId;
     this.api.pack(id).subscribe({
       next: p => { if (id !== this.eventId) { return; } this.apply(p, saved); this.loading = false; this.cdr.markForCheck(); },
-      error: e => { this.failed = pageError(e, 'It may have been deleted, or you may not be allowed to see it.'); this.loading = false; this.cdr.markForCheck(); },
+      error: e => {
+        if (id !== this.eventId) { return; }
+        this.savedBefore = saved;
+        this.failed = pageError(e, 'It may have been deleted, or you may not be allowed to see it.'); this.loading = false; this.cdr.markForCheck();
+      },
     });
   }
 

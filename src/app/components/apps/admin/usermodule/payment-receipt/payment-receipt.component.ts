@@ -24,7 +24,16 @@ export class PaymentReceiptComponent implements OnInit {
   loading = true;
   failed = '';
 
-  ngOnInit(): void {
+  ngOnInit(): void { this.load(); }
+
+  /** Try again when the receipt could not be opened. */
+  retry(): void {
+    this.loading = true;
+    this.failed = '';
+    this.load();
+  }
+
+  private load(): void {
     const id = Number(this.route.snapshot.paramMap.get('id'));
     // The letterhead, not the business profile: that needs quotes.view, which someone who only sees payments lacks (review CON-8).
     forkJoin({ receipt: this.payments.receipt(id, true), business: this.billing.letterhead(true) }).subscribe({

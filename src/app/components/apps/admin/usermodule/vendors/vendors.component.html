@@ -17,7 +17,7 @@
       </div>
 
       @if (failed) {
-        <app-empty-state tone="error" title="The vendors could not be loaded" [text]="failed"></app-empty-state>
+        <app-empty-state tone="error" title="The vendors could not be loaded" [text]="failed"><button type="button" class="ui-btn" (click)="retry()">Try again</button></app-empty-state>
       } @else if (!loading && !vendors.length) {
         <app-empty-state icon="truck" title="No vendors yet" text="Add the decorators, caterers, DJs and others you hire, then record their bills on each booking."></app-empty-state>
       } @else {
@@ -48,7 +48,7 @@
         <button type="button" class="ui-btn" (click)="download('dues')" [disabled]="!dues.length">Download (CSV)</button>
       </div>
       @if (failed) {
-        <app-empty-state tone="error" title="The list could not be loaded" [text]="failed"></app-empty-state>
+        <app-empty-state tone="error" title="The list could not be loaded" [text]="failed"><button type="button" class="ui-btn" (click)="retry()">Try again</button></app-empty-state>
       } @else if (!loading && !dues.length && !advances.length) {
         <app-empty-state icon="check-circle" title="Nothing is owed to vendors" text="Bills appear here until they are paid in full."></app-empty-state>
       } @else if (dues.length) {
@@ -105,7 +105,7 @@
         <button type="button" class="ui-btn ui-btn-ghost" (click)="download(tab)" [disabled]="tab === 'margin' ? !margins.length : !tdsRows.length">Download (CSV)</button>
       </div>
       @if (failed) {
-        <app-empty-state tone="error" title="The report could not be made" [text]="failed"></app-empty-state>
+        <app-empty-state tone="error" title="The report could not be made" [text]="failed">@if (!refused) { <button type="button" class="ui-btn" (click)="retry()">Try again</button> }</app-empty-state>
       }
     }
 

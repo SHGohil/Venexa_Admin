@@ -44,7 +44,7 @@
   </section>
 
   @if (error) {
-    <div class="ui-note ui-danger in-error" role="alert"><b>The report could not be shown.</b> {{ error }}</div>
+    <div class="ui-card"><app-empty-state tone="error" title="The report could not be shown" [text]="error">@if (!refused) { <button type="button" class="ui-btn" (click)="retry()">Try again</button> }</app-empty-state></div>
   } @else if (loading && !report) {
     <div class="ui-skeleton" style="height: 260px; border-radius: var(--r-lg);"></div>
   } @else if (report) {

@@ -2,6 +2,7 @@
   <div class="ui-skeleton" style="height: 360px; border-radius: var(--r-lg);"></div>
 } @else if (failed || !detail) {
   <div class="ui-card"><app-empty-state tone="error" title="This function sheet could not be opened" [text]="failed">
+    <button type="button" class="ui-btn" (click)="retry()">Try again</button>
     <a class="ui-btn" routerLink="/function-sheets">All function sheets</a>
   </app-empty-state></div>
 } @else {

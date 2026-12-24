@@ -12,6 +12,10 @@ export function isServerWide(e: unknown): boolean {
   return typeof status === 'number' && (status === 0 || status === 429 || status >= 500);
 }
 
+/** The API refused what was chosen (the last day before the first, too long a period): asking the same again gets the same answer, so
+ *  the page gives the reason without "Try again". */
+export function isRefused(e: unknown): boolean { return (e as { status?: unknown } | null | undefined)?.status === 400; }
+
 /** For a load nobody asked for (a refresh every minute): it may fail without a word, and what is on screen stays. */
 export function keepQuiet(e: unknown): void {
   if (e && typeof e === 'object') { handled.add(e); }

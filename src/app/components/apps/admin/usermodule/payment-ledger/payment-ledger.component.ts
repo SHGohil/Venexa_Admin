@@ -111,6 +111,17 @@ export class PaymentLedgerComponent implements OnInit {
 
   ngOnInit(): void {
     this.eventId = Number(this.route.snapshot.paramMap.get('id'));
+    this.loadAll();
+  }
+
+  /** Try again when the booking's money could not be opened: its links, invoices and payment modes failed with it. */
+  retry(): void {
+    this.loading = true;
+    this.failed = '';
+    this.loadAll();
+  }
+
+  private loadAll(): void {
     if (this.perm.has('payments.record')) {
       this.payments.modes().subscribe({ next: m => { this.modes = m; this.cdr.markForCheck(); } });
       this.payments.tdsSections().subscribe({ next: s => { this.tdsSections = s; this.cdr.markForCheck(); } });

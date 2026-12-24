@@ -1,7 +1,7 @@
 @if (loading) {
   <div class="ui-skeleton" style="height: 400px; border-radius: var(--r-lg);"></div>
 } @else if (failed || !invoice) {
-  <div class="ui-card"><app-empty-state tone="error" title="This invoice could not be opened" [text]="failed"></app-empty-state></div>
+  <div class="ui-card"><app-empty-state tone="error" title="This invoice could not be opened" [text]="failed"><button type="button" class="ui-btn" (click)="retry()">Try again</button></app-empty-state></div>
 } @else {
   <div class="qp-actions no-print">
     <div class="ui-docbar-id">

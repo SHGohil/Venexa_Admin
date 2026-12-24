@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { FormsModule } from '@angular/forms';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { ActivatedRoute, convertToParamMap } from '@angular/router';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import { OperationsService, OpsPack } from 'src/app/shared/services/operations.service';
 import { PermissionService } from 'src/app/shared/services/permission.service';
 import { ToastService } from 'src/app/shared/services/toast.service';
@@ -47,6 +47,25 @@ describe('OperationsEventComponent (who can be given work)', () => {
     expect(sellers.selectedOptions[0].textContent?.trim()).toBe('Seller (no longer available)');
     expect(leads.selectedOptions[0].textContent?.trim()).toBe('Ops lead');
     expect(offered(leads)).toEqual(['Nobody in particular', 'Ops lead']);
+  });
+
+  // UI-19 (24 Dec 2026): a page that could not be read again after a save had no way back but refreshing the browser page.
+  it('Try again after a save brings the page back, without calling the saved list unsaved', async () => {
+    const page = (await render()).componentInstance;
+    const api = TestBed.inject(OperationsService);
+    page.run[0].title = 'Welcome drinks';
+    expect(page.hasUnsavedChanges()).toBeTrue();
+    api.saveRunOfShow = () => of(undefined) as never;
+    api.pack = () => throwError(() => ({ status: 500 }));
+    page.saveRun();
+    expect(page.failed).not.toBe('');
+
+    api.pack = () => of({ ...pack, runOfShow: [{ ...pack.runOfShow[0], title: 'Welcome drinks' }, pack.runOfShow[1]] });
+    page.retry();
+    expect(page.failed).toBe('');
+    expect(page.loading).toBeFalse();
+    expect(page.run[0].title).toBe('Welcome drinks');
+    expect(page.hasUnsavedChanges()).toBeFalse();
   });
 
   it('does the same on the roster, where anyone else can be typed in', async () => {

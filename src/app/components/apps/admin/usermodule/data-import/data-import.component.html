@@ -30,7 +30,9 @@
       </div>
       <div class="ui-set-body">
         <div><button type="button" class="ui-btn" (click)="downloadTemplate()">Download the template</button></div>
-        @if (columns[kind]) {
+        @if (columnsFailed) {
+          <div class="ui-note ui-danger" role="alert">The list of columns could not be loaded. {{ columnsFailed }} <button type="button" class="ui-btn ui-btn-sm" (click)="loadLists()">Try again</button></div>
+        } @else if (columns[kind]) {
           <details class="im-columns">
             <summary>The columns ({{ columns[kind].length }}; required ones marked *)</summary>
             <div class="ui-table-wrap">

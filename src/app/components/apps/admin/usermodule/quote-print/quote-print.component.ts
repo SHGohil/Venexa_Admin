@@ -22,7 +22,16 @@ export class QuotePrintComponent implements OnInit {
   loading = true;
   failed = '';
 
-  ngOnInit(): void {
+  ngOnInit(): void { this.load(); }
+
+  /** Try again when the quote could not be opened. */
+  retry(): void {
+    this.loading = true;
+    this.failed = '';
+    this.load();
+  }
+
+  private load(): void {
     const id = Number(this.route.snapshot.paramMap.get('id'));
     forkJoin({ quote: this.billing.quote(id, true), business: this.billing.business(true) }).subscribe({
       next: ({ quote, business }) => { this.quote = quote; this.business = business; this.loading = false; this.cdr.markForCheck(); },

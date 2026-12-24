@@ -7,7 +7,7 @@ import { formatValue } from 'src/app/shared/utils/format';
 import { Observable, Subject, catchError, forkJoin, map, of, switchMap } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Change, change, pctText } from '../../dashboard/dashboard.models';
-import { pageError } from 'src/app/shared/utils/page-error';
+import { isRefused, pageError } from 'src/app/shared/utils/page-error';
 
 type Tab = 'sources' | 'team' | 'types' | 'lost' | 'venues';
 /** G-39: what the period is compared with. */
@@ -82,7 +82,20 @@ export class InsightsComponent implements OnInit {
   }
 
   ngOnInit(): void {
+    this.loadFilters();
+    this.load();
+  }
+
+  private loadFilters(): void {
     this.api.filters().subscribe({ next: f => { this.filters = f; this.cdr.markForCheck(); }, error: () => {} });
+  }
+
+  /** The period was refused (over 366 days): only other dates help, so there is no Try again. */
+  refused = false;
+
+  /** Try again after a failed load: the halls and people to filter by too, if they did not arrive either. */
+  retry(): void {
+    if (!this.filters.venues.length) { this.loadFilters(); }
     this.load();
   }
 
@@ -147,6 +160,7 @@ export class InsightsComponent implements OnInit {
         this.report = answer.report; this.before = answer.before; this.shown = answer.labels; this.resort(); this.buildChart();
       } else {
         this.error = pageError(error);
+        this.refused = isRefused(error);
       }
       this.cdr.markForCheck();
     });

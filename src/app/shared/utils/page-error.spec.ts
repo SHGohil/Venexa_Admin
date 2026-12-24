@@ -1,6 +1,6 @@
 import { HttpErrorResponse, HttpHeaders } from '@angular/common/http';
 import { NO_CONNECTION, SERVER_FAULT } from './api-error';
-import { faultReference, isHandled, isServerWide, keepQuiet, pageError, pageSaidSince } from './page-error';
+import { faultReference, isHandled, isRefused, isServerWide, keepQuiet, pageError, pageSaidSince } from './page-error';
 
 const failure = (status: number, error: unknown = null, headers?: Record<string, string>) => new HttpErrorResponse({ status, error, headers: new HttpHeaders(headers) });
 
@@ -57,5 +57,11 @@ describe('pageError', () => {
     history.replaceState(null, '', here);
     expect([0, 429, 500, 503].every(s => isServerWide(failure(s)))).toBeTrue();
     expect([400, 401, 403, 404, 409].some(s => isServerWide(failure(s)))).toBeFalse();
+  });
+
+  it('tells a choice the API refused from a load worth trying again (UI-19)', () => {
+    expect(isRefused(failure(400, 'Choose a period of up to 366 days.'))).toBeTrue();
+    for (const status of [0, 403, 404, 429, 500]) { expect(isRefused(failure(status))).withContext(String(status)).toBeFalse(); }
+    expect(isRefused(null)).toBeFalse();
   });
 });

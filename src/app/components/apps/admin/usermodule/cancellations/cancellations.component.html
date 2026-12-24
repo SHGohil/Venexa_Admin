@@ -13,8 +13,8 @@
     <button type="button" class="ui-btn ui-btn-primary" (click)="load()" [disabled]="loading">Show</button>
   </div>
 
-  @if (error) {
-    <div class="ui-note ui-danger" role="alert">{{ error }}</div>
+  @if (failed) {
+    <div class="ui-card"><app-empty-state tone="error" title="The report could not be loaded" [text]="failed">@if (!refused) { <button type="button" class="ui-btn" (click)="load()">Try again</button> }</app-empty-state></div>
   }
 
   @if (loading && !report) {

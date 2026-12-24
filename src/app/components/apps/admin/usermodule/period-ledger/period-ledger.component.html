@@ -31,6 +31,9 @@
   @if (error) {
     <div class="ui-note ui-danger" role="alert">{{ error }}</div>
   }
+  @if (failed) {
+    <div class="ui-card"><app-empty-state tone="error" [title]="mode === 'credits' ? 'The credit notes could not be loaded' : 'The payments could not be loaded'" [text]="failed"><button type="button" class="ui-btn" (click)="load()">Try again</button></app-empty-state></div>
+  }
 
   @if (loading && !loaded) {
     <div class="ui-skeleton" style="height: 220px; border-radius: var(--r-lg);"></div>

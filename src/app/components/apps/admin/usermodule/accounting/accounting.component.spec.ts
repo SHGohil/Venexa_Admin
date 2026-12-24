@@ -1,6 +1,6 @@
 import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { provideHttpClient } from '@angular/common/http';
-import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { AccountingPreview } from 'src/app/shared/services/accounting.service';
 import { PermissionService } from 'src/app/shared/services/permission.service';
@@ -34,5 +34,50 @@ describe('AccountingComponent deciding there is nothing to export', () => {
       component.preview = preview({ [kind]: 1 });
       expect(component.empty).withContext(kind).toBeFalse();
     }
+  });
+
+  // UI-19 (24 Dec 2026): earlier downloads that failed to load read "Nothing downloaded yet", so the same days could be sent twice.
+  it('says that the days or the earlier downloads could not be loaded, and loads each again', () => {
+    const backend = TestBed.inject(HttpTestingController);
+    const down = { status: 500, statusText: 'x' };
+    component.ngOnInit();
+    expect(component.historyLoaded).toBeFalse();
+    backend.expectOne(r => r.url.endsWith('/history')).flush(null, down);
+    backend.expectOne(r => r.url.endsWith('/preview')).flush(null, down);
+    expect(component.failed).not.toBe('');
+    expect(component.historyFailed).not.toBe('');
+    expect(component.historyLoaded).toBeFalse();
+
+    component.check();
+    component.loadHistory();
+    expect([component.failed, component.historyFailed]).toEqual(['', '']);
+    backend.expectOne(r => r.url.endsWith('/preview')).flush(preview({}));
+    backend.expectOne(r => r.url.endsWith('/history')).flush([]);
+    expect(component.historyLoaded).toBeTrue();
+  });
+
+  it('keeps the earlier downloads on screen when only the refresh after a download fails', () => {
+    const backend = TestBed.inject(HttpTestingController);
+    component.loadHistory();
+    backend.expectOne(r => r.url.endsWith('/history')).flush([{ accountingExportId: 1 }]);
+    component.loadHistory();
+    backend.expectOne(r => r.url.endsWith('/history')).flush(null, { status: 500, statusText: 'x' });
+    expect(component.historyFailed).toBe('');
+    expect(component.history.length).toBe(1);
+  });
+
+  it('gives the reason of days the API refused as something to correct, not to try again', () => {
+    component.from = '2025-01-01'; component.to = '2026-12-01';
+    component.check();
+    TestBed.inject(HttpTestingController).expectOne(r => r.url.endsWith('/preview')).flush('Export at most 366 days at a time.', { status: 400, statusText: 'x' });
+    expect(component.error).toBe('Export at most 366 days at a time.');
+    expect(component.failed).toBe('');
+  });
+
+  it('does not call days in the wrong order a failed load', () => {
+    component.from = '2026-12-20'; component.to = '2026-12-01';
+    component.check();
+    expect(component.error).toBe('The end date is before the start date.');
+    expect(component.failed).toBe('');
   });
 });

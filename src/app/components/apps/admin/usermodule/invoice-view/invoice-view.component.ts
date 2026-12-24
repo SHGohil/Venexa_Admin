@@ -45,6 +45,13 @@ export class InvoiceViewComponent implements OnInit, OnDestroy {
     if (this.qrUrl) { URL.revokeObjectURL(this.qrUrl); }
   }
 
+  /** Try again when the invoice could not be opened. */
+  retry(): void {
+    this.loading = true;
+    this.failed = '';
+    this.load();
+  }
+
   reload(): void {
     this.load();
   }

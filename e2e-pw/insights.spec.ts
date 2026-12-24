@@ -97,11 +97,13 @@ test.describe('business reports', () => {
 
     await page.locator('#inFrom').fill(iso(new Date(now.getFullYear() - 2, now.getMonth(), 1)));
     await page.locator('#inFrom').dispatchEvent('change');
-    await expect(page.locator('.in-error')).toContainText('366 days', { timeout: 15_000 });
+    const refused = page.getByRole('alert').filter({ hasText: 'The report could not be shown' });
+    await expect(refused).toContainText('366 days', { timeout: 15_000 });
+    await expect(refused.getByRole('button', { name: 'Try again' }), 'only other dates help').toHaveCount(0);
     await expect(page.locator('.swal2-popup'), 'said on the page, not in a pop-up').toHaveCount(0);
 
     await page.getByRole('button', { name: 'Reset' }).click();
-    await expect(page.locator('.in-error')).toHaveCount(0, { timeout: 15_000 });
+    await expect(refused).toHaveCount(0, { timeout: 15_000 });
     await expect(page.locator('.in-stats').first()).toBeVisible();
   });
 

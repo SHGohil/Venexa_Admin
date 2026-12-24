@@ -46,8 +46,15 @@ export class FunctionSheetPrintComponent implements OnInit {
     ).subscribe(({ id, wanted }) => this.load(id, wanted));
   }
 
+  /** Try again when the sheet, or the version asked for, could not be opened. */
+  retry(): void { this.load(this.eventId, this.wanted); }
+
+  /** The version in the address, or 0 for the latest. */
+  private wanted = 0;
+
   private load(id: number, wanted: number): void {
     this.eventId = id;
+    this.wanted = wanted;
     this.loading = true;
     this.failed = '';
     forkJoin({

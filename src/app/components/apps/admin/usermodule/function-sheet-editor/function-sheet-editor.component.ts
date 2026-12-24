@@ -56,9 +56,21 @@ export class FunctionSheetEditorComponent implements OnInit, HasUnsavedChanges {
 
   ngOnInit(): void {
     this.eventId = Number(this.route.snapshot.paramMap.get('id'));
-    this.sheets.dishes().subscribe({ next: d => { this.dishes = d; this.cdr.markForCheck(); }, error: () => {} });
+    this.loadDishes();
     this.load();
     this.form.valueChanges.subscribe(() => { this.dirty = true; });
+  }
+
+  /** Try again when the sheet could not be opened: the dishes to choose from too, if they did not arrive either. */
+  retry(): void {
+    this.loading = true;
+    this.failed = '';
+    if (!this.dishes.length) { this.loadDishes(); }
+    this.load();
+  }
+
+  private loadDishes(): void {
+    this.sheets.dishes().subscribe({ next: d => { this.dishes = d; this.cdr.markForCheck(); }, error: () => {} });
   }
 
   get canEdit(): boolean {

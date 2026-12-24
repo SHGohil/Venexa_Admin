@@ -1,11 +1,10 @@
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
-import { HttpErrorResponse } from '@angular/common/http';
 import { ActivatedRoute } from '@angular/router';
 import { savedPageSize } from 'src/app/shared/components/pager/pager.component';
 import { PaymentKind, PaymentsPage, PaymentsService } from 'src/app/shared/services/payments.service';
 import { CreditNotesPage, CreditNotesService } from 'src/app/shared/services/credit-notes.service';
-import { apiErrorText } from 'src/app/shared/utils/api-error';
 import { Latest } from 'src/app/shared/utils/latest';
+import { isRefused, pageError } from 'src/app/shared/utils/page-error';
 
 /**
  * G-08: the money of a period across bookings, for a day's cash-up without opening each booking.
@@ -35,7 +34,10 @@ export class PeriodLedgerComponent implements OnInit {
   credited: CreditNotesPage | null = null;
   loading = false;
   private readonly list = new Latest();
+  /** The days must be corrected: one is missing, or the API refused them. */
   error: string | null = null;
+  /** Why the list could not be loaded, or '' (UI-19: the page offers to try again). */
+  failed = '';
 
   readonly kinds: { value: PaymentKind | ''; label: string }[] = [
     { value: '', label: 'Everything' },
@@ -84,15 +86,16 @@ export class PeriodLedgerComponent implements OnInit {
   setSize(n: number): void { this.pageSize = n; this.page = 1; this.load(); }
 
   load(): void {
+    this.failed = '';
     if (!this.from || !this.to) { this.error = 'Choose the first and last day.'; return; }
     this.loading = true;
     this.error = null;
-    const fail = (e: HttpErrorResponse) => {
+    const fail = (e: unknown) => {
       this.loading = false;
       // the previous dates' figures stayed under the error, as if they were these days' (review N-FE-30 to N-FE-37)
       this.credited = null;
       this.paid = null;
-      this.error = apiErrorText(e, 'The list could not be loaded.');
+      if (isRefused(e)) { this.error = pageError(e); } else { this.failed = pageError(e); }
       this.cdr.markForCheck();
     };
     // one list's answer at a time, whichever tab, dates or page asked for it last (review UI-9)

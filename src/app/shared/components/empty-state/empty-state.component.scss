@@ -30,4 +30,5 @@
 }
 
 .es-action:empty { display: none; }
-.es-action { margin-top: 0.6rem; }
+/* two buttons (Try again, and where else to go) stand side by side, or one above the other on a phone */
+.es-action { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; margin-top: 0.6rem; }

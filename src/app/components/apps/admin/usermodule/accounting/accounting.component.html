@@ -22,6 +22,7 @@
       </div>
     </div>
     @if (error) { <div class="ui-note ui-danger acc-error" role="alert">{{ error }}</div> }
+    @if (failed) { <div class="ui-note ui-danger acc-error" role="alert">These days could not be checked. {{ failed }} <button type="button" class="ui-btn ui-btn-sm" (click)="check()">Try again</button></div> }
   </div>
 
   @if (loading && !preview) {
@@ -102,8 +103,12 @@
 
   <section class="ui-card acc-hist" aria-label="Earlier downloads">
     <header class="ui-card-head"><div><span class="ui-kicker">History</span><h2>Earlier downloads</h2></div></header>
-    @if (!history.length) {
+    @if (historyFailed) {
+      <app-empty-state tone="error" title="The earlier downloads could not be loaded" [text]="historyFailed"><button type="button" class="ui-btn" (click)="loadHistory()">Try again</button></app-empty-state>
+    } @else if (historyLoaded && !history.length) {
       <app-empty-state icon="receipt" title="Nothing downloaded yet" text="Each download is listed here, so the same days are not sent twice."></app-empty-state>
+    } @else if (!historyLoaded) {
+      <div class="ui-skeleton" style="height: 120px;"></div>
     } @else {
       <div class="ui-table-wrap">
         <table class="ui-table">

@@ -95,7 +95,7 @@ test.describe('the booking agreement', () => {
 
     // pays first: held back until the agreement is signed
     await customer.getByRole('button', { name: 'Pay now' }).click();
-    await expect(customer.locator('body')).toContainText('your payment has been received', { timeout: 20_000 });
+    await expect(customer.locator('body')).toContainText('Thank you, we have received', { timeout: 20_000 });
     expect((await a.get(`/Events/${eventId}`)).eventStatusId, 'not confirmed while the agreement is unsigned').toBe(0);
 
     // then signs

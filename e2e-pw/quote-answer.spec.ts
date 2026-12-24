@@ -32,7 +32,8 @@ test('the customer asks for changes on their page and the staff quote shows it w
   await customer.getByRole('button', { name: 'Ask for changes' }).click();
   const send = customer.getByRole('button', { name: 'Send to the venue' });
   await customer.locator('#ptRespondName').fill('E2E Customer');
-  await expect(send, 'a message is needed').toBeDisabled();
+  await send.click();
+  await expect(customer.locator('#ptRespondForm .ui-err'), 'a message is needed').toHaveText(['Tell us what you would like changed.']);
   await customer.locator('#ptRespondMessage').fill('Please drop the stage decor.');
   await send.click();
   await expect(customer.locator('.pt-answer')).toContainText('Please drop the stage decor.');

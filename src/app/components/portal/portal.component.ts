@@ -7,8 +7,13 @@ import { ActivatedRoute } from '@angular/router';
 import { PortalOrder, PortalService, PortalView, PublicNotice } from 'src/app/shared/services/portal.service';
 import { telHref, waHref } from 'src/app/shared/utils/phone-links';
 import { guestErrorText } from 'src/app/shared/utils/api-error';
+import { goToFirstMistake } from 'src/app/shared/utils/first-mistake';
 
 declare const Razorpay: any;
+
+/** The forms the customer answers with, by the button that sends each. */
+type AnswerForm = 'accept' | 'respond' | 'sign' | 'pay';
+type Missing = Partial<Record<'name' | 'agree' | 'message' | 'amount', string>>;
 
 /**
  * The customer's own page, reached only by its private link (no sign-in). Shows the booking, the quote (with acceptance),
@@ -288,8 +293,39 @@ export class PortalComponent implements OnInit, OnDestroy {
   private money(v: number): string { return v.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
   private day(d: string): string { return new Date(d).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }); }
 
-  get canAcceptNow(): boolean {
-    return this.acceptName.trim().length >= 2 && this.acceptAgree && !this.accepting;
+  /** The forms whose button was pressed while something was missing: from then on each says what, until it is right. */
+  private readonly tried = new Set<AnswerForm>();
+
+  /**
+   * Why a field is wrong, once its button was pressed. The buttons were grey until everything was filled in and never said what was
+   * missing, to people who see this page once and without any help (UI-20, 24 Dec 2026).
+   */
+  wrong(form: AnswerForm): Missing { return this.tried.has(form) ? this.missing(form) : {}; }
+
+  /** What a form still needs, as the API checks it. */
+  private missing(form: AnswerForm): Missing {
+    const out: Missing = {};
+    const name = { accept: this.acceptName, respond: this.respondName, sign: this.signName, pay: null }[form];
+    if (name !== null && name.trim().length < 2) { out.name = 'Type your full name.'; }
+    if (form === 'accept' && !this.acceptAgree) { out.agree = 'Tick the box to accept the quote.'; }
+    if (form === 'sign' && !this.signAgree) { out.agree = 'Tick the box to sign the agreement.'; }
+    if (form === 'respond' && this.respondKind === 'changes' && !this.respondMessage.trim()) { out.message = 'Tell us what you would like changed.'; }
+    if (form === 'pay') {
+      const balance = this.view?.money.balance ?? 0;
+      if (this.amount == null) { out.amount = 'Enter the amount to pay.'; }
+      else if (this.amount < 1) { out.amount = 'Enter an amount of at least ₹1.'; }
+      else if (this.amount > balance) { out.amount = `That is more than the ₹${this.money(balance)} still to pay.`; }
+      else if (Math.round(this.amount * 100) / 100 !== this.amount) { out.amount = 'Use at most 2 digits after the point, like 100.50.'; }
+    }
+    return out;
+  }
+
+  /** The button was pressed: true when the form can be sent; otherwise it says what is missing and goes to the first of it. */
+  private complete(form: AnswerForm, place: string): boolean {
+    if (Object.keys(this.missing(form)).length === 0) { this.tried.delete(form); return true; }
+    this.tried.add(form);
+    goToFirstMistake(document.getElementById(place) ?? undefined);
+    return false;
   }
 
   /** The venue's logo, served by the API (anonymous, like this page); null when there is none. */
@@ -322,14 +358,16 @@ export class PortalComponent implements OnInit, OnDestroy {
     return lines;
   }
 
+  /** No payment is on its way. What is wrong with the amount is said when Pay now is pressed. */
   get canStartPayment(): boolean {
-    return !!this.view && this.amount != null && this.amount > 0 && this.amount <= this.view.money.balance && !this.paying && !this.awaitingBank;
+    return !!this.view && !this.paying && !this.awaitingBank;
   }
 
   accept(): void {
-    if (!this.view?.quote || !this.canAcceptNow) { return; }
-    this.accepting = true;
+    if (!this.view?.quote || this.accepting) { return; }
     this.acceptError = null;
+    if (!this.complete('accept', 'ptAcceptForm')) { return; }
+    this.accepting = true;
     this.api.accept(this.token, this.view.quote.quoteId, this.acceptName.trim()).subscribe({
       next: () => { this.accepting = false; this.load(); },
       error: e => { this.accepting = false; this.acceptError = guestErrorText(e, 'We could not record your acceptance. Please try again.'); this.cdr.markForCheck(); },
@@ -339,27 +377,20 @@ export class PortalComponent implements OnInit, OnDestroy {
   openRespond(kind: 'changes' | 'decline'): void {
     this.respondKind = kind;
     this.respondError = null;
+    this.tried.delete('respond');
     if (!this.respondName && this.acceptName) { this.respondName = this.acceptName; }
-  }
-
-  get canRespondNow(): boolean {
-    if (!this.respondKind || this.responding || this.respondName.trim().length < 2) { return false; }
-    return this.respondKind === 'decline' || this.respondMessage.trim().length > 0;
   }
 
   respond(): void {
     const q = this.view?.quote;
-    if (!q || !this.respondKind || !this.canRespondNow) { return; }
-    this.responding = true;
+    if (!q || !this.respondKind || this.responding) { return; }
     this.respondError = null;
+    if (!this.complete('respond', 'ptRespondForm')) { return; }
+    this.responding = true;
     this.api.respond(this.token, q.quoteId, this.respondKind, this.respondName.trim(), this.respondMessage.trim()).subscribe({
       next: () => { this.responding = false; this.respondKind = null; this.respondMessage = ''; this.load(); },
       error: e => { this.responding = false; this.respondError = guestErrorText(e, 'We could not send your answer. Please try again.'); this.cdr.markForCheck(); },
     });
-  }
-
-  get canSignNow(): boolean {
-    return this.signName.trim().length >= 2 && this.signAgree && !this.signing;
   }
 
   /** G-40: Add to calendar. */
@@ -371,9 +402,10 @@ export class PortalComponent implements OnInit, OnDestroy {
 
   sign(): void {
     const agreement = this.view?.agreement;
-    if (!agreement || agreement.status !== 'Sent' || !this.canSignNow) { return; }
-    this.signing = true;
+    if (!agreement || agreement.status !== 'Sent' || this.signing) { return; }
     this.signError = null;
+    if (!this.complete('sign', 'ptSignForm')) { return; }
+    this.signing = true;
     this.api.sign(this.token, agreement.agreementId, this.signName.trim()).subscribe({
       next: () => { this.signing = false; this.load(); },
       error: e => { this.signing = false; this.signError = guestErrorText(e, 'We could not record your signature. Please try again.'); this.cdr.markForCheck(); },
@@ -382,9 +414,10 @@ export class PortalComponent implements OnInit, OnDestroy {
 
   pay(): void {
     if (!this.canStartPayment) { return; }
-    this.paying = true;
     this.payError = null;
     this.payMessage = null;
+    if (!this.complete('pay', 'pt-pay')) { return; }
+    this.paying = true;
     this.api.pay(this.token, this.amount!).subscribe({
       next: order => this.checkout(order),
       error: e => { this.paying = false; this.payError = guestErrorText(e, 'We could not start the payment. Please try again.'); this.cdr.markForCheck(); },

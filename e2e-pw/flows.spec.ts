@@ -367,7 +367,7 @@ test.describe('money', () => {
     await expect(customer.locator('body')).toContainText('Accepted by E2E Customer');
 
     await customer.getByRole('button', { name: 'Pay now' }).click();
-    await expect(customer.locator('body')).toContainText('your payment has been received', { timeout: 20_000 });
+    await expect(customer.locator('body')).toContainText('Thank you, we have received', { timeout: 20_000 });
     await expect(customer.locator('body')).toContainText('29,500.00');
 
     const ledger = await a.get(`/Payments/event/${id}`);

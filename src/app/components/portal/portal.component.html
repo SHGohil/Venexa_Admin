@@ -185,19 +185,23 @@
         @if (q.acceptedAt) {
           <p class="ui-note pt-ok" role="status">Accepted{{ q.acceptedName ? ' by ' + q.acceptedName : '' }} on {{ q.acceptedAt | date:'dd MMM yyyy, h:mm a' }}.</p>
         } @else if (q.canAccept) {
-          <form class="pt-form" (ngSubmit)="accept()" aria-labelledby="ptAcceptTitle">
+          <form class="pt-form" id="ptAcceptForm" (ngSubmit)="accept()" aria-labelledby="ptAcceptTitle">
             <h3 id="ptAcceptTitle">Accept this quote</h3>
             <p class="pt-form-sum">You are accepting quote <b>{{ q.number }}</b> (version {{ q.version }}) for <b>₹{{ q.total | number:'1.2-2' }}</b>, with its terms.</p>
             <div class="ui-field">
-              <label for="ptAcceptName">Type your full name to accept</label>
-              <input id="ptAcceptName" class="ui-input" name="acceptName" [(ngModel)]="acceptName" maxlength="100" autocomplete="name">
+              <label for="ptAcceptName">Type your full name to accept<span class="ui-req" aria-hidden="true">*</span></label>
+              <input id="ptAcceptName" class="ui-input" name="acceptName" [(ngModel)]="acceptName" maxlength="100" autocomplete="name" aria-required="true" [attr.aria-invalid]="wrong('accept').name ? 'true' : null" [attr.aria-describedby]="wrong('accept').name ? 'ptAcceptNameWhy' : null">
+              @if (wrong('accept').name; as why) { <span class="ui-err" id="ptAcceptNameWhy">{{ why }}</span> }
             </div>
-            <label class="pt-check">
-              <input type="checkbox" class="ui-check-input" name="acceptAgree" [(ngModel)]="acceptAgree">
-              <span>I have read this quote and its terms and I accept it.</span>
-            </label>
+            <div class="ui-field">
+              <label class="pt-check">
+                <input type="checkbox" class="ui-check-input" name="acceptAgree" [(ngModel)]="acceptAgree" aria-required="true" [attr.aria-invalid]="wrong('accept').agree ? 'true' : null" [attr.aria-describedby]="wrong('accept').agree ? 'ptAcceptAgreeWhy' : null">
+                <span>I have read this quote and its terms and I accept it.<span class="ui-req" aria-hidden="true">*</span></span>
+              </label>
+              @if (wrong('accept').agree; as why) { <span class="ui-err" id="ptAcceptAgreeWhy">{{ why }}</span> }
+            </div>
             @if (acceptError) { <div class="ui-note ui-danger pt-error" role="alert">{{ acceptError }}</div> }
-            <button type="submit" class="ui-btn ui-btn-primary pt-go" [disabled]="!canAcceptNow">{{ accepting ? 'Saving…' : 'Accept quote' }}</button>
+            <button type="submit" class="ui-btn ui-btn-primary pt-go" [disabled]="accepting">{{ accepting ? 'Saving…' : 'Accept quote' }}</button>
             <p class="pt-fine">Your typed name, the time, your connection's address and this quote's version are recorded. To change anything, contact us before accepting.</p>
           </form>
         } @else if (q.status === 'Rejected') {
@@ -224,19 +228,21 @@
                 }
               </div>
             } @else {
-              <form class="pt-form" (ngSubmit)="respond()" aria-labelledby="ptRespondTitle">
+              <form class="pt-form" id="ptRespondForm" (ngSubmit)="respond()" aria-labelledby="ptRespondTitle">
                 <h3 id="ptRespondTitle">{{ respondKind === 'changes' ? 'Ask for changes' : 'Decline this quote' }}</h3>
                 <div class="ui-field">
-                  <label for="ptRespondMessage">{{ respondKind === 'changes' ? 'What would you like changed?' : 'Tell us why (optional)' }}</label>
-                  <textarea id="ptRespondMessage" class="ui-textarea" name="respondMessage" rows="4" maxlength="1000" [(ngModel)]="respondMessage"></textarea>
+                  <label for="ptRespondMessage">{{ respondKind === 'changes' ? 'What would you like changed?' : 'Tell us why (optional)' }}@if (respondKind === 'changes') {<span class="ui-req" aria-hidden="true">*</span>}</label>
+                  <textarea id="ptRespondMessage" class="ui-textarea" name="respondMessage" rows="4" maxlength="1000" [(ngModel)]="respondMessage" [attr.aria-required]="respondKind === 'changes' ? 'true' : null" [attr.aria-invalid]="wrong('respond').message ? 'true' : null" [attr.aria-describedby]="wrong('respond').message ? 'ptRespondMessageWhy' : null"></textarea>
+                  @if (wrong('respond').message; as why) { <span class="ui-err" id="ptRespondMessageWhy">{{ why }}</span> }
                 </div>
                 <div class="ui-field">
-                  <label for="ptRespondName">Your full name</label>
-                  <input id="ptRespondName" class="ui-input" name="respondName" [(ngModel)]="respondName" maxlength="100" autocomplete="name">
+                  <label for="ptRespondName">Your full name<span class="ui-req" aria-hidden="true">*</span></label>
+                  <input id="ptRespondName" class="ui-input" name="respondName" [(ngModel)]="respondName" maxlength="100" autocomplete="name" aria-required="true" [attr.aria-invalid]="wrong('respond').name ? 'true' : null" [attr.aria-describedby]="wrong('respond').name ? 'ptRespondNameWhy' : null">
+                  @if (wrong('respond').name; as why) { <span class="ui-err" id="ptRespondNameWhy">{{ why }}</span> }
                 </div>
                 @if (respondError) { <div class="ui-note ui-danger pt-error" role="alert">{{ respondError }}</div> }
                 <div class="pt-respond-btns">
-                  <button type="submit" class="ui-btn ui-btn-primary" [disabled]="!canRespondNow">{{ responding ? 'Sending…' : (respondKind === 'changes' ? 'Send to the venue' : 'Decline the quote') }}</button>
+                  <button type="submit" class="ui-btn ui-btn-primary" [disabled]="responding">{{ responding ? 'Sending…' : (respondKind === 'changes' ? 'Send to the venue' : 'Decline the quote') }}</button>
                   <button type="button" class="ui-btn ui-btn-ghost" (click)="respondKind = null" [disabled]="responding">Back</button>
                 </div>
                 @if (respondKind === 'decline') {
@@ -268,19 +274,23 @@
           <p class="ui-note pt-ok" role="status">Signed by {{ ag.signedName }} on {{ ag.signedAt | date:'dd MMM yyyy, h:mm a' }}. Thank you.</p>
           @if (ag.fingerprint) { <p class="pt-fine">Record of the exact text signed: <code>{{ ag.fingerprint.slice(0, 16) }}…</code></p> }
         } @else {
-          <form class="pt-form" (ngSubmit)="sign()" aria-labelledby="ptSignTitle">
+          <form class="pt-form" id="ptSignForm" (ngSubmit)="sign()" aria-labelledby="ptSignTitle">
             <h3 id="ptSignTitle">Sign the agreement</h3>
             <p class="pt-form-sum">Please read the agreement above. To sign, type your full name and tick the box.@if (view.canPay) { Your booking is confirmed once the advance is paid and this is signed. }</p>
             <div class="ui-field">
-              <label for="ptSignName">Type your full name to sign</label>
-              <input id="ptSignName" class="ui-input" name="signName" [(ngModel)]="signName" maxlength="100" autocomplete="name">
+              <label for="ptSignName">Type your full name to sign<span class="ui-req" aria-hidden="true">*</span></label>
+              <input id="ptSignName" class="ui-input" name="signName" [(ngModel)]="signName" maxlength="100" autocomplete="name" aria-required="true" [attr.aria-invalid]="wrong('sign').name ? 'true' : null" [attr.aria-describedby]="wrong('sign').name ? 'ptSignNameWhy' : null">
+              @if (wrong('sign').name; as why) { <span class="ui-err" id="ptSignNameWhy">{{ why }}</span> }
             </div>
-            <label class="pt-check">
-              <input type="checkbox" class="ui-check-input" name="signAgree" [(ngModel)]="signAgree">
-              <span>I have read this agreement and I agree to it.</span>
-            </label>
+            <div class="ui-field">
+              <label class="pt-check">
+                <input type="checkbox" class="ui-check-input" name="signAgree" [(ngModel)]="signAgree" aria-required="true" [attr.aria-invalid]="wrong('sign').agree ? 'true' : null" [attr.aria-describedby]="wrong('sign').agree ? 'ptSignAgreeWhy' : null">
+                <span>I have read this agreement and I agree to it.<span class="ui-req" aria-hidden="true">*</span></span>
+              </label>
+              @if (wrong('sign').agree; as why) { <span class="ui-err" id="ptSignAgreeWhy">{{ why }}</span> }
+            </div>
             @if (signError) { <div class="ui-note ui-danger pt-error" role="alert">{{ signError }}</div> }
-            <button type="submit" class="ui-btn ui-btn-primary pt-go" [disabled]="!canSignNow">{{ signing ? 'Saving…' : 'Sign agreement' }}</button>
+            <button type="submit" class="ui-btn ui-btn-primary pt-go" [disabled]="signing">{{ signing ? 'Saving…' : 'Sign agreement' }}</button>
             <p class="pt-fine">Your typed name, the time and your connection's address are recorded with a fingerprint of the exact text.</p>
           </form>
         }
@@ -336,12 +346,13 @@
                 }
               </div>
             }
-            <div class="pt-pay">
-              <div class="ui-field">
-                <label for="ptAmount">{{ amountChoices.length > 1 ? 'Or type an amount (₹)' : 'Amount to pay (₹)' }}</label>
-                <input id="ptAmount" class="ui-input" type="number" name="amount" [(ngModel)]="amount" min="1" [max]="view.money.balance" step="0.01" inputmode="decimal" aria-describedby="ptAmountHelp">
+            <div class="ui-field">
+              <label for="ptAmount">{{ amountChoices.length > 1 ? 'Or type an amount (₹)' : 'Amount to pay (₹)' }}</label>
+              <div class="pt-pay">
+                <input id="ptAmount" class="ui-input" type="number" name="amount" [(ngModel)]="amount" min="1" [max]="view.money.balance" step="0.01" inputmode="decimal" aria-required="true" [attr.aria-invalid]="wrong('pay').amount ? 'true' : null" [attr.aria-describedby]="wrong('pay').amount ? 'ptAmountWhy ptAmountHelp' : 'ptAmountHelp'">
+                @if (wrong('pay').amount; as why) { <span class="ui-err" id="ptAmountWhy">{{ why }}</span> }
+                <button type="button" class="ui-btn ui-btn-primary pt-go" (click)="pay()" [disabled]="!canStartPayment">{{ paying ? 'Please wait…' : 'Pay now' }}</button>
               </div>
-              <button type="button" class="ui-btn ui-btn-primary pt-go" (click)="pay()" [disabled]="!canStartPayment">{{ paying ? 'Please wait…' : 'Pay now' }}</button>
             </div>
             <span class="pt-fine" id="ptAmountHelp">Up to ₹{{ view.money.balance | number:'1.2-2' }}. UPI, cards and net banking. Your card or bank details never reach us.</span>
             @if (view.gateway === 'razorpay') {

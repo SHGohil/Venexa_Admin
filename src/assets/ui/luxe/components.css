@@ -139,7 +139,7 @@ html.vx-luxe .ui-input:disabled, html.vx-luxe .ui-select:disabled, html.vx-luxe 
 }
 html.vx-luxe .ui-input[readonly], html.vx-luxe .ui-textarea[readonly] { background: var(--hover); border-style: dashed; }
 /* invalid: the field directive sets aria-invalid once touched; .ui-invalid is the manual hook */
-html.vx-luxe .ui-input[aria-invalid="true"], html.vx-luxe .ui-select[aria-invalid="true"], html.vx-luxe .ui-textarea[aria-invalid="true"],
+html.vx-luxe .ui-input[aria-invalid="true"], html.vx-luxe .ui-select[aria-invalid="true"], html.vx-luxe .ui-textarea[aria-invalid="true"], html.vx-luxe .ui-check-input[aria-invalid="true"],
 html.vx-luxe .ui-input.ui-invalid, html.vx-luxe .ui-select.ui-invalid {
   border-color: var(--lost); box-shadow: 0 0 0 3px color-mix(in srgb, var(--lost) 14%, transparent);
 }

@@ -198,6 +198,40 @@ describe('PortalComponent pay choices and receipt', () => {
     expect(sessionStorage.getItem(`venexa.portal.paid.${token}`)).toBeNull();
   });
 
+  // UI-20 (24 Dec 2026): the buttons were grey until everything was right and never said what was missing
+  it('says what is wrong with the amount once Pay now is pressed, and is quiet again when it is right', () => {
+    const c = page({ canPay: true, suggestedAmount: 20000, money: { balance: 90000.5, overdue: 0, plan: [], payments: [] } });
+    c.amount = 0;
+    expect(c.canStartPayment).withContext('the button stays on').toBeTrue();
+    expect(c.wrong('pay')).withContext('not before it is pressed').toEqual({});
+    c.pay();   // the service has no pay() here: a payment started would fail this test
+    expect(c.paying).toBeFalse();
+    const says = (amount: number | null) => { c.amount = amount; return c.wrong('pay').amount; };
+    expect([says(null), says(0), says(0.5), says(-5)]).toEqual(['Enter the amount to pay.', ...Array(3).fill('Enter an amount of at least ₹1.')]);
+    expect(says(90000.51)).toBe('That is more than the ₹90,000.50 still to pay.');
+    expect(says(100.555)).toBe('Use at most 2 digits after the point, like 100.50.');
+    expect([says(90000.5), says(1), says(1234.56)]).toEqual([undefined, undefined, undefined]);
+  });
+
+  it('names every missing part of an answer, and sends nothing', () => {
+    const c = page({ quote: { quoteId: 1 }, agreement: { agreementId: 2, status: 'Sent' }, money: { balance: 0, overdue: 0, plan: [], payments: [] } });
+    c.acceptName = ' A ';
+    c.accept();
+    expect(c.wrong('accept')).toEqual({ name: 'Type your full name.', agree: 'Tick the box to accept the quote.' });
+    c.sign();
+    expect(c.wrong('sign')).toEqual({ name: 'Type your full name.', agree: 'Tick the box to sign the agreement.' });
+    c.openRespond('changes');
+    c.respondName = '';
+    expect(c.wrong('respond')).withContext('not before it is pressed').toEqual({});
+    c.respond();
+    expect(c.wrong('respond')).toEqual({ name: 'Type your full name.', message: 'Tell us what you would like changed.' });
+    c.openRespond('decline');
+    c.respondName = '';
+    c.respond();
+    expect(c.wrong('respond')).withContext('a reason for declining is optional').toEqual({ name: 'Type your full name.' });
+    expect([c.accepting, c.signing, c.responding]).toEqual([false, false, false]);
+  });
+
   // UI improvement 13: the share paid, for the bar under the next step
   it('works out the share of the booking paid, and none before anything is billed', () => {
     expect(page({ money: { billed: 80000, received: 30000, balance: 50000, overdue: 0, plan: [], payments: [] } }).paidShare).toBe(37);

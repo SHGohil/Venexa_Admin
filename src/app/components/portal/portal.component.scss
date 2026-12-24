@@ -97,6 +97,7 @@
   .ui-field { margin: 0; }
 }
 .pt-form-sum { margin: 0; font-size: .875rem; color: var(--text-2); b { color: var(--text); } }
+.pt-form .ui-field > .pt-check { font: 400 .9375rem/1.5 var(--font-body, inherit); color: inherit; }   // not a field's name: the words the customer agrees to
 .pt-check { display: flex; gap: var(--space-2, .5rem); align-items: flex-start; font-size: .9375rem; cursor: pointer; min-height: 32px;
   input { margin-top: 3px; flex: none; }
 }
@@ -125,7 +126,8 @@
   h3 { margin: 0; font: var(--type-card-title, 700 1rem/1.35 inherit); }
   &:focus { outline: none; }
 }
-.pt-pay { display: flex; flex-wrap: wrap; gap: var(--space-3, .75rem); align-items: flex-end; .ui-field { margin: 0; flex: 1 1 12rem; max-width: 16rem; } .pt-go { justify-self: auto; } }
+.pt-paybox > .ui-field { margin: 0; }
+.pt-pay { display: flex; flex-wrap: wrap; gap: var(--space-2, .5rem) var(--space-3, .75rem); align-items: center; .ui-input { flex: 1 1 12rem; max-width: 16rem; } .ui-err { flex-basis: 100%; order: 1; } }
 .pt-test { justify-self: start; }
 .pt-sub { margin: var(--space-2, .5rem) 0 calc(-1 * var(--space-2, .5rem)); font: 600 .8125rem/1.3 var(--font-body, inherit); color: var(--text-2); text-transform: uppercase; letter-spacing: .06em; }
 .pt-list { list-style: none; margin: 0; padding: 0; display: grid; }
@@ -171,7 +173,7 @@
   .pt-money { grid-template-columns: 1fr; > div + div { border-left: 0; border-top: 1px solid var(--border-subtle, var(--border)); } > div { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-3, .75rem); } dd { margin: 0; } }
   .pt-row { grid-template-columns: minmax(0, 1fr) auto; > .ui-badge, > .pt-doclink { grid-column: 1 / -1; justify-self: start; } }
   .pt-go { width: 100%; justify-self: stretch; }
-  .pt-pay .ui-field { max-width: none; }
+  .pt-pay { .ui-input { max-width: none; } .ui-err { order: 0; } }   // each on its own line: the message under the amount, not under Pay now
   .pt-bar-in { justify-content: center; text-align: center; }
   .pt-contact { justify-content: center; }
 }
@@ -214,6 +216,7 @@
 
 /* UI improvement 13: the next step as the main button, and how much is paid */
 .pt-next {
+  white-space: normal;   // on a phone its words made the whole page slide sideways
   display: flex; align-items: center; justify-content: space-between; gap: var(--space-3, .75rem); width: 100%;
   padding: .85rem 1rem; text-align: left; min-height: 56px;
   &.pt-next-urgent { background: var(--lost, #b42318); border-color: var(--lost, #b42318); }

@@ -129,3 +129,11 @@ test('an invoice and a quote show the amount of every line on a phone', async ({
     await page.emulateMedia({ media: null });
   }
 });
+
+test('each figure of the Daily Report has the colour of its part of the bar', async ({ page }) => {
+  await signInQuick(page);
+  await open(page, '/daily-report');
+  await expect(page.locator('.ui-stats .ui-key')).toHaveCount(4);
+  const colours = await page.locator('.ui-stats .ui-key').evaluateAll(keys => keys.map(k => getComputedStyle(k).backgroundColor));
+  expect(new Set(colours).size).toBe(4);
+});

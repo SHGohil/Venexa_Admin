@@ -688,7 +688,8 @@ html.vx-luxe .ui-chart-tip-r i { width: 10px; height: 10px; border-radius: 3px; 
 html.vx-luxe .ui-chart-tip-r i.ui-dash { height: 0; border-top: 2px dashed; border-radius: 0; }
 html.vx-luxe .ui-chart-tip-r b { margin-left: auto; padding-left: 1rem; font: 600 .8125rem var(--font-heading); font-variant-numeric: tabular-nums; }
 html.vx-luxe .ui-chart-tip-f { margin-top: 7px; padding-top: 7px; border-top: 1px solid var(--border-subtle); font-size: .72rem; color: var(--text-2); }
-html.vx-luxe .ui-key { width: 8px; height: 8px; border-radius: 2px; flex: none; background: var(--chart-1); }
+/* a weak rule (:where) on purpose: a screen gives its own keys their colours with one class */
+:where(html.vx-luxe) .ui-key { width: 8px; height: 8px; border-radius: 2px; flex: none; background: var(--chart-1); }
 html.vx-luxe .ui-key.ui-key-dash { width: 12px; height: 0; border-top: 2px dashed var(--chart-2); border-radius: 0; background: none; }
 
 /* ================================================================================== Loading bar (ngx-loading-bar: colour is set inline) */

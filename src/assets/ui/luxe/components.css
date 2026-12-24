@@ -361,16 +361,18 @@ html.vx-luxe .ui-card > .ui-table-wrap:last-child { border-radius: 0 0 var(--rad
    - Seven columns or more: below 820px every row becomes a few labelled lines, so no amount or button is out of sight.
      .ui-table-wide does it below 900px, for a list with long columns or many buttons; .ui-table-keep never does (its
      headings are sort buttons). --ui-table-cell on the table sets the least width of one labelled value.
-   - Below 1060px every table gets tighter cells, and headings that may wrap. One that still does not fit slides: its
-     buttons stay at the right-hand edge, and that edge is shaded for as long as there is more to the right. The sliding
-     itself drives this; a browser without scroll timelines just slides, as it always did.
+   - Below 1060px (1160px for .ui-table-wide) the cells get tighter and headings may wrap. A table that still
+     does not fit slides: its buttons stay at the right-hand edge, and that edge is shaded for as long as there is more to
+     the right. The sliding itself drives this; a browser without scroll timelines just slides, as it always did.
    - .ui-td-name: a cell with a name, or a code someone typed (a payment reference). One very long word breaks instead of
-     widening the table. */
+     widening the table.
+   - .ui-td-text: a cell with a sentence. It gets room for it, so the row stays low (--ui-table-text on the table says how much). */
 html.vx-luxe .ui-table-wrap { container: ui-table / inline-size; }
 html.vx-luxe .ui-table-wrap:has(> .ui-table-wide) { --ui-table-early: 1; }
 html.vx-luxe .ui-table td.ui-td-name { min-width: 7rem; overflow-wrap: anywhere; }
 html.vx-luxe .ui-table td.ui-td-name:first-child { min-width: 9rem; }
 html.vx-luxe .ui-table td.ui-td-name::before { flex: none; }   /* a card on a phone: the name breaks, its label does not */
+@media screen and (min-width: 701px) { html.vx-luxe .ui-table td.ui-td-text { min-width: var(--ui-table-text, 14rem); } }
 
 @keyframes ui-table-fade { 0%, 90% { mask-image: linear-gradient(to left, transparent, #000 32px); } 100% { mask-image: none; } }
 @keyframes ui-table-pin {
@@ -389,7 +391,7 @@ html.vx-luxe .ui-table td.ui-td-name::before { flex: none; }   /* a card on a ph
   }
 }
 @media screen and (min-width: 701px) {
-  @container ui-table (max-width: 1060px) {
+  @container ui-table (max-width: 1060px) or ((max-width: 1160px) and style(--ui-table-early: 1)) {
     html.vx-luxe .ui-table :is(th, td):not(:first-child) { padding-left: var(--space-2); }
     html.vx-luxe .ui-table :is(th, td):not(:last-child) { padding-right: var(--space-2); }
     html.vx-luxe .ui-table th { white-space: normal; }
@@ -410,7 +412,7 @@ html.vx-luxe .ui-table td.ui-td-name::before { flex: none; }   /* a card on a ph
         font: 600 .6875rem/1.3 var(--font-body); letter-spacing: .06em; text-transform: uppercase; color: var(--text-2);
       }
       td[colspan] { grid-column: 1 / -1; }
-      td.ui-td-stack { grid-column: span 2; }
+      td:is(.ui-td-stack, .ui-td-text) { grid-column: span 2; }
       td.ui-actions-cell:last-child { position: static; background: none; grid-column: -2 / -1; align-self: end; }
       td.ui-actions-cell:last-child::before { content: none; }
       td.ui-actions-cell:last-child:has(.ui-btn + .ui-btn + .ui-btn) { grid-column: -3 / -1; }

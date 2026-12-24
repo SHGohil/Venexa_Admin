@@ -1,0 +1,65 @@
+import { test, expect, Page } from '@playwright/test';
+import { api, bookFree, iso, signInQuick } from './helpers';
+
+// UI-21, 22, 26, 27: the text of a list can be read: no split words or numbers, room for sentences, long names inside the screen.
+
+/** A confirmed booking with an invoice, a payment, a credit note and an overdue instalment, and an open one with a follow-up. */
+async function booked(guestName: string): Promise<number> {
+  const a = api();
+  const stamp = Date.now() % 100_000_000;
+  const booking = {
+    eventDate: `${iso(500 + stamp % 90)}T00:00:00`, personName: 'Krishnamurthy', guestName, phonenumber: `93${String(stamp).padStart(8, '0')}`,
+    venueIds: '4', eventTypeId: 1, eventTimeIds: '2', eventFoodtypeId: 1, comment: 'e2e', guestCount: 250,
+  };
+  const open = await bookFree(a, { ...booking, eventStatusId: 1 });
+  await a.post('/FollowUps', { eventsId: open.eventsId, dueDate: iso(0), type: 'call', note: 'First call: thank them, and ask about the date, the guests and the budget.' });
+  const { eventsId } = await bookFree(a, { ...booking, eventStatusId: 2 });
+  await a.post('/Settings/business', { legalName: 'E2E Venue', stateCode: '36', gstin: '36ABCDE1234F1Z5' });
+  const line = { description: 'Hall rent', quantity: 1, gstRate: 18, discountPercent: 0, unit: 'event', sacCode: '997212' };
+  const quote = await a.post('/Quotes', { eventsId, customerName: guestName, lines: [{ ...line, unitPrice: 1350000 }] });
+  await a.post(`/Quotes/${quote.quoteId}/send`);
+  await a.post(`/Quotes/${quote.quoteId}/accept`);
+  const invoice = await a.post('/Invoices', { quoteId: quote.quoteId });
+  await a.post('/CreditNotes', { invoiceId: invoice.invoiceId, reason: 'E2E goodwill', lines: [{ ...line, unitPrice: 1000 }] });
+  const paymentModeId = (await a.get('/PaymentModes')).find((m: any) => m.isActive !== false).paymentModeId;
+  await a.post('/Payments', { eventsId, paymentModeId, amount: 744785.4 });
+  await a.put(`/Payments/event/${eventsId}/plan`, { instalments: [{ label: 'Advance', amount: 800000, dueDate: iso(-3) }, { label: 'Balance', amount: 700000, dueDate: iso(30) }] });
+  return eventsId;
+}
+
+async function open(page: Page, path: string): Promise<void> {
+  await page.goto(`/#${path}`);
+  await page.waitForLoadState('networkidle');
+  await expect(page.locator('.ui-skeleton')).toHaveCount(0);
+  await expect(page.locator('.ui-table-wrap td').first(), path).toBeVisible();
+}
+
+/** The words that fit `like` and are drawn over more than one line. */
+const broken = (page: Page, selector: string, like: RegExp) => page.evaluate(([sel, source]) => {
+  const found = new Set<string>(); const range = document.createRange();
+  document.querySelectorAll(sel).forEach(root => {
+    const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    for (let n = walk.nextNode() as Text | null; n; n = walk.nextNode() as Text | null) {
+      for (const word of n.data.matchAll(/\S+/g)) {
+        if (!new RegExp(source).test(word[0])) continue;
+        range.setStart(n, word.index!); range.setEnd(n, word.index! + word[0].length);
+        const lines = Array.from(range.getClientRects()).filter(r => r.width > 0);
+        if (lines.length > 1 && lines[lines.length - 1].top - lines[0].top > 4) found.add(word[0]);
+      }
+    }
+  });
+  return Array.from(found);
+}, [selector, like.source] as [string, string]);
+
+test('a name is not split in the Owner column, and a follow-up note has room', async ({ page }) => {
+  await booked('E2E Room');
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await signInQuick(page);
+  await open(page, '/confirmed-events');
+  await expect(page.locator('.bk-owner').filter({ hasText: 'Krishnamurthy' }).first()).toBeVisible();
+  expect(await broken(page, '.bk-owner', /^(Krishnamurthy|manager|admin)$/)).toEqual([]);
+
+  await open(page, '/follow-ups');
+  const note = page.locator('td.ui-td-text').filter({ hasText: 'First call: thank them' }).first();
+  expect(await note.evaluate(td => td.clientWidth), 'the note is not a narrow column').toBeGreaterThanOrEqual(200);
+});

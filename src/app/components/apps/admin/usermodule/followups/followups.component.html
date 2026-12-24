@@ -16,7 +16,7 @@
     </div>
 
     <div class="ui-table-wrap">
-      <table class="ui-table ui-table-wide">
+      <table class="ui-table ui-table-wide fu-table">
         <thead>
           <tr>
             <th>Guest</th>
@@ -67,11 +67,11 @@
                   }
                 </td>
                 <td data-label="Contact by"><span class="ui-tag">{{ typeLabel(row.type) }}</span></td>
-                <td [attr.data-label]="view === 'done' ? 'Outcome' : 'What to do'">{{ (view === 'done' ? row.doneNote : row.note) || '—' }}</td>
+                <td [attr.data-label]="view === 'done' ? 'Outcome' : 'What to do'" class="ui-td-text">{{ (view === 'done' ? row.doneNote : row.note) || '—' }}</td>
                 <td data-label="Event date" class="ui-tabular">{{ row.eventDate ? (row.eventDate | date:'dd MMM yyyy') : '—' }}</td>
                 <td [attr.data-label]="view === 'done' ? 'Done' : 'Due'" class="ui-tabular">
                   @if (view === 'done') { {{ row.doneAt | date:'dd MMM yyyy' }} }
-                  @else { {{ row.dueDate | date:'dd MMM yyyy' }} @if (row.isOverdue) { <span class="ui-badge ui-lost fu-badge-late">Overdue</span> } }
+                  @else { {{ row.dueDate | date:'dd MMM yyyy' }} @if (row.isOverdue) { <div class="fu-badge-late"><span class="ui-badge ui-lost">Overdue</span></div> } }
                 </td>
                 <td data-label="Assigned to" class="ui-td-name">{{ row.assignedToName || '—' }}</td>
                 <td class="ui-actions-cell">

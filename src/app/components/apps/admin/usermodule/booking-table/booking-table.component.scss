@@ -8,7 +8,7 @@
 .bk-halls { max-width: 16rem; }
 .bk-status { min-width: 9rem; }
 .bk-status app-status-badge, .bk-status .ui-badge { display: inline-flex; margin-bottom: 2px; }
-.bk-owner { max-width: 11rem; overflow-wrap: anywhere; }
+.bk-owner { min-width: 8rem; max-width: 11rem; overflow-wrap: anywhere; }   // room for a long word; only a longer one breaks
 .bk-row-lost td { color: var(--text-2); }
 .bk-go { gap: 2px; }
 

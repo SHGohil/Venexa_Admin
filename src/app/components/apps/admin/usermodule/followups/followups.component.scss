@@ -7,7 +7,8 @@
 /* an overdue row carries a red edge as well as its "Overdue" pill */
 .fu-late { box-shadow: inset 3px 0 0 var(--lost); }
 
-.fu-badge-late { margin-left: 0.4rem; vertical-align: 1px; }
+.fu-badge-late { margin-top: 3px; }   // under the date: beside it, it took the room of the note
+.fu-table { --ui-table-text: clamp(8rem, 100cqi - 50.5rem, 14rem); }   // what the other columns leave
 
 .fu-wide { grid-column: 1 / -1; }
 

@@ -40,7 +40,7 @@
       @if (view.phone || view.email) {
         <nav class="pt-contact" aria-label="Contact the venue">
           @if (view.phone) { <a class="ui-btn ui-btn-sm ui-btn-ghost" [href]="'tel:' + view.phone">{{ view.phone }}</a> }
-          @if (view.email) { <a class="ui-btn ui-btn-sm ui-btn-ghost pt-mail" [href]="'mailto:' + view.email">{{ view.email }}</a> }
+          @if (view.email) { <a class="ui-btn ui-btn-sm ui-btn-ghost pt-mail" [href]="'mailto:' + view.email"><span>{{ view.email }}</span></a> }
         </nav>
       }
     </div>

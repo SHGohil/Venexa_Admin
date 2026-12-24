@@ -68,3 +68,23 @@ test('the texts of the run of show, the roster and the standard checklist fit in
     expect(act.x + act.width, `the last button, ${width} wide`).toBeLessThanOrEqual(row.x + row.width + 1);
   }
 });
+
+test("the venue's phone number and e-mail stand level on the customer's page (UI-36)", async ({ page }) => {
+  const stamp = Date.now() % 100_000_000;
+  await a.post('/Settings/portal', { enabled: true, advancePercent: 25 });
+  const { eventsId } = await bookFree(a, {
+    eventDate: `${iso(320 + stamp % 90)}T00:00:00`, personName: 'E2E Exec', guestName: `E2E Header ${stamp}`, phonenumber: `95${String(stamp).padStart(8, '0')}`,
+    venueIds: '4', eventTypeId: 1, eventTimeIds: '2', eventStatusId: 2, eventFoodtypeId: 1, comment: 'e2e', guestCount: 80,
+  });
+  const link = await a.post('/PortalLinks', { eventsId });
+  await page.setViewportSize({ width: 1440, height: 800 });
+  // the venue's own details are one setting for all tests, so they are filled in here only for this page
+  await page.route(`**/portal/${link.token}`, async route => {
+    const answer = await route.fetch();
+    await route.fulfill({ response: answer, json: { ...await answer.json(), phone: '9876543210', email: 'bookings@e2e-venue-hyderabad.example' } });
+  });
+  await page.goto(`/#/portal/${link.token}`);
+  await expect(page.locator('.pt-contact a')).toHaveCount(2);
+  const text = (nth: number) => page.locator('.pt-contact a').nth(nth).evaluate(el => { const r = document.createRange(); r.selectNodeContents(el); const b = r.getBoundingClientRect(); return b.top + b.height / 2; });
+  expect(Math.abs(await text(0) - await text(1))).toBeLessThanOrEqual(1);
+});

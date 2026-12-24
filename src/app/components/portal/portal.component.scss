@@ -10,7 +10,7 @@
 .pt-logo { display: block; max-width: 160px; max-height: 44px; object-fit: contain; }
 .pt-bizname { font: 700 1.0625rem/1.2 var(--font-heading, inherit); letter-spacing: -.01em; }
 .pt-contact { display: flex; flex-wrap: wrap; gap: 4px; }
-.pt-mail { max-width: 16rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: inline-block; line-height: var(--control-h-sm, 32px); }
+.pt-mail { max-width: 16rem; > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; } }   // level with the phone number: the text is shortened, the button stays a button
 
 // ---- the page
 .pt { max-width: 52rem; margin: 0 auto; padding: var(--space-6, 1.5rem) var(--space-4, 1rem) var(--space-12, 3rem); display: flex; flex-direction: column; gap: var(--space-4, 1rem); }

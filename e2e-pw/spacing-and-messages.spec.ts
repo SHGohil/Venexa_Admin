@@ -126,3 +126,19 @@ test('a vendor search that finds nothing says so, and can be cleared (UI-31)', a
   await expect(page.locator('main tbody tr').first()).toBeVisible();
   await expect(page.getByLabel('Search vendors')).toHaveValue('');
 });
+
+test('someone who opens a page their role does not allow is told so, and the site address itself says nothing (UI-38)', async ({ page }) => {
+  const stamp = Date.now() % 1e8;
+  const role = await a.post('/Roles', { roleName: `E2E no dashboard ${stamp}`, permissions: [{ key: 'calendar.view', scope: 'all' }] });
+  const userName = `e2e_door_${stamp}`;
+  await a.post('/Users', { userName, password: PASSWORD, email: `${userName}@tests.invalid`, roleId: role.rolesId });
+  await signIn(page, userName);
+  await expect(page).toHaveURL(/#\/calendar/);
+  const toast = page.locator('.toast-item');
+  await page.goto('/#/no-such-page');   // home for this role is the calendar, not the dashboard
+  await expect(page).toHaveURL(/#\/calendar/);
+  await expect(toast).toHaveCount(0);
+  await page.goto('/#/invoices');
+  await expect(toast).toContainText('You do not have access to “Invoices”');
+  await expect(page).toHaveURL(/#\/calendar/);
+});

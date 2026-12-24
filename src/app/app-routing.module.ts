@@ -5,15 +5,18 @@ import { content } from "./shared/routes/routes";
 import { CommonModule } from '@angular/common';
 import { AdminGuard } from './shared/guard/admin.guard';
 import { openWindowGuard } from './shared/guard/open-window.guard';
+import { PermissionService } from './shared/services/permission.service';
 import { RecordRouteReuseStrategy } from './shared/utils/record-route-reuse.strategy';
+
+/** Home for someone signed in: the first screen their role may open, so nobody is told about a page they did not ask for. */
+const home = (): string => AdminGuard.isSignedIn() ? inject(PermissionService).homePath() : '/auth/login';
 
 const routes: Routes = [
   {
     // The site's own address, and (through '**' below) any address that is not a page: home for someone signed in, the sign-in
-    // page for anyone else. A signed-in person was always sent to sign in again (review N-UI-6, 13 Dec 2026). The dashboard's own
-    // permission guard sends someone without it to the first screen they may open.
+    // page for anyone else. A signed-in person was always sent to sign in again (review N-UI-6, 13 Dec 2026).
     path: '',
-    redirectTo: () => AdminGuard.isSignedIn() ? '/dashboard' : '/auth/login',
+    redirectTo: home,
     pathMatch: 'full'
   },
   {
@@ -47,7 +50,7 @@ const routes: Routes = [
     children: [{
       path: '**',
       redirectTo: ({ url, queryParams, fragment }) =>
-        inject(Router).createUrlTree(['/', ...(url.length ? url.map(s => s.path) : ['dashboard'])], { queryParams, fragment: fragment ?? undefined }),
+        inject(Router).createUrlTree(url.length ? ['/', ...url.map(s => s.path)] : [home()], { queryParams, fragment: fragment ?? undefined }),
     }],
   },
   {
@@ -62,7 +65,7 @@ const routes: Routes = [
     // Straight to the same place as the root: Angular does not follow a second redirect after this one, so pointing at '' landed
     // on the guarded screens' empty path instead (review N-UI-6).
     path: '**',
-    redirectTo: () => AdminGuard.isSignedIn() ? '/dashboard' : '/auth/login'
+    redirectTo: home
   }
 ];
 

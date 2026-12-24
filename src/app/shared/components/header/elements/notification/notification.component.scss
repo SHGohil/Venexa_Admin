@@ -12,5 +12,5 @@
   color: var(--accent-ink, var(--primary-ink));
   font: var(--type-caption, 500 0.7rem/1.4 inherit);
 }
-.nt-unread-count { margin-left: 0.4rem; }
+.ui-notify-head > span { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.4rem; > .nt-unread-count { margin-left: 0; } }
 .nt-mark-all { flex: none; }

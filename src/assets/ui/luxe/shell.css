@@ -119,7 +119,8 @@ html.vx-luxe .vx-top {
   background: color-mix(in srgb, var(--vx-sand) 84%, transparent); backdrop-filter: saturate(1.2) blur(12px);
   border-bottom: 1px solid var(--vx-border);
 }
-html.vx-luxe .vx-top .ui-btn-ghost { color: var(--vx-text-2); border-radius: 10px; width: 40px; height: 40px; transition: var(--transition-colors); }
+/* the round icon buttons only: a text button in a panel ("Mark all read") keeps its own size (UI-30) */
+html.vx-luxe .vx-top .ui-btn-ghost.ui-btn-icon { color: var(--vx-text-2); border-radius: 10px; width: 40px; height: 40px; transition: var(--transition-colors); }
 html.vx-luxe .vx-top .ui-btn-ghost:hover { background: var(--vx-soft-teal); color: var(--vx-teal); }
 html.vx-luxe .vx-top .ui-btn-ghost .stroke-icon { width: 19px; height: 19px; stroke-width: 1.8; }
 
@@ -159,7 +160,7 @@ html.vx-luxe .vx-help-note { margin-top: .25rem; border-top: 1px solid var(--vx-
   html.vx-luxe .vx-top { gap: .15rem; padding: 0 .75rem; }
   html.vx-luxe .vx-top .ui-account { padding: .2rem; margin-left: .15rem; }
 }
-@media (max-width: 380px) { html.vx-luxe .vx-top .ui-btn-ghost { width: 36px; } }
+@media (max-width: 380px) { html.vx-luxe .vx-top .ui-btn-ghost.ui-btn-icon { width: 36px; } }
 /* phones: the header's panels hang from the edge of the screen, not from their own button, or they run off the left side (UI-09) */
 @media (max-width: 640px) {
   html.vx-luxe .vx-top .ui-dd { position: static; }

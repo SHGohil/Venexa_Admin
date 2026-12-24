@@ -50,6 +50,15 @@ test('the bell counts unread notices, shows the newest first, opens the booking 
   const system = page.locator('.ui-notify-panel .nt-item', { hasText: `${tag} system notice` });
   await expect(system, 'a notice that belongs to no booking is not a link').not.toHaveAttribute('href', /.*/);
 
+  // "Mark all read" fits its button and the button fits the panel, on a phone too (UI-30)
+  for (const width of [320, 390, 1280]) {
+    await page.setViewportSize({ width, height: 720 });
+    const button = page.locator('.ui-notify-panel .nt-mark-all');
+    expect(await button.evaluate(b => b.scrollWidth <= b.clientWidth), `the text at ${width}`).toBe(true);
+    const inside = (await button.boundingBox())!, panel = (await page.locator('.ui-notify-panel').boundingBox())!;
+    expect(inside.x + inside.width, `the button at ${width}`).toBeLessThan(panel.x + panel.width);
+  }
+
   // opening one: the booking opens, and it no longer counts
   await items.first().click();
   await expect(page).toHaveURL(new RegExp(`#/bookings/${eventId}$`));

@@ -3,6 +3,8 @@ import { api, bookFree, iso, signInQuick } from './helpers';
 
 // UI-21, 22, 26, 27: the text of a list can be read: no split words or numbers, room for sentences, long names inside the screen.
 
+const LONG = 'Venkatanarasimharajuvaripetaconstructions';   // one unbroken word, as wide as a name gets
+
 /** A confirmed booking with an invoice, a payment, a credit note and an overdue instalment, and an open one with a follow-up. */
 async function booked(guestName: string): Promise<number> {
   const a = api();
@@ -92,4 +94,22 @@ test('on a phone the red line of an overdue instalment is beside the text', asyn
   expect(drawn.row, 'the line is on the whole row').toContain('inset');
   expect(drawn.cell, 'and not over the label').toBe('none');
   expect(drawn.space, 'the text starts after the line').toBeGreaterThan(3);
+});
+
+test('on a phone a very long name wraps, with the phone number under it', async ({ page }) => {
+  const id = await booked(LONG);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await signInQuick(page);
+  for (const path of [`/bookings/${id}`, `/payments/event/${id}`]) {
+    await page.goto(`/#${path}`);
+    await expect(page.locator('h1')).toContainText(LONG);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), `${path} does not slide`).toBeLessThanOrEqual(0);
+  }
+  await open(page, '/payments');
+  const cell = page.locator('td[data-label="Booking"]').filter({ hasText: LONG }).first();
+  const name = (await cell.locator('b').boundingBox())!;
+  const phone = (await cell.locator('span').boundingBox())!;
+  expect(name.x + name.width, 'the name ends inside the screen').toBeLessThanOrEqual(390);
+  expect(phone.y, 'the number is under the name').toBeGreaterThanOrEqual(name.y + name.height - 1);
+  expect(phone.height, 'the number is on one line').toBeLessThan(30);
 });

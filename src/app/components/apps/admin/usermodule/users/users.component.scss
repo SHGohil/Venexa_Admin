@@ -19,7 +19,7 @@
 .us-by { font-size: .75rem; color: var(--text-2); }
 .us-row-off .us-id b { color: var(--text-2); }
 .us-danger { color: var(--lost-ink, var(--lost)); }
-@media (max-width: 700px) { .us-find { flex-basis: 100%; } }
+@media (max-width: 700px) { .us-find { flex-basis: 100%; } .us-created { text-align: right; } }
 /* a tablet: Mobile and Created give way, and the number moves under the email (the phone layout stacks every field anyway) */
 @media (min-width: 701px) and (max-width: 1180px) {
   .us-md-hide { display: none; }

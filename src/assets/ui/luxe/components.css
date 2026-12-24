@@ -47,7 +47,8 @@ html.vx-luxe .ui-divider::before { content: ""; position: absolute; left: 0; top
 
 /* ================================================================================== Page header + breadcrumb */
 html.vx-luxe .ui-page-head { align-items: flex-end; gap: var(--space-4) var(--space-6); margin-bottom: var(--space-2); }
-html.vx-luxe .ui-page-head h1 { font: var(--type-page-title); letter-spacing: var(--ls-page-title); }
+html.vx-luxe .ui-page-head > :first-child { min-width: 0; }
+html.vx-luxe .ui-page-head h1 { font: var(--type-page-title); letter-spacing: var(--ls-page-title); overflow-wrap: anywhere; }
 html.vx-luxe .ui-page-head p { margin-top: var(--space-1); color: var(--text-2); font: var(--type-body); max-width: 70ch; }
 html.vx-luxe .ui-page-head .ui-row { gap: var(--space-2); flex-wrap: wrap; }
 
@@ -352,6 +353,10 @@ html.vx-luxe .ui-card > .ui-table-wrap:last-child { border-radius: 0 0 var(--rad
   html.vx-luxe .ui-table tfoot tr { border-bottom: 0; }
   html.vx-luxe .ui-table tfoot th:is(th, :first-child, :last-child) { display: flex; justify-content: space-between; gap: var(--space-4); width: 100%; padding: 3px 0; border: 0; background: none; font: var(--type-table); font-weight: var(--fw-semibold); letter-spacing: 0; text-transform: none; color: var(--text); }
   html.vx-luxe .ui-table tfoot th[data-label]::before { content: attr(data-label); font: 600 .6875rem/1.2 var(--font-body); letter-spacing: .06em; text-transform: uppercase; color: var(--text-2); }
+  /* a value of two lines (a name and its phone number): one under the other at the right, not side by side */
+  html.vx-luxe .ui-table td[data-label]:not(.ui-td-stack):is(.ui-td-name, :has(> div)) { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 var(--space-4); justify-items: end; text-align: right; }
+  html.vx-luxe .ui-table td[data-label]:not(.ui-td-stack):is(.ui-td-name, :has(> div))::before { grid-row: 1 / span 5; align-self: start; padding-top: 4px; }
+  html.vx-luxe .ui-table td.ui-td-name > br { display: none; }
   /* long text (a message, a note): the label above the value instead of beside it */
   html.vx-luxe .ui-table td.ui-td-stack { flex-direction: column; align-items: stretch; gap: var(--space-1); padding-top: var(--space-2); }
 }
@@ -372,7 +377,6 @@ html.vx-luxe .ui-table-wrap:has(> .ui-table-wide) { --ui-table-early: 1; }
 html.vx-luxe .ui-table-wrap:has(> .ui-table-widest) { --ui-table-early: 2; }
 html.vx-luxe .ui-table td.ui-td-name { min-width: 8rem; overflow-wrap: anywhere; }   /* a phone number under the name stays whole */
 html.vx-luxe .ui-table td.ui-td-name:first-child { min-width: 9rem; }
-html.vx-luxe .ui-table td.ui-td-name::before { flex: none; }   /* a card on a phone: the name breaks, its label does not */
 @media screen and (min-width: 701px) { html.vx-luxe .ui-table td.ui-td-text { min-width: var(--ui-table-text, 14rem); } }
 
 @keyframes ui-table-fade { 0%, 90% { mask-image: linear-gradient(to left, transparent, #000 32px); } 100% { mask-image: none; } }

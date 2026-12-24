@@ -19,6 +19,23 @@ const whole = (el: Locator, box: string) => expect.poll(() => el.evaluate((e, cs
 
 const slides = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
 
+test('the page path in the header does not run into itself on a tablet', async ({ page }) => {
+  await signInQuick(page);
+  for (const width of [641, 768, 1024]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const path of ['/settings/cancellation', '/settings/assistant']) {
+      await open(page, path);
+      const names = await page.locator('.ui-breadcrumb li:visible').evaluateAll(all => all.map(li => {
+        const name = li.querySelector('a') ?? li;
+        const text = document.createRange();
+        text.selectNodeContents(name);
+        return { text: name.textContent!.trim(), needs: Math.round(text.getBoundingClientRect().right), ends: Math.round(li.getBoundingClientRect().right) };
+      }));
+      expect(names.filter(n => n.needs > n.ends + 1), `${path} at ${width}`).toEqual([]);
+    }
+  }
+});
+
 test('a long hall name fits the form on a phone', async ({ page }) => {
   const a = api();
   const stamp = Date.now() % 100_000_000;

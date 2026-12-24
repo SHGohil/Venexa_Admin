@@ -109,10 +109,16 @@ html.vx-luxe .vx-side-who small { color: var(--vx-side-label); font-size: .72rem
 /* ===================================================== Header ===================================================== */
 html.vx-luxe .vx-top .ui-breadcrumb { margin-left: .25rem; min-width: 0; }
 html.vx-luxe .vx-top .ui-breadcrumb ol { flex-wrap: nowrap; white-space: nowrap; }
+/* too little room: the name of the parent page is shortened first, then the page's own (they ran into each other, UI-10) */
+html.vx-luxe .vx-top .ui-breadcrumb li:not(:last-child) { flex: 0 1000 auto; }
+html.vx-luxe .vx-top .ui-breadcrumb li > a { overflow: hidden; text-overflow: ellipsis; }
 /* narrower: drop the "Venexa" root; phones: only the current page */
 @media (max-width: 1100px) {
   html.vx-luxe .vx-top .ui-breadcrumb li:first-child { display: none; }
   html.vx-luxe .vx-top .ui-breadcrumb li:nth-child(2)::before { display: none; }
+}
+@media (max-width: 760px) {
+  html.vx-luxe .vx-top .ui-breadcrumb li:not(:last-child), html.vx-luxe .vx-top .ui-breadcrumb li:last-child::before { display: none; }
 }
 html.vx-luxe .vx-top {
   height: var(--topbar-h); padding: 0 2.5rem; gap: .5rem;
@@ -128,6 +134,10 @@ html.vx-luxe .vx-top .ui-btn-ghost .stroke-icon { width: 19px; height: 19px; str
 html.vx-luxe .vx-top .ui-searchbtn {
   height: 40px; min-width: 15rem; border-radius: 11px; background: var(--vx-surface); border-color: var(--vx-border); color: var(--vx-text-2);
   box-shadow: var(--vx-shadow-sm); margin-right: .5rem; transition: var(--transition-elevation);
+}
+@media (max-width: 1100px) {   /* a tablet: no wider than its words, and no key to press, so the page's name has room */
+  html.vx-luxe .vx-top .ui-searchbtn { min-width: 0; }
+  html.vx-luxe .vx-top .ui-searchbtn kbd { display: none; }
 }
 html.vx-luxe .vx-top .ui-searchbtn:hover { border-color: color-mix(in srgb, var(--vx-teal-2) 45%, var(--vx-border)); background: var(--vx-surface); box-shadow: var(--vx-shadow-md); }
 html.vx-luxe .vx-top .ui-searchbtn kbd { background: var(--vx-sand); border-color: var(--vx-border); color: var(--vx-text-2); }
@@ -152,8 +162,6 @@ html.vx-luxe .vx-help-note { margin-top: .25rem; border-top: 1px solid var(--vx-
 @media (max-width: 991px) { html.vx-luxe .ui-app { grid-template-rows: min-content 1fr; } }
 @media (max-width: 640px) {
   html.vx-luxe .vx-top .ui-searchbtn { min-width: 0; width: 40px; box-shadow: none; margin-right: 0; }
-  html.vx-luxe .vx-top .ui-breadcrumb li:not(:last-child) { display: none; }
-  html.vx-luxe .vx-top .ui-breadcrumb li:last-child::before { display: none; }
   /* The page's name takes two lines rather than being cut ("Accounts Expor…" with every header button on a 375px phone). */
   html.vx-luxe .vx-top .ui-breadcrumb ol { white-space: normal; }
   html.vx-luxe .vx-top .ui-breadcrumb [aria-current] { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; line-height: 1.15; font-size: .8125rem; }

@@ -86,11 +86,11 @@
           <tr>
             <td>{{ i + 1 }}</td>
             <td>{{ line.description }} @if (line.sacCode) { <span class="qp-sac">(HSN/SAC {{ line.sacCode }})</span> }</td>
-            <td class="qp-num">{{ line.quantity }} {{ line.unit }}</td>
-            <td class="qp-num">{{ line.unitPrice | number:'1.2-2' }}</td>
-            <td class="qp-num">{{ line.discountPercent || '' }}</td>
-            <td class="qp-num">{{ line.taxable | number:'1.2-2' }}</td>
-            <td class="qp-num">{{ line.gstRate }}</td>
+            <td class="qp-num" data-label="Qty">{{ line.quantity }} {{ line.unit }}</td>
+            <td class="qp-num" data-label="Rate">{{ line.unitPrice | number:'1.2-2' }}</td>
+            <td class="qp-num" data-label="Disc %">{{ line.discountPercent || '' }}</td>
+            <td class="qp-num" data-label="Taxable">{{ line.taxable | number:'1.2-2' }}</td>
+            <td class="qp-num" data-label="GST %">{{ line.gstRate }}</td>
             <td class="qp-num">{{ amount(i) | number:'1.2-2' }}</td>
           </tr>
         }

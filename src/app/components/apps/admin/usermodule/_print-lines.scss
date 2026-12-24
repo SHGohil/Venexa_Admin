@@ -1,0 +1,17 @@
+// The lines of an invoice or a quote on a phone (UI-35): what it is and its amount side by side, the rest small under it.
+// On paper, and on a wider screen, it stays the table that is printed. Used by invoice-view and quote-print.
+@mixin phone-lines {
+  .qp-table, .qp-table tbody { display: block; }
+  .qp-table tr { display: flex; flex-wrap: wrap; column-gap: 0.9rem; padding: 0.5rem; border-bottom: 1px solid #ccc; }
+  .qp-table th, .qp-table td { padding: 0; border: 0; }
+  .qp-table thead { display: block; background: #f2f2f2; }
+  .qp-table thead tr { justify-content: space-between; padding-block: 0.35rem; }
+  .qp-table th:not(:nth-child(2), :last-child) { display: none; }
+
+  .qp-table td:nth-child(2) { flex: 1 1 0; min-width: 0; overflow-wrap: anywhere; }
+  .qp-table td:last-child { order: 1; font-weight: 700; }
+  .qp-table tbody tr::before { content: ""; order: 2; flex: 0 0 100%; height: 0.2rem; }   // the rest starts a new line
+  .qp-table td:nth-child(n + 3):not(:last-child) { order: 3; color: #555; font-size: 0.8125rem; }
+  .qp-table td:nth-child(n + 3):not(:last-child)::before { content: attr(data-label) " "; }
+  .qp-table td:empty { display: none; }   // no discount
+}

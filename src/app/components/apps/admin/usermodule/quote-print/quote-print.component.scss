@@ -1,3 +1,5 @@
+@use '../print-lines' as *;
+
 :host { display: block; }
 
 // The sheet is always black on white, as a printed document should be, in light and dark mode alike.
@@ -93,10 +95,10 @@
 }
 
 // On a phone the sheet was 342px wide and its line table 580px, so the amounts on the right were cut off (the sheet hides
-// overflow for the cancelled stamp). The table scrolls sideways on its own; the heading and the parties stack (UI review, 11 Dec 2026).
+// overflow for the cancelled stamp). Each line is a small block instead; the heading and the parties stack (UI-35).
 @media screen and (max-width: 700px) {
   .qp-sheet { padding: 1rem; }
   .qp-head, .qp-parties { flex-wrap: wrap; }
   .qp-title { text-align: left; }
-  .qp-table { display: block; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  @include phone-lines;
 }

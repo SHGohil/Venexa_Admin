@@ -47,3 +47,33 @@ test('a long hall name fits the form on a phone', async ({ page }) => {
   await expect(page.locator('.ng-value', { hasText: HALL })).toBeVisible();
   expect(await slides(page), 'New Enquiry').toBeLessThanOrEqual(0);
 });
+
+test('an invoice and a quote show the amount of every line on a phone', async ({ page }) => {
+  const a = api();
+  const stamp = Date.now() % 100_000_000;
+  const { eventsId } = await bookFree(a, {
+    eventDate: `${iso(690 + stamp % 60)}T00:00:00`, personName: 'admin', guestName: `Lines ${stamp}`, phonenumber: `91${String(stamp).padStart(8, '0')}`,
+    venueIds: '2', eventTypeId: 1, eventTimeIds: '2', eventFoodtypeId: 1, eventStatusId: 2, comment: 'e2e',
+  });
+  await a.post('/Settings/business', { legalName: 'E2E Venue', stateCode: '36', gstin: '36ABCDE1234F1Z5' });
+  const quote = await a.post('/Quotes', { eventsId, customerName: 'Lines', lines: [
+    { description: 'Hall rent for the Grand Ballroom', quantity: 1, unitPrice: 1350000, gstRate: 18, discountPercent: 0, unit: 'day', sacCode: '997212' },
+    { description: 'Dinner, vegetarian', quantity: 450, unitPrice: 1250.5, gstRate: 5, discountPercent: 7.5, unit: 'plate' }] });
+  await a.post(`/Quotes/${quote.quoteId}/send`);
+  await a.post(`/Quotes/${quote.quoteId}/accept`);
+  const invoice = await a.post('/Invoices', { quoteId: quote.quoteId });
+  await page.setViewportSize(PHONE);
+  await signInQuick(page);
+  for (const path of [`/invoices/${invoice.invoiceId}`, `/quotes/${quote.quoteId}/print`]) {
+    await open(page, path);
+    const rows = page.locator('.qp-table tbody tr');
+    await expect(rows).toHaveCount(2);
+    await expect(rows.nth(1).locator('td').last()).toHaveText('5,46,546.67');
+    const outside = await page.locator('.qp-table tbody td').evaluateAll(cells => cells.filter(c => c.getBoundingClientRect().right > c.closest('.qp-sheet')!.getBoundingClientRect().right).map(c => c.textContent));
+    expect(outside, path).toEqual([]);
+    // on paper it is still the full table
+    await page.emulateMedia({ media: 'print' });
+    expect(await rows.first().evaluate(r => getComputedStyle(r).display)).toBe('table-row');
+    await page.emulateMedia({ media: null });
+  }
+});

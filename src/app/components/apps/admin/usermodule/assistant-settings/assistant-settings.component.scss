@@ -4,7 +4,7 @@
 .ast-privacy { margin: 0; line-height: 1.55; }
 .ast-usage { padding: 0; }
 .ast-h { margin: 0; font: var(--type-card-title, 700 1rem/1.35 inherit); }
-.ast-stats { margin: 0 var(--card-pad, 1.25rem); border-top: 0; }
+.ast-usage .ast-stats { margin: 0 var(--card-pad, 1.25rem); border-top: 0; }   // in line with the title: the shared .ui-stats has no margin
 .ast-foot { margin: 0; padding: var(--space-3, .75rem) var(--card-pad, 1.25rem) var(--card-pad, 1.25rem); }
 @media (max-width: 600px) {
   .ast-stats { grid-template-columns: 1fr 1fr; }

@@ -28,3 +28,15 @@ for (const form of [...WINDOWS, ...PAGES].filter(f => ['a seasonal price', 'a pa
     expect(uneven).toEqual([]);
   });
 }
+
+test("the assistant's figures start in line with their title (UI-29)", async ({ page }) => {
+  await signInQuick(page);
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/#/settings/assistant');
+    const card = page.locator('.ast-usage');
+    await expect(card.locator('dt').first()).toBeVisible();
+    const [title, figure] = [await box(card.locator('h2, h3').first()), await box(card.locator('dt').first())];
+    expect(Math.abs(title.x - figure.x), `${width} wide`).toBeLessThanOrEqual(1);
+  }
+});

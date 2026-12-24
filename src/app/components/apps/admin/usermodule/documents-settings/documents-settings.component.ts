@@ -5,6 +5,7 @@ import { DocumentSettings, DocumentsService } from 'src/app/shared/services/docu
 import { ToastService } from 'src/app/shared/services/toast.service';
 import Swal from 'sweetalert2';
 import { apiErrorText } from 'src/app/shared/utils/api-error';
+import { isWrong } from 'src/app/shared/validators/related-fields';
 
 /** Email for documents, and the owner's own wording for the booking agreement. */
 @Component({
@@ -32,6 +33,7 @@ export class DocumentsSettingsComponent implements OnInit, HasUnsavedChanges {
   saving = false;
 
   private readonly fb = inject(FormBuilder);
+  readonly wrong = isWrong;
   readonly form = this.fb.group({
     emailEnabled: [false],
     emailFromName: ['', Validators.maxLength(100)],

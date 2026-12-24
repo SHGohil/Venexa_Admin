@@ -17,6 +17,7 @@ import { savedPageSize } from 'src/app/shared/components/pager/pager.component';
 import { apiErrorText, apiRefusalText } from 'src/app/shared/utils/api-error';
 import { Latest } from 'src/app/shared/utils/latest';
 import { pageError } from 'src/app/shared/utils/page-error';
+import { isWrong } from 'src/app/shared/validators/related-fields';
 @Component({
   selector: 'app-quotes',
   templateUrl: './quotes.component.html',
@@ -80,6 +81,7 @@ export class QuotesComponent implements OnInit {
   private readonly eventSearch = new Latest();
 
   private readonly fb = inject(FormBuilder);
+  readonly wrong = isWrong;
   readonly form = this.fb.group({
     customerName: ['', Validators.maxLength(200)],
     customerGstin: ['', Validators.pattern(/^$|^\d{2}[A-Za-z]{5}\d{4}[A-Za-z][1-9A-Za-z]Z[0-9A-Za-z]$/)],

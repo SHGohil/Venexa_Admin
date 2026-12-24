@@ -114,8 +114,9 @@
       @if (doneForm.value.planNext) {
         <div class="ui-formgrid" animate.enter="ui-enter">
           <div class="ui-field">
-            <label for="fuNextDate">Next day</label>
-            <input id="fuNextDate" class="ui-input" type="date" formControlName="nextDueDate" [min]="todayIso">
+            <label for="fuNextDate">Next day <span class="ui-req" aria-hidden="true">*</span></label>
+            <input id="fuNextDate" class="ui-input" type="date" formControlName="nextDueDate" [min]="todayIso" aria-required="true">
+            @if (wrong(doneForm.controls.nextDueDate)) { <span class="ui-err">{{ doneForm.controls.nextDueDate.errors?.['past'] ? 'Choose today or a later day.' : 'Choose the day of the next follow-up.' }}</span> }
           </div>
           <div class="ui-field">
             <label for="fuNextType">Contact by</label>
@@ -147,8 +148,7 @@
       <div class="ui-field">
         <label for="fuDueDate">Due day <span class="ui-req" aria-hidden="true">*</span></label>
         <input id="fuDueDate" class="ui-input" type="date" formControlName="dueDate" [min]="todayIso">
-        @if (rescheduleForm.controls.dueDate.touched && rescheduleForm.controls.dueDate.invalid) { <span class="ui-err">Choose the day it is due.</span> }
-        @else if (rescheduleInPast) { <span class="ui-err">Choose today or a later day.</span> }
+        @if (wrong(rescheduleForm.controls.dueDate)) { <span class="ui-err">{{ rescheduleForm.controls.dueDate.errors?.['past'] ? 'Choose today or a later day.' : 'Choose the day it is due.' }}</span> }
       </div>
       <div class="ui-field">
         <label for="fuType">Contact by</label>

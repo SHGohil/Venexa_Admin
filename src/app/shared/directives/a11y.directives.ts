@@ -1,6 +1,7 @@
 import { AfterViewInit, Directive, DoCheck, ElementRef, HostListener, Input, OnDestroy, OnInit, inject } from '@angular/core';
 import { FormGroupDirective, NgControl } from '@angular/forms';
 import { Subscription } from 'rxjs';
+import { isWrong } from '../validators/related-fields';
 
 /* eslint-disable @angular-eslint/directive-selector -- these attach to markup every screen already has (the .ui-dd menus, role="tablist",
    form controls, form[formGroup]) so no template has to opt in; an app- attribute prefix would defeat that. */
@@ -195,7 +196,8 @@ export class UiGridNavDirective implements AfterViewInit, OnDestroy {
 
 /**
  * A reactive form field: when the screen shows it is wrong (invalid once touched), it says so to a screen reader (aria-invalid) and
- * points at the message under it (aria-describedby, the `.ui-err` in the same `.ui-field`).
+ * points at the message under it (aria-describedby, the `.ui-err` in the same `.ui-field` or table cell), beside any help text the
+ * field already points at.
  */
 @Directive({
   selector: 'input[formControlName], select[formControlName], textarea[formControlName], input[formControl], select[formControl], textarea[formControl]',
@@ -204,23 +206,24 @@ export class UiGridNavDirective implements AfterViewInit, OnDestroy {
 export class UiFieldA11yDirective implements DoCheck {
   private host = inject(ElementRef<HTMLElement>).nativeElement as HTMLElement;
   private control = inject(NgControl, { self: true, optional: true });
-  private last: boolean | null = null;
+  private last = '';
+  private help: string | null | undefined;
   private static ids = 0;
 
   ngDoCheck(): void {
-    const wrong = !!this.control && !!this.control.invalid && !!(this.control.touched || this.control.dirty);
-    if (wrong === this.last) return;
-    this.last = wrong;
+    const wrong = isWrong(this.control?.control);
+    // most messages wait until the field is left (touched), after typing has already made it wrong, and the text can change with the error
+    const now = wrong ? `wrong ${this.control!.touched} ${Object.keys(this.control!.errors ?? {})}` : 'right';
+    if (now === this.last) return;
+    this.last = now;
     // after this check has drawn (or removed) the message
     queueMicrotask(() => {
       if (wrong) this.host.setAttribute('aria-invalid', 'true'); else this.host.removeAttribute('aria-invalid');
-      const message = this.host.closest('.ui-field')?.querySelector<HTMLElement>('.ui-err');
-      if (wrong && message) {
-        if (!message.id) message.id = `ui-err-${++UiFieldA11yDirective.ids}`;
-        this.host.setAttribute('aria-describedby', message.id);
-      } else if (this.host.getAttribute('aria-describedby')?.startsWith('ui-err-')) {
-        this.host.removeAttribute('aria-describedby');
-      }
+      if (this.help === undefined) this.help = this.host.getAttribute('aria-describedby');
+      const message = wrong ? this.host.closest('.ui-field, td')?.querySelector<HTMLElement>('.ui-err') : null;
+      if (message && !message.id) message.id = `ui-err-${++UiFieldA11yDirective.ids}`;
+      const describedBy = [message?.id, this.help].filter(Boolean).join(' ');
+      if (describedBy) this.host.setAttribute('aria-describedby', describedBy); else this.host.removeAttribute('aria-describedby');
     });
   }
 }

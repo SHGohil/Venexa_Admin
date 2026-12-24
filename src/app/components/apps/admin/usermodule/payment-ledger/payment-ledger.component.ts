@@ -29,6 +29,11 @@ import { ClientPage } from 'src/app/shared/components/pager/pager.component';
 import { apiErrorText } from 'src/app/shared/utils/api-error';
 import { rupees, sumRupees } from 'src/app/shared/utils/format';
 import { pageError } from 'src/app/shared/utils/page-error';
+import { isWrong, notZero, onlyWhen, recheck } from 'src/app/shared/validators/related-fields';
+
+/** TDS applies to a payment received with the box ticked. */
+const takesTds = (v: { kind?: string | null; tds?: boolean | null }): boolean => v.kind === 'Payment' && !!v.tds;
+
 @Component({
   selector: 'app-payment-ledger',
   templateUrl: './payment-ledger.component.html',
@@ -67,6 +72,7 @@ export class PaymentLedgerComponent implements OnInit {
   linkBusy = false;
 
   private readonly fb = inject(FormBuilder);
+  readonly wrong = isWrong;
   private eventId = 0;
 
   /** Sections customers deduct TDS under (from the API), for the record dialog. */
@@ -74,8 +80,8 @@ export class PaymentLedgerComponent implements OnInit {
 
   readonly form = this.fb.group({
     kind: ['Payment' as PaymentKind, Validators.required],
-    // 0 is allowed only with TDS (a TDS-only entry); saveRecord checks that.
-    amount: [null as number | null, [Validators.required, Validators.min(0)]],
+    // 0 is allowed only with TDS (a TDS-only entry)
+    amount: [null as number | null, [Validators.required, Validators.min(0), onlyWhen(v => !takesTds(v), notZero)]],
     receivedOn: [''],
     paymentModeId: [null as number | null, Validators.required],
     invoiceId: [null as number | null],
@@ -83,8 +89,8 @@ export class PaymentLedgerComponent implements OnInit {
     notes: ['', Validators.maxLength(500)],
     tds: [false],
     /** Index into tdsSections: 194C appears twice, with two rates. */
-    tdsSection: [null as number | null],
-    tdsAmount: [null as number | null, Validators.min(0)],
+    tdsSection: [null as number | null, onlyWhen(takesTds, Validators.required)],
+    tdsAmount: [null as number | null, onlyWhen(takesTds, Validators.required, Validators.min(0), notZero)],
     tdsTan: ['', Validators.pattern(/^$|^[A-Za-z]{4}\d{5}[A-Za-z]$/)],
   });
 
@@ -111,6 +117,7 @@ export class PaymentLedgerComponent implements OnInit {
 
   ngOnInit(): void {
     this.eventId = Number(this.route.snapshot.paramMap.get('id'));
+    recheck(this.form, ['kind', 'tds'], ['amount', 'tdsSection', 'tdsAmount']);
     this.loadAll();
   }
 
@@ -250,9 +257,8 @@ export class PaymentLedgerComponent implements OnInit {
 
   // ---- TDS --------------------------------------------------------------------------------------
 
-  /** TDS applies to a payment received with the box ticked. */
   get withTds(): boolean {
-    return this.form.value.kind === 'Payment' && !!this.form.value.tds;
+    return takesTds(this.form.value);
   }
 
   /** What the customer is credited with: what arrived plus the TDS it deducted. */
@@ -312,15 +318,6 @@ export class PaymentLedgerComponent implements OnInit {
     const v = this.form.getRawValue();
     const section = this.withTds ? this.tdsSections[v.tdsSection ?? -1] : undefined;
     const tds = this.withTds ? Number(v.tdsAmount) || 0 : 0;
-    if (this.withTds && (!section || tds <= 0)) {
-      Swal.fire({ icon: 'warning', title: 'TDS details missing', text: 'Choose the section and enter the TDS the customer deducted, or untick the TDS box.' });
-      return;
-    }
-    if ((Number(v.amount) || 0) <= 0 && tds <= 0) {
-      this.form.controls.amount.setErrors({ min: true });
-      this.form.markAllAsTouched();
-      return;
-    }
     this.saving = true;
     this.payments.record({
       eventsId: this.eventId, kind: v.kind!, amount: Number(v.amount), paymentModeId: Number(v.paymentModeId),
@@ -455,11 +452,7 @@ export class PaymentLedgerComponent implements OnInit {
     return sumRupees(this.steps.controls.map(c => Number(c.value.amount) || 0));
   }
 
-  /** Said beside Save plan when a row is incomplete. Save used to do nothing visible: the new plan opens with two blank rows (review N-FE-8). */
-  planError: string | null = null;
-
   openPlan(dialog): void {
-    this.planError = null;
     this.steps.clear();
     for (const step of this.ledger?.plan ?? []) {
       this.steps.push(this.newStep(step.label, step.amount, step.dueDate.slice(0, 10)));
@@ -477,18 +470,13 @@ export class PaymentLedgerComponent implements OnInit {
 
   removeStep(index: number): void {
     this.steps.removeAt(index);
-    if (this.planError && this.steps.valid) { this.planError = null; }
   }
 
   savePlan(): void {
     if (this.steps.invalid) {
-      this.steps.markAllAsTouched();   // the fields left wrong are outlined
-      const blank = this.steps.controls.findIndex(c => c.invalid);
-      this.planError = `Instalment ${blank + 1}: give each instalment a name, an amount above zero and a due date, or remove it.`;
-      this.cdr.markForCheck();
+      this.steps.markAllAsTouched();   // each field left wrong says why (the new plan opens with two blank rows, review N-FE-8)
       return;
     }
-    this.planError = null;
     this.saving = true;
     this.payments.savePlan(this.eventId, this.steps.controls.map(c => ({
       label: String(c.value.label).trim(), amount: Number(c.value.amount), dueDate: c.value.dueDate,

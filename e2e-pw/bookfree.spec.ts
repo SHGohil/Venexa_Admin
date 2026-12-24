@@ -41,8 +41,15 @@ test.describe('bookFree on a database that is already used', () => {
 
   test('keepDay: with every place on the day used, it fails instead of moving the day', async () => {
     const day = far(15);
-    for (const venue of ['1', '2', '3', '4', '5', '6', '7', '8']) for (const slot of ['1', '2', '3', '4']) await bookFree(a, body(day, venue, slot), { keepDay: true });
-    await expect(bookFree(a, body(day, '1', '1'), { keepDay: true })).rejects.toThrow(/already booked/i);
+    const used: string[] = [];
+    let refused = '';
+    // 8 venues with 4 slots each; a booking's set-up time blocks places too, so the day is full before all 32 are booked
+    while (!refused && used.length <= 32) {
+      try { used.push((await bookFree(a, body(day, '1', '1'), { keepDay: true })).day); } catch (e) { refused = String((e as Error).message); }
+    }
+    expect(refused).toMatch(/already booked|is not free/i);
+    expect(used.length, 'many places were booked first').toBeGreaterThanOrEqual(8);
+    expect([...new Set(used)], 'none moved to another day').toEqual([day]);
   });
 
   test('fixedPlace: a taken venue and slot keeps its place and moves to the next free day (the a11y test)', async () => {

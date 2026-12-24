@@ -107,7 +107,7 @@ html.vx-luxe .ui-btn-primary[aria-busy="true"]::after { border-color: var(--on-p
 html.vx-luxe .ui-btn-group { display: inline-flex; gap: var(--space-2); flex-wrap: wrap; }
 
 /* ================================================================================== Forms */
-html.vx-luxe .ui-field { gap: var(--label-gap); min-width: 0; }
+html.vx-luxe .ui-field { gap: var(--label-gap); min-width: 0; align-content: start; }   /* start: a message beside it does not push its box down */
 html.vx-luxe .ui-field > label, html.vx-luxe .ui-label { font: var(--type-label); color: var(--text); }
 html.vx-luxe .ui-req, html.vx-luxe .mandatory, html.vx-luxe .cu-req, html.vx-luxe .bs-req { color: var(--lost-ink); margin-left: 2px; font-weight: var(--fw-semibold); }
 html.vx-luxe .ui-help { font: var(--type-help); color: var(--text-2); }

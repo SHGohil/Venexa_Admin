@@ -7,6 +7,7 @@ import Swal from 'sweetalert2';
 import { of, switchMap, tap } from 'rxjs';
 import { apiErrorText } from 'src/app/shared/utils/api-error';
 import { pageError } from 'src/app/shared/utils/page-error';
+import { isWrong, onlyWhen, recheck } from 'src/app/shared/validators/related-fields';
 
 /** The venue's own details: printed on quotes and invoices, and its state decides CGST+SGST versus IGST. */
 /**
@@ -51,6 +52,7 @@ export class BusinessSettingsComponent implements OnInit, HasUnsavedChanges {
   logoError: string | null = null;
 
   private readonly fb = inject(FormBuilder);
+  readonly wrong = isWrong;
   readonly form = this.fb.group({
     legalName: ['', Validators.maxLength(200)],
     tradeName: ['', Validators.maxLength(200)],
@@ -71,29 +73,19 @@ export class BusinessSettingsComponent implements OnInit, HasUnsavedChanges {
     invoicePrefix: ['INV', [Validators.required, Validators.pattern(/^[A-Za-z0-9]{1,10}$/)]],
     receiptPrefix: ['RCPT', [Validators.required, Validators.pattern(/^[A-Za-z0-9]{1,10}$/)]],
     advanceGst: [false],
-    advanceGstFrom: [''],
+    advanceGstFrom: ['', onlyWhen(v => !!v.advanceGst, Validators.required)],   // GST on advances needs its start day once it is on
     refundVoucherPrefix: ['RV', [Validators.required, Validators.pattern(/^[A-Za-z0-9]{1,10}$/)]],
     eInvoice: [false],
-    eInvoiceFrom: [''],
+    eInvoiceFrom: ['', onlyWhen(v => !!v.eInvoice, Validators.required)],   // so does e-invoicing (the API checks the address and prefixes)
   });
-
-  /** E-invoicing needs its start day once it is switched on (the API checks the address and prefixes). */
-  get eInvoiceIncomplete(): boolean {
-    const v = this.form.value;
-    return !!v.eInvoice && !v.eInvoiceFrom;
-  }
-
-  /** GST on advances needs the start day once it is switched on, and a registered venue (the API checks that too). */
-  get advanceGstIncomplete(): boolean {
-    const v = this.form.value;
-    return !!v.advanceGst && !v.advanceGstFrom;
-  }
 
   /** The next number of each series, for "Next: QT/2026-27/0042" under its prefix; null until known (or if it cannot be read). */
   next: NextNumbers | null = null;
   readonly documentNumber = documentNumber;
 
   ngOnInit(): void {
+    recheck(this.form, ['advanceGst'], ['advanceGstFrom']);
+    recheck(this.form, ['eInvoice'], ['eInvoiceFrom']);
     this.load();
     this.billing.nextNumbers().subscribe({ next: n => { this.next = n; this.cdr.markForCheck(); }, error: () => {} });
   }
@@ -162,7 +154,7 @@ export class BusinessSettingsComponent implements OnInit, HasUnsavedChanges {
   private eInvoiceWasOn = false;
 
   save(): void {
-    if (this.form.invalid || this.advanceGstIncomplete || this.eInvoiceIncomplete) {
+    if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;
     }

@@ -252,14 +252,16 @@
         @if (withTds) {
           <div class="ui-field">
             <label for="plTdsSection">Section <span class="ui-req" aria-hidden="true">*</span></label>
-            <select id="plTdsSection" class="ui-select" formControlName="tdsSection" (change)="suggestTds()">
+            <select id="plTdsSection" class="ui-select" formControlName="tdsSection" (change)="suggestTds()" aria-required="true">
               <option [ngValue]="null" disabled>Choose…</option>
               @for (s of tdsSections; track $index) { <option [ngValue]="$index">{{ s.label }}</option> }
             </select>
+            @if (wrong(form.controls.tdsSection)) { <span class="ui-err">Choose the section.</span> }
           </div>
           <div class="ui-field">
             <label for="plTdsAmount">TDS deducted (₹) <span class="ui-req" aria-hidden="true">*</span></label>
-            <input id="plTdsAmount" class="ui-input" formControlName="tdsAmount" type="number" min="0" step="0.01">
+            <input id="plTdsAmount" class="ui-input" formControlName="tdsAmount" type="number" min="0" step="0.01" aria-required="true">
+            @if (wrong(form.controls.tdsAmount)) { <span class="ui-err">Enter the TDS the customer deducted.</span> }
             <span class="ui-help">Suggested on the value before GST; enter what the customer actually deducted.</span>
           </div>
           <div class="ui-field">
@@ -361,9 +363,18 @@
     <div class="pl-steps">
       @for (step of steps.controls; track step; let i = $index) {
         <div class="pl-step" [formGroup]="step">
-          <input class="ui-input" formControlName="label" aria-label="Name" placeholder="Name" maxlength="100">
-          <input class="ui-input" formControlName="amount" type="number" min="0.01" step="0.01" aria-label="Amount" placeholder="Amount (₹)">
-          <input class="ui-input" formControlName="dueDate" type="date" aria-label="Due date">
+          <div class="ui-field">
+            <input class="ui-input" formControlName="label" aria-label="Name" placeholder="Name" maxlength="100" aria-required="true">
+            @if (wrong(step.get('label'))) { <span class="ui-err">Give it a name.</span> }
+          </div>
+          <div class="ui-field">
+            <input class="ui-input" formControlName="amount" type="number" min="0.01" step="0.01" aria-label="Amount" placeholder="Amount (₹)" aria-required="true">
+            @if (wrong(step.get('amount'))) { <span class="ui-err">Enter an amount above zero.</span> }
+          </div>
+          <div class="ui-field">
+            <input class="ui-input" formControlName="dueDate" type="date" aria-label="Due date" aria-required="true">
+            @if (wrong(step.get('dueDate'))) { <span class="ui-err">Choose the due date.</span> }
+          </div>
           <button type="button" class="ui-btn ui-btn-sm ui-btn-ghost" (click)="removeStep(i)" aria-label="Remove instalment">Remove</button>
         </div>
       }
@@ -376,7 +387,6 @@
     </div>
   </div>
   <div class="ui-modal-foot">
-    @if (planError) { <p class="ui-err pl-plan-err" role="alert">{{ planError }}</p> }
     <button type="button" class="ui-btn" (click)="modal.dismiss('cancel')">Cancel</button>
     <button type="button" class="ui-btn ui-btn-primary" (click)="savePlan()" [disabled]="saving">{{ saving ? 'Saving…' : 'Save plan' }}</button>
   </div>

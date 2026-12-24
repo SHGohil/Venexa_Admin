@@ -14,6 +14,7 @@ import { savedPageSize } from 'src/app/shared/components/pager/pager.component';
 import { apiErrorText } from 'src/app/shared/utils/api-error';
 import { Latest } from 'src/app/shared/utils/latest';
 import { pageError } from 'src/app/shared/utils/page-error';
+import { isWrong, notPast, onlyWhen, recheck } from 'src/app/shared/validators/related-fields';
 @Component({
   selector: 'app-followups',
   templateUrl: './followups.component.html',
@@ -46,6 +47,7 @@ export class FollowupsComponent implements OnInit {
   saving = false;
 
   private readonly fb = inject(FormBuilder);
+  readonly wrong = isWrong;
 
   /** Tap to call and WhatsApp for the guest's number (review, UI improvement 7). */
   readonly tel = telHref;
@@ -53,18 +55,19 @@ export class FollowupsComponent implements OnInit {
   readonly doneForm = this.fb.group({
     note: ['', [Validators.maxLength(500)]],
     planNext: [false],
-    nextDueDate: [''],
+    nextDueDate: ['', onlyWhen(v => !!v.planNext, Validators.required, notPast)],
     nextType: ['call'],
     nextNote: ['', [Validators.maxLength(500)]],
   });
 
   readonly rescheduleForm = this.fb.group({
-    dueDate: ['', Validators.required],
+    dueDate: ['', [Validators.required, notPast]],
     type: ['call', Validators.required],
     note: ['', [Validators.maxLength(500)]],
   });
 
   ngOnInit(): void {
+    recheck(this.doneForm, ['planNext'], ['nextDueDate']);
     this.load(1);
   }
 
@@ -128,11 +131,6 @@ export class FollowupsComponent implements OnInit {
       return;
     }
     const v = this.doneForm.getRawValue();
-    if (v.planNext && !v.nextDueDate) {
-      Swal.fire({ icon: 'warning', title: 'Choose the next day', text: 'Pick a day for the next follow-up, or untick "Plan the next one".' });
-      return;
-    }
-
     this.saving = true;
     this.followUps.done(this.current.followUpId, {
       note: v.note,
@@ -145,14 +143,8 @@ export class FollowupsComponent implements OnInit {
     });
   }
 
-  /** A day before today: the date box's minimum is only a hint to the picker, and a typed date got past it. */
-  get rescheduleInPast(): boolean {
-    const d = this.rescheduleForm.controls.dueDate.value;
-    return !!d && d < this.todayIso;
-  }
-
   saveReschedule(): void {
-    if (!this.current || this.rescheduleForm.invalid || this.rescheduleInPast) {
+    if (!this.current || this.rescheduleForm.invalid) {
       this.rescheduleForm.markAllAsTouched();
       return;
     }

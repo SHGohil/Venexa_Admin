@@ -116,6 +116,7 @@
                 <option value="">Choose a state</option>
                 @for (s of states; track s.code) { <option [value]="s.code">{{ s.name }} ({{ s.code }})</option> }
               </select>
+              @if (wrong(form.controls.stateCode)) { <span class="ui-err">Choose the state.</span> }
             </div>
             <div class="ui-field">
               <label for="bsGstin">GST number (GSTIN)</label>
@@ -150,7 +151,7 @@
               <div class="ui-field">
                 <label for="bsAdvFrom">From <span class="ui-req" aria-hidden="true">*</span></label>
                 <input id="bsAdvFrom" class="ui-input" type="date" formControlName="advanceGstFrom">
-                @if (advanceGstIncomplete && form.touched) { <span class="ui-err">Choose the first day.</span> }
+                @if (wrong(form.controls.advanceGstFrom)) { <span class="ui-err">Choose the first day.</span> }
               </div>
               <div class="ui-field">
                 <label for="bsRvPrefix">Refund voucher prefix</label>
@@ -181,7 +182,7 @@
               <div class="ui-field">
                 <label for="bsEinvFrom">From <span class="ui-req" aria-hidden="true">*</span></label>
                 <input id="bsEinvFrom" class="ui-input" type="date" formControlName="eInvoiceFrom">
-                @if (eInvoiceIncomplete && form.touched) { <span class="ui-err">Choose the first day.</span> }
+                @if (wrong(form.controls.eInvoiceFrom)) { <span class="ui-err">Choose the first day.</span> }
               </div>
             }
           </div>
@@ -198,16 +199,19 @@
             <div class="ui-field">
               <label for="bsQPrefix">Quote number prefix</label>
               <input id="bsQPrefix" class="ui-input bs-upper" formControlName="quotePrefix" maxlength="10" aria-describedby="bsNext-quote">
+              @if (wrong(form.controls.quotePrefix)) { <span class="ui-err">Letters and digits only, up to 10.</span> }
               @if (next) { <span class="ui-help ui-tabular" id="bsNext-quote">Next quote: <b>{{ documentNumber(form.value.quotePrefix || '', next.financialYear, next.quote) }}</b></span> }
             </div>
             <div class="ui-field">
               <label for="bsIPrefix">Invoice number prefix</label>
               <input id="bsIPrefix" class="ui-input bs-upper" formControlName="invoicePrefix" maxlength="10" aria-describedby="bsNext-invoice">
+              @if (wrong(form.controls.invoicePrefix)) { <span class="ui-err">Letters and digits only, up to 10.</span> }
               @if (next) { <span class="ui-help ui-tabular" id="bsNext-invoice">Next invoice: <b>{{ documentNumber(form.value.invoicePrefix || '', next.financialYear, next.invoice) }}</b></span> }
             </div>
             <div class="ui-field">
               <label for="bsRPrefix">Receipt number prefix</label>
               <input id="bsRPrefix" class="ui-input bs-upper" formControlName="receiptPrefix" maxlength="10" aria-describedby="bsNext-receipt">
+              @if (wrong(form.controls.receiptPrefix)) { <span class="ui-err">Letters and digits only, up to 10.</span> }
               @if (next) { <span class="ui-help ui-tabular" id="bsNext-receipt">Next receipt: <b>{{ documentNumber(form.value.receiptPrefix || '', next.financialYear, next.receipt) }}</b></span> }
             </div>
           </div>
@@ -224,11 +228,13 @@
             <div class="ui-field">
               <label for="bsValid">A quote stays valid for (days)</label>
               <input id="bsValid" class="ui-input bs-num" formControlName="quoteValidDays" type="number" min="1" max="365">
+              @if (wrong(form.controls.quoteValidDays)) { <span class="ui-err">Enter 1 to 365 days.</span> }
               <span class="ui-help">1 to 365 days.</span>
             </div>
             <div class="ui-field">
               <label for="bsHold">A tentative hold lasts (days)</label>
               <input id="bsHold" class="ui-input bs-num" formControlName="holdDays" type="number" min="1" max="30">
+              @if (wrong(form.controls.holdDays)) { <span class="ui-err">Enter 1 to 30 days.</span> }
               <span class="ui-help">After this the enquiry goes back to Open. Applies to new holds. 1 to 30 days.</span>
             </div>
             <div class="ui-field bs-wide">

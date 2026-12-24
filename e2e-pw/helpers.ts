@@ -74,7 +74,7 @@ export async function bookFree(a: Api, body: Record<string, any>, opts: { keepDa
         const e = await a.post('/Events', { ...body, eventDate: `${day}T00:00:00`, eventEndDate: `${addDays(day, span)}T00:00:00`, venueIds: venue, eventTimeIds: slot });
         return { ...e, day };
       } catch (err) {
-        if (!/already booked/i.test(String((err as Error).message))) throw err;   // only a taken place is worth another try
+        if (!/already booked|is not free/i.test(String((err as Error).message))) throw err;   // only a taken place (or its set-up time) is worth another try
         last = err;
       }
     }

@@ -8,6 +8,7 @@ import { ToastService } from 'src/app/shared/services/toast.service';
 import Swal from 'sweetalert2';
 import { apiErrorText } from 'src/app/shared/utils/api-error';
 import { pageError } from 'src/app/shared/utils/page-error';
+import { isWrong } from 'src/app/shared/validators/related-fields';
 
 /** The follow-ups of one event, with a small form to plan another. Shown inside the event edit dialogs. */
 @Component({
@@ -38,6 +39,7 @@ export class EventFollowupsComponent implements OnChanges {
   saving = false;
 
   private readonly fb = inject(FormBuilder);
+  readonly wrong = isWrong;
   readonly form = this.fb.group({
     dueDate: ['', Validators.required],
     type: ['call', Validators.required],

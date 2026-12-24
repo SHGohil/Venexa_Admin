@@ -10,6 +10,7 @@ import Swal from 'sweetalert2';
 import { HasUnsavedChanges, warnOnUnload } from 'src/app/shared/guard/unsaved-changes.guard';
 import { apiErrorText } from 'src/app/shared/utils/api-error';
 import { pageError } from 'src/app/shared/utils/page-error';
+import { isWrong } from 'src/app/shared/validators/related-fields';
 @Component({
   selector: 'app-function-sheet-editor',
   templateUrl: './function-sheet-editor.component.html',
@@ -41,6 +42,7 @@ export class FunctionSheetEditorComponent implements OnInit, HasUnsavedChanges {
   eventId = 0;
 
   private readonly fb = inject(FormBuilder);
+  readonly wrong = isWrong;
   readonly timings = new FormArray<FormGroup>([]);
   readonly menu = new FormArray<FormGroup>([]);
   readonly counts = new FormArray<FormGroup>([]);
@@ -132,9 +134,9 @@ export class FunctionSheetEditorComponent implements OnInit, HasUnsavedChanges {
   }
 
   save(after?: () => void): void {
-    if (this.form.invalid || this.timings.invalid || this.menu.invalid || this.counts.invalid) {
-      this.form.markAllAsTouched();
-      Swal.fire({ icon: 'warning', title: 'Check the sheet', text: 'Some entries are too long, or a guest count is out of range.' });
+    const parts = [this.form, this.timings, this.menu, this.counts];
+    if (parts.some(p => p.invalid)) {
+      parts.forEach(p => p.markAllAsTouched());   // each field left wrong says why
       return;
     }
     this.saving = true;

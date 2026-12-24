@@ -99,17 +99,19 @@
   <div class="ui-modal-body">
     <form [formGroup]="ruleForm" class="ui-formgrid">
       <div class="ui-field pr-wide">
-        <label for="prName">Name <span class="pr-req">*</span></label>
-        <input id="prName" class="ui-input" formControlName="name" maxlength="100" placeholder="For example: Wedding season">
+        <label for="prName">Name <span class="ui-req" aria-hidden="true">*</span></label>
+        <input id="prName" class="ui-input" aria-required="true" formControlName="name" maxlength="100" placeholder="For example: Wedding season">
         @if (ruleForm.controls.name.invalid && ruleForm.controls.name.touched) { <span class="ui-err">A name is required.</span> }
       </div>
       <div class="ui-field">
-        <label for="prFrom">First event day <span class="pr-req">*</span></label>
-        <input id="prFrom" class="ui-input" type="date" formControlName="startDate">
+        <label for="prFrom">First event day <span class="ui-req" aria-hidden="true">*</span></label>
+        <input id="prFrom" class="ui-input" type="date" formControlName="startDate" aria-required="true">
+        @if (wrong(ruleForm.controls.startDate)) { <span class="ui-err">Choose the first day.</span> }
       </div>
       <div class="ui-field">
-        <label for="prTo">Last event day <span class="pr-req">*</span></label>
-        <input id="prTo" class="ui-input" type="date" formControlName="endDate">
+        <label for="prTo">Last event day <span class="ui-req" aria-hidden="true">*</span></label>
+        <input id="prTo" class="ui-input" type="date" formControlName="endDate" [min]="ruleForm.controls.startDate.value" aria-required="true">
+        @if (wrong(ruleForm.controls.endDate)) { <span class="ui-err">{{ ruleForm.controls.endDate.errors?.['before'] ? 'The last day cannot be before the first.' : 'Choose the last day.' }}</span> }
       </div>
       <div class="ui-field pr-wide">
         <span class="ui-label" id="prDaysLabel">Only on these days (none ticked means every day)</span>
@@ -129,29 +131,28 @@
       </div>
       @if (ruleForm.controls.appliesTo.value === 'category') {
         <div class="ui-field">
-          <label for="prCategory">Category</label>
-          <select id="prCategory" class="ui-select" formControlName="category">
+          <label for="prCategory">Category <span class="ui-req" aria-hidden="true">*</span></label>
+          <select id="prCategory" class="ui-select" formControlName="category" aria-required="true">
             <option value="">Choose…</option>
             @for (c of categories; track c) { <option [value]="c">{{ c }}</option> }
           </select>
-          @if (ruleForm.controls.category.touched && !ruleForm.controls.category.value) { <span class="ui-err">Choose a category.</span> }
+          @if (wrong(ruleForm.controls.category)) { <span class="ui-err">Choose a category.</span> }
         </div>
       } @else if (ruleForm.controls.appliesTo.value === 'item') {
         <div class="ui-field">
-          <label for="prItem">Item</label>
-          <select id="prItem" class="ui-select" formControlName="rateItemId">
+          <label for="prItem">Item <span class="ui-req" aria-hidden="true">*</span></label>
+          <select id="prItem" class="ui-select" formControlName="rateItemId" aria-required="true">
             <option [ngValue]="null">Choose…</option>
             @for (item of items; track item.rateItemId) { <option [ngValue]="item.rateItemId">{{ item.name }}</option> }
           </select>
-          @if (ruleForm.controls.rateItemId.touched && ruleForm.controls.rateItemId.value == null) { <span class="ui-err">Choose an item.</span> }
+          @if (wrong(ruleForm.controls.rateItemId)) { <span class="ui-err">Choose an item.</span> }
         </div>
       }
       <div class="ui-field">
-        <label for="prPercent">Change in price (%) <span class="pr-req">*</span></label>
-        <input id="prPercent" class="ui-input" type="number" step="0.5" formControlName="percent">
+        <label for="prPercent">Change in price (%) <span class="ui-req" aria-hidden="true">*</span></label>
+        <input id="prPercent" class="ui-input" type="number" step="0.5" formControlName="percent" aria-required="true">
         <span class="ui-small">+20 raises prices by a fifth; -10 takes a tenth off.</span>
-        @if (ruleForm.controls.percent.invalid && ruleForm.controls.percent.touched) { <span class="ui-err">Enter a change between -90 and 500.</span> }
-        @else if (ruleForm.controls.percent.touched && ruleForm.controls.percent.value !== null && +ruleForm.controls.percent.value === 0) { <span class="ui-err">Enter a change other than 0: a rule of 0% changes nothing.</span> }
+        @if (wrong(ruleForm.controls.percent)) { <span class="ui-err">{{ ruleForm.controls.percent.errors?.['zero'] ? 'Enter a change other than 0: a rule of 0% changes nothing.' : 'Enter a change between -90 and 500.' }}</span> }
       </div>
       <div class="ui-check pr-wide">
         <input class="ui-check-input" type="checkbox" id="prActive" formControlName="isActive">
@@ -174,8 +175,8 @@
     <form [formGroup]="packageForm" class="ui-stack">
       <div class="ui-formgrid">
         <div class="ui-field">
-          <label for="pkName">Name <span class="pr-req">*</span></label>
-          <input id="pkName" class="ui-input" formControlName="name" maxlength="100" placeholder="For example: Wedding Gold">
+          <label for="pkName">Name <span class="ui-req" aria-hidden="true">*</span></label>
+          <input id="pkName" class="ui-input" aria-required="true" formControlName="name" maxlength="100" placeholder="For example: Wedding Gold">
           @if (packageForm.controls.name.invalid && packageForm.controls.name.touched) { <span class="ui-err">A name is required.</span> }
         </div>
         <div class="ui-field">
@@ -200,11 +201,15 @@
                     @for (item of items; track item.rateItemId) { <option [value]="item.rateItemId" [selected]="item.rateItemId === line.value.rateItemId">{{ item.name }}</option> }
                   </select>
                 </td>
-                <td data-label="Description"><input class="ui-input" formControlName="description" maxlength="300" [attr.aria-label]="'Description of line ' + (i + 1)"></td>
-                <td data-label="Qty"><input class="ui-input pr-small" type="number" min="0" step="any" formControlName="quantity" [attr.aria-label]="'Quantity of line ' + (i + 1)"></td>
+                <td data-label="Description"><div class="pr-cell"><input class="ui-input" formControlName="description" maxlength="300" [attr.aria-label]="'Description of line ' + (i + 1)" aria-required="true">
+                  @if (wrong(line.get('description'))) { <span class="ui-err">Describe the line.</span> }</div></td>
+                <td data-label="Qty"><div class="pr-cell"><input class="ui-input pr-small" type="number" min="0" step="any" formControlName="quantity" [attr.aria-label]="'Quantity of line ' + (i + 1)" aria-required="true">
+                  @if (wrong(line.get('quantity'))) { <span class="ui-err">Above 0.</span> }</div></td>
                 <td data-label="Per guest"><input type="checkbox" formControlName="perGuest" [attr.aria-label]="'Per guest, line ' + (i + 1)"></td>
-                <td data-label="Price"><input class="ui-input pr-small" type="number" min="0" step="0.01" formControlName="unitPrice" [attr.aria-label]="'Price of line ' + (i + 1)"></td>
-                <td data-label="Disc %"><input class="ui-input pr-small" type="number" min="0" max="100" step="any" formControlName="discountPercent" [attr.aria-label]="'Discount of line ' + (i + 1)"></td>
+                <td data-label="Price"><div class="pr-cell"><input class="ui-input pr-small" type="number" min="0" step="0.01" formControlName="unitPrice" [attr.aria-label]="'Price of line ' + (i + 1)" aria-required="true">
+                  @if (wrong(line.get('unitPrice'))) { <span class="ui-err">0 or more.</span> }</div></td>
+                <td data-label="Disc %"><div class="pr-cell"><input class="ui-input pr-small" type="number" min="0" max="100" step="any" formControlName="discountPercent" [attr.aria-label]="'Discount of line ' + (i + 1)">
+                  @if (wrong(line.get('discountPercent'))) { <span class="ui-err">0 to 100.</span> }</div></td>
                 <td data-label="GST">
                   <select class="ui-select" formControlName="gstRate" [attr.aria-label]="'GST of line ' + (i + 1)">
                     @for (r of gstRates; track r) { <option [ngValue]="r">{{ r }}%</option> }

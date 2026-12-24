@@ -69,8 +69,8 @@
         @if (timings.length) { <div class="fe-cols fe-row-2" aria-hidden="true"><span>What</span><span>When</span></div> }
         @for (row of timings.controls; track row; let i = $index) {
           <div class="fe-row fe-row-2" [formGroup]="row">
-            <input class="ui-input" formControlName="label" placeholder="What (guests arrive, dinner served…)" aria-label="What" [readonly]="!canEdit">
-            <input class="ui-input" formControlName="time" placeholder="When (7:00 pm)" aria-label="When" [readonly]="!canEdit">
+            <input class="ui-input" formControlName="label" maxlength="100" placeholder="What (guests arrive, dinner served…)" aria-label="What" [readonly]="!canEdit">
+            <input class="ui-input" formControlName="time" maxlength="50" placeholder="When (7:00 pm)" aria-label="When" [readonly]="!canEdit">
             @if (canEdit) { <button type="button" class="ui-btn ui-btn-sm ui-btn-ghost" (click)="remove(timings, i)" aria-label="Remove timing">Remove</button> }
           </div>
         } @empty { <p class="fe-empty">No timings yet.</p> }
@@ -83,9 +83,9 @@
         @if (menu.length) { <div class="fe-cols fe-row-3" aria-hidden="true"><span>Course</span><span>Dish</span><span>Notes</span></div> }
         @for (row of menu.controls; track row; let i = $index) {
           <div class="fe-row fe-row-3 fe-menu" [formGroup]="row">
-            <input class="ui-input" formControlName="section" list="feSections" placeholder="Course (Starter, Main…)" aria-label="Course" [readonly]="!canEdit">
-            <input class="ui-input" formControlName="item" list="feDishes" placeholder="Dish" aria-label="Dish" [readonly]="!canEdit">
-            <input class="ui-input" formControlName="notes" placeholder="Notes (no onion…)" aria-label="Notes" [readonly]="!canEdit">
+            <input class="ui-input" formControlName="section" maxlength="100" list="feSections" placeholder="Course (Starter, Main…)" aria-label="Course" [readonly]="!canEdit">
+            <input class="ui-input" formControlName="item" maxlength="200" list="feDishes" placeholder="Dish" aria-label="Dish" [readonly]="!canEdit">
+            <input class="ui-input" formControlName="notes" maxlength="300" placeholder="Notes (no onion…)" aria-label="Notes" [readonly]="!canEdit">
             @if (canEdit) { <button type="button" class="ui-btn ui-btn-sm ui-btn-ghost" (click)="remove(menu, i)" aria-label="Remove dish">Remove</button> }
           </div>
         } @empty { <p class="fe-empty">No dishes yet.</p> }
@@ -96,9 +96,12 @@
         @if (counts.length) { <div class="fe-cols fe-row-3" aria-hidden="true"><span>Meal</span><span>Food type</span><span>Guests</span></div> }
         @for (row of counts.controls; track row; let i = $index) {
           <div class="fe-row fe-row-3 fe-count" [formGroup]="row">
-            <input class="ui-input" formControlName="meal" placeholder="Meal (Lunch, Dinner…)" aria-label="Meal" [readonly]="!canEdit">
-            <input class="ui-input" formControlName="foodType" placeholder="Food type (Veg, Non-veg, Jain…)" aria-label="Food type" [readonly]="!canEdit">
-            <input class="ui-input fe-guests" formControlName="guests" type="number" min="0" max="100000" placeholder="Guests" aria-label="Guests" [readonly]="!canEdit">
+            <input class="ui-input" formControlName="meal" maxlength="100" placeholder="Meal (Lunch, Dinner…)" aria-label="Meal" [readonly]="!canEdit">
+            <input class="ui-input" formControlName="foodType" maxlength="100" placeholder="Food type (Veg, Non-veg, Jain…)" aria-label="Food type" [readonly]="!canEdit">
+            <div class="ui-field">
+              <input class="ui-input fe-guests" formControlName="guests" type="number" min="0" max="100000" placeholder="Guests" aria-label="Guests" [readonly]="!canEdit">
+              @if (wrong(row.get('guests'))) { <span class="ui-err">0 to 1,00,000 guests.</span> }
+            </div>
             @if (canEdit) { <button type="button" class="ui-btn ui-btn-sm ui-btn-ghost" (click)="remove(counts, i)" aria-label="Remove row">Remove</button> }
           </div>
         } @empty { <p class="fe-empty">No guest counts yet.</p> }

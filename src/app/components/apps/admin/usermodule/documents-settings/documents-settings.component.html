@@ -31,7 +31,7 @@
           </div>
           <div class="ui-formgrid">
             <div class="ui-field"><label for="dsFrom">Sender name customers see</label><input id="dsFrom" class="ui-input" formControlName="emailFromName" maxlength="100" placeholder="Your business name if left blank"></div>
-            <div class="ui-field"><label for="dsReply">Replies go to</label><input id="dsReply" class="ui-input" type="email" formControlName="emailReplyTo" maxlength="200" placeholder="sales@yourvenue.com"></div>
+            <div class="ui-field"><label for="dsReply">Replies go to</label><input id="dsReply" class="ui-input" type="email" formControlName="emailReplyTo" maxlength="200" placeholder="sales@yourvenue.com">@if (wrong(form.controls.emailReplyTo)) { <span class="ui-err">Enter a valid email address.</span> }</div>
           </div>
         </div>
       </div>

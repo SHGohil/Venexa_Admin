@@ -11,6 +11,7 @@ import Swal from 'sweetalert2';
 import { ClientPage } from 'src/app/shared/components/pager/pager.component';
 import { apiErrorText } from 'src/app/shared/utils/api-error';
 import { pageError } from 'src/app/shared/utils/page-error';
+import { isWrong, notBefore, notZero, onlyWhen, recheck } from 'src/app/shared/validators/related-fields';
 @Component({
   selector: 'app-pricing',
   templateUrl: './pricing.component.html',
@@ -47,16 +48,17 @@ export class PricingComponent implements OnInit {
   editingPackage: SalesPackage | null = null;
 
   private readonly fb = inject(FormBuilder);
+  readonly wrong = isWrong;
 
   readonly ruleForm = this.fb.group({
     name: ['', [Validators.required, Validators.maxLength(100)]],
     startDate: ['', Validators.required],
-    endDate: ['', Validators.required],
+    endDate: ['', [Validators.required, notBefore('startDate')]],
     days: this.fb.control<string[]>([]),
     appliesTo: ['all'],           // all | category | item
-    category: [''],
-    rateItemId: this.fb.control<number | null>(null),
-    percent: [10, [Validators.required, Validators.min(-90), Validators.max(500)]],
+    category: ['', onlyWhen(v => v.appliesTo === 'category', Validators.required)],
+    rateItemId: this.fb.control<number | null>(null, onlyWhen(v => v.appliesTo === 'item', Validators.required)),
+    percent: [10, [Validators.required, Validators.min(-90), Validators.max(500), notZero]],
     isActive: [true],
   });
 
@@ -68,6 +70,8 @@ export class PricingComponent implements OnInit {
   });
 
   ngOnInit(): void {
+    recheck(this.ruleForm, ['startDate'], ['endDate']);
+    recheck(this.ruleForm, ['appliesTo'], ['category', 'rateItemId']);
     this.billing.rateItems().subscribe({ next: i => { this.items = i; this.cdr.markForCheck(); }, error: () => {} });
     this.load();
   }
@@ -143,11 +147,11 @@ export class PricingComponent implements OnInit {
   }
 
   saveRule(): void {
-    const v = this.ruleForm.getRawValue();
-    if (this.ruleForm.invalid || Number(v.percent) === 0 || (v.appliesTo === 'category' && !v.category) || (v.appliesTo === 'item' && v.rateItemId == null)) {
+    if (this.ruleForm.invalid) {
       this.ruleForm.markAllAsTouched();
       return;
     }
+    const v = this.ruleForm.getRawValue();
     const body = {
       name: v.name!, startDate: v.startDate!, endDate: v.endDate!,
       weekdays: (v.days ?? []).length ? (v.days ?? []).join(',') : null,

@@ -74,16 +74,38 @@ describe('PaymentLedgerComponent recording a payment', () => {
   const save = () => { component.saveRecord(); return backend.expectOne(r => r.method === 'POST' && r.url === paymentsUrl); };
 
   // Review N-FE-8 (13 Dec 2026): the new plan opens with two blank rows, and Save then did nothing anyone could see.
-  it('says which instalment is incomplete instead of saving the plan silently', () => {
+  it('says what is missing in each instalment instead of saving the plan silently', () => {
     component.openPlan({});
     component.steps.at(0).patchValue({ amount: 20000, dueDate: '2027-01-10' });   // the Advance row is complete; Final payment is blank
 
     component.savePlan();
 
     backend.expectNone(r => r.method === 'POST' || r.method === 'PUT');
-    expect(component.planError).toContain('Instalment 2');
+    const wrong = () => component.steps.controls.map(s => Object.keys(s.controls).filter(name => component.wrong(s.get(name))));
+    expect(wrong()).toEqual([[], ['amount', 'dueDate']]);
     component.removeStep(1);
-    expect(component.planError).toBeNull();
+    expect(wrong()).toEqual([[]]);
+  });
+
+  // UI-13 (24 Dec 2026): the TDS boxes were checked in a pop-up that named neither, and an amount of 0 stayed refused once TDS was ticked.
+  it('asks for the section and the TDS only while the TDS box is ticked, and then takes an amount of 0', () => {
+    const c = component.form.controls;
+    const wrong = () => Object.entries(c).filter(([, control]) => component.wrong(control)).map(([name]) => name);
+    component.openRecord({});
+    component.form.patchValue({ kind: 'Payment', amount: 0, paymentModeId: 1 });
+    component.saveRecord();
+    expect(wrong()).toEqual(['amount']);
+
+    c.tds.setValue(true);
+    component.saveRecord();
+    expect(wrong()).toEqual(['tdsSection', 'tdsAmount']);
+
+    c.tdsSection.setValue(0);
+    c.tdsAmount.setValue(500);
+    expect(component.form.valid).toBe(true);
+    c.tds.setValue(false);
+    expect(wrong()).toEqual(['amount']);
+    backend.expectNone(r => r.method === 'POST');
   });
 
   it('sends the same requestId when Save is pressed again after a failed attempt', () => {
@@ -151,7 +173,7 @@ describe('PaymentLedgerComponent recording a payment', () => {
       expect(component.form.value.tdsAmount).toBeNull();
       component.saveRecord();
       backend.expectNone(r => r.method === 'POST');
-      expect(Swal.fire).toHaveBeenCalled();
+      expect(component.wrong(component.form.controls.tdsAmount)).toBe(true);
     });
 
     it('sends no TDS once the box is unticked', () => {

@@ -137,7 +137,8 @@
         </div>
         <div class="ui-field">
           <label for="qtValid">Valid until</label>
-          <input id="qtValid" class="ui-input" formControlName="validUntil" type="date" [readonly]="!editable">
+          <input id="qtValid" class="ui-input" formControlName="validUntil" type="date" [readonly]="!editable" aria-required="true">
+          @if (wrong(form.controls.validUntil)) { <span class="ui-err">Choose the last day the quote is valid.</span> }
         </div>
         <div class="ui-field">
           <label for="qtPlace">Place of supply</label>

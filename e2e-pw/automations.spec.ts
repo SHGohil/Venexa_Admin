@@ -22,7 +22,7 @@ test.describe('automations', () => {
     // out of range: said on the page, nothing sent
     await page.getByLabel('Flag an enquiry nobody has acted on after').fill('100');
     await page.getByRole('button', { name: 'Save', exact: true }).click();
-    await expect(page.getByRole('alert')).toContainText('0 to 72 hours');
+    await expect(page.locator('.ui-err')).toContainText(['0 to 72 hours']);
 
     await page.getByLabel('Flag an enquiry nobody has acted on after').fill('4');
     await page.getByLabel('Remind the customer before a sent quote lapses').fill('3');

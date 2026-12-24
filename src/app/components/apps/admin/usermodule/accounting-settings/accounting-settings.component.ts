@@ -5,6 +5,7 @@ import { AccountingMode, AccountingService, AccountingSettings } from 'src/app/s
 import { ToastService } from 'src/app/shared/services/toast.service';
 import Swal from 'sweetalert2';
 import { apiErrorText } from 'src/app/shared/utils/api-error';
+import { isWrong } from 'src/app/shared/validators/related-fields';
 
 /** The names of the accounts in the accountant's books, which account each payment mode lands in, and the team calendar link. */
 @Component({
@@ -35,6 +36,7 @@ export class AccountingSettingsComponent implements OnInit, HasUnsavedChanges {
   feedBusy = false;
 
   private readonly fb = inject(FormBuilder);
+  readonly wrong = isWrong;
   private readonly required = [Validators.required, Validators.maxLength(200)];
   readonly form = this.fb.group({
     tallyCompany: ['', Validators.maxLength(200)],

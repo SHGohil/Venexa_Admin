@@ -23,7 +23,7 @@
 .fe-empty { margin: 0; color: var(--text-2); font-size: .875rem; }
 
 .fe-row, .fe-cols { display: grid; gap: var(--space-2, .5rem); align-items: center; }
-.fe-row { margin-bottom: var(--space-2, .5rem); }
+.fe-row { margin-bottom: var(--space-2, .5rem); &:has(.ui-err) { align-items: start; } }
 .fe-cols { margin-bottom: 6px; font: 600 .75rem/1.2 var(--font-body, inherit); color: var(--text-2); }
 .fe-row-2 { grid-template-columns: 2fr 1fr 5.5rem; }
 .fe-row-3 { grid-template-columns: 1fr 2fr 2fr 5.5rem; }
@@ -51,7 +51,7 @@
   .fe-row-2 > input:first-child { grid-column: 1 / -1; }
   .fe-row-3 { grid-template-columns: 1fr 1fr; }
   .fe-menu > input:nth-child(2) { grid-column: 1 / -1; grid-row: 1; }
-  .fe-count > input:nth-child(3) { grid-column: 1 / -1; }
+  .fe-count > .ui-field { grid-column: 1 / -1; }
   .fe-row .ui-btn { justify-self: start; }
   .fe-actions { justify-content: stretch; > .ui-btn { flex: 1 1 auto; } }
 }

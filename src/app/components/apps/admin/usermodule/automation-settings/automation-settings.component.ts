@@ -5,6 +5,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { AutomationSettings, AutomationsService } from 'src/app/shared/services/automations.service';
 import { ToastService } from 'src/app/shared/services/toast.service';
 import { apiErrorText } from 'src/app/shared/utils/api-error';
+import { isWrong } from 'src/app/shared/validators/related-fields';
 
 /**
  * Automations (backlog T35, `/settings/automations`, settings.manage): the first follow-up made for every new enquiry, the alert for
@@ -29,6 +30,7 @@ export class AutomationSettingsComponent implements OnInit, HasUnsavedChanges {
   private toast = inject(ToastService);
   private cdr = inject(ChangeDetectorRef);
   private fb = inject(FormBuilder);
+  readonly wrong = isWrong;
 
   info: AutomationSettings | null = null;
   loading = true;
@@ -62,7 +64,7 @@ export class AutomationSettingsComponent implements OnInit, HasUnsavedChanges {
 
   save(): void {
     this.error = null;
-    if (this.form.invalid) { this.form.markAllAsTouched(); this.error = 'Use 0 to 72 hours and 0 to 14 days.'; return; }
+    if (this.form.invalid) { this.form.markAllAsTouched(); return; }
     const v = this.form.getRawValue();
     this.saving = true;
     this.api.save({

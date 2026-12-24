@@ -42,7 +42,7 @@
   padding-top: var(--space-3, 0.75rem);
   border-top: 1px dashed var(--border-subtle, var(--border));
 
-  .ui-input[type=date] { flex: 0 1 11rem; }
+  .ef-day { flex: 0 1 11rem; align-content: start; }
   .ui-select { flex: 0 1 9rem; }
   .ef-note-input { flex: 1; min-width: 10rem; }
 }

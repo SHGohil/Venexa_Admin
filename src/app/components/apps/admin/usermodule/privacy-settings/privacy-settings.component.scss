@@ -16,4 +16,4 @@
 .ps-pad { padding: var(--card-pad, 1.25rem); }
 .ps-warn { margin: 0 var(--card-pad, 1.25rem) var(--space-3, .75rem); }
 .ps-n { text-align: right; font-variant-numeric: tabular-nums; }
-.ps-chosen td:first-child { box-shadow: inset 3px 0 0 var(--lost); }
+.ps-chosen { box-shadow: inset 3px 0 0 var(--lost); }

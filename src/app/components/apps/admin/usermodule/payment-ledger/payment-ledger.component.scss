@@ -33,7 +33,7 @@
 
 .pl-head { align-items: flex-end; justify-content: space-between; }
 .pl-foot-help { display: block; margin: 0; padding: var(--space-3, 0.75rem) var(--card-pad, 1.25rem); border-top: 1px solid var(--border-subtle, var(--border)); }
-.pl-row-late td:first-child { box-shadow: inset 3px 0 0 var(--lost); }
+.pl-row-late { box-shadow: inset 3px 0 0 var(--lost); }
 .pl-left { color: var(--tentative-ink, var(--text-2)); }
 .pl-what { display: flex; align-items: center; gap: var(--space-2, 0.5rem); flex-wrap: wrap; }
 .pl-block { display: block; }

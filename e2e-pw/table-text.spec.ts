@@ -80,3 +80,16 @@ test('a name is not split in the Owner column, and a follow-up note has room', a
   const note = page.locator('td.ui-td-text').filter({ hasText: 'First call: thank them' }).first();
   expect(await note.evaluate(td => td.clientWidth), 'the note is not a narrow column').toBeGreaterThanOrEqual(200);
 });
+
+test('on a phone the red line of an overdue instalment is beside the text', async ({ page }) => {
+  const id = await booked('E2E Overdue');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await signInQuick(page);
+  await open(page, `/payments/event/${id}`);
+  const row = page.locator('tr.pl-row-late');
+  await expect(row).toHaveCount(1);
+  const drawn = await row.evaluate(tr => ({ row: getComputedStyle(tr).boxShadow, cell: getComputedStyle(tr.cells[0]).boxShadow, space: tr.cells[0].getBoundingClientRect().left - tr.getBoundingClientRect().left }));
+  expect(drawn.row, 'the line is on the whole row').toContain('inset');
+  expect(drawn.cell, 'and not over the label').toBe('none');
+  expect(drawn.space, 'the text starts after the line').toBeGreaterThan(3);
+});

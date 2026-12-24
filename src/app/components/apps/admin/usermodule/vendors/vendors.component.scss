@@ -3,7 +3,7 @@
 .vn-head { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-3); padding: var(--space-3) var(--card-pad); }
 .vn-search { flex: 1 1 280px; }
 .vn-grow { flex: 1 1 280px; margin: 0; }
-.vn-check { display: inline-flex; align-items: center; gap: var(--space-2); }
+.vn-check { display: inline-flex; align-items: center; min-height: var(--control-h, 40px); gap: var(--space-2); }
 .vn-date { margin: 0; }
 .vn-upper { text-transform: uppercase; }
 // a message under one field must not push down the box beside it

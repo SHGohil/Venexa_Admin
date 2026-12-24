@@ -113,3 +113,16 @@ test('fields under each other in a window have the usual space between them (UI-
   await expect(pane.locator('.ui-field')).toHaveCount(3);
   expect(await gaps()).toEqual([16, 16]);
 });
+
+test('a vendor search that finds nothing says so, and can be cleared (UI-31)', async ({ page }) => {
+  await a.post('/Vendors', { name: `E2E Search ${Date.now() % 1e8}`, category: 'Decor' });
+  await signInQuick(page);
+  await page.goto('/#/vendors');
+  await expect(page.locator('main tbody tr').first()).toBeVisible();
+  await page.getByLabel('Search vendors').fill('zzzz');
+  await expect(page.getByText('No vendors match your search')).toBeVisible();
+  await expect(page.getByText('No vendors yet')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Clear the search' }).click();
+  await expect(page.locator('main tbody tr').first()).toBeVisible();
+  await expect(page.getByLabel('Search vendors')).toHaveValue('');
+});

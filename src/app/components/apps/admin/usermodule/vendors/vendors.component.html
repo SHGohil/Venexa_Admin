@@ -18,6 +18,8 @@
 
       @if (failed) {
         <app-empty-state tone="error" title="The vendors could not be loaded" [text]="failed"><button type="button" class="ui-btn" (click)="retry()">Try again</button></app-empty-state>
+      } @else if (!loading && !vendors.length && search.trim()) {
+        <app-empty-state icon="search" title="No vendors match your search" [text]="showOff ? 'Check the spelling, or try another word.' : 'Check the spelling, or tick “Show switched-off vendors”.'"><button type="button" class="ui-btn" (click)="search = ''; load()">Clear the search</button></app-empty-state>
       } @else if (!loading && !vendors.length) {
         <app-empty-state icon="truck" title="No vendors yet" text="Add the decorators, caterers, DJs and others you hire, then record their bills on each booking."></app-empty-state>
       } @else {

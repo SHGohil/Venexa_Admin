@@ -101,4 +101,23 @@ describe('VendorsComponent: add or change a vendor', () => {
     expect(text(box()!.querySelector('[role="alert"]'))).toBe('There is already a vendor called DJ Neel.');
     expect((document.getElementById('vnName') as HTMLInputElement).value).toBe('DJ Neel');
   });
+
+  // UI-31 (24 Dec 2026): a search that found nothing said "No vendors yet", as if the list were empty.
+  it('says that a search found nothing, and clears it, instead of saying there are no vendors', () => {
+    const empty = () => text(fixture.nativeElement.querySelector('app-empty-state'));
+    fixture.componentInstance.search = ' zzzz ';
+    fixture.componentInstance.load();
+    backend.expectOne(r => r.url === api && r.params.get('search') === 'zzzz').flush([]);
+    fixture.detectChanges();
+    expect(empty()).toContain('No vendors match your search');
+    expect(empty()).not.toContain('No vendors yet');
+
+    press(fixture.nativeElement, 'Clear the search');
+    const again = backend.expectOne(r => r.url === api);
+    expect(again.request.params.get('search') ?? '').toBe('');
+    again.flush([]);
+    fixture.detectChanges();
+    expect(fixture.componentInstance.search).toBe('');
+    expect(empty()).toContain('No vendors yet');
+  });
 });

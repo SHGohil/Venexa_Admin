@@ -65,15 +65,15 @@
                 }
                 <label class="oe-f"><span class="oe-lbl">Start</span><input class="ui-input oe-time" type="time" [(ngModel)]="r.startTime" [disabled]="!canManage" [attr.aria-label]="'Start time for line ' + (i + 1)"></label>
                 <label class="oe-f"><span class="oe-lbl">End</span><input class="ui-input oe-time" type="time" [(ngModel)]="r.endTime" [disabled]="!canManage" [attr.aria-label]="'End time for line ' + (i + 1)"></label>
-                <label class="oe-f oe-f-wide"><span class="oe-lbl">What happens</span><input class="ui-input" [(ngModel)]="r.title" maxlength="200" placeholder="What happens" [disabled]="!canManage" [attr.aria-label]="'What happens in line ' + (i + 1)"></label>
-                <label class="oe-f oe-f-wide"><span class="oe-lbl">Who</span>
+                <label class="oe-f oe-f-wide oe-what"><span class="oe-lbl">What happens</span><input class="ui-input" [(ngModel)]="r.title" maxlength="200" placeholder="What happens" [disabled]="!canManage" [attr.aria-label]="'What happens in line ' + (i + 1)"></label>
+                <label class="oe-f oe-f-wide oe-who"><span class="oe-lbl">Who</span>
                   <select class="ui-select" [(ngModel)]="r.ownerUserId" [disabled]="!canManage" [attr.aria-label]="'Who looks after line ' + (i + 1)">
                     <option [ngValue]="null">Nobody in particular</option>
                     @if (notOffered(r.ownerUserId); as name) { <option [ngValue]="r.ownerUserId">{{ name }}</option> }
                     @for (p of people; track p.userId) { <option [ngValue]="p.userId">{{ p.name }}</option> }
                   </select>
                 </label>
-                <label class="oe-f oe-f-wide"><span class="oe-lbl">Note</span><input class="ui-input" [(ngModel)]="r.notes" maxlength="500" placeholder="Note (optional)" [disabled]="!canManage" [attr.aria-label]="'Note for line ' + (i + 1)"></label>
+                <label class="oe-f oe-f-wide oe-line-note"><span class="oe-lbl">Note</span><input class="ui-input" [(ngModel)]="r.notes" maxlength="500" placeholder="Note (optional)" [disabled]="!canManage" [attr.aria-label]="'Note for line ' + (i + 1)"></label>
                 <span class="oe-rowact">@if (canManage) { <button type="button" class="ui-btn ui-btn-sm ui-btn-ghost" (click)="removeRun(i)" [attr.aria-label]="'Remove line ' + (i + 1)">Remove</button> }</span>
               </div>
             }
@@ -220,7 +220,7 @@
                 <label class="oe-f"><span class="oe-lbl">Role</span><input class="ui-input" [(ngModel)]="s.roleLabel" maxlength="60" placeholder="Role, e.g. Captain" [disabled]="!canManage" [attr.aria-label]="'Role ' + (i + 1)"></label>
                 <label class="oe-f"><span class="oe-lbl">Shift starts</span><input class="ui-input oe-time" type="time" [(ngModel)]="s.shiftStart" [disabled]="!canManage" [attr.aria-label]="'Shift start ' + (i + 1)"></label>
                 <label class="oe-f"><span class="oe-lbl">Shift ends</span><input class="ui-input oe-time" type="time" [(ngModel)]="s.shiftEnd" [disabled]="!canManage" [attr.aria-label]="'Shift end ' + (i + 1)"></label>
-                <label class="oe-f oe-f-wide"><span class="oe-lbl">Note</span><input class="ui-input" [(ngModel)]="s.notes" maxlength="300" placeholder="Note (optional)" [disabled]="!canManage" [attr.aria-label]="'Note ' + (i + 1)"></label>
+                <label class="oe-f oe-f-wide oe-line-note"><span class="oe-lbl">Note</span><input class="ui-input" [(ngModel)]="s.notes" maxlength="300" placeholder="Note (optional)" [disabled]="!canManage" [attr.aria-label]="'Note ' + (i + 1)"></label>
                 <span class="oe-rowact">@if (canManage) { <button type="button" class="ui-btn ui-btn-sm ui-btn-ghost" (click)="removeStaff(i)" [attr.aria-label]="'Remove person ' + (i + 1)">Remove</button> }</span>
               </div>
             }

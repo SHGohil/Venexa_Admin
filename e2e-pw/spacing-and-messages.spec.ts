@@ -40,3 +40,31 @@ test("the assistant's figures start in line with their title (UI-29)", async ({ 
     expect(Math.abs(title.x - figure.x), `${width} wide`).toBeLessThanOrEqual(1);
   }
 });
+
+test('the texts of the run of show, the roster and the standard checklist fit in their boxes (UI-34)', async ({ page }) => {
+  const stamp = Date.now() % 100_000_000;
+  const { eventsId, day } = await bookFree(a, {
+    eventDate: `${iso(300 + stamp % 90)}T00:00:00`, eventEndDate: `${iso(301 + stamp % 90)}T00:00:00`, personName: 'E2E Exec', guestName: `E2E Lines ${stamp}`,
+    phonenumber: `94${String(stamp).padStart(8, '0')}`, venueIds: '4', eventTypeId: 1, eventTimeIds: '2', eventStatusId: 2, eventFoodtypeId: 1, comment: 'e2e', guestCount: 300,
+  });
+  await a.put(`/Operations/event/${eventsId}/run-of-show`, [{ day, startTime: '09:00', endTime: '10:30', title: 'Hall handover and stage setup', notes: 'Decorator brings the backdrop' }]);
+  await a.put(`/Operations/event/${eventsId}/staff`, [{ name: 'Ramesh Kumar Yadav', roleLabel: 'Banquet manager', shiftStart: '08:00', shiftEnd: '18:00', notes: 'From the agency, 12 waiters' }]);
+  await signInQuick(page);
+  for (const width of [1440, 1366, 1024, 768]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(`/#/operations/event/${eventsId}`);
+    await expect(page.locator('.oe-run')).toBeVisible();
+    expect(await cutTexts(page, '.oe-run'), `run of show, ${width} wide`).toEqual([]);
+    const who = page.getByLabel('Who looks after line 1');
+    const need = await who.evaluate((s: HTMLSelectElement) => { const c = document.createElement('canvas').getContext('2d')!; c.font = getComputedStyle(s).font; return c.measureText('Nobody in particular').width; });
+    expect((await box(who)).width - 48, `who, ${width} wide`).toBeGreaterThanOrEqual(need);
+    await page.getByRole('tab', { name: /Roster/ }).click();
+    await expect(page.locator('.oe-staff')).toBeVisible();
+    expect(await cutTexts(page, '.oe-staff'), `roster, ${width} wide`).toEqual([]);
+    await page.goto('/#/settings/checklist');
+    await expect(page.locator('.cl-row').first()).toBeVisible();
+    expect(await cutTexts(page, '.cl-row'), `checklist, ${width} wide`).toEqual([]);
+    const [row, act] = [await box(page.locator('.cl-row').first()), await box(page.locator('.cl-row').first().getByRole('button', { name: /Remove/ }))];
+    expect(act.x + act.width, `the last button, ${width} wide`).toBeLessThanOrEqual(row.x + row.width + 1);
+  }
+});

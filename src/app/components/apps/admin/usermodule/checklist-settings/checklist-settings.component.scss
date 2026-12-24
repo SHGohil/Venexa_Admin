@@ -3,8 +3,8 @@
 .cl-card { padding: 0; }
 .cl-intro h3 { display: flex; align-items: baseline; gap: var(--space-2, .5rem); }
 .cl-n { font: 500 .8125rem/1 var(--font-body, inherit); color: var(--text-2); font-variant-numeric: tabular-nums; }
-.cl-list { padding: var(--space-2, .5rem) var(--card-pad, 1.25rem) var(--space-4, 1rem); }
-.cl-cols, .cl-row { display: grid; grid-template-columns: 2rem minmax(10rem, 1fr) 9.5rem 9rem 11rem; gap: var(--space-2, .5rem) var(--space-3, .75rem); align-items: center; }
+.cl-list { container: cl-list / inline-size; padding: var(--space-2, .5rem) var(--card-pad, 1.25rem) var(--space-4, 1rem); }
+.cl-cols, .cl-row { display: grid; grid-template-columns: 2rem minmax(10rem, 1fr) 7.75rem 8.25rem 10.5rem; gap: var(--space-2, .5rem) var(--space-3, .75rem); align-items: center; }
 .cl-cols { padding: var(--space-2, .5rem) 0; border-bottom: 1px solid var(--border-subtle, var(--border)); font: 600 .75rem/1.2 var(--font-body, inherit); color: var(--text-2); }
 .cl-row { padding: var(--space-2, .5rem) 0; border-bottom: 1px solid var(--border-subtle, var(--border)); }
 .cl-row:last-child { border-bottom: 0; }
@@ -19,13 +19,16 @@
 }
 .cl-ro { margin: 0; padding: 0 var(--card-pad, 1.25rem) var(--card-pad, 1.25rem); }
 
-@media (max-width: 760px) {
+// Where a usual task does not fit in its box beside the rest, it gets a line of its own (UI-34). The room counts, not the window:
+// the side menu can be open or closed.
+@container cl-list (width < 858px) {
   .cl-cols { display: none; }
-  .cl-row { grid-template-columns: 2rem 6rem minmax(0, 1fr); padding: var(--space-3, .75rem) 0; }
-  .cl-pos { grid-row: 1; }
-  .cl-title { grid-column: 2 / -1; grid-row: 1; }
-  .cl-days { grid-column: 2; grid-row: 2; }
-  .cl-when { grid-column: 3; grid-row: 2; }
-  .cl-act { grid-column: 2 / -1; grid-row: 3; justify-content: flex-start; }
-  .cl-foot > .ui-btn-primary { flex: 1 1 100%; }
+  .cl-row { grid-template-columns: 2rem 6rem minmax(0, 1fr) auto; padding: var(--space-3, .75rem) 0; }
+  .cl-title { grid-column: 2 / -1; }
+  .cl-days { grid-column: 2; }
 }
+@container cl-list (width < 480px) {
+  .cl-when { grid-column: 3 / -1; }
+  .cl-act { grid-column: 2 / -1; justify-content: flex-start; }
+}
+@media (max-width: 760px) { .cl-foot > .ui-btn-primary { flex: 1 1 100%; } }

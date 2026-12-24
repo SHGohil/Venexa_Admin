@@ -88,3 +88,28 @@ test("the venue's phone number and e-mail stand level on the customer's page (UI
   const text = (nth: number) => page.locator('.pt-contact a').nth(nth).evaluate(el => { const r = document.createRange(); r.selectNodeContents(el); const b = r.getBoundingClientRect(); return b.top + b.height / 2; });
   expect(Math.abs(await text(0) - await text(1))).toBeLessThanOrEqual(1);
 });
+
+test('fields under each other in a window have the usual space between them (UI-39)', async ({ page }) => {
+  const userName = `e2e_space_${Date.now() % 1e8}`;
+  await a.post('/Users', { userName, password: PASSWORD, email: `${userName}@tests.invalid`, roleId: 2 });
+  await signInQuick(page);
+  await page.goto('/#/settings/users');
+  await page.getByLabel('Search users').fill(userName);   // the list has pages
+  await page.locator('tr', { hasText: userName }).getByRole('button', { name: /Options/ }).click();
+  await page.getByRole('menuitem', { name: /Hand over/ }).click();
+  const pane = page.locator('.ui-modal-pane').last();
+  const gaps = () => pane.locator('.ui-modal-body').evaluate(body => {
+    const parts = Array.from(body.children).map(c => c.getBoundingClientRect()).filter(r => r.height);
+    return parts.slice(1).map((r, i) => Math.round(r.top - parts[i].bottom));
+  });
+  await expect(pane.locator('.ui-field')).toHaveCount(1);
+  expect(await gaps()).toEqual([16]);
+
+  // a window that spaces its parts itself (ui-stack) does not get the space twice
+  await page.goto('/#/dashboard');
+  await page.reload();
+  await page.locator('.ui-account').click();
+  await page.getByText('My details').click();
+  await expect(pane.locator('.ui-field')).toHaveCount(3);
+  expect(await gaps()).toEqual([16, 16]);
+});

@@ -7,7 +7,7 @@
     <h4 class="ui-modal-title">{{ asksForApproval ? 'Ask to move this booking to another date' : 'Move this booking to another date' }}</h4>
     <button type="button" class="ui-modal-x" aria-label="Close" (click)="modal.dismiss('Cross click')"></button>
   </div>
-  <div class="ui-modal-body mb-body">
+  <div class="ui-modal-body ui-stack">
     @if (asksForApproval) {
       <p class="ui-note ui-warn" role="note">Your move goes for approval. The booking stays on its date until someone approves it; then it moves with everything below.</p>
     }

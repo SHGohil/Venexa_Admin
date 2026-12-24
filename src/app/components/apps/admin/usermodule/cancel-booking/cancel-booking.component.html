@@ -22,7 +22,7 @@
     <h4 class="ui-modal-title">Cancel this booking</h4>
     <button type="button" class="ui-modal-x" aria-label="Close" (click)="modal.dismiss('Cross click')"></button>
   </div>
-  <div class="ui-modal-body cb-body">
+  <div class="ui-modal-body ui-stack">
     @if (previewing) {
       <div class="ui-skeleton" style="height: 160px;"></div>
     } @else if (plan) {

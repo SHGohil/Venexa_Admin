@@ -24,7 +24,7 @@
     <button type="button" class="ui-modal-x" aria-label="Close" (click)="modal.dismiss()"></button>
   </div>
   <form (ngSubmit)="saveDetails(modal)">
-   <div class="ui-modal-body ma-form">
+   <div class="ui-modal-body ui-stack">
     @if (detailsLoadFailed) {
       <div class="ui-note ui-danger" role="alert">Your details could not be loaded. {{ detailsLoadFailed }}</div>
     } @else if (!details) {
@@ -68,7 +68,7 @@
     <h6 class="ui-modal-title">Two-step sign-in</h6>
     <button type="button" class="ui-modal-x" aria-label="Close" (click)="modal.dismiss()"></button>
   </div>
-  <div class="ui-modal-body ma-form">
+  <div class="ui-modal-body ui-stack">
     @switch (tfStep) {
       @case ('status') {
         @if (tfLoadFailed) {

@@ -1,8 +1,5 @@
 :host { display: contents; }
 
-// G-22: My details dialog
-.ma-form { display: grid; gap: var(--space-3, .75rem); }
-
 /* two-step sign-in dialog */
 .ma-qr { display: block; margin: .25rem auto 1rem; border: 1px solid var(--border); border-radius: 8px; background: #fff; image-rendering: pixelated; }
 .ma-key { font-family: var(--font-mono, Consolas, monospace); letter-spacing: .06em; word-break: break-all; }

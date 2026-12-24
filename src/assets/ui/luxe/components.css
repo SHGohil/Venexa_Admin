@@ -505,6 +505,8 @@ html.vx-luxe .ui-modal-title { font: var(--type-section); letter-spacing: var(--
 html.vx-luxe .ui-modal-x { width: 36px; height: 36px; border-radius: var(--radius-control); color: var(--text-2); transition: var(--transition-colors); }
 html.vx-luxe .ui-modal-x:hover { background: var(--selected); color: var(--primary-ink); }
 html.vx-luxe .ui-modal-body { padding: var(--card-pad); }
+/* fields that stand in a window by themselves: the same space above each label as in a form grid or a ui-stack (UI-39) */
+:where(html.vx-luxe) .ui-modal-body:not(.ui-formgrid, .ui-stack) > * + :is(.ui-field, .ui-formgrid), :where(html.vx-luxe) .ui-modal-body:not(.ui-formgrid, .ui-stack) > .ui-field + * { margin-top: var(--field-gap-y); }
 html.vx-luxe .ui-modal-foot { padding: 14px var(--card-pad); gap: var(--space-2); border-top: 1px solid var(--border-subtle); background: var(--hover); }
 html.vx-luxe .ui-modal-sm { max-width: 420px !important; }
 /* drawer: ModalService.open(tpl, { size: 'drawer' }) docks the pane on the right, full height */

@@ -81,6 +81,52 @@ describe('QuotesComponent (quote editor)', () => {
     component.lines[0].unitPrice = 90000;
     expect(component.editorDirty).toBeTrue();
   });
+
+  // UI-08: Back or a reload opened the first tab with an empty search.
+  describe('the list in the address', () => {
+    let navigate: jasmine.Spy;
+    const address = (query: Record<string, string>) => { (TestBed.inject(ActivatedRoute).snapshot as any).queryParamMap = convertToParamMap(query); };
+    const params = () => navigate.calls.mostRecent().args[1].queryParams;
+
+    beforeEach(() => {
+      navigate = TestBed.inject(Router).navigate as jasmine.Spy;
+      for (const load of ['business', 'states', 'rateItems', 'staleDrafts']) { (billing as any)[load] = () => new Subject(); }
+      (TestBed.inject(PricingService) as any).packages = () => new Subject();
+      billing.quotes = jasmine.createSpy('quotes').and.returnValue(new Subject());
+    });
+
+    it('loads the tab, search and page the address names', () => {
+      address({ tab: 'Sent', q: 'Ravi', page: '3' });
+      component.ngOnInit();
+      expect(billing.quotes).toHaveBeenCalledOnceWith('Sent', 'Ravi', 3, component.pageSize);
+      expect(params()).toEqual({ tab: 'Sent', q: 'Ravi', page: 3 });
+    });
+
+    it('opens on All, page 1, when the address makes no sense, and writes a clean one', () => {
+      address({ tab: 'Nonsense', page: '-2' });
+      component.ngOnInit();
+      expect(billing.quotes).toHaveBeenCalledOnceWith('', '', 1, component.pageSize);
+      expect(params()).toEqual({ tab: null, q: null, page: null });
+    });
+
+    it('writes a chosen tab without moving the page', () => {
+      component.setStatus('Accepted');
+      expect(params()).toEqual({ tab: 'Accepted', q: null, page: null });
+      expect(navigate.calls.mostRecent().args[1]).toEqual(jasmine.objectContaining({ replaceUrl: true, scroll: 'manual' }));
+    });
+
+    it('goes to the last page when the page it names is no longer there', () => {
+      const pages = [new Subject<any>(), new Subject<any>()];
+      (billing.quotes as jasmine.Spy).and.returnValues(...pages);
+      component.pageSize = 25;
+      component.load(9);
+      pages[0].next({ items: [], total: 30 });
+      expect((billing.quotes as jasmine.Spy).calls.mostRecent().args).toEqual(['', '', 2, 25]);
+      pages[1].next({ items: [{ quoteId: 1 }], total: 30 });
+      expect([component.page, component.rows.length, component.loading]).toEqual([2, 1, false]);
+    });
+  });
+
   // Review 08 Dec 2026: a double click opened two editors on one quote, and a failed save replaced the app-wide error dialog
   // (with the reference for support) by a vaguer one of its own.
   it('opens one editor for a double click on a quote, and another click once it has opened', () => {

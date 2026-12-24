@@ -163,7 +163,7 @@
             @for (line of lines; track $index; let i = $index) {
               <tr>
                 @if (editable) {
-                  <td data-label="Description">
+                  <td data-label="Description" class="ui-td-stack">
                     <input class="ui-input" [(ngModel)]="line.description" (ngModelChange)="linesChanged()" maxlength="300" aria-label="Description">
                     <!-- The HSN/SAC code and unit print on the invoice and the e-invoice needs the code; a custom line had no way to give
                          them (review N-UI-5, 13 Dec 2026). Lines from the rate card arrive with both filled in. -->

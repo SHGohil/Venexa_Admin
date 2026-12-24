@@ -187,4 +187,12 @@ describe('DailyreportComponent address', () => {
     page.remember();
     expect(navigate.calls.mostRecent().args[1].queryParams).toEqual({ tab: 'lost', q: 'Asha', hall: null, exec: null, sort: null, from: null, to: null, page: 3 });
   });
+
+  it('keeps the page where it is while someone searches, and goes to the top when the page is turned (UI-08)', () => {
+    const page = open({});
+    page.remember();
+    expect(navigate.calls.mostRecent().args[1].scroll).toBe('manual');
+    page.remember(true);
+    expect(navigate.calls.mostRecent().args[1].scroll).toBe('after-transition');
+  });
 });

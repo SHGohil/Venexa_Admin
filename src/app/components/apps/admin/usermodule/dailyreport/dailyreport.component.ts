@@ -106,11 +106,12 @@ export class DailyreportComponent  implements OnInit {
 
   /**
    * The tab, filters, date search and page are kept in the address, so Back from a booking (or a reload, or a shared link) shows
-   * the same list; it used to open on Enquiries, page 1, with every filter cleared (review, UI improvement 3).
+   * the same list; it used to open on Enquiries, page 1, with every filter cleared (review, UI improvement 3). Only turning the page
+   * goes to the top: while someone types in the search, that pushed the box off a small screen (UI-08).
    */
-  remember(): void {
+  remember(toTop = false): void {
     this.router.navigate([], {
-      relativeTo: this.route, replaceUrl: true,
+      relativeTo: this.route, replaceUrl: true, scroll: toTop ? 'after-transition' : 'manual',
       queryParams: {
         tab: this.activeTab !== 'all' ? this.activeTab : null,
         q: this.search.trim() || null,

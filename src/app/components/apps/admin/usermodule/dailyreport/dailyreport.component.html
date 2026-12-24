@@ -129,7 +129,7 @@
       }
     } @else {
       <app-booking-table [rows]="shownRows" [daysOpen]="activeTab === 'all' || activeTab === 'tentative'" (open)="onviewdeails($event, content)"></app-booking-table>
-      <app-pager [page]="pg.page" [total]="filteredRows.length" [pageSize]="pg.size" label="bookings" (pageChange)="pg.page = $event; remember()" (pageSizeChange)="pg.setSize($event); remember()"></app-pager>
+      <app-pager [page]="pg.page" [total]="filteredRows.length" [pageSize]="pg.size" label="bookings" (pageChange)="pg.page = $event; remember(true)" (pageSizeChange)="pg.setSize($event); remember()"></app-pager>
     }
   </section>
 </div>

@@ -51,6 +51,23 @@ const broken = (page: Page, selector: string, like: RegExp) => page.evaluate(([s
   return Array.from(found);
 }, [selector, like.source] as [string, string]);
 
+test('a document number and an amount stay on one line', async ({ page }) => {
+  test.setTimeout(90_000);
+  const id = await booked('E2E Numbers');
+  await signInQuick(page);
+  const problems: string[] = [];
+  for (const path of ['/invoices', '/quotes', '/payments/received', '/credit-notes', `/payments/event/${id}`, `/bookings/${id}`]) {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await (path.startsWith('/bookings') ? page.goto(`/#${path}`).then(() => expect(page.locator('.evc-stats dd').first()).toBeVisible()) : open(page, path));
+    for (const width of [1440, 1366, 1280]) {
+      await page.setViewportSize({ width, height: 800 });
+      const words = await broken(page, '.ui-table td, .ui-stats dd', /^(INV|QT|CN|RCPT)\/|^[₹−-]?₹?[\d,]+\.\d\d$/);
+      if (words.length) problems.push(`${path} at ${width}: ${words.slice(0, 3).join(', ')}`);
+    }
+  }
+  expect(problems).toEqual([]);
+});
+
 test('a name is not split in the Owner column, and a follow-up note has room', async ({ page }) => {
   await booked('E2E Room');
   await page.setViewportSize({ width: 1366, height: 768 });

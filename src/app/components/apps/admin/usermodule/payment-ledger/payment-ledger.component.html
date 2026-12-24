@@ -107,7 +107,7 @@
                       <td data-label="Date" class="ui-tabular">{{ row.receivedOn | date:'dd MMM yyyy' }}</td>
                       <td data-label="What" class="ui-td-stack">
                         <div class="pl-what">{{ kindLabel(row.kind) }}@if (row.kind === 'Deposit' || row.kind === 'DepositRefund') { <span class="ui-tag pl-held">{{ row.kind === 'Deposit' ? 'held, not counted as paid' : 'deposit returned' }}</span> }@if (row.status === 'Reversed') { <app-fin-status status="Reversed"></app-fin-status> }</div>
-                        <span class="ui-small ui-faint pl-block">{{ row.modeName }}@if (row.reference) { · {{ row.reference }} }@if (row.invoiceNumber) { · against {{ row.invoiceNumber }} }</span>
+                        <span class="ui-small ui-faint pl-block">{{ row.modeName }}@if (row.reference) { · {{ row.reference }} }@if (row.invoiceNumber) { · against <span class="ui-nowrap">{{ row.invoiceNumber }}</span> }</span>
                         @if (row.gatewayRefundStatus) {
                           <span class="ui-small pl-block">Through the payment gateway · <span [class.pl-pending]="row.gatewayRefundStatus === 'Requested'">{{ gatewayRefundLabel(row.gatewayRefundStatus) }}</span></span>
                         }
@@ -118,8 +118,8 @@
                           </span>
                         }
                       </td>
-                      <td data-label="Receipt" class="pl-nowrap">
-                        @if (row.receiptNumber) { <a [routerLink]="['/payments', row.paymentId, 'receipt']" target="_blank">{{ row.receiptNumber }}</a> } @else { — }
+                      <td data-label="Receipt">
+                        @if (row.receiptNumber) { <a [routerLink]="['/payments', row.paymentId, 'receipt']" target="_blank" class="ui-nowrap">{{ row.receiptNumber }}</a> } @else { — }
                       </td>
                       <td data-label="Amount" class="ui-num ui-tabular pl-amt" [class.pl-out]="signed(row) < 0"><div class="pl-amount">{{ signed(row) < 0 ? '−' : '' }}₹{{ (signed(row) < 0 ? -signed(row) : signed(row)) | number:'1.2-2' }}
                         @if (row.tdsAmount) { <span class="ui-small ui-faint pl-block">+ ₹{{ row.tdsAmount | number:'1.2-2' }} TDS</span> }

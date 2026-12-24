@@ -16,6 +16,8 @@
 }
 .qt-sec:first-child { margin-top: 0; }
 .qt-row { cursor: pointer; }
+.qt-no { white-space: nowrap; }
+@container ui-table (max-width: 700px) { .qt-no { white-space: normal; } }   // a small tablet with the menu open: before the amount goes out of sight
 .qt-num { text-align: right; white-space: nowrap; }
 .qt-wide { grid-column: 1 / -1; }
 .qt-upper { text-transform: uppercase; }

@@ -359,8 +359,8 @@ html.vx-luxe .ui-card > .ui-table-wrap:last-child { border-radius: 0 0 var(--rad
 /* ---- A table with too little room (UI-04): a tablet, a laptop with the side menu open, a column beside another card ----
    Measured on the wrapper, not the screen, because the side menu takes 76 or 252px of it. Phones keep their cards (above).
    - Seven columns or more: below 820px every row becomes a few labelled lines, so no amount or button is out of sight.
-     .ui-table-wide does it below 900px, for a list with long columns or many buttons; .ui-table-keep never does (its
-     headings are sort buttons). --ui-table-cell on the table sets the least width of one labelled value.
+     .ui-table-wide does it below 900px, for a list with long columns or many buttons, and .ui-table-widest below 1020px;
+     .ui-table-keep never does (its headings are sort buttons). --ui-table-cell sets the least width of one labelled value.
    - Below 1060px (1160px for .ui-table-wide) the cells get tighter and headings may wrap. A table that still
      does not fit slides: its buttons stay at the right-hand edge, and that edge is shaded for as long as there is more to
      the right. The sliding itself drives this; a browser without scroll timelines just slides, as it always did.
@@ -369,7 +369,8 @@ html.vx-luxe .ui-card > .ui-table-wrap:last-child { border-radius: 0 0 var(--rad
    - .ui-td-text: a cell with a sentence. It gets room for it, so the row stays low (--ui-table-text on the table says how much). */
 html.vx-luxe .ui-table-wrap { container: ui-table / inline-size; }
 html.vx-luxe .ui-table-wrap:has(> .ui-table-wide) { --ui-table-early: 1; }
-html.vx-luxe .ui-table td.ui-td-name { min-width: 7rem; overflow-wrap: anywhere; }
+html.vx-luxe .ui-table-wrap:has(> .ui-table-widest) { --ui-table-early: 2; }
+html.vx-luxe .ui-table td.ui-td-name { min-width: 8rem; overflow-wrap: anywhere; }   /* a phone number under the name stays whole */
 html.vx-luxe .ui-table td.ui-td-name:first-child { min-width: 9rem; }
 html.vx-luxe .ui-table td.ui-td-name::before { flex: none; }   /* a card on a phone: the name breaks, its label does not */
 @media screen and (min-width: 701px) { html.vx-luxe .ui-table td.ui-td-text { min-width: var(--ui-table-text, 14rem); } }
@@ -394,10 +395,11 @@ html.vx-luxe .ui-table td.ui-td-name::before { flex: none; }   /* a card on a ph
   @container ui-table (max-width: 1060px) or ((max-width: 1160px) and style(--ui-table-early: 1)) {
     html.vx-luxe .ui-table :is(th, td):not(:first-child) { padding-left: var(--space-2); }
     html.vx-luxe .ui-table :is(th, td):not(:last-child) { padding-right: var(--space-2); }
+    html.vx-luxe .ui-table td.ui-td-name:not(:first-child) { min-width: 7rem; }
     html.vx-luxe .ui-table th { white-space: normal; }
   }
-  @container ui-table (max-width: 820px) or ((max-width: 900px) and style(--ui-table-early: 1)) {
-    html.vx-luxe .ui-table:is(.ui-table-wide, :has(th:nth-child(7))):not(.ui-table-keep) {
+  @container ui-table (max-width: 820px) or ((max-width: 900px) and style(--ui-table-early: 1)) or ((max-width: 1020px) and style(--ui-table-early: 2)) {
+    html.vx-luxe .ui-table:is(.ui-table-wide, .ui-table-widest, :has(th:nth-child(7))):not(.ui-table-keep) {
       display: block;
       thead { display: none; }
       tbody { display: block; }
@@ -614,20 +616,21 @@ html.vx-luxe .ui-ledger-item.ui-alert dd { color: var(--lost-ink); }
 html.vx-luxe a.ui-ledger-item:hover { background: var(--hover); }
 /* key/value summary strip (revenue summary, totals) */
 html.vx-luxe .ui-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); margin: 0; border-top: 1px solid var(--border-subtle); border-bottom: 1px solid var(--border-subtle); }
-html.vx-luxe .ui-stats > div { padding: 14px var(--space-4); min-width: 0; }
-html.vx-luxe .ui-stats > div:first-child { padding-left: 0; }
+html.vx-luxe .ui-stats > div { padding: 14px var(--space-4); min-width: 0; container: ui-stat / inline-size; }
+html.vx-luxe .ui-stats > div:first-child { padding-left: 0; --ui-stat-wider: 2px; }   /* no space at its left: the same size as its neighbours */
 html.vx-luxe .ui-stats > div + div { border-left: 1px solid var(--border-subtle); }
 html.vx-luxe .ui-stats dt { display: flex; align-items: center; gap: .45rem; font: 500 .75rem/1.2 var(--font-body); color: var(--text-2); }
-/* A figure is never cut short with "…": ₹1,91,54,025.00 showed as "₹1,91,54,025…" on a phone. It wraps if it really has no room. */
-html.vx-luxe .ui-stats dd { margin: 5px 0 0; font: var(--type-stat); letter-spacing: var(--ls-stat); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+/* A figure is never cut short with "…": ₹1,91,54,025.00 showed as "₹1,91,54,025…" on a phone. In a narrow box it gets a little
+   smaller, and it wraps only if it really has no room. */
+html.vx-luxe .ui-stats dd { margin: 5px 0 0; font: var(--type-stat); letter-spacing: var(--ls-stat); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; font-size: clamp(.8125rem, 11.8cqi - var(--ui-stat-wider, 0px), 1.25rem); }
 /* On a phone a strip of three or more figures goes two to a row (a screen's own rule may still say otherwise), in a size a
    full rupee amount fits. An odd one left over takes the whole last row. */
 @media (max-width: 600px) {
   html.vx-luxe .ui-stats:has(> div:nth-child(3)) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  html.vx-luxe .ui-stats:has(> div:nth-child(3)) > div:nth-child(odd) { padding-left: 0; border-left: 0; }
+  html.vx-luxe .ui-stats:has(> div:nth-child(3)) > div:nth-child(odd) { padding-left: 0; border-left: 0; --ui-stat-wider: 2px; }
   html.vx-luxe .ui-stats:has(> div:nth-child(3)) > div:nth-child(n + 3) { border-top: 1px solid var(--border-subtle); }
   html.vx-luxe .ui-stats:has(> div:nth-child(3)) > div:last-child:nth-child(odd) { grid-column: 1 / -1; }
-  html.vx-luxe .ui-stats dd { font-size: 1.0625rem; }
+  html.vx-luxe .ui-stats dd { font-size: clamp(.8125rem, 11.8cqi - var(--ui-stat-wider, 0px), 1.0625rem); }
 }
 /* timeline / list rows with a date tile */
 html.vx-luxe .ui-timeline { list-style: none; margin: 0; padding: 0; }

@@ -10,10 +10,11 @@
 .vn-fields .ui-field { align-content: start; }
 .vn-pan-why { margin: 0; }
 .vn-refused { margin: var(--space-4) 0 0; }
+.vn-bill { min-width: 10.25rem; overflow-wrap: anywhere; }   // a number like SVF/2026-27/0118 on one line
 .vn-row-actions { text-align: right; white-space: nowrap; }
 .vn-off td { color: var(--text-3); }
 .vn-total, .vn-note { margin: 0 var(--card-pad) var(--space-3); }
-.vn-note { white-space: normal; }   // under an amount, which never wraps itself
+.vn-under { white-space: normal; }   // under an amount, which never wraps itself
 .vn-strong { font-weight: var(--fw-semibold); }
 .vn-loss { color: var(--lost-ink); }
 .vn-detail { margin-top: var(--space-4); }

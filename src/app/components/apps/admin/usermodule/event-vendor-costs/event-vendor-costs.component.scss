@@ -1,4 +1,11 @@
+:host { display: block; container: evc / inline-size; }
 .evc-stats { margin-top: var(--space-2); }
+// a narrow panel: the four totals two by two, as in the Money card above, so an amount stays on one line
+@container evc (max-width: 700px) {
+  .ui-stats.evc-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ui-stats.evc-stats > div:nth-child(3) { padding-left: 0; border-left: 0; }
+  .ui-stats.evc-stats > div:nth-child(n + 3) { border-top: 1px solid var(--border-subtle); }
+}
 .evc-help { margin: var(--space-2) 0; }
 .evc-loss dd { color: var(--lost-ink); }
 .evc-form { margin: var(--space-3) 0; padding: var(--space-3); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); background: var(--surface-2); }

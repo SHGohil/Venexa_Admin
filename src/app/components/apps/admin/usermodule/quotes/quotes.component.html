@@ -58,7 +58,7 @@
           <tbody>
             @for (row of rows; track row.quoteId) {
               <tr class="qt-row ui-clickable" tabindex="0" uiKeyClick (click)="open(row, editor)" [class.qt-faded]="row.status === 'Superseded' || row.status === 'Rejected' || row.status === 'Expired'">
-                <td data-label="Quote"><b class="ui-tabular">{{ row.number }}</b> <span class="ui-faint ui-small">v{{ row.version }}</span></td>
+                <td data-label="Quote"><b class="ui-tabular qt-no">{{ row.number }}</b> <span class="ui-faint ui-small">v{{ row.version }}</span></td>
                 <td data-label="Customer" class="ui-td-name">{{ row.customerName || '—' }}</td>
                 <td data-label="Event date" class="ui-tabular">{{ row.eventDate ? (row.eventDate | date:'dd MMM yyyy') : '—' }}</td>
                 <td data-label="Valid until" class="ui-tabular">{{ row.validUntil | date:'dd MMM yyyy' }}</td>

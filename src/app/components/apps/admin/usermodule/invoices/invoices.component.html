@@ -25,7 +25,7 @@
     </div>
 
     <div class="ui-table-wrap">
-      <table class="ui-table ui-table-wide inv-table">
+      <table class="ui-table ui-table-widest">
         <thead><tr><th>Invoice</th><th>Customer</th><th>Event</th><th>Issued</th><th>Due</th><th>Status</th><th class="ui-num">Invoice total</th><th class="ui-num">Paid</th><th class="ui-num">Left to pay</th></tr></thead>
         @if (loading) {
           <tbody><tr><td colspan="9"><div class="ui-skeleton" style="height: 120px;"></div></td></tr></tbody>
@@ -47,7 +47,7 @@
           <tbody>
             @for (row of rows; track row.invoiceId) {
               <tr class="inv-row ui-clickable" tabindex="0" uiKeyClick (click)="open(row)" [class.inv-void]="row.status === 'Cancelled'">
-                <td data-label="Invoice"><b class="ui-tabular">{{ row.number }}</b></td>
+                <td data-label="Invoice"><b class="ui-tabular ui-nowrap">{{ row.number }}</b></td>
                 <td data-label="Customer" class="ui-td-name">{{ row.customerName || '—' }}</td>
                 <td data-label="Event" class="ui-tabular">{{ row.eventDate ? (row.eventDate | date:'dd MMM yyyy') : '—' }}</td>
                 <td data-label="Issued" class="ui-tabular">{{ row.invoiceDate | date:'dd MMM yyyy' }}</td>

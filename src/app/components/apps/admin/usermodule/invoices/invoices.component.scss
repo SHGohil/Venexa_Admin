@@ -6,7 +6,6 @@
 .inv-head { justify-content: space-between; align-items: center; }
 .inv-help { margin: 0; flex: 1 1 20rem; }
 .inv-search { flex: 0 1 22rem; min-width: 14rem; }
-.inv-table { --ui-table-cell: 7rem; }   // nine short values: two lines on a tablet
 .inv-total { font-weight: var(--fw-semibold, 600); }
 .inv-void td { color: var(--text-3); }
 .inv-void .inv-amount { text-decoration: line-through; }

@@ -209,7 +209,11 @@ html.vx-luxe .ui-switch:disabled { opacity: .5; cursor: not-allowed; }
 html.vx-luxe .ui-file { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
 html.vx-luxe label:has(+ .ui-file:focus-visible) { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 
-/* ng-select (multi-selects) */
+/* ng-select (multi-selects). A long name takes two lines, in the box and in the list: on one line it made the form wider than a phone (UI-33) */
+html.vx-luxe .ng-select.ng-select-multiple .ng-select-container .ng-value-container { min-width: 0; }
+html.vx-luxe .ng-select.ng-select-multiple .ng-select-container .ng-value-container .ng-value { display: inline-flex; max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+html.vx-luxe .ng-select.ng-select-multiple .ng-select-container .ng-value-container .ng-value-icon { flex: none; }
+html.vx-luxe .ng-dropdown-panel .ng-option { white-space: normal; overflow-wrap: anywhere; }
 html.vx-luxe .ng-select .ng-select-container { min-height: var(--control-h); border-radius: var(--radius-control); border-color: var(--control-border); background: var(--surface); }
 html.vx-luxe .ng-select.ng-select-focused:not(.ng-select-opened) > .ng-select-container { border-color: var(--focus-ring); outline: 2px solid var(--focus-ring); outline-offset: 0; box-shadow: var(--focus); }
 html.vx-luxe .ng-select.ng-select-multiple .ng-select-container .ng-value-container .ng-value { background: var(--selected); color: var(--primary-ink); border-radius: var(--radius-xs); font-weight: var(--fw-medium); }

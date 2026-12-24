@@ -7,6 +7,7 @@ import { ModalService } from 'src/app/shared/services/modal.service';
 import { ToastService } from 'src/app/shared/services/toast.service';
 import { apiErrorText, apiRefusalText } from 'src/app/shared/utils/api-error';
 import { rupees } from 'src/app/shared/utils/format';
+import { goToFirstMistake } from 'src/app/shared/utils/first-mistake';
 
 /**
  * The cancellation card on a booking's payments page: the record if it was cancelled, otherwise (for events.cancel) a "Cancel
@@ -62,6 +63,7 @@ export class CancelBookingComponent implements OnInit {
 
   open(dialog: TemplateRef<unknown>): void {
     this.error = null;
+    this.tried = false;
     this.reason = '';
     this.refundModeId = null;
     this.plan = null;
@@ -107,10 +109,15 @@ export class CancelBookingComponent implements OnInit {
     return this.plan?.policyPercent != null && this.percent != null && Number(this.percent) !== Number(this.plan.policyPercent);
   }
 
+  /** The button was pressed: from then on a field left wrong says why. */
+  tried = false;
+  get reasonWrong(): boolean { return this.tried && !this.reason.trim(); }
+  get percentWrong(): boolean { return this.percent == null ? this.tried : this.percent < 0 || this.percent > 100; }
+
   confirm(): void {
     this.error = null;
-    if (!this.reason.trim()) { this.error = 'Say why the booking is cancelled.'; return; }
-    if (this.percent == null || this.percent < 0 || this.percent > 100) { this.error = 'The share kept is a percentage from 0 to 100.'; return; }
+    this.tried = true;
+    if (this.reasonWrong || this.percentWrong) { goToFirstMistake(); return; }
     if (this.previewing || this.stale) { this.error = 'The figures are being worked out again for that share. Check them, then cancel.'; this.repreview(); return; }
     this.saving = true;
     const online = this.refundModeId === 'online';

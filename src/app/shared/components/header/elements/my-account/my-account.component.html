@@ -87,7 +87,8 @@
         <form (ngSubmit)="submitPassword()">
           <div class="ui-field">
             <label for="tfPassword">Current password</label>
-            <input id="tfPassword" class="ui-input" type="password" name="tfPassword" [(ngModel)]="tfPassword" autocomplete="current-password">
+            <input id="tfPassword" class="ui-input" type="password" name="tfPassword" [(ngModel)]="tfPassword" (ngModelChange)="tfWrong = false" autocomplete="current-password" aria-required="true" [attr.aria-invalid]="tfWrong || null" [attr.aria-describedby]="tfWrong ? 'tfPasswordErr' : null">
+            @if (tfWrong) { <span id="tfPasswordErr" class="ui-err">Type your current password.</span> }
           </div>
         </form>
       }
@@ -102,7 +103,8 @@
           <form (ngSubmit)="confirmCode()">
             <div class="ui-field">
               <label for="tfCode">Code from the app</label>
-              <input id="tfCode" class="ui-input" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="7" name="tfCode" [(ngModel)]="tfCode" placeholder="123456">
+              <input id="tfCode" class="ui-input" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="7" name="tfCode" [(ngModel)]="tfCode" (ngModelChange)="tfWrong = false" placeholder="123456" aria-required="true" [attr.aria-invalid]="tfWrong || null" [attr.aria-describedby]="tfWrong ? 'tfCodeErr' : null">
+              @if (tfWrong) { <span id="tfCodeErr" class="ui-err">Type the 6 digits your app shows.</span> }
             </div>
           </form>
         }

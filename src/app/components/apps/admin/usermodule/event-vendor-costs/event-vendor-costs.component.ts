@@ -9,6 +9,7 @@ import { EventCosts, TdsSectionOption, VendorAdvanceRow, VendorBillRow, VendorPa
 import { apiErrorText } from 'src/app/shared/utils/api-error';
 import { localDay } from 'src/app/shared/utils/local-day';
 import { newRequestId } from 'src/app/shared/utils/request-id';
+import { goToFirstMistake } from 'src/app/shared/utils/first-mistake';
 
 interface BillForm { vendorId: number | null; category: string; billNumber: string; billDate: string; taxable: number | null; gst: number | null; roundOff: number | null; description: string; requestId: string; }
 interface PayForm { bill: VendorBillRow; paidOn: string; amount: number | null; section: number | null; tdsAmount: number | null; paymentModeId: number | null; reference: string; requestId: string; }
@@ -336,7 +337,7 @@ export class EventVendorCostsComponent implements OnInit {
   private anyWrong(): boolean {
     this.tried = true;
     if (!Object.values(this.wrong).some(Boolean)) { return false; }
-    setTimeout(() => document.querySelector<HTMLElement>('.evc-dialog [aria-invalid="true"]')?.focus());
+    goToFirstMistake();
     return true;
   }
 

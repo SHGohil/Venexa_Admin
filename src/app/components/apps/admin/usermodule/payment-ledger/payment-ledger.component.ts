@@ -30,6 +30,7 @@ import { apiErrorText } from 'src/app/shared/utils/api-error';
 import { rupees, sumRupees } from 'src/app/shared/utils/format';
 import { pageError } from 'src/app/shared/utils/page-error';
 import { isWrong, notZero, onlyWhen, recheck } from 'src/app/shared/validators/related-fields';
+import { goToFirstMistake } from 'src/app/shared/utils/first-mistake';
 
 /** TDS applies to a payment received with the box ticked. */
 const takesTds = (v: { kind?: string | null; tds?: boolean | null }): boolean => v.kind === 'Payment' && !!v.tds;
@@ -288,6 +289,7 @@ export class PaymentLedgerComponent implements OnInit {
     if (!this.certRow) { return; }
     if (!clear && this.certForm.invalid) {
       this.certForm.markAllAsTouched();
+      goToFirstMistake();
       return;
     }
     const v = this.certForm.getRawValue();
@@ -313,6 +315,7 @@ export class PaymentLedgerComponent implements OnInit {
     }
     if (this.form.invalid) {
       this.form.markAllAsTouched();
+      goToFirstMistake();
       return;
     }
     const v = this.form.getRawValue();
@@ -370,6 +373,7 @@ export class PaymentLedgerComponent implements OnInit {
     if (!this.refundRow) { return; }
     if (this.refundForm.invalid) {
       this.refundForm.markAllAsTouched();
+      goToFirstMistake();
       return;
     }
     const v = this.refundForm.getRawValue();
@@ -475,6 +479,7 @@ export class PaymentLedgerComponent implements OnInit {
   savePlan(): void {
     if (this.steps.invalid) {
       this.steps.markAllAsTouched();   // each field left wrong says why (the new plan opens with two blank rows, review N-FE-8)
+      goToFirstMistake();
       return;
     }
     this.saving = true;

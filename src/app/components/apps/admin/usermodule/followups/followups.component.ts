@@ -15,6 +15,7 @@ import { apiErrorText } from 'src/app/shared/utils/api-error';
 import { Latest } from 'src/app/shared/utils/latest';
 import { pageError } from 'src/app/shared/utils/page-error';
 import { isWrong, notPast, onlyWhen, recheck } from 'src/app/shared/validators/related-fields';
+import { goToFirstMistake } from 'src/app/shared/utils/first-mistake';
 @Component({
   selector: 'app-followups',
   templateUrl: './followups.component.html',
@@ -128,6 +129,7 @@ export class FollowupsComponent implements OnInit {
     if (this.saving) return;
     if (!this.current || this.doneForm.invalid) {
       this.doneForm.markAllAsTouched();
+      goToFirstMistake();
       return;
     }
     const v = this.doneForm.getRawValue();
@@ -146,6 +148,7 @@ export class FollowupsComponent implements OnInit {
   saveReschedule(): void {
     if (!this.current || this.rescheduleForm.invalid) {
       this.rescheduleForm.markAllAsTouched();
+      goToFirstMistake();
       return;
     }
     const v = this.rescheduleForm.getRawValue();

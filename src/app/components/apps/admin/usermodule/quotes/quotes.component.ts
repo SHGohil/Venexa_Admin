@@ -18,6 +18,7 @@ import { apiErrorText, apiRefusalText } from 'src/app/shared/utils/api-error';
 import { Latest } from 'src/app/shared/utils/latest';
 import { pageError } from 'src/app/shared/utils/page-error';
 import { isWrong } from 'src/app/shared/validators/related-fields';
+import { goToFirstMistake } from 'src/app/shared/utils/first-mistake';
 @Component({
   selector: 'app-quotes',
   templateUrl: './quotes.component.html',
@@ -368,6 +369,7 @@ export class QuotesComponent implements OnInit {
   save(andThen?: () => void): void {
     if (!this.quote || this.form.invalid) {
       this.form.markAllAsTouched();
+      goToFirstMistake();
       return;
     }
     this.working = true;

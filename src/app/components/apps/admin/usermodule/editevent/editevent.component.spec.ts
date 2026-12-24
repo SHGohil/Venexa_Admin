@@ -53,6 +53,19 @@ describe('EditeventComponent with an enquiry that has no date yet', () => {
     expect(sent.request.body).toEqual(jasmine.objectContaining({ eventDate: null, eventEndDate: null, comment: 'Wants a stage' }));
   });
 
+  it('marks the last day itself when it is before the first, whichever of the two was changed', () => {
+    open(enquiry('2027-02-14'));
+    const { eventDate, eventEndDate } = component.form.controls;
+    eventDate.setValue('2027-02-16');
+    expect(eventEndDate.errors).toEqual({ before: true });
+    component.save();
+    expect(eventEndDate.touched).withContext('so Save can go to it').toBeTrue();
+    backend.expectNone(r => r.method === 'POST' && r.url === saveUrl);
+
+    eventEndDate.setValue('2027-02-16');
+    expect(eventEndDate.valid).toBeTrue();
+  });
+
   it('sends the day chosen, and asks for one before making the enquiry Tentative', () => {
     open(enquiry(null));
     component.form.controls.eventStatusId.setValue('1');

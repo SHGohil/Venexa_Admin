@@ -115,4 +115,13 @@ describe('MoveBookingComponent asking for a move', () => {
     expect(moveWasRequested({ newDate: 'a', newEndDate: 'b', instalmentsMoved: 0, tasksMoved: 0, runOfShowMoved: 0, customerTold: false })).toBeFalse();
     expect(moveWasRequested(null)).toBeFalse();
   });
+
+  it('asks for the reason under its box and sends nothing without it', () => {
+    ready();
+    component.reason = '  ';
+    expect(component.reasonWrong).toBeFalse();
+    component.confirm();
+    expect(component.reasonWrong).toBeTrue();
+    backend.expectNone(url);
+  });
 });

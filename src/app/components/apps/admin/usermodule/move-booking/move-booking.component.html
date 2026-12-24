@@ -13,7 +13,7 @@
     }
     <div class="mb-grid">
       <div class="ui-field">
-        <label for="mbDate">New first day <span class="mb-req">*</span></label>
+        <label for="mbDate">New first day <span class="ui-req" aria-hidden="true">*</span></label>
         <input id="mbDate" class="ui-input" type="date" [min]="today" [(ngModel)]="newDate" (change)="check()">
       </div>
       <div class="ui-field">
@@ -132,8 +132,9 @@
           </section>
 
           <div class="ui-field">
-            <label for="mbReason">Why is the date changing? <span class="mb-req">*</span></label>
-            <textarea id="mbReason" class="ui-textarea" rows="2" maxlength="250" [(ngModel)]="reason"></textarea>
+            <label for="mbReason">Why is the date changing? <span class="ui-req" aria-hidden="true">*</span></label>
+            <textarea id="mbReason" class="ui-textarea" rows="2" maxlength="250" [(ngModel)]="reason" aria-required="true" [attr.aria-invalid]="reasonWrong || null" [attr.aria-describedby]="reasonWrong ? 'mbReasonErr' : null"></textarea>
+            @if (reasonWrong) { <span id="mbReasonErr" class="ui-err">Say why the date is changing.</span> }
           </div>
         }
       </div>

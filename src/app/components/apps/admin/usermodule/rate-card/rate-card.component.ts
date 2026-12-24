@@ -10,6 +10,7 @@ import Swal from 'sweetalert2';
 import { ClientPage } from 'src/app/shared/components/pager/pager.component';
 import { apiErrorText } from 'src/app/shared/utils/api-error';
 import { pageError } from 'src/app/shared/utils/page-error';
+import { goToFirstMistake } from 'src/app/shared/utils/first-mistake';
 @Component({
   selector: 'app-rate-card',
   templateUrl: './rate-card.component.html',
@@ -94,6 +95,7 @@ export class RateCardComponent implements OnInit {
   save(): void {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
+      goToFirstMistake();
       return;
     }
     const v = this.form.getRawValue();

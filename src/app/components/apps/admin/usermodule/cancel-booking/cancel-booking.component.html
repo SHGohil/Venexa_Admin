@@ -38,7 +38,8 @@
         <div class="cb-grid">
           <div class="ui-field">
             <label for="cbPercent">Share kept (%)</label>
-            <input id="cbPercent" class="ui-input" type="number" min="0" max="100" [(ngModel)]="percent" (change)="repreview()" (keyup.enter)="repreview()">
+            <input id="cbPercent" class="ui-input" type="number" min="0" max="100" [(ngModel)]="percent" (change)="repreview()" (keyup.enter)="repreview()" aria-required="true" [attr.aria-invalid]="percentWrong || null" [attr.aria-describedby]="percentWrong ? 'cbPercentErr' : null">
+            @if (percentWrong) { <span id="cbPercentErr" class="ui-err">Enter a percentage from 0 to 100.</span> }
             @if (plan.policyPercent != null) {
               <span class="ui-small ui-faint">The policy says {{ plan.policyPercent | number:'1.0-2' }}%.@if (overridden) { <b> You are choosing a different amount; both are recorded.</b>}</span>
             } @else {
@@ -73,8 +74,9 @@
         }
 
         <div class="ui-field">
-          <label for="cbReason">Why is it cancelled? <span class="cb-req">*</span></label>
-          <textarea id="cbReason" class="ui-textarea" rows="2" maxlength="250" [(ngModel)]="reason"></textarea>
+          <label for="cbReason">Why is it cancelled? <span class="ui-req" aria-hidden="true">*</span></label>
+          <textarea id="cbReason" class="ui-textarea" rows="2" maxlength="250" [(ngModel)]="reason" aria-required="true" [attr.aria-invalid]="reasonWrong || null" [attr.aria-describedby]="reasonWrong ? 'cbReasonErr' : null"></textarea>
+          @if (reasonWrong) { <span id="cbReasonErr" class="ui-err">Say why the booking is cancelled.</span> }
         </div>
       }
     }

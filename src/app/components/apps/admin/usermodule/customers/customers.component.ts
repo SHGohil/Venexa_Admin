@@ -16,6 +16,7 @@ import { savedPageSize } from 'src/app/shared/components/pager/pager.component';
 import { ClientPage } from 'src/app/shared/components/pager/pager.component';
 import { apiErrorText, apiErrorTextAsync } from 'src/app/shared/utils/api-error';
 import { pageError } from 'src/app/shared/utils/page-error';
+import { goToFirstMistake } from 'src/app/shared/utils/first-mistake';
 
 /** The digits of a phone number, to tell whether a save changed it (the API decides what the number really is). */
 function digitsOf(phone: string | null | undefined): string {
@@ -293,6 +294,7 @@ export class CustomersComponent implements OnInit {
   save(): void {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
+      goToFirstMistake();
       return;
     }
 

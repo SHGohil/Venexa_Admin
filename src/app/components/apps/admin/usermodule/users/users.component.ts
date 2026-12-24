@@ -13,6 +13,7 @@ import { UserAccessDetail, UserAccessService, UserOverride } from 'src/app/share
 import { ClientPage } from 'src/app/shared/components/pager/pager.component';
 import { readStoredUser } from 'src/app/shared/services/auth-token';
 import { BookingOwnerService } from 'src/app/shared/services/booking-owner.service';
+import { goToFirstMistake } from 'src/app/shared/utils/first-mistake';
 import { pageError } from '../../../../../shared/utils/page-error';
 /**
  * 10 to 15 digits, as the API checks (spaces, '+' and '-' allowed, for numbers saved before this rule): a one-digit number used to
@@ -235,8 +236,8 @@ postUser(val){
   // Typed spaces are not part of a name, a phone number or an email address.
   val = { ...val, userName: (val.userName ?? '').trim(), mobileNumber: (val.mobileNumber ?? '').trim(), email: (val.email ?? '').trim() };
   if(this.userForm.invalid){
-    
     this.userForm.markAllAsTouched();
+    goToFirstMistake();
     return;
   }
     

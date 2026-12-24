@@ -1,5 +1,5 @@
 import { Component, ChangeDetectionStrategy, ChangeDetectorRef, ElementRef, EventEmitter, Input, OnInit, Output, inject } from '@angular/core';
-import { AbstractControl, FormControl, FormGroup, ValidationErrors, Validators } from '@angular/forms';
+import { FormControl, FormGroup, Validators } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Observable, forkJoin, of } from 'rxjs';
 import { catchError } from 'rxjs/operators';
@@ -15,16 +15,11 @@ import { BookingOwnerService, OwnerChoice } from 'src/app/shared/services/bookin
 import { DIALOG_DATA } from '@angular/cdk/dialog';
 import { ModalRef } from 'src/app/shared/services/modal.service';
 import { apiErrorText, apiRefusalText } from 'src/app/shared/utils/api-error';
+import { goToFirstMistake } from 'src/app/shared/utils/first-mistake';
+import { notBefore, recheck } from 'src/app/shared/validators/related-fields';
 
 /** How a save ended: applied to the booking, or sent for someone to approve. */
 export type EventSaveResult = 'updated' | 'requested' | 'moved';
-
-/** The last day may not be before the first. */
-function endNotBeforeStart(group: AbstractControl): ValidationErrors | null {
-  const start = group.get('eventDate')?.value;
-  const end = group.get('eventEndDate')?.value;
-  return start && end && end < start ? { endBeforeStart: true } : null;
-}
 
 /**
  * The one booking edit dialog, used by the Calendar and the Daily Report (backlog T10). Each screen used to carry its own copy
@@ -56,7 +51,7 @@ export class EditeventComponent implements OnInit {
     guestName: new FormControl('', Validators.required),
     phonenumber: new FormControl('', [Validators.required, Validators.minLength(7), Validators.maxLength(15)]),   // 7: the API's rule, and New Enquiry's
     eventDate: new FormControl('', Validators.required),
-    eventEndDate: new FormControl(''),
+    eventEndDate: new FormControl('', notBefore('eventDate')),
     eventTypeId: new FormControl<string | null>(null, Validators.required),
     eventStatusId: new FormControl<string | null>(null, Validators.required),
     venueIds: new FormControl<number[]>([], Validators.required),
@@ -67,7 +62,7 @@ export class EditeventComponent implements OnInit {
     leadSourceId: new FormControl(''),
     lostReasonId: new FormControl(''),
     comment: new FormControl(''),
-  }, { validators: endNotBeforeStart });
+  });
 
   venues: any[] = [];
   times: any[] = [];
@@ -122,6 +117,7 @@ export class EditeventComponent implements OnInit {
   get hasUnsavedChanges(): boolean { return this.form.dirty && !this.saving && !this.readOnly; }
 
   ngOnInit(): void {
+    recheck(this.form, ['eventDate'], ['eventEndDate']);
     // R-40 / G-24: on every screen that opens this dialog, Escape, a click outside, the cross and Cancel ask before throwing edits away
     if (this.modalRef instanceof ModalRef) this.modalRef.guard(() => this.hasUnsavedChanges);
     const e = this.event ?? {};
@@ -287,7 +283,7 @@ export class EditeventComponent implements OnInit {
       this.form.markAllAsTouched();
       this.cdr.markForCheck();
       // Save is in the dialog's footer, outside the form, so nothing showed where the mistake was: go to the first one.
-      setTimeout(() => this.hostRef.nativeElement.querySelector<HTMLElement>('.ng-invalid:is(input, select, textarea), ng-select.ng-invalid input')?.focus());
+      goToFirstMistake(this.hostRef.nativeElement);
       return;
     }
 

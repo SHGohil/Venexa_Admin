@@ -83,8 +83,14 @@ export class BusinessSettingsComponent implements OnInit, HasUnsavedChanges {
   next: NextNumbers | null = null;
   readonly documentNumber = documentNumber;
 
+  /** The refund voucher prefix as saved. */
+  private savedRefundPrefix = 'RV';
+
   ngOnInit(): void {
     recheck(this.form, ['advanceGst'], ['advanceGstFrom']);
+    // GST on advances off hides the refund prefix: a wrong one would refuse every Save with nothing red on the page (UI-05)
+    const { advanceGst, refundVoucherPrefix } = this.form.controls;
+    advanceGst.valueChanges.subscribe(on => { if (!on && refundVoucherPrefix.invalid) { refundVoucherPrefix.setValue(this.savedRefundPrefix); } });
     recheck(this.form, ['eInvoice'], ['eInvoiceFrom']);
     this.load();
     this.billing.nextNumbers().subscribe({ next: n => { this.next = n; this.cdr.markForCheck(); }, error: () => {} });
@@ -104,6 +110,7 @@ export class BusinessSettingsComponent implements OnInit, HasUnsavedChanges {
           advanceGst: !!b.advanceGstFrom, advanceGstFrom: (b.advanceGstFrom ?? '').slice(0, 10), refundVoucherPrefix: b.refundVoucherPrefix || 'RV',
           eInvoice: !!b.eInvoiceFrom, eInvoiceFrom: (b.eInvoiceFrom ?? '').slice(0, 10),
         });
+        this.savedRefundPrefix = b.refundVoucherPrefix || 'RV';
         this.eInvoiceWasOn = !!b.eInvoiceFrom;
         this.logoUrl = BillingService.logoUrl(b.logoVersion);
         this.loading = false;
@@ -181,6 +188,7 @@ export class BusinessSettingsComponent implements OnInit, HasUnsavedChanges {
       next: () => {
         this.saving = false;
         this.eInvoiceWasOn = !!eInvoiceDay;
+        this.savedRefundPrefix = refundVoucherPrefix || 'RV';
         this.form.markAsPristine();
         this.toast.success('Saved', 'Business profile updated.');
         this.cdr.markForCheck();

@@ -12,6 +12,7 @@ import { readStoredUser } from "src/app/shared/services/auth-token";
 import { apiErrorText } from 'src/app/shared/utils/api-error';
 import * as FileSaver from 'file-saver';
 import { pageError } from 'src/app/shared/utils/page-error';
+import { goToFirstMistake } from 'src/app/shared/utils/first-mistake';
 
 /** GET api/me/two-factor */
 export interface TwoFactorStatus { enabled: boolean; enabledAt: string | null; recoveryCodesLeft: number }
@@ -157,11 +158,16 @@ export class MyAccountComponent {
     this.tfPassword = '';
     this.tfError = null;
     this.tfStep = 'password';
+    this.tfWrong = false;
   }
+
+  /** The password was left empty, or the code is not 6 digits: said under the box. */
+  tfWrong = false;
 
   submitPassword(): void {
     if (this.tfBusy) { return; }
-    if (!this.tfPassword) { this.tfError = 'Type your current password.'; return; }
+    this.tfWrong = !this.tfPassword;
+    if (this.tfWrong) { this.tfError = null; goToFirstMistake(); return; }
     const body = { currentPassword: this.tfPassword };
     const url = `${environment.backendAPIURL}/me/two-factor/` + ({ setup: 'setup', disable: 'disable', renew: 'recovery-codes' } as const)[this.tfPurpose];
     this.tfBusy = true;
@@ -182,7 +188,8 @@ export class MyAccountComponent {
   confirmCode(): void {
     if (this.tfBusy) { return; }
     const code = this.tfCode.replace(/\s/g, '');
-    if (!/^\d{6}$/.test(code)) { this.tfError = 'Type the 6 digits your app shows.'; return; }
+    this.tfWrong = !/^\d{6}$/.test(code);
+    if (this.tfWrong) { this.tfError = null; goToFirstMistake(); return; }
     this.tfBusy = true;
     this.tfError = null;
     this.http.post<{ codes: string[] }>(`${environment.backendAPIURL}/me/two-factor/enable`, { code }, { context: skipGlobalErrorDialog() }).subscribe({

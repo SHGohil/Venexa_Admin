@@ -12,6 +12,7 @@ import { ClientPage } from 'src/app/shared/components/pager/pager.component';
 import { apiErrorText } from 'src/app/shared/utils/api-error';
 import { pageError } from 'src/app/shared/utils/page-error';
 import { isWrong, notBefore, notZero, onlyWhen, recheck } from 'src/app/shared/validators/related-fields';
+import { goToFirstMistake } from 'src/app/shared/utils/first-mistake';
 @Component({
   selector: 'app-pricing',
   templateUrl: './pricing.component.html',
@@ -149,6 +150,7 @@ export class PricingComponent implements OnInit {
   saveRule(): void {
     if (this.ruleForm.invalid) {
       this.ruleForm.markAllAsTouched();
+      goToFirstMistake();
       return;
     }
     const v = this.ruleForm.getRawValue();
@@ -231,6 +233,7 @@ export class PricingComponent implements OnInit {
   savePackage(): void {
     if (this.packageForm.invalid || !this.lineArray.length) {
       this.packageForm.markAllAsTouched();
+      goToFirstMistake();
       return;
     }
     const v = this.packageForm.getRawValue();

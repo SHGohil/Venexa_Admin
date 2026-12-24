@@ -8,6 +8,7 @@ import { PostponeDone, PostponePlan, PostponeRequest, PostponeService, moveWasRe
 import { ToastService } from 'src/app/shared/services/toast.service';
 import { localDay } from 'src/app/shared/utils/local-day';
 import { apiErrorText, apiRefusalText } from 'src/app/shared/utils/api-error';
+import { goToFirstMistake } from 'src/app/shared/utils/first-mistake';
 
 /**
  * "Move to another date…" on a booking (backlog T36): for someone who changes bookings directly (events.edit.direct). Someone whose
@@ -83,6 +84,7 @@ export class MoveBookingComponent {
     this.timeIds = [];
     this.movePlan = this.moveTasks = this.notifyCustomer = true;
     this.reason = '';
+    this.tried = false;
     this.plan = null;
     this.error = null;
     if (!this.venues.length) {
@@ -147,10 +149,15 @@ export class MoveBookingComponent {
     return this.plan?.instalments.filter(i => i.newDueDate !== i.dueDate).length ?? 0;
   }
 
+  /** The button was pressed without a reason: from then on the box says so. */
+  tried = false;
+  get reasonWrong(): boolean { return this.tried && !this.reason.trim(); }
+
   confirm(): void {
     this.error = null;
     if (!this.plan?.canMove || this.checking || this.saving) return;
-    if (!this.reason.trim()) { this.error = 'Say why the date is changing.'; return; }
+    this.tried = true;
+    if (this.reasonWrong) { goToFirstMistake(); return; }
     this.saving = true;
     this.api.move(this.eventId, this.body()).subscribe({
       next: answer => {

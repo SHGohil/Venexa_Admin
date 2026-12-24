@@ -1,6 +1,7 @@
 import { AfterViewInit, Directive, DoCheck, ElementRef, HostListener, Input, OnDestroy, OnInit, inject } from '@angular/core';
 import { FormGroupDirective, NgControl } from '@angular/forms';
 import { Subscription } from 'rxjs';
+import { goToFirstMistake } from '../utils/first-mistake';
 import { isWrong } from '../validators/related-fields';
 
 /* eslint-disable @angular-eslint/directive-selector -- these attach to markup every screen already has (the .ui-dd menus, role="tablist",
@@ -228,7 +229,7 @@ export class UiFieldA11yDirective implements DoCheck {
   }
 }
 
-/** A reactive form that is submitted with mistakes puts the cursor in the first field that is wrong. */
+/** A reactive form that is submitted with mistakes goes to the first field that is wrong. A Save outside the form calls the same helper. */
 @Directive({ selector: 'form[formGroup]', standalone: false })
 export class UiFocusInvalidDirective implements OnInit, OnDestroy {
   private host = inject(ElementRef<HTMLElement>).nativeElement as HTMLElement;
@@ -237,8 +238,7 @@ export class UiFocusInvalidDirective implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.sub = this.form.ngSubmit.subscribe(() => {
-      if (!this.form.invalid) return;
-      setTimeout(() => this.host.querySelector<HTMLElement>('[aria-invalid="true"], .ng-invalid.ng-touched:is(input, select, textarea)')?.focus());
+      if (this.form.invalid) goToFirstMistake(this.host);
     });
   }
 

@@ -87,4 +87,16 @@ describe('CancelBookingComponent refunding through the payment gateway', () => {
     component.confirm();
     backend.expectOne(r => r.method === 'POST' && r.url === url).flush({ ...record, refundedOnline: 12000, onlineRefundProblem: null });
   });
+
+  it('names the reason and the share kept when they are wrong, once the button was pressed, and sends nothing', () => {
+    component.percent = 120;
+    expect([component.reasonWrong, component.percentWrong]).toEqual([false, true]);
+    component.confirm();
+    expect([component.reasonWrong, component.percentWrong]).toEqual([true, true]);
+    backend.expectNone(r => r.method === 'POST');
+
+    component.reason = 'Changed venue';
+    component.percent = 10;
+    expect([component.reasonWrong, component.percentWrong]).toEqual([false, false]);
+  });
 });

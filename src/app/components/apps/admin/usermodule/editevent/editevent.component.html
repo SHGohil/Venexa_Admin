@@ -76,7 +76,7 @@
     <div class="ui-field">
       <label for="ee-eventEndDate">Last day</label>
       <input id="ee-eventEndDate" class="ui-input" type="date" formControlName="eventEndDate" [min]="form.controls.eventDate.value">
-      @if (form.errors?.['endBeforeStart']) {
+      @if (form.controls.eventEndDate.errors?.['before']) {
         <span class="ui-err">The last day cannot be before the first.</span>
       } @else {
         <span class="ui-help">Same as the first day for a one-day booking.</span>

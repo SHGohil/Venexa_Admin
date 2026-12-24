@@ -38,7 +38,7 @@ describe('MyAccountComponent two-step sign-in', () => {
 
     me.askPassword('setup');
     me.submitPassword();
-    expect(me.tfError).toContain('password');          // nothing typed
+    expect(me.tfWrong).withContext('nothing typed').toBeTrue();
     me.tfPassword = 'Secret#12345';
     me.submitPassword();
     const setup = backend.expectOne(`${api}/me/two-factor/setup`);
@@ -48,7 +48,7 @@ describe('MyAccountComponent two-step sign-in', () => {
 
     me.tfCode = '12';
     me.confirmCode();
-    expect(me.tfError).toContain('6 digits');
+    expect(me.tfWrong).withContext('2 digits, not 6').toBeTrue();
     me.tfCode = '123 456';
     me.confirmCode();
     const enable = backend.expectOne(`${api}/me/two-factor/enable`);

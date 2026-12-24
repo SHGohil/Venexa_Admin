@@ -14,6 +14,7 @@ import { ClientPage } from 'src/app/shared/components/pager/pager.component';
 import { apiErrorText } from 'src/app/shared/utils/api-error';
 import { Latest } from 'src/app/shared/utils/latest';
 import { pageError } from 'src/app/shared/utils/page-error';
+import { goToFirstMistake } from 'src/app/shared/utils/first-mistake';
 @Component({
   selector: 'app-messages',
   templateUrl: './messages.component.html',
@@ -174,6 +175,7 @@ export class MessagesComponent implements OnInit {
   saveTemplate(): void {
     if (this.templateForm.invalid || !this.editing) {
       this.templateForm.markAllAsTouched();
+      goToFirstMistake();
       return;
     }
     const v = this.templateForm.getRawValue();
@@ -202,6 +204,7 @@ export class MessagesComponent implements OnInit {
   saveSettings(): void {
     if (this.settingsForm.invalid) {
       this.settingsForm.markAllAsTouched();
+      goToFirstMistake();
       return;
     }
     const v = this.settingsForm.getRawValue();

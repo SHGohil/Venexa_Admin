@@ -16,6 +16,7 @@ import { ActivatedRoute } from '@angular/router';
 import { ClientPage } from 'src/app/shared/components/pager/pager.component';
 import { apiErrorText } from 'src/app/shared/utils/api-error';
 import { pageError } from 'src/app/shared/utils/page-error';
+import { goToFirstMistake } from 'src/app/shared/utils/first-mistake';
 @Component({
   selector: 'app-master-data',
   templateUrl: './master-data.component.html',
@@ -127,6 +128,7 @@ export class MasterDataComponent implements OnInit {
   save(): void {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
+      goToFirstMistake();
       return;
     }
     const v = this.form.getRawValue();

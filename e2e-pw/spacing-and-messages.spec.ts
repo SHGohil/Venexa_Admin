@@ -142,3 +142,21 @@ test('someone who opens a page their role does not allow is told so, and the sit
   await expect(toast).toContainText('You do not have access to “Invoices”');
   await expect(page).toHaveURL(/#\/calendar/);
 });
+
+test('the details of an event use the whole width of their card', async ({ page }) => {
+  const stamp = Date.now() % 100_000_000;
+  const { eventsId } = await bookFree(a, {
+    eventDate: `${iso(340 + stamp % 90)}T00:00:00`, personName: 'E2E Exec', guestName: `E2E Facts ${stamp}`, phonenumber: `96${String(stamp).padStart(8, '0')}`,
+    venueIds: '4', eventTypeId: 1, eventTimeIds: '2', eventStatusId: 2, eventFoodtypeId: 1, comment: 'e2e', guestCount: 200,
+  });
+  await signInQuick(page);
+  for (const width of [1920, 1440, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(`/#/operations/event/${eventsId}`);
+    const facts = page.locator('.oe-facts > div');
+    await expect(facts).toHaveCount(6);
+    const [card, last] = [await box(page.locator('.oe-facts')), await box(facts.last())];
+    expect(last.x + last.width, `${width} wide`).toBeLessThanOrEqual(card.x + card.width + 1);
+    if (width >= 1440) { expect(card.x + card.width - last.x - last.width, `left over at the right, ${width} wide`).toBeLessThanOrEqual(1); }
+  }
+});

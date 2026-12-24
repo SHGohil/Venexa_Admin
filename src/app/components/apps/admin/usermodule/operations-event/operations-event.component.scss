@@ -1,9 +1,10 @@
 :host { display: block; }
 
 // The booking strip
-.oe-summary { padding: var(--space-4, 1rem) var(--card-pad, 1.25rem); }
+.oe-summary { padding: var(--space-4, 1rem) var(--card-pad, 1.25rem); container: oe-summary / inline-size; }
 .oe-facts { margin: 0; display: flex; flex-wrap: wrap; gap: var(--space-3, .75rem) var(--space-6, 1.5rem); }
 .oe-facts > div { min-width: 0; }
+@container oe-summary (width >= 880px) { .oe-facts > div:not(:last-child) { flex-grow: 1; } }   // a wide card: the room that is left goes between the facts, not after the last one
 .oe-facts dt { font: 500 .75rem/1.2 var(--font-body, inherit); color: var(--text-2); margin-bottom: 4px; }
 .oe-facts dd { margin: 0; font-weight: var(--fw-semibold, 600); font-size: .875rem; overflow-wrap: anywhere; }
 .oe-note { margin: 0; }

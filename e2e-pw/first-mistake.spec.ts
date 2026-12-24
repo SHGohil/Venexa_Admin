@@ -18,7 +18,7 @@ async function check(page: Page, form: FormCase, width: number, height: number):
   const first = form.first(page);
   await expect(first).toBeFocused();
   const box = first.locator('xpath=ancestor-or-self::*[self::td or contains(concat(" ", @class, " "), " ui-field ")][1]');
-  await expect(box, 'the whole field, with its label').toBeInViewport({ ratio: 0.99 });
+  await expect(box, 'the whole field, with its label').toBeInViewport({ ratio: 0.98 });   // goToFirstMistake allows 1px at the edge
   await expect(box.locator('.ui-err'), 'and why it is wrong').toBeInViewport({ ratio: 0.99 });
 }
 

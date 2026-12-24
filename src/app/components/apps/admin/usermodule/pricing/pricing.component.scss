@@ -12,10 +12,15 @@
 .pr-line-name { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--space-2, 0.5rem); }
 .pr-line-terms { color: var(--text-2); font-size: 0.875rem; }
 .pr-days { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+// the package editor's lines: the item column takes the width the short boxes do not need; 18% must fit beside the arrow (UI-11)
 .pr-small { min-width: 5rem; }
+.pr-med { min-width: 7rem; }
+.pr-gst { min-width: 5.5rem; }
+.pr-item { width: 100%; }
+@media (min-width: 701px) { .pr-linetable th, .pr-linetable td { padding-inline: var(--space-2, 0.5rem); } }
 .pr-linetable td { vertical-align: middle; }
 .pr-linetable tr:has(.ui-err) td { vertical-align: top; }
-.pr-linetable td:has(.pr-cell) { align-items: baseline; }   // as a card on a phone: the label beside the box, not beside its message
+.pr-linetable td:not(.ui-td-stack):has(.pr-cell) { align-items: baseline; }   // as a card on a phone: the label beside the box, not beside its message
 .pr-cell { display: grid; gap: var(--label-gap, 0.4rem); flex: 1 1 auto; min-width: 0; }
 
 .pr-actions {

@@ -191,27 +191,26 @@
 
       <div class="ui-table-wrap">
         <table class="ui-table pr-linetable" formArrayName="lines">
-          <thead><tr><th>Rate card item</th><th>Description</th><th>Qty</th><th>Per guest</th><th>Price (₹)</th><th>Disc %</th><th>GST</th><th></th></tr></thead>
+          <thead><tr><th class="pr-item">Item and description</th><th>Qty</th><th>Per guest</th><th>Price (₹)</th><th>Disc %</th><th>GST</th><th></th></tr></thead>
           <tbody>
             @for (line of lineArray.controls; track line; let i = $index) {
               <tr [formGroupName]="i">
-                <td data-label="Rate card item">
+                <td class="ui-td-stack" data-label="Item and description"><div class="pr-cell">
                   <select class="ui-select" [attr.aria-label]="'Rate card item of line ' + (i + 1)" [value]="line.value.rateItemId ?? ''" (change)="linkItem(i, $any($event.target).value)">
                     <option value="">None (own price)</option>
                     @for (item of items; track item.rateItemId) { <option [value]="item.rateItemId" [selected]="item.rateItemId === line.value.rateItemId">{{ item.name }}</option> }
                   </select>
-                </td>
-                <td data-label="Description"><div class="pr-cell"><input class="ui-input" formControlName="description" maxlength="300" [attr.aria-label]="'Description of line ' + (i + 1)" aria-required="true">
+                  <input class="ui-input" formControlName="description" maxlength="300" placeholder="Description" [attr.aria-label]="'Description of line ' + (i + 1)" aria-required="true">
                   @if (wrong(line.get('description'))) { <span class="ui-err">Describe the line.</span> }</div></td>
                 <td data-label="Qty"><div class="pr-cell"><input class="ui-input pr-small" type="number" min="0" step="any" formControlName="quantity" [attr.aria-label]="'Quantity of line ' + (i + 1)" aria-required="true">
                   @if (wrong(line.get('quantity'))) { <span class="ui-err">Above 0.</span> }</div></td>
                 <td data-label="Per guest"><input type="checkbox" formControlName="perGuest" [attr.aria-label]="'Per guest, line ' + (i + 1)"></td>
-                <td data-label="Price"><div class="pr-cell"><input class="ui-input pr-small" type="number" min="0" step="0.01" formControlName="unitPrice" [attr.aria-label]="'Price of line ' + (i + 1)" aria-required="true">
+                <td data-label="Price"><div class="pr-cell"><input class="ui-input pr-med" type="number" min="0" step="0.01" formControlName="unitPrice" [attr.aria-label]="'Price of line ' + (i + 1)" aria-required="true">
                   @if (wrong(line.get('unitPrice'))) { <span class="ui-err">0 or more.</span> }</div></td>
                 <td data-label="Disc %"><div class="pr-cell"><input class="ui-input pr-small" type="number" min="0" max="100" step="any" formControlName="discountPercent" [attr.aria-label]="'Discount of line ' + (i + 1)">
                   @if (wrong(line.get('discountPercent'))) { <span class="ui-err">0 to 100.</span> }</div></td>
                 <td data-label="GST">
-                  <select class="ui-select" formControlName="gstRate" [attr.aria-label]="'GST of line ' + (i + 1)">
+                  <select class="ui-select pr-gst" formControlName="gstRate" [attr.aria-label]="'GST of line ' + (i + 1)">
                     @for (r of gstRates; track r) { <option [ngValue]="r">{{ r }}%</option> }
                   </select>
                 </td>

@@ -42,6 +42,18 @@ test('the open settings tab and the chosen month are in sight on a phone and a t
   expect(await slides(page), 'the filters are no wider than the phone').toBeLessThanOrEqual(0);
 });
 
+test('the menu shows the open page after a refresh, and marks only that one', async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await signInQuick(page);
+  const current = page.locator('.ui-sidebar [aria-current="page"]');
+  for (const [path, title] of [['/settings/audit', 'Access Log'], ['/settings/specials', 'Special Dates'], ['/payments/received', 'Money received'], ['/payments', 'Payments']]) {
+    await open(page, path);
+    await page.reload();
+    await expect(current).toHaveText([title]);
+    await whole(current, '.ui-sidebar');
+  }
+});
+
 test('the page path in the header does not run into itself on a tablet', async ({ page }) => {
   await signInQuick(page);
   for (const width of [641, 768, 1024]) {

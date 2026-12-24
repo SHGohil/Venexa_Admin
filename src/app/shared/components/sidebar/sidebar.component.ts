@@ -1,10 +1,11 @@
-import { Component, ViewEncapsulation, HostListener, ChangeDetectionStrategy, inject } from '@angular/core';
+import { Component, ElementRef, Injector, ViewEncapsulation, HostListener, ChangeDetectionStrategy, afterNextRender, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router } from '@angular/router';
 import { Menu, NavService } from '../../services/nav.service';
 import { LayoutService } from '../../services/layout.service';
 import { PermissionService } from '../../services/permission.service';
 import { PrototypeSkinService } from '../../services/prototype-skin.service';
+import { bringIntoView } from '../../utils/bring-into-view';
 
 /** One heading of NavService's menu and the items under it (the sidebar shows each as a collapsible group). */
 export interface NavGroup { key: string; label: string; items: Menu[]; }
@@ -38,6 +39,8 @@ export class SidebarComponent {
   groups: NavGroup[] = [];
   /** The menu item of the page on screen. */
   current?: Menu;
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  private readonly injector = inject(Injector);
   /** Groups opened or closed by hand; otherwise the group holding the current page is open. */
   private openState = new Map<string, boolean>();
   userName = '';
@@ -66,13 +69,13 @@ export class SidebarComponent {
       .subscribe(menuItems => {
         this.menuItems = menuItems;
         this.buildGroups(menuItems);
-        this.current = this.navServices.itemFor(this.router.url);
+        this.showCurrent();
       });
 
     this.router.events
       .pipe(takeUntilDestroyed())
       .subscribe((event) => {
-        if (event instanceof NavigationEnd) { this.current = this.navServices.itemFor(this.router.url); }
+        if (event instanceof NavigationEnd) { this.showCurrent(); }
         const menuItems = this.menuItems;
         if (menuItems && event instanceof NavigationEnd) {
           menuItems.filter(items => {
@@ -117,9 +120,23 @@ export class SidebarComponent {
     const set = this.openState.get(group.key);
     if (set !== undefined) { return set; }
     // open by default: the group holding the current page; on a page outside every group (the dashboard), the first group
-    const url = this.router.url.split(/[?#]/)[0];
-    const holder = this.groups.find(g => g.items.some(i => i.path && url.startsWith(i.path)));
+    const holder = this.groups.find(g => g.items.includes(this.current!));
     return holder ? holder === group : group === this.groups[0];
+  }
+
+  /** Marks the item of the page on screen, and scrolls the menu to it when it is out of sight (after a refresh, or from a link). */
+  private showCurrent() {
+    this.current = this.navServices.itemFor(this.router.url);
+    afterNextRender(() => {
+      const menu = this.host.querySelector<HTMLElement>('.ui-sidebar');
+      if (!menu) { return; }
+      // its group may still be opening, and another closing: wait for that, or the place is wrong
+      const moving = menu.getAnimations({ subtree: true }).filter(a => (a as CSSTransition).transitionProperty === 'grid-template-rows');
+      void Promise.allSettled(moving.map(a => a.finished)).then(() => {
+        const link = menu.querySelector<HTMLElement>('[aria-current="page"]');
+        if (link) { bringIntoView(menu, link, 'down'); }
+      });
+    }, { injector: this.injector });
   }
 
   toggleGroup(group: NavGroup) {

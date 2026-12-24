@@ -550,6 +550,9 @@ html.vx-luxe .swal2-styled.swal2-confirm.ui-swal-danger:hover { background: var(
 html.vx-luxe .swal2-styled.swal2-cancel { background: var(--surface) !important; color: var(--text); border: 1px solid var(--border-strong); }
 html.vx-luxe .swal2-styled.swal2-cancel:hover { background: var(--hover) !important; background-image: none; }
 html.vx-luxe .swal2-styled:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+/* every box in a question has a label (inputLabel), the same as a field on a form: example text inside the box goes when typing starts (UI-32) */
+html.vx-luxe .swal2-input-label { justify-content: flex-start; margin: 18px 0 0; font: var(--type-label); color: var(--text); text-align: left; }
+html.vx-luxe .swal2-input-label + :is(.swal2-input, .swal2-textarea, .swal2-select) { margin-top: 6px; }
 html.vx-luxe .swal2-input, html.vx-luxe .swal2-textarea, html.vx-luxe .swal2-select {
   margin: 14px 0 0; width: 100%; height: var(--control-h); border: 1px solid var(--control-border); border-radius: var(--radius-control);
   font: var(--type-body); color: var(--text); background: var(--surface); box-shadow: none;

@@ -99,7 +99,7 @@ export class EventDocumentsComponent implements OnInit {
   }
 
   voidIt(a: AgreementRow): void {
-    Swal.fire({ title: 'Void this agreement?', text: 'It stays on record but can no longer be signed. Say why.', input: 'text', inputAttributes: { maxlength: '300' }, icon: 'warning', showCancelButton: true, confirmButtonText: 'Void it', cancelButtonText: 'Keep it', customClass: { confirmButton: 'ui-swal-danger' },
+    Swal.fire({ title: 'Void this agreement?', text: 'It stays on record but can no longer be signed.', input: 'text', inputLabel: 'Reason for voiding', inputAttributes: { maxlength: '300' }, icon: 'warning', showCancelButton: true, confirmButtonText: 'Void it', cancelButtonText: 'Keep it', customClass: { confirmButton: 'ui-swal-danger' },
       inputValidator: v => (v && v.trim() ? null : 'A reason is needed') }).then(r => {
       if (!r.isConfirmed) { return; }
       this.docs.voidAgreement(a.agreementId, String(r.value).trim()).subscribe({ next: () => { this.toast.success('Voided', 'You can write a new agreement now.'); this.load(); }, error: e => this.fail(e, 'The agreement could not be voided.') });
@@ -107,7 +107,7 @@ export class EventDocumentsComponent implements OnInit {
   }
 
   recordSigned(a: AgreementRow): void {
-    Swal.fire({ title: 'A signed paper copy is on file', text: 'Type the name of the person who signed.', input: 'text', inputAttributes: { maxlength: '100' }, showCancelButton: true, confirmButtonText: 'Record as signed',
+    Swal.fire({ title: 'A signed paper copy is on file', text: 'The agreement is then marked as signed.', input: 'text', inputLabel: 'Name of the person who signed', inputAttributes: { maxlength: '100' }, showCancelButton: true, confirmButtonText: 'Record as signed',
       inputValidator: v => (v && v.trim().length >= 2 ? null : 'Enter the name (2 characters or more)') }).then(r => {
       if (!r.isConfirmed) { return; }
       this.docs.recordSignature(a.agreementId, String(r.value).trim()).subscribe({ next: () => { this.toast.success('Recorded', 'The agreement is marked as signed.'); this.load(); }, error: e => this.fail(e, 'The signature could not be recorded.') });

@@ -98,7 +98,7 @@ export class InvoiceViewComponent implements OnInit, OnDestroy {
       text: 'The number stays on record as cancelled. Tell us why, then issue a corrected invoice from the quote.'
         + (this.invoice!.irn ? ' Cancel its IRN on the IRP too: the IRP allows it only within 24 hours of registering.' : ''),
       input: 'text',
-      inputPlaceholder: 'Reason for cancelling',
+      inputLabel: 'Reason for cancelling',
       inputAttributes: { maxlength: '500' },
       showCancelButton: true,
       confirmButtonText: 'Cancel invoice',

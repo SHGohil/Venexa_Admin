@@ -184,6 +184,7 @@ export class FunctionSheetEditorComponent implements OnInit, HasUnsavedChanges {
       text: first ? 'The team is told, and this version is kept exactly as it is now.' : 'Say what changed since the last version, so the team knows what to look for.',
       willOpen: () => this.remindOfContact(),
       input: first ? undefined : 'text',
+      inputLabel: 'What changed',
       inputPlaceholder: 'For example: main course changed, 40 more guests',
       inputAttributes: { maxlength: '500' },
       showCancelButton: true,

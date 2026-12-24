@@ -427,7 +427,7 @@ export class PaymentLedgerComponent implements OnInit {
       title: 'Reverse this entry?',
       text: `${this.kindLabel(row.kind)} of ${rupees(row.amount)}. It stays on record, marked reversed, and stops counting.`,
       input: 'text',
-      inputPlaceholder: 'Reason',
+      inputLabel: 'Reason for reversing',
       inputAttributes: { maxlength: '500' },
       showCancelButton: true,
       confirmButtonText: 'Reverse entry',

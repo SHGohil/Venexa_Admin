@@ -60,3 +60,71 @@ test('every question that asks for words has a label above its box (UI-32)', asy
   await expect(page.locator('.swal2-popup')).toHaveCount(0);
   await labelled(page, page.getByRole('button', { name: /^Issue/ }).first(), 'What changed');
 });
+
+test.describe('the cursor goes to the next step (UI-37)', () => {
+  test('on the sign-in page', async ({ page }) => {
+    const user = `e2e_cursor_${unique()}`;
+    await a.post('/Users', { userName: user, password: PASSWORD, email: `${user}@tests.invalid`, roleId: 2 });
+    await page.goto('/#/auth/login');
+    await page.getByLabel('Username or email').fill(user);
+    await page.getByLabel('Password', { exact: true }).fill('not the one');
+
+    // pressed, the button keeps the cursor while the server answers: a button that is switched off loses it
+    let answer = (): void => undefined;
+    const asked = new Promise<void>(resolve => { answer = resolve; });
+    await page.route('**/api/Login', async route => { await asked; await route.continue(); });
+    const signIn = page.locator('.lg-submit');
+    await signIn.click();
+    await expect(signIn).toHaveText(/Signing in/);
+    await expect(signIn).toBeFocused();
+    await expect(signIn).toHaveAttribute('aria-disabled', 'true');
+    answer();
+    await expect(page.getByRole('alert')).toBeVisible();
+    await expect(page.getByLabel('Password', { exact: true })).toBeFocused();
+    await page.keyboard.type('x');
+    await expect(page.getByLabel('Password', { exact: true }), 'what was typed is replaced').toHaveValue('x');
+
+    await page.getByRole('button', { name: 'Forgot password?' }).click();
+    await expect(page.locator('#resetLogin')).toBeFocused();
+    await page.getByRole('button', { name: 'Send me a code' }).click();
+    await expect(page.locator('#resetCode')).toBeFocused();
+    await page.locator('#resetCode').fill('000000');
+    await page.locator('#newPassword').fill('a long phrase 77');
+    await page.locator('#confirmPassword').fill('a long phrase 78');
+    await page.getByRole('button', { name: 'Set new password' }).click();
+    await expect(page.locator('#confirmPassword'), 'the two are not the same').toBeFocused();
+    await page.locator('#confirmPassword').fill('a long phrase 77');
+    await page.getByRole('button', { name: 'Set new password' }).click();
+    await expect(page.locator('#resetCode'), 'a wrong code').toBeFocused();
+    await page.getByRole('button', { name: 'Back to sign in' }).click();
+    await expect(page.getByLabel('Password', { exact: true })).toBeFocused();
+  });
+
+  test('on the customer\'s page', async ({ page }) => {
+    await a.post('/Settings/portal', { enabled: true, advancePercent: 25 });
+    const { eventsId } = await booking(1);
+    await sentQuote(eventsId);
+    const link = await a.post('/PortalLinks', { eventsId, days: 30 });
+    await page.goto(`/#/portal/${link.token}`);
+
+    const ask = page.getByRole('button', { name: 'Ask for changes' });
+    const decline = page.getByRole('button', { name: 'Decline this quote' });
+    for (const button of [ask, decline]) {
+      await button.click();
+      await expect(page.locator('#ptRespondMessage')).toBeFocused();
+      await page.getByRole('button', { name: 'Back', exact: true }).click();
+      await expect(button).toBeFocused();
+    }
+
+    await ask.click();
+    await page.keyboard.type('Fewer guests');
+    await page.locator('#ptRespondName').fill('Asha Rao');
+    await page.getByRole('button', { name: 'Send to the venue' }).click();
+    await expect(page.getByText('You asked for changes on')).toBeFocused();
+
+    await page.locator('#ptAcceptName').fill('Asha Rao');
+    await page.locator('#ptAcceptForm').getByRole('checkbox').check();
+    await page.getByRole('button', { name: 'Accept quote' }).click();
+    await expect(page.getByText('Accepted by Asha Rao')).toBeFocused();
+  });
+});

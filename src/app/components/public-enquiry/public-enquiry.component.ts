@@ -7,6 +7,7 @@ import { FormBuilder, Validators } from '@angular/forms';
 import { PublicAvailability, PublicDay, PublicEnquiryService, PublicInfo, PublicSlot, PublicVenue } from 'src/app/shared/services/public-enquiry.service';
 import { guestErrorText } from 'src/app/shared/utils/api-error';
 import { Latest } from 'src/app/shared/utils/latest';
+import { putCursor } from 'src/app/shared/utils/put-cursor';
 
 function pad(n: number): string { return String(n).padStart(2, '0'); }
 
@@ -215,6 +216,7 @@ export class PublicEnquiryComponent implements OnInit {
   }
 
   send(): void {
+    if (this.sending) { return; }
     this.error = null;
     if (!this.venue || !this.date || !this.slotIds.length) {
       this.error = 'Please choose a venue, a date and at least one time.';
@@ -256,6 +258,7 @@ export class PublicEnquiryComponent implements OnInit {
           this.error = 'Sorry, that did not go through. Please wait a few seconds and send it again.';
         } else {
           this.done = { reference: result.reference };
+          putCursor('#peDone');
           this.loadToken();
         }
         this.cdr.markForCheck();

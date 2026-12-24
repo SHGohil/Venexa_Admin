@@ -183,7 +183,7 @@
         @if (q.notes) { <p class="pt-notes">{{ q.notes }}</p> }
 
         @if (q.acceptedAt) {
-          <p class="ui-note pt-ok" role="status">Accepted{{ q.acceptedName ? ' by ' + q.acceptedName : '' }} on {{ q.acceptedAt | date:'dd MMM yyyy, h:mm a' }}.</p>
+          <p class="ui-note pt-ok" id="ptQuoteAnswer" tabindex="-1" role="status">Accepted{{ q.acceptedName ? ' by ' + q.acceptedName : '' }} on {{ q.acceptedAt | date:'dd MMM yyyy, h:mm a' }}.</p>
         } @else if (q.canAccept) {
           <form class="pt-form" id="ptAcceptForm" (ngSubmit)="accept()" aria-labelledby="ptAcceptTitle">
             <h3 id="ptAcceptTitle">Accept this quote</h3>
@@ -201,17 +201,17 @@
               @if (wrong('accept').agree; as why) { <span class="ui-err" id="ptAcceptAgreeWhy">{{ why }}</span> }
             </div>
             @if (acceptError) { <div class="ui-note ui-danger pt-error" role="alert">{{ acceptError }}</div> }
-            <button type="submit" class="ui-btn ui-btn-primary pt-go" [disabled]="accepting">{{ accepting ? 'Saving…' : 'Accept quote' }}</button>
+            <button type="submit" class="ui-btn ui-btn-primary pt-go" [attr.aria-disabled]="accepting ? 'true' : null">{{ accepting ? 'Saving…' : 'Accept quote' }}</button>
             <p class="pt-fine">Your typed name, the time, your connection's address and this quote's version are recorded. To change anything, contact us before accepting.</p>
           </form>
         } @else if (q.status === 'Rejected') {
-          <p class="ui-note pt-info" role="status">This quote was declined{{ q.answer?.kind === 'decline' ? ' on ' + (q.answer!.at | date:'dd MMM yyyy') : '' }}. If you would like a new one, please contact us.</p>
+          <p class="ui-note pt-info" id="ptQuoteAnswer" tabindex="-1" role="status">This quote was declined{{ q.answer?.kind === 'decline' ? ' on ' + (q.answer!.at | date:'dd MMM yyyy') : '' }}. If you would like a new one, please contact us.</p>
         } @else {
           <p class="ui-note pt-info">This quote can no longer be accepted online. Please contact us.</p>
         }
 
         @if (q.answer?.kind === 'changes' && q.status !== 'Rejected' && !q.acceptedAt) {
-          <p class="ui-note pt-info pt-answer" role="status">
+          <p class="ui-note pt-info pt-answer" id="ptQuoteAnswer" tabindex="-1" role="status">
             You asked for changes on {{ q.answer!.at | date:'dd MMM yyyy, h:mm a' }}: “{{ q.answer!.message }}” We will send you a revised quote.
           </p>
         }
@@ -222,9 +222,9 @@
             @if (!respondKind) {
               <p class="pt-respond-ask">Not quite right?</p>
               <div class="pt-respond-btns">
-                <button type="button" class="ui-btn" (click)="openRespond('changes')">Ask for changes</button>
+                <button type="button" class="ui-btn" id="ptAskChanges" (click)="openRespond('changes')">Ask for changes</button>
                 @if (q.canAccept) {
-                  <button type="button" class="ui-btn ui-btn-ghost" (click)="openRespond('decline')">Decline this quote</button>
+                  <button type="button" class="ui-btn ui-btn-ghost" id="ptDecline" (click)="openRespond('decline')">Decline this quote</button>
                 }
               </div>
             } @else {
@@ -242,8 +242,8 @@
                 </div>
                 @if (respondError) { <div class="ui-note ui-danger pt-error" role="alert">{{ respondError }}</div> }
                 <div class="pt-respond-btns">
-                  <button type="submit" class="ui-btn ui-btn-primary" [disabled]="responding">{{ responding ? 'Sending…' : (respondKind === 'changes' ? 'Send to the venue' : 'Decline the quote') }}</button>
-                  <button type="button" class="ui-btn ui-btn-ghost" (click)="respondKind = null" [disabled]="responding">Back</button>
+                  <button type="submit" class="ui-btn ui-btn-primary" [attr.aria-disabled]="responding ? 'true' : null">{{ responding ? 'Sending…' : (respondKind === 'changes' ? 'Send to the venue' : 'Decline the quote') }}</button>
+                  <button type="button" class="ui-btn ui-btn-ghost" (click)="closeRespond()" [attr.aria-disabled]="responding ? 'true' : null">Back</button>
                 </div>
                 @if (respondKind === 'decline') {
                   <p class="pt-fine">Once declined, this quote can no longer be accepted; the venue can send you a new one.</p>
@@ -271,7 +271,7 @@
         </header>
         <div class="pt-agreement" tabindex="0" aria-label="Agreement text">{{ ag.body }}</div>
         @if (ag.status === 'Signed') {
-          <p class="ui-note pt-ok" role="status">Signed by {{ ag.signedName }} on {{ ag.signedAt | date:'dd MMM yyyy, h:mm a' }}. Thank you.</p>
+          <p class="ui-note pt-ok" id="ptSignAnswer" tabindex="-1" role="status">Signed by {{ ag.signedName }} on {{ ag.signedAt | date:'dd MMM yyyy, h:mm a' }}. Thank you.</p>
           @if (ag.fingerprint) { <p class="pt-fine">Record of the exact text signed: <code>{{ ag.fingerprint.slice(0, 16) }}…</code></p> }
         } @else {
           <form class="pt-form" id="ptSignForm" (ngSubmit)="sign()" aria-labelledby="ptSignTitle">
@@ -290,7 +290,7 @@
               @if (wrong('sign').agree; as why) { <span class="ui-err" id="ptSignAgreeWhy">{{ why }}</span> }
             </div>
             @if (signError) { <div class="ui-note ui-danger pt-error" role="alert">{{ signError }}</div> }
-            <button type="submit" class="ui-btn ui-btn-primary pt-go" [disabled]="signing">{{ signing ? 'Saving…' : 'Sign agreement' }}</button>
+            <button type="submit" class="ui-btn ui-btn-primary pt-go" [attr.aria-disabled]="signing ? 'true' : null">{{ signing ? 'Saving…' : 'Sign agreement' }}</button>
             <p class="pt-fine">Your typed name, the time and your connection's address are recorded with a fingerprint of the exact text.</p>
           </form>
         }
@@ -317,7 +317,7 @@
         <p class="pt-fine">Paid so far counts what we have received, less any refund; a security deposit is held separately and is not counted here.</p>
 
         @if (lastPaid) {
-          <div class="pt-receipt" role="status">
+          <div class="pt-receipt" id="ptPaid" tabindex="-1" role="status">
             <span class="pt-receipt-mark" aria-hidden="true">
               <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
             </span>
@@ -351,7 +351,7 @@
               <div class="pt-pay">
                 <input id="ptAmount" class="ui-input" type="number" name="amount" [(ngModel)]="amount" min="1" [max]="view.money.balance" step="0.01" inputmode="decimal" aria-required="true" [attr.aria-invalid]="wrong('pay').amount ? 'true' : null" [attr.aria-describedby]="wrong('pay').amount ? 'ptAmountWhy ptAmountHelp' : 'ptAmountHelp'">
                 @if (wrong('pay').amount; as why) { <span class="ui-err" id="ptAmountWhy">{{ why }}</span> }
-                <button type="button" class="ui-btn ui-btn-primary pt-go" (click)="pay()" [disabled]="!canStartPayment">{{ paying ? 'Please wait…' : 'Pay now' }}</button>
+                <button type="button" class="ui-btn ui-btn-primary pt-go" (click)="pay()" [attr.aria-disabled]="canStartPayment ? null : 'true'">{{ paying ? 'Please wait…' : 'Pay now' }}</button>
               </div>
             </div>
             <span class="pt-fine" id="ptAmountHelp">Up to ₹{{ view.money.balance | number:'1.2-2' }}. UPI, cards and net banking. Your card or bank details never reach us.</span>
@@ -472,7 +472,7 @@
       @if (view.messagesOn !== null) {
         <div class="pt-messages">
           <p>WhatsApp updates about this booking: <b>{{ view.messagesOn ? 'on' : 'off' }}</b></p>
-          <button type="button" class="ui-btn" (click)="setMessages(!view.messagesOn)" [disabled]="changingMessages">
+          <button type="button" class="ui-btn" (click)="setMessages(!view.messagesOn)" [attr.aria-disabled]="changingMessages ? 'true' : null">
             {{ changingMessages ? 'Saving…' : (view.messagesOn ? 'Stop WhatsApp updates' : 'Turn WhatsApp updates on') }}
           </button>
         </div>

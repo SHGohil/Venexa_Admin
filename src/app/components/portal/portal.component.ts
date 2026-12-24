@@ -8,6 +8,7 @@ import { PortalOrder, PortalService, PortalView, PublicNotice } from 'src/app/sh
 import { telHref, waHref } from 'src/app/shared/utils/phone-links';
 import { guestErrorText } from 'src/app/shared/utils/api-error';
 import { goToFirstMistake } from 'src/app/shared/utils/first-mistake';
+import { putCursor } from 'src/app/shared/utils/put-cursor';
 
 declare const Razorpay: any;
 
@@ -104,6 +105,7 @@ export class PortalComponent implements OnInit, OnDestroy {
   dismissPaid(): void {
     this.lastPaid = null;
     try { sessionStorage.removeItem(this.paidKey); } catch { /* nothing to forget */ }
+    putCursor('#pt-payments');   // the button went with the card
   }
 
   /**
@@ -184,7 +186,8 @@ export class PortalComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void { this.stopPolling(); }
 
-  load(): void {
+  /** `cursor`: where the keyboard goes once the page shows what the customer's answer changed. */
+  load(cursor?: string): void {
     this.loadFailed = false;
     this.api.view(this.token).subscribe({
       next: v => {
@@ -192,6 +195,7 @@ export class PortalComponent implements OnInit, OnDestroy {
         this.loading = false;
         this.amount = v.suggestedAmount;
         this.cdr.markForCheck();
+        if (cursor) { putCursor(cursor); }
       },
       // A refresh after accepting, signing or paying that fails once keeps the page as it was: only a first load that fails
       // means the link cannot be used ("This page is not available" replaced a page the customer had just paid on).
@@ -369,7 +373,7 @@ export class PortalComponent implements OnInit, OnDestroy {
     if (!this.complete('accept', 'ptAcceptForm')) { return; }
     this.accepting = true;
     this.api.accept(this.token, this.view.quote.quoteId, this.acceptName.trim()).subscribe({
-      next: () => { this.accepting = false; this.load(); },
+      next: () => { this.accepting = false; this.load('#ptQuoteAnswer'); },
       error: e => { this.accepting = false; this.acceptError = guestErrorText(e, 'We could not record your acceptance. Please try again.'); this.cdr.markForCheck(); },
     });
   }
@@ -379,6 +383,14 @@ export class PortalComponent implements OnInit, OnDestroy {
     this.respondError = null;
     this.tried.delete('respond');
     if (!this.respondName && this.acceptName) { this.respondName = this.acceptName; }
+    putCursor('#ptRespondMessage');
+  }
+
+  /** Back: to the button that opened the form. */
+  closeRespond(): void {
+    if (this.responding) { return; }
+    putCursor(this.respondKind === 'decline' ? '#ptDecline' : '#ptAskChanges');
+    this.respondKind = null;
   }
 
   respond(): void {
@@ -388,7 +400,7 @@ export class PortalComponent implements OnInit, OnDestroy {
     if (!this.complete('respond', 'ptRespondForm')) { return; }
     this.responding = true;
     this.api.respond(this.token, q.quoteId, this.respondKind, this.respondName.trim(), this.respondMessage.trim()).subscribe({
-      next: () => { this.responding = false; this.respondKind = null; this.respondMessage = ''; this.load(); },
+      next: () => { this.responding = false; this.respondKind = null; this.respondMessage = ''; this.load('#ptQuoteAnswer'); },
       error: e => { this.responding = false; this.respondError = guestErrorText(e, 'We could not send your answer. Please try again.'); this.cdr.markForCheck(); },
     });
   }
@@ -407,7 +419,7 @@ export class PortalComponent implements OnInit, OnDestroy {
     if (!this.complete('sign', 'ptSignForm')) { return; }
     this.signing = true;
     this.api.sign(this.token, agreement.agreementId, this.signName.trim()).subscribe({
-      next: () => { this.signing = false; this.load(); },
+      next: () => { this.signing = false; this.load('#ptSignAnswer'); },
       error: e => { this.signing = false; this.signError = guestErrorText(e, 'We could not record your signature. Please try again.'); this.cdr.markForCheck(); },
     });
   }
@@ -477,12 +489,13 @@ export class PortalComponent implements OnInit, OnDestroy {
         next: a => {
           if (a.status === 'Paid') {
             this.stopPolling();
+            const paidHere = this.paying;   // not an earlier payment, asked about again after a reload
             this.paying = false;
             this.awaitingBank = false;
             this.rememberAttempt(null);
             this.payMessage = null;
             this.rememberPaid(a.amount ?? this.amount ?? 0);
-            this.load();
+            this.load(paidHere ? '#ptPaid' : undefined);
           } else if (a.status === 'Failed') {
             this.stopPolling();
             this.paying = false;

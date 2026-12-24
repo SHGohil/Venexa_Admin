@@ -9,6 +9,7 @@ import { PermissionService } from '../../shared/services/permission.service';
 import { safeReturnUrl } from '../../shared/services/session.service';
 import { PrototypeSkinService } from '../../shared/services/prototype-skin.service';
 import { SERVER_FAULT, apiErrorText, apiRefusalText, technicalReason } from 'src/app/shared/utils/api-error';
+import { putCursor } from 'src/app/shared/utils/put-cursor';
 import { environment } from 'src/environments/environment';
 
 /** Which card the page shows: signing in, asking for a reset code, using it, or choosing your own password after an administrator set it. */
@@ -83,6 +84,7 @@ export class LoginComponent {
   }
 
   login() {
+      if (this.busy) { return; }
       const user = {
         email: this.loginForm.value["email"],
         password: this.loginForm.value["password"],
@@ -100,6 +102,7 @@ export class LoginComponent {
           this.useRecovery = false;
           this.notice = null;
           this.mode = 'code';
+          putCursor('#twoFactorCode');
           return;
         }
         this.afterSignIn(apidata, user);
@@ -108,17 +111,35 @@ export class LoginComponent {
          this.busy = false;
          // R-41: said on the card, beside the fields, like the forgot-password refusals (a pop-up had to be dismissed first)
          this.signInError = LoginComponent.signInRefusal(error);
+         // refused for what was typed: ready to type it again. After a fault of the server the cursor stays on the button, to try again.
+         if (error.status === 400 || error.status === 401) { this.retypePassword(); }
       })
+  }
+
+  /** The cursor in the password box with what was typed selected, so that typing replaces it. */
+  private retypePassword() {
+    putCursor('#password');
+    setTimeout(() => document.querySelector<HTMLInputElement>('#password')?.select());
+  }
+
+  /** "Lost your phone? Use a recovery code", and back: the box is another one. */
+  switchCodeKind() {
+    this.useRecovery = !this.useRecovery;
+    this.twoFactorCode = '';
+    this.notice = null;
+    putCursor('#twoFactorCode');
   }
 
   /** Sends the authenticator (or recovery) code; signs in on success, or says why not and, after the last try, goes back. */
   sendCode() {
+    if (this.busy) { return; }
     const challenge = this.challenge;
     if (!challenge) { this.backToSignIn(); return; }
     const code = this.twoFactorCode.trim();
     if (!code || (!this.useRecovery && !/^\d{6}$/.test(code.replace(/\s/g, '')))) {
       this.notice = this.useRecovery ? 'Type one of your recovery codes.' : 'Type the 6 digits your authenticator app shows.';
       this.noticeIsError = true;
+      putCursor('#twoFactorCode');
       return;
     }
     this.busy = true;
@@ -138,6 +159,7 @@ export class LoginComponent {
         this.notice = text;
         this.noticeIsError = true;
         this.twoFactorCode = '';
+        putCursor('#twoFactorCode');
       },
     });
   }
@@ -152,6 +174,7 @@ export class LoginComponent {
       this.chooseForm.reset();
       this.notice = null;
       this.mode = 'choose';
+      putCursor('#chooseNew');
       return;
     }
 
@@ -194,6 +217,7 @@ export class LoginComponent {
     this.mode = 'forgot';
     this.resetLogin = this.loginForm.value['email'] ?? '';
     this.notice = null;
+    putCursor('#resetLogin');
   }
 
   backToSignIn(message: string | null = null) {
@@ -203,13 +227,16 @@ export class LoginComponent {
     this.notice = message;
     this.noticeIsError = false;
     this.resetForm.reset();
+    putCursor(this.loginForm.value['email'] ? '#password' : '#email');
   }
 
   requestCode() {
+    if (this.busy) { return; }
     const login = (this.resetLogin ?? '').trim();
     if (!login) {
       this.notice = 'Enter your username or email address.';
       this.noticeIsError = true;
+      putCursor('#resetLogin');
       return;
     }
     this.busy = true;
@@ -221,6 +248,7 @@ export class LoginComponent {
         this.mode = 'reset';
         this.notice = r?.message ?? 'If that account exists and has an email address, a code is on its way.';
         this.noticeIsError = false;
+        putCursor('#resetCode');
       },
       error: (e: HttpErrorResponse) => {
         this.busy = false;
@@ -244,8 +272,10 @@ export class LoginComponent {
   choosePassword() {
     const pending = this.pending;
     if (!pending) { this.backToSignIn(); return; }
+    if (this.busy) { return; }
     if (this.chooseForm.invalid || this.choiceDiffers) {
       this.chooseForm.markAllAsTouched();
+      if (this.chooseForm.valid) { putCursor('#chooseConfirm'); }
       return;
     }
     const chosen: string = this.chooseForm.value.newPassword;
@@ -256,19 +286,23 @@ export class LoginComponent {
         this.pending = null;
         this.loginForm.patchValue({ email: pending.login, password: chosen });
         this.mode = 'signin';
+        this.busy = false;
         this.login();
       },
       error: (e: HttpErrorResponse) => {
         this.busy = false;
         this.notice = apiErrorText(e, 'The password was not changed. Please try again.');
         this.noticeIsError = true;
+        if (e.status === 400) { putCursor('#chooseNew'); }
       },
     });
   }
 
   resetPassword() {
+    if (this.busy) { return; }
     if (this.resetForm.invalid || this.passwordsDiffer) {
       this.resetForm.markAllAsTouched();
+      if (this.resetForm.valid) { putCursor('#confirmPassword'); }
       return;
     }
     const v = this.resetForm.value;
@@ -284,6 +318,7 @@ export class LoginComponent {
         this.busy = false;
         this.notice = apiErrorText(e, 'The password was not changed. Please try again.');
         this.noticeIsError = true;
+        if (e.status === 400) { putCursor(/\bcode\b/i.test(this.notice) ? '#resetCode' : '#newPassword'); }   // the one it is about
       },
     });
   }

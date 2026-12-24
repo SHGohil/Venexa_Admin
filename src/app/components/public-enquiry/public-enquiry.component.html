@@ -29,7 +29,7 @@
       <span class="pe-tick" aria-hidden="true">
         <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>
       </span>
-      <h1>Thank you, we have your enquiry</h1>
+      <h1 id="peDone" tabindex="-1">Thank you, we have your enquiry</h1>
       <p>Our team will contact you shortly about {{ chosenDateText }}.</p>
       <dl class="pe-sum pe-sum-done">
         @if (venue) { <div><dt>Venue</dt><dd>{{ venue.name }}</dd></div> }
@@ -170,7 +170,7 @@
 
               @if (error) { <div class="ui-note ui-danger pe-error pe-wide" role="alert">{{ error }}</div> }
               <div class="pe-wide pe-sendrow">
-                <button type="submit" class="ui-btn ui-btn-primary pe-send" [disabled]="sending">
+                <button type="submit" class="ui-btn ui-btn-primary pe-send" [attr.aria-disabled]="sending ? 'true' : null">
                   @if (sending) { <span class="pe-spin" aria-hidden="true"></span> Sending… } @else { Send enquiry }
                 </button>
                 <span class="pe-fine">Sending an enquiry does not book the date. The venue will contact you to talk it through.</span>

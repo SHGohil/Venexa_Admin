@@ -454,6 +454,7 @@ test.describe('the public enquiry page', () => {
     await page.waitForTimeout(3000);   // the form ignores anything sent faster than a person could type (anti-bot)
     await page.getByRole('button', { name: 'Send enquiry' }).click();
     await expect(page.locator('body')).toContainText('we have your enquiry');
+    await expect(page.getByRole('heading', { name: 'Thank you, we have your enquiry' }), 'the cursor (UI-37)').toBeFocused();
 
     expect((await a.get(`/Assist/find?term=${encodeURIComponent(guest)}`)).length).toBeGreaterThan(0);
     expect(problems.failed).toEqual([]);

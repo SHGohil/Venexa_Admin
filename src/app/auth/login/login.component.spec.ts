@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
-import { of, throwError } from 'rxjs';
+import { Subject, of, throwError } from 'rxjs';
 import { HttpErrorResponse } from '@angular/common/http';
 import { LoginComponent } from './login.component';
 import { LoginService } from '../../shared/services/login.service';
@@ -60,6 +60,21 @@ describe('LoginComponent: choosing your own password', () => {
     expect(says(429)).toContain('wait a minute');
     for (const status of [403, 404, 500, 502]) { expect(says(status)).withContext(String(status)).toContain('Something went wrong on the server'); }
     expect(says(502, '<html><title>502 Bad Gateway</title></html>')).toContain('Something went wrong on the server');
+  });
+
+  // UI-37 (24 Dec 2026): the button is not switched off while the server answers (that loses the cursor), so a second press is refused here.
+  it('signs in once however often the button is pressed', () => {
+    login.adminLogin.and.returnValue(new Subject());
+    component.login();
+    component.login();
+    expect(login.adminLogin).toHaveBeenCalledTimes(1);
+
+    component.busy = false;
+    login.requestResetCode.and.returnValue(new Subject());
+    component.resetLogin = 'asha';
+    component.requestCode();
+    component.requestCode();
+    expect(login.requestResetCode).toHaveBeenCalledTimes(1);
   });
 
   it('stops on the choose card without saving the session, then signs in with the chosen password', async () => {

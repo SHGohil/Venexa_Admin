@@ -75,7 +75,7 @@
           @if (signInError) {
             <p class="login-notice login-notice-err lg-signin-err" role="alert">{{ signInError }}</p>
           }
-          <button class="ui-btn ui-btn-primary lg-submit" [disabled]="!loginForm.valid || busy" type="submit">
+          <button class="ui-btn ui-btn-primary lg-submit" [disabled]="!loginForm.valid" [attr.aria-disabled]="busy ? 'true' : null" type="submit">
             @if (busy) { <span class="lg-spin" aria-hidden="true"></span> Signing in… } @else { Sign in }
           </button>
         </form>
@@ -95,7 +95,7 @@
             <label for="resetLogin">Username or email</label>
             <input id="resetLogin" name="resetLogin" class="ui-input" type="text" inputmode="email" autocapitalize="none" spellcheck="false" autocomplete="username" [(ngModel)]="resetLogin" [ngModelOptions]="{standalone: true}">
           </div>
-          <button class="ui-btn ui-btn-primary lg-submit" type="submit" [disabled]="busy">@if (busy) { <span class="lg-spin" aria-hidden="true"></span> Sending… } @else { Send me a code }</button>
+          <button class="ui-btn ui-btn-primary lg-submit" type="submit" [attr.aria-disabled]="busy ? 'true' : null">@if (busy) { <span class="lg-spin" aria-hidden="true"></span> Sending… } @else { Send me a code }</button>
           <button type="button" class="lg-back" (click)="backToSignIn()">
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg>
             Back to sign in
@@ -145,13 +145,13 @@
               <span class="ui-err">Type the new password again.</span>
             }
           </div>
-          <button class="ui-btn ui-btn-primary lg-submit" type="submit" [disabled]="busy">@if (busy) { <span class="lg-spin" aria-hidden="true"></span> Saving… } @else { Set new password }</button>
+          <button class="ui-btn ui-btn-primary lg-submit" type="submit" [attr.aria-disabled]="busy ? 'true' : null">@if (busy) { <span class="lg-spin" aria-hidden="true"></span> Saving… } @else { Set new password }</button>
           <div class="login-row">
             <button type="button" class="lg-back" (click)="backToSignIn()">
               <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg>
               Back to sign in
             </button>
-            <button type="button" class="lg-link" (click)="requestCode()" [disabled]="busy">Send a new code</button>
+            <button type="button" class="lg-link" (click)="requestCode()" [attr.aria-disabled]="busy ? 'true' : null">Send a new code</button>
           </div>
         </form>
       }
@@ -174,13 +174,13 @@
               <input id="twoFactorCode" name="twoFactorCode" class="ui-input lg-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="123456" [(ngModel)]="twoFactorCode" [ngModelOptions]="{standalone: true}">
             }
           </div>
-          <button class="ui-btn ui-btn-primary lg-submit" type="submit" [disabled]="busy">@if (busy) { <span class="lg-spin" aria-hidden="true"></span> Checking… } @else { Sign in }</button>
+          <button class="ui-btn ui-btn-primary lg-submit" type="submit" [attr.aria-disabled]="busy ? 'true' : null">@if (busy) { <span class="lg-spin" aria-hidden="true"></span> Checking… } @else { Sign in }</button>
           <div class="login-row">
             <button type="button" class="lg-back" (click)="backToSignIn()">
               <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg>
               Back to sign in
             </button>
-            <button type="button" class="lg-link" (click)="useRecovery = !useRecovery; twoFactorCode = ''; notice = null">@if (useRecovery) { Use the app instead } @else { Lost your phone? Use a recovery code }</button>
+            <button type="button" class="lg-link" (click)="switchCodeKind()">@if (useRecovery) { Use the app instead } @else { Lost your phone? Use a recovery code }</button>
           </div>
         </form>
       }
@@ -219,7 +219,7 @@
               <span class="ui-err">Type the new password again.</span>
             }
           </div>
-          <button class="ui-btn ui-btn-primary lg-submit" type="submit" [disabled]="busy">@if (busy) { <span class="lg-spin" aria-hidden="true"></span> Saving… } @else { Save and continue }</button>
+          <button class="ui-btn ui-btn-primary lg-submit" type="submit" [attr.aria-disabled]="busy ? 'true' : null">@if (busy) { <span class="lg-spin" aria-hidden="true"></span> Saving… } @else { Save and continue }</button>
           <button type="button" class="lg-back" (click)="backToSignIn()">
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg>
             Back to sign in

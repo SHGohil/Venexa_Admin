@@ -69,7 +69,7 @@ html.vx-luxe .ui-btn {
 }
 html.vx-luxe .ui-btn svg, html.vx-luxe .ui-btn .stroke-icon { width: var(--icon-sm); height: var(--icon-sm); flex: none; }
 html.vx-luxe .ui-btn:hover { background: var(--hover); border-color: color-mix(in srgb, var(--vx-teal-2) 35%, var(--border-strong)); color: var(--text); }
-html.vx-luxe .ui-btn:active:not(:disabled) { transform: scale(var(--motion-press-scale)); background: var(--selected); }   /* press: 100ms, 2% */
+html.vx-luxe .ui-btn:active:not(:disabled, [aria-disabled="true"]) { transform: scale(var(--motion-press-scale)); background: var(--selected); }   /* press: 100ms, 2% */
 html.vx-luxe .ui-btn:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 html.vx-luxe .ui-btn:disabled, html.vx-luxe .ui-btn[aria-disabled="true"] {
   opacity: 1; cursor: not-allowed; background: var(--hover); border-color: var(--border); color: color-mix(in srgb, var(--text-2) 70%, transparent); box-shadow: none;
@@ -78,14 +78,14 @@ html.vx-luxe .ui-btn:disabled, html.vx-luxe .ui-btn[aria-disabled="true"] {
 html.vx-luxe .ui-btn-primary { background: var(--primary); border-color: var(--primary); color: var(--on-primary); box-shadow: 0 1px 2px rgba(23, 75, 80, .25), inset 0 1px 0 rgba(255, 255, 255, .12); }
 html.vx-luxe .ui-btn-primary:hover { background: var(--primary-hover); border-color: var(--primary-hover); color: var(--on-primary); }
 html.vx-luxe .ui-btn-primary:active { background: var(--vx-teal-3); border-color: var(--vx-teal-3); }
-html.vx-luxe .ui-btn-primary:disabled { background: var(--vx-primary-disabled); border-color: transparent; color: var(--on-primary); }
+html.vx-luxe .ui-btn-primary:disabled, html.vx-luxe .ui-btn-primary[aria-disabled="true"] { background: var(--vx-primary-disabled); border-color: transparent; color: var(--on-primary); }
 /* outline: secondary emphasis in brand colour */
 html.vx-luxe .ui-btn-outline { background: transparent; border-color: color-mix(in srgb, var(--primary) 55%, var(--border-strong)); color: var(--primary-ink); box-shadow: none; }
 html.vx-luxe .ui-btn-outline:hover { background: var(--selected); border-color: var(--primary); color: var(--primary-ink); }
 /* text (ghost): low-emphasis actions, icon buttons */
 html.vx-luxe .ui-btn-ghost { background: transparent; border-color: transparent; color: var(--text-2); box-shadow: none; }
 html.vx-luxe .ui-btn-ghost:hover { background: var(--selected); border-color: transparent; color: var(--primary-ink); }
-html.vx-luxe .ui-btn-ghost:disabled { background: transparent; }
+html.vx-luxe .ui-btn-ghost:disabled, html.vx-luxe .ui-btn-ghost[aria-disabled="true"] { background: transparent; }
 /* danger: destructive, always with words */
 html.vx-luxe .ui-btn-danger { background: var(--vx-error); border-color: var(--vx-error); color: var(--on-status); }
 html.vx-luxe .ui-btn-danger:hover { background: var(--vx-error-ink); border-color: var(--vx-error-ink); color: var(--on-status); }
@@ -97,7 +97,7 @@ html.vx-luxe .ui-btn-lg { height: var(--control-h-lg); padding: 0 var(--space-5)
 html.vx-luxe .ui-btn-icon { width: var(--control-h); padding: 0; }
 html.vx-luxe .ui-btn-icon.ui-btn-sm { width: var(--control-h-sm); }
 html.vx-luxe .ui-btn-block { width: 100%; height: var(--control-h-lg); }
-/* loading: add aria-busy="true" (and disabled); the label stays for screen readers */
+/* loading: add aria-busy="true" (and aria-disabled="true": a button that is switched off loses the cursor, UI-37); the label stays for screen readers */
 html.vx-luxe .ui-btn[aria-busy="true"] { color: transparent !important; pointer-events: none; }
 html.vx-luxe .ui-btn[aria-busy="true"]::after {
   content: ""; position: absolute; inset: 0; margin: auto; width: 16px; height: 16px; border-radius: 50%;

@@ -33,7 +33,8 @@ export function pageError(e: unknown, gone?: string): string {
   if (status === 403 || status === 404) {
     return apiRefusalText(e) ?? gone ?? (status === 403 ? 'You are not allowed to see this. Ask an administrator if you need it.' : 'This no longer exists, or you cannot see it.');
   }
-  return [apiErrorText(e, 'Please try again. If it keeps happening, contact support.'), faultReference(e)].filter(Boolean).join(' ');
+  // The reference of a server fault is left to the general pop-up: in a page's message it only puzzled people (24 Dec 2026).
+  return apiErrorText(e, 'Please try again. If it keeps happening, contact support.');
 }
 
 /** A fault on the server carries the request's trace id (T40): shown so a person can quote it, and support can find the log lines. */

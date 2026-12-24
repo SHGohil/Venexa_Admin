@@ -28,9 +28,9 @@ describe('pageError', () => {
     for (const odd of [undefined, null, {}, new Error('x'), failure(400)]) { expect(pageError(odd)).toContain('Please try again.'); }
   });
 
-  it('gives the reference of a server fault to quote, as the pop-up does', () => {
+  it('leaves the reference of a server fault to the pop-up', () => {
     const id = '0123456789abcdef0123456789abcdef';
-    expect(pageError(failure(500, null, { 'X-Trace-Id': id }))).toBe(`${SERVER_FAULT} Reference ${id}: quote it if you report this.`);
+    expect(pageError(failure(500, null, { 'X-Trace-Id': id }))).toBe(SERVER_FAULT);
     expect(faultReference(failure(500, { traceId: id }))).toContain(id);
     expect(faultReference(failure(400, { traceId: id }))).toBeNull();
     expect(faultReference(failure(500, { traceId: 'not one' }))).toBeNull();

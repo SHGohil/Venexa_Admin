@@ -8,7 +8,7 @@ const FAULT = 'Something went wrong on the server.';
 const GONE = /may have been deleted|may not exist/;
 
 /** Every load whose address matches fails with this status; saves and the frame around the page (menu, bell) go through. */
-async function failing(page: Page, url: RegExp, status: number, body: string = JSON.stringify({ title: 'x', status })): Promise<void> {
+async function failing(page: Page, url: RegExp, status: number, body: string = JSON.stringify({ title: 'x', status, traceId: '0123456789abcdef0123456789abcdef' })): Promise<void> {
   await page.unroute(/\/api\//);
   await page.route(/\/api\//, r => {
     const q = r.request();
@@ -38,6 +38,7 @@ test.describe('a page that could not load', () => {
       await expect(box, route).toContainText(FAULT);
       await noPopup(page);
       await expect(page.locator('body'), `${route}: no count of what did not load`).not.toContainText(/\b0 (pending|confirmed|user|role|quote)/);
+      await expect(page.locator('body'), `${route}: no code nobody can use`).not.toContainText('Reference');
     }
     await page.goto('/#/daily-report');
     await expect(page.getByText('This list could not be loaded, so it is not known what is in it.')).toContainText(FAULT);

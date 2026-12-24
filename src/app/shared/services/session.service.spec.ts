@@ -77,6 +77,16 @@ describe('SessionService.signOut', () => {
     expect(permissions.has('users.manage')).toBeTrue();
   });
 
+  it('ends the session although the sign-in page could not be downloaded (UI-17)', async () => {
+    router.navigate.and.rejectWith(new TypeError('Failed to fetch dynamically imported module'));
+
+    expect(await session.signOut({ retireOnServer: true })).toBeTrue();
+
+    backend.expectOne(`${environment.backendAPIURL}/Login/logout`).flush(null);
+    expect(localStorage.getItem('user')).toBeNull();
+    expect(permissions.has('users.manage')).toBeFalse();
+  });
+
   it('signs out locally even when the server call fails', async () => {
     await session.signOut({ retireOnServer: true });
     backend.expectOne(`${environment.backendAPIURL}/Login/logout`).flush(null, { status: 0, statusText: 'Unknown Error' });

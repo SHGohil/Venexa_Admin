@@ -49,7 +49,9 @@ export class SessionService {
    */
   async signOut(options: SignOutOptions = {}): Promise<boolean> {
     if (options.retireOnServer) {
-      const left = await this.router.navigate(['/auth/login']);
+      // The sign-in page could not be downloaded (`PageDownloadService` says so): the person had already chosen to leave, so the
+      // session ends all the same. Reload then showed the sign-in page to someone who was still signed in (UI-17, 24 Dec 2026).
+      const left = await this.router.navigate(['/auth/login']).catch(() => true);
       if (!left) { return false; }   // the person chose to stay
       // Sent before the saved login is removed, so the interceptor still attaches the token; the browser sends the HttpOnly
       // refresh cookie and the API retires it. The person is signed out here whatever the answer.

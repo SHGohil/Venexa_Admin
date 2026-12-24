@@ -15,6 +15,7 @@ import { LoadingBarRouterModule } from '@ngx-loading-bar/router';
 import { LoadingBarModule } from '@ngx-loading-bar/core';
 
 import { AdminGuard } from './shared/guard/admin.guard';
+import { PageDownloadService } from './shared/services/page-download.service';
 import { PermissionService } from './shared/services/permission.service';
 
 import { AppComponent } from './app.component';
@@ -47,6 +48,8 @@ import { OVERLAY_DEFAULT_CONFIG, OverlayModule } from '@angular/cdk/overlay';
         { provide: DATE_PIPE_DEFAULT_OPTIONS, useValue: { dateFormat: 'dd MMM yyyy' } },
         // Ask the API what the signed-in user may do before the first screen is drawn.
         provideAppInitializer(() => inject(PermissionService).load()),
+        // Says so when a page could not be downloaded, instead of leaving the click without an answer.
+        provideAppInitializer(() => inject(PageDownloadService).watch()),
         // Attaches the bearer token to API calls and signs out on 401.
         { provide: HTTP_INTERCEPTORS, useClass: AuthInterceptor, multi: true },
         provideHttpClient(withXhr(), withInterceptorsFromDi()),

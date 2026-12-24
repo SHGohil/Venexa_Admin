@@ -24,6 +24,7 @@ interface RoleDraft {
  * the people holding that role on their very next request, with no sign-out and no deploy.
  */
 import { ClientPage } from 'src/app/shared/components/pager/pager.component';
+import { menuClosed } from 'src/app/shared/utils/menu-closed';
 import { pageError } from 'src/app/shared/utils/page-error';
 @Component({
   selector: 'app-roles',
@@ -223,15 +224,16 @@ export class RolesComponent implements OnInit {
   }
 
   delete(role: RoleSummary): void {
-    Swal.fire({
+    menuClosed().then(() => Swal.fire({
       titleText: `Delete the ${role.roleName} role?`,
       text: `"${role.roleName}" and its permissions will be removed. A role that people still hold cannot be deleted.`,
       icon: 'warning',
       showCancelButton: true,
       confirmButtonText: 'Delete the role',
       cancelButtonText: 'Keep it',
+      focusCancel: true,   // Enter held down on the menu item must not answer yes
       customClass: { confirmButton: 'ui-swal-danger' },
-    }).then(result => {
+    })).then(result => {
       if (result.isConfirmed) {
         // A role that people still hold, or the built-in one, is refused with a clear message.
         this.api.delete(role.rolesId).subscribe(() => {

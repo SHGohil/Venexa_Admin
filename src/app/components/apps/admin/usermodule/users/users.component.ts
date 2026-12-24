@@ -14,6 +14,7 @@ import { ClientPage } from 'src/app/shared/components/pager/pager.component';
 import { readStoredUser } from 'src/app/shared/services/auth-token';
 import { BookingOwnerService } from 'src/app/shared/services/booking-owner.service';
 import { goToFirstMistake } from 'src/app/shared/utils/first-mistake';
+import { menuClosed } from 'src/app/shared/utils/menu-closed';
 import { pageError } from '../../../../../shared/utils/page-error';
 /**
  * 10 to 15 digits, as the API checks (spaces, '+' and '-' allowed, for numbers saved before this rule): a one-digit number used to
@@ -215,7 +216,6 @@ this.flag=2;
   // A password typed while editing must still be long enough.
   this.userForm.controls.password.setValidators(Validators.minLength(8));
   this.userForm.controls.password.updateValueAndValidity();
-  this.modalService.open(content, { size: 'lg', watchInputs: true })
   this.userForm.controls.userId.setValue(item.userId)
   this.userForm.controls.userName.setValue(item.userName)
   this.userForm.controls.mobileNumber.setValue(item.mobileNumber)
@@ -224,6 +224,7 @@ this.flag=2;
   this.userForm.controls.roleId.setValue(item.roleId)
   this.userForm.controls.mustChangePassword.setValue(true)
   this.originalRoleId = item.roleId;
+  menuClosed().then(() => this.modalService.open(content, { size: 'lg', watchInputs: true }));
 }
 cancel(){
   this.modalService.dismissAll();
@@ -335,15 +336,16 @@ isLocked(item: any): boolean {
 }
 
 switchOff(item: any) {
-  Swal.fire({
+  menuClosed().then(() => Swal.fire({
     titleText: `Switch off ${item.userName}?`,
     text: 'They will not be able to sign in, and any session they have ends. Everything they did stays on record, and you can switch them on again.',
     icon: 'warning',
     showCancelButton: true,
     confirmButtonText: 'Switch off',
     cancelButtonText: 'Keep them on',
+    focusCancel: true,   // Enter held down on the menu item must not answer yes
     customClass: { confirmButton: 'ui-swal-danger' },
-  }).then(result => {
+  })).then(result => {
     if (!result.isConfirmed) return;
     // A refusal (they still have open work to hand over, GAP-09, or they are the last person who can manage roles) is shown by the interceptor in the API's words.
     this.userservice.deactivate(item.userId).subscribe(() => {
@@ -355,15 +357,16 @@ switchOff(item: any) {
 
 /** For a lost phone with no recovery code left: they sign in with the password alone until they set it up again. */
 twoFactorOff(item: any) {
-  Swal.fire({
+  menuClosed().then(() => Swal.fire({
     titleText: `Switch off two-step sign-in for ${item.userName}?`,
     text: 'Do this only when they have lost the phone with their authenticator app. They will sign in with their password alone until they set it up again in My details.',
     icon: 'warning',
     showCancelButton: true,
     confirmButtonText: 'Switch it off',
     cancelButtonText: 'Keep it on',
+    focusCancel: true,
     customClass: { confirmButton: 'ui-swal-danger' },
-  }).then(result => {
+  })).then(result => {
     if (!result.isConfirmed) return;
     this.userservice.twoFactorOff(item.userId).subscribe(() => {
       this.getusers();
@@ -404,7 +407,7 @@ openHandover(item: any, dialog: any) {
     next: list => { this.handoverOwnerIds = new Set(list.map(o => o.userId)); },
     error: () => { this.handoverOwnerIds = new Set(); },
   });
-  this.modalService.open(dialog, { size: 'md', watchInputs: true });
+  menuClosed().then(() => this.modalService.open(dialog, { size: 'md', watchInputs: true }));
 }
 
 saveHandover() {
@@ -423,15 +426,16 @@ saveHandover() {
 
 
 delete(val){
-  Swal.fire({
+  menuClosed().then(() => Swal.fire({
     titleText: `Delete ${val.userName}?`,
     text: "Deleting removes the account for good. To keep their history, switch them off instead.",
     icon: 'warning',
     showCancelButton: true,
     confirmButtonText: 'Delete for good',
     cancelButtonText: 'Keep them',
+    focusCancel: true,
     customClass: { confirmButton: 'ui-swal-danger' },
-   }).then((result) => {
+   })).then((result) => {
     if (result.isConfirmed) {
     this.userservice.dleleteusers(val.userId,val).subscribe(apidata=>{
       this.getusers();

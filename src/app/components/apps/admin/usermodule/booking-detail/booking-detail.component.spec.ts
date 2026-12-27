@@ -54,4 +54,19 @@ describe('BookingDetailComponent quotes', () => {
     expect(billing.createQuote).toHaveBeenCalledOnceWith({ eventsId: 7, lines: [] });
     expect(router.navigate).toHaveBeenCalledWith(['/quotes'], { queryParams: { open: 12 } });
   });
+
+  // UI-07: the final count typed on this page was lost without a question, also when the booking was edited and saved.
+  it('has unsaved changes while a final count is typed, and does not open the edit window before that is settled', async () => {
+    const open = jasmine.createSpy('open');
+    (page as any).modal = { open };
+    expect(page.hasUnsavedChanges()).toBeFalse();
+    let left = false;
+    (page as any).finalCount = { hasUnsavedChanges: () => !left, close: () => Promise.resolve(left) };
+    expect(page.hasUnsavedChanges()).toBeTrue();
+    await page.edit({} as any);
+    expect(open).not.toHaveBeenCalled();
+    left = true;
+    await page.edit({} as any);
+    expect(open).toHaveBeenCalledTimes(1);
+  });
 });

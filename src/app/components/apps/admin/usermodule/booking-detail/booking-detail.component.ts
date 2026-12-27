@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnDestroy, OnInit, TemplateRef, ViewChild, inject } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, HostListener, OnDestroy, OnInit, TemplateRef, ViewChild, inject } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Subscription, catchError, of } from 'rxjs';
 import { CalenderService, EditRule } from 'src/app/shared/services/calender.service';
@@ -10,7 +10,8 @@ import { PermissionService } from 'src/app/shared/services/permission.service';
 import { ModalService } from 'src/app/shared/services/modal.service';
 import { confirmedBookingHelp } from 'src/app/shared/utils/confirmed-booking-help';
 import { EventVendorCostsComponent } from '../event-vendor-costs/event-vendor-costs.component';
-import { mayRecordFinalCount } from '../event-final-count/event-final-count.component';
+import { EventFinalCountComponent, mayRecordFinalCount } from '../event-final-count/event-final-count.component';
+import { HasUnsavedChanges, warnOnUnload } from 'src/app/shared/guard/unsaved-changes.guard';
 
 /**
  * One booking on one page (Phase 07): what it is, where it stands, its money, follow-ups and history, and the actions the person
@@ -24,7 +25,7 @@ import { mayRecordFinalCount } from '../event-final-count/event-final-count.comp
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
-export class BookingDetailComponent implements OnInit, OnDestroy {
+export class BookingDetailComponent implements OnInit, OnDestroy, HasUnsavedChanges {
   readonly perm = inject(PermissionService);
   private readonly route = inject(ActivatedRoute);
   private readonly calendar = inject(CalenderService);
@@ -50,6 +51,8 @@ export class BookingDetailComponent implements OnInit, OnDestroy {
   invoices: InvoiceRow[] | null = null;
   /** The margin there reads the booking's invoices, so a final count's extra invoice changes it. */
   @ViewChild(EventVendorCostsComponent) private vendorCosts?: EventVendorCostsComponent;
+  /** The form filled in on the page itself; the others open in a window, which asks by itself. */
+  @ViewChild(EventFinalCountComponent) private finalCount?: EventFinalCountComponent;
   /** This booking's quotes, newest first (quotes.view). Null while loading. */
   quotes: QuoteRow[] | null = null;
   quotesFailed = false;
@@ -66,6 +69,12 @@ export class BookingDetailComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void { this.sub?.unsubscribe(); }
+
+  /** A final count typed and not saved: leaving the page asks first (UI-07). */
+  hasUnsavedChanges(): boolean { return !!this.finalCount?.hasUnsavedChanges(); }
+
+  @HostListener('window:beforeunload', ['$event'])
+  onBeforeUnload(event: BeforeUnloadEvent): void { warnOnUnload(event, this.hasUnsavedChanges()); }
 
   load(): void {
     if (!Number.isInteger(this.id) || this.id <= 0) { this.loading = false; this.failed = 'missing'; return; }
@@ -151,8 +160,9 @@ export class BookingDetailComponent implements OnInit, OnDestroy {
     this.vendorCosts?.load();
   }
 
-  /** The shared booking dialog: the same one the Calendar and the Daily Report open. */
-  edit(content: TemplateRef<unknown>): void {
+  /** The shared booking dialog: the same one the Calendar and the Daily Report open. Saving it starts this page afresh, so a count typed below is asked about first. */
+  async edit(content: TemplateRef<unknown>): Promise<void> {
+    if (this.hasUnsavedChanges() && !await this.finalCount!.close()) { return; }
     this.modal.open(content, { size: 'lg' });
   }
 

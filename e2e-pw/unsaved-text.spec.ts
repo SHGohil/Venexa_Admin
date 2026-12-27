@@ -83,4 +83,57 @@ test.describe('typed text is not lost', () => {
     await expect(box(page)).toHaveCount(0);
     await expect(question(page)).toHaveCount(0);
   });
+
+  test('the final guest count: Cancel, the menu, Back, Edit booking and a reload ask; untouched or saved nothing does', async ({ page }) => {
+    const day = `${iso(0)}T00:00:00`;
+    const { eventsId } = await bookFree(a, { eventDate: day, eventEndDate: day, personName: 'E2E Exec', guestName: 'E2E Final Count', phonenumber: `98570${Date.now().toString().slice(-5)}`, venueIds: '7', eventTypeId: 1, eventTimeIds: '1', eventStatusId: 2, eventFoodtypeId: 1, comment: 'e2e', guestCount: 100 }, { keepDay: true });
+    await a.post('/Settings/business', { legalName: 'E2E Venue', stateCode: '36', gstin: '36ABCDE1234F1Z5' });
+    const { quoteId } = await a.post('/Quotes', { eventsId, lines: [{ description: 'Veg plate', quantity: 100, unitPrice: 500, gstRate: 5, discountPercent: 0, unit: 'plate', sacCode: '996334' }] });
+    await a.post(`/Quotes/${quoteId}/send`);
+    await a.post(`/Quotes/${quoteId}/accept`);
+    await a.post('/Invoices', { quoteId });
+    await signInQuick(page);
+    await page.goto('/#/customers');
+    await page.goto(`/#/bookings/${eventsId}`);
+    const record = page.getByRole('button', { name: 'Record the final count' });
+    const form = page.getByRole('form', { name: 'Record the final count' });
+    const served = page.getByLabel('Served: Veg plate');
+
+    await record.click();
+    await form.getByRole('button', { name: 'Cancel' }).click();   // nothing typed: no question
+    await expect(form).toHaveCount(0);
+    await expect(question(page)).toHaveCount(0);
+
+    await record.click();
+    await served.fill('90');
+    await form.getByRole('button', { name: 'Cancel' }).click();
+    await stay(page);
+    await page.getByRole('link', { name: 'Dashboard' }).first().click();
+    await stay(page);
+    await back(page);
+    await stay(page);
+    for (const button of ['Edit booking', 'Edit booking…']) {   // at the top and beside the details
+      await page.getByRole('button', { name: button, exact: true }).click();
+      await stay(page);
+    }
+    await expect(box(page)).toHaveCount(0);
+    expect(await browserAsks(page)).toBe(true);
+    await expect(served).toHaveValue('90');
+    await expect(page).toHaveURL(new RegExp(`bookings/${eventsId}$`));
+
+    await page.getByRole('button', { name: 'Edit booking', exact: true }).click();
+    await page.getByRole('button', { name: 'Leave without saving' }).click();
+    await expect(box(page)).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(box(page)).toHaveCount(0);
+    await expect(form).toHaveCount(0);
+
+    await record.click();
+    await served.fill('90');
+    await form.getByRole('button', { name: 'Save the count' }).click();
+    await expect(form).toHaveCount(0);
+    await page.getByRole('link', { name: 'Dashboard' }).first().click();
+    await expect(page).toHaveURL(/dashboard/);
+    await expect(question(page)).toHaveCount(0);
+  });
 });

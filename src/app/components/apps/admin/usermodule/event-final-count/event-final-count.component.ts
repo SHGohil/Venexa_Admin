@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { FinalCountLine, FinalCountState, FinalCountsService } from 'src/app/shared/services/final-counts.service';
 import { ToastService } from 'src/app/shared/services/toast.service';
+import { confirmDiscard } from 'src/app/shared/guard/unsaved-changes.guard';
 import { apiErrorText } from 'src/app/shared/utils/api-error';
 import { newRequestId } from 'src/app/shared/utils/request-id';
 
@@ -40,6 +41,8 @@ export class EventFinalCountComponent implements OnInit {
   requestId = '';
   saving = false;
   error: string | null = null;
+  /** What the form held when it was opened. */
+  private opened = '';
 
   ngOnInit(): void { this.load(); }
 
@@ -64,9 +67,22 @@ export class EventFinalCountComponent implements OnInit {
     this.notes = s.recorded?.notes ?? '';
     this.requestId = newRequestId();
     this.error = null;
+    this.opened = this.typed();
   }
 
-  close(): void { this.rows = null; this.error = null; }
+  private typed(): string { return JSON.stringify([this.notes.trim(), this.rows?.map(r => [r.served, r.rate])]); }
+
+  /** Something in the open form differs from what it held when it was opened: the booking page asks before that is lost (UI-07). */
+  hasUnsavedChanges(): boolean { return this.rows !== null && this.typed() !== this.opened; }
+
+  /** Closes the form, asking first when a count was typed; answers whether it was closed. */
+  async close(): Promise<boolean> {
+    if (this.hasUnsavedChanges() && !await confirmDiscard('The final guest count has not been saved.')) { return false; }
+    this.rows = null;
+    this.error = null;
+    this.cdr.markForCheck();
+    return true;
+  }
 
   visible(rows: CountRow[]): CountRow[] { return this.showAll ? rows : rows.filter(r => r.line.perGuest); }
 

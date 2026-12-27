@@ -2,6 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import Swal from 'sweetalert2';
 import { environment } from 'src/environments/environment';
 import { FinalCountState } from 'src/app/shared/services/final-counts.service';
 import { ToastService } from 'src/app/shared/services/toast.service';
@@ -100,6 +101,40 @@ describe('EventFinalCountComponent', () => {
     expect(component.rows).not.toBeNull();
     expect(component.error).toBe('The final count is recorded on or after the event day.');
     expect(component.saving).toBeFalse();
+    expect(component.hasUnsavedChanges()).toBeFalse();   // nothing was changed in it
+  });
+
+  // UI-07: a count typed in was lost without a question.
+  it('is unsaved only while a number, a price or the note differs from what the form opened with', () => {
+    expect(component.hasUnsavedChanges()).toBeFalse();
+    component.open();
+    expect(component.hasUnsavedChanges()).toBeFalse();
+    component.rows![0].served = 520;
+    expect(component.hasUnsavedChanges()).toBeTrue();
+    component.rows![0].served = 500;
+    expect(component.hasUnsavedChanges()).toBeFalse();
+    component.notes = 'Ten children';
+    expect(component.hasUnsavedChanges()).toBeTrue();
+    component.save();
+    backend.expectOne(`${api}/FinalCounts`).flush(state);
+    expect(component.hasUnsavedChanges()).toBeFalse();
+  });
+
+  it('closes at once when nothing was typed, and asks first when something was', async () => {
+    const ask = spyOn(Swal, 'fire');
+    component.open();
+    expect(await component.close()).toBeTrue();
+    expect(ask).not.toHaveBeenCalled();
+    expect(component.rows).toBeNull();
+
+    component.open();
+    component.rows![0].served = 520;
+    ask.and.resolveTo({ isConfirmed: false } as any);
+    expect(await component.close()).toBeFalse();
+    expect(component.rows![0].served).toBe(520);
+    ask.and.callFake(((o: any) => { o.preConfirm(); o.didClose(); return Promise.resolve({ isConfirmed: true }); }) as any);
+    expect(await component.close()).toBeTrue();
+    expect(component.rows).toBeNull();
   });
 });
 

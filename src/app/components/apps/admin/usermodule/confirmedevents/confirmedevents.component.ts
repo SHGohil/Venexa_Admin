@@ -7,6 +7,7 @@ import { ReportsService } from 'src/app/shared/services/reports.service';
 import { EventDataService } from 'src/app/shared/services/event-data.service';
 import { savedPageSize } from 'src/app/shared/components/pager/pager.component';
 import { Latest } from 'src/app/shared/utils/latest';
+import { ListAddress } from 'src/app/shared/utils/list-address';
 import { pageError } from 'src/app/shared/utils/page-error';
 @Component({
     selector: 'app-confirmedevents',
@@ -35,6 +36,7 @@ export class ConfirmedeventsComponent implements OnInit {
   halls: { venueId: number; venueName: string }[] = [];
   private readonly typed$ = new Subject<void>();
   private readonly list = new Latest();
+  private readonly address = new ListAddress();
 
   get narrowed(): boolean { return !!this.search.trim() || !!this.hallId || !!this.from || !!this.to; }
 
@@ -55,12 +57,17 @@ export class ConfirmedeventsComponent implements OnInit {
  
   ngOnInit()
   {
+   this.when = this.address.text('tab') === 'past' ? 'past' : 'upcoming';
+   this.search = this.address.text('q');
+   this.hallId = Number(this.address.text('hall')) || null;
+   this.from = this.address.day('from');
+   this.to = this.address.day('to');
    this.typed$.pipe(debounceTime(300), takeUntilDestroyed(this.destroyRef)).subscribe(() => this.load(1));
    // the hall list is a reference list (lookups.view); without it the hall filter is not offered
    if (this.perm.has('lookups.view')) {
      this.eventData.getvenue().subscribe({ next: (v: any) => { this.halls = (v ?? []).filter((h: any) => h.isActive !== false); }, error: () => {} });
    }
-   this.load(1);
+   this.load(this.address.page);
   }
  
 
@@ -84,14 +91,17 @@ geteventdetails(id: number, row?: any) {
   /** Loads one page of confirmed events (the server pages them; the total comes from X-Total-Count). */
   load(page = 1){
     this.loadingMore = true;
+    this.page = page;
+    this.address.remember({ tab: this.when === 'past' ? 'past' : null, q: this.search.trim(), hall: this.hallId, from: this.from, to: this.to, page });
     this.list.run(this.service.getEventsPage(2, page, this.pageSize, {
       when: this.when, order: this.when === 'upcoming' ? 'soonest' : 'newest',
       search: this.search.trim(), venueId: this.hallId, from: this.from, to: this.to,
     }), {
       next: ({ items, total }) => {
+        const last = Math.max(1, Math.ceil(total / this.pageSize));
+        if (page > last) { this.load(last); return; }   // the address names a page that is no longer there
         this.reportdata = items;
         this.total = total;
-        this.page = page;
         this.reportLoading = false;
         this.reportFailed = '';
         this.loadingMore = false;

@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
 import { of } from 'rxjs';
 import { EventDataService } from 'src/app/shared/services/event-data.service';
 import { ModalService } from 'src/app/shared/services/modal.service';
@@ -10,12 +11,16 @@ import { ConfirmedeventsComponent } from './confirmedevents.component';
 describe('ConfirmedeventsComponent', () => {
   let page: ConfirmedeventsComponent;
   let reports: jasmine.SpyObj<ReportsService>;
+  let router: jasmine.SpyObj<Router>;
 
-  beforeEach(() => {
+  function open(address: Record<string, string>): void {
+    router = jasmine.createSpyObj<Router>('Router', ['navigate']);
     reports = jasmine.createSpyObj<ReportsService>('ReportsService', ['getEventsPage', 'getEventdetails']);
     reports.getEventsPage.and.returnValue(of({ items: [], total: 0 }));
-    TestBed.configureTestingModule({
+    TestBed.resetTestingModule().configureTestingModule({
       providers: [
+        { provide: Router, useValue: router },
+        { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap(address) } } },
         { provide: ReportsService, useValue: reports },
         { provide: EventDataService, useValue: { getvenue: () => of([{ venueId: 3, venueName: 'Ball Room' }, { venueId: 9, venueName: 'Old', isActive: false }]) } },
         { provide: ModalService, useValue: {} },
@@ -24,7 +29,9 @@ describe('ConfirmedeventsComponent', () => {
     });
     TestBed.overrideComponent(ConfirmedeventsComponent, { set: { template: '', styleUrls: [] } });
     page = TestBed.createComponent(ConfirmedeventsComponent).componentInstance;
-  });
+  }
+
+  beforeEach(() => open({}));
 
   it('opens on the upcoming bookings, soonest first, and offers only the halls in use', () => {
     page.ngOnInit();
@@ -43,5 +50,16 @@ describe('ConfirmedeventsComponent', () => {
     page.clearFilters();
     expect(page.narrowed).toBeFalse();
     expect(reports.getEventsPage.calls.mostRecent().args[3]).toEqual({ when: 'past', order: 'newest', search: '', venueId: null, from: '', to: '' });
+  });
+
+  it('opens on what the address names, and writes every filter to it (UI-08)', () => {
+    open({ tab: 'past', q: 'Asha', hall: '3', from: '2026-01-01', to: 'x', page: '2' });
+    reports.getEventsPage.and.returnValue(of({ items: [{}], total: 60 } as any));
+    page.ngOnInit();
+    expect(reports.getEventsPage).toHaveBeenCalledOnceWith(2, 2, page.pageSize, { when: 'past', order: 'newest', search: 'Asha', venueId: 3, from: '2026-01-01', to: '' });
+    page.setWhen('upcoming');
+    expect(router.navigate.calls.mostRecent().args[1]!.queryParams).toEqual({ tab: null, q: 'Asha', hall: '3', from: '2026-01-01', to: null, page: null });
+    page.clearFilters();
+    expect(router.navigate.calls.mostRecent().args[1]!.queryParams).toEqual({ tab: null, q: null, hall: null, from: null, to: null, page: null });
   });
 });

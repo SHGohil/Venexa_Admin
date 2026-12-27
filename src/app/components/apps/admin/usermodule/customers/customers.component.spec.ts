@@ -2,7 +2,7 @@ import { ChangeDetectorRef } from '@angular/core';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { environment } from 'src/environments/environment';
 import { CustomerDetail } from 'src/app/shared/services/customers.service';
 import { ModalService } from 'src/app/shared/services/modal.service';
@@ -127,5 +127,39 @@ describe('CustomersComponent bookings with the old number', () => {
     component.oldNumbers = { ...listed, canUpdate: false, problem: 'Your changes to bookings wait for approval.' };
     component.updateOldNumbers();
     backend.expectNone(`${base}/7/booking-phones`);
+  });
+});
+
+// UI-08: Customers forgot its search after Back.
+describe('CustomersComponent (search)', () => {
+  it('opens on the search and page the address names, keeps them there, and shows the last page when that one is gone', () => {
+    const router = jasmine.createSpyObj<Router>('Router', ['navigate']);
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(), provideHttpClientTesting(),
+        { provide: Router, useValue: router },
+        { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap({ q: 'Asha', page: '4' }) } } },
+        { provide: ModalService, useValue: {} }, { provide: ToastService, useValue: {} },
+        { provide: PermissionService, useValue: { has: () => true } },
+      ],
+    });
+    TestBed.overrideComponent(CustomersComponent, { set: { template: '', styleUrls: [] } });
+    const page = TestBed.createComponent(CustomersComponent).componentInstance;
+    const backend = TestBed.inject(HttpTestingController);
+    const asked = () => backend.expectOne(r => r.url.endsWith('/Customers'));
+    const answer = { headers: { 'X-Total-Count': '30' } };
+
+    page.ngOnInit();
+    const first = asked();
+    expect(first.request.params.get('search')).toBe('Asha');
+    expect(first.request.params.get('page')).toBe('4');
+    expect(router.navigate).not.toHaveBeenCalled();
+    first.flush([], answer);
+    const second = asked();
+    expect(second.request.params.get('page')).toBe('2');
+    second.flush([{ customerId: 1 }], answer);
+    expect(page.rows.length).toBe(1);
+    expect(page.page).toBe(2);
+    expect(router.navigate.calls.mostRecent().args[1]!.queryParams).toEqual({ q: 'Asha', page: '2' });
   });
 });

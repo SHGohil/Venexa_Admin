@@ -13,6 +13,7 @@ import { telHref, waHref } from 'src/app/shared/utils/phone-links';
 import { savedPageSize } from 'src/app/shared/components/pager/pager.component';
 import { apiErrorText } from 'src/app/shared/utils/api-error';
 import { Latest } from 'src/app/shared/utils/latest';
+import { ListAddress } from 'src/app/shared/utils/list-address';
 import { pageError } from 'src/app/shared/utils/page-error';
 import { isWrong, notPast, onlyWhen, recheck } from 'src/app/shared/validators/related-fields';
 import { goToFirstMistake } from 'src/app/shared/utils/first-mistake';
@@ -30,6 +31,7 @@ export class FollowupsComponent implements OnInit {
   private cdr = inject(ChangeDetectorRef);
   perm = inject(PermissionService);
 
+  private readonly address = new ListAddress();
   pageSize = savedPageSize();
   readonly types = FOLLOW_UP_TYPES;
   readonly typeLabel = followUpTypeLabel;
@@ -69,7 +71,8 @@ export class FollowupsComponent implements OnInit {
 
   ngOnInit(): void {
     recheck(this.doneForm, ['planNext'], ['nextDueDate']);
-    this.load(1);
+    this.view = (['overdue', 'upcoming', 'done'] as const).find(v => v === this.address.text('tab')) ?? 'today';
+    this.load(this.address.page);
   }
 
   get pageCount(): number {
@@ -96,12 +99,15 @@ export class FollowupsComponent implements OnInit {
   load(page: number): void {
     this.loading = true;
     this.loadFailed = '';
+    this.page = page;
+    this.address.remember({ tab: this.view === 'today' ? null : this.view, page });
     this.summaryCall.run(this.followUps.summary(), { next: s => { this.summary = s; this.cdr.markForCheck(); }, error: () => {} });
     this.listCall.run(this.followUps.list(this.view, page, this.pageSize), {
       next: result => {
+        const last = Math.max(1, Math.ceil(result.total / this.pageSize));
+        if (page > last) { this.load(last); return; }   // the last follow-up of the last page was just done, or an old address
         this.rows = result.items;
         this.total = result.total;
-        this.page = page;
         this.loading = false;
         this.cdr.markForCheck();
       },

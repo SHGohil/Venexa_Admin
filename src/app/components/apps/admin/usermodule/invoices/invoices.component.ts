@@ -8,6 +8,7 @@ import { FinalCountDue, FinalCountsService } from 'src/app/shared/services/final
 
 /** Tax invoices issued from accepted quotes. They are made from the Quotes screen and are never edited, only cancelled. */
 import { savedPageSize } from 'src/app/shared/components/pager/pager.component';
+import { ListAddress } from 'src/app/shared/utils/list-address';
 import { pageError } from 'src/app/shared/utils/page-error';
 @Component({
   selector: 'app-invoices',
@@ -22,6 +23,7 @@ export class InvoicesComponent implements OnInit {
   private cdr = inject(ChangeDetectorRef);
   perm = inject(PermissionService);
 
+  private readonly address = new ListAddress();
   pageSize = savedPageSize();
   readonly tabs = [
     { value: '', label: 'All' }, { value: 'Issued', label: 'Issued' }, { value: 'Cancelled', label: 'Cancelled' },
@@ -45,16 +47,20 @@ export class InvoicesComponent implements OnInit {
   private readonly finalCounts = inject(FinalCountsService);
 
   ngOnInit(): void {
-    // Only the newest request's answer is shown: switchMap drops an older search or tab still on its way.
+    this.status = this.tabs.find(t => t.value === this.address.text('tab'))?.value ?? '';
+    this.search = this.address.text('q');
     // A reminder only: if it cannot be loaded, the list of invoices is shown all the same.
     this.finalCounts.due().pipe(catchError(() => of([] as FinalCountDue[])), takeUntilDestroyed(this.destroyRef))
       .subscribe(rows => { this.countsDue = rows; this.cdr.markForCheck(); });
 
+    // Only the newest request's answer is shown: switchMap drops an older search or tab still on its way.
     this.pageRequests$.pipe(
       switchMap(page => this.billing.invoices(this.status, this.search, page, this.pageSize).pipe(catchError(e => of(pageError(e))))),
       takeUntilDestroyed(this.destroyRef),
     ).subscribe(answer => {
       const page = typeof answer === 'string' ? null : answer;
+      const last = Math.max(1, Math.ceil((page?.total ?? 0) / this.pageSize));
+      if (page && this.page > last) { this.load(last); return; }   // the address names a page that is no longer there
       this.loadFailed = typeof answer === 'string' ? answer : '';
       this.rows = page?.items ?? [];
       this.total = page?.total ?? 0;
@@ -62,7 +68,7 @@ export class InvoicesComponent implements OnInit {
       this.cdr.markForCheck();
     });
     this.searchTyped$.pipe(debounceTime(300), distinctUntilChanged(), takeUntilDestroyed(this.destroyRef)).subscribe(() => this.load(1));
-    this.load(1);
+    this.load(this.address.page);
   }
 
   get pageCount(): number {
@@ -83,6 +89,7 @@ export class InvoicesComponent implements OnInit {
     this.loading = true;
     this.loadFailed = '';
     this.page = page;
+    this.address.remember({ tab: this.status, q: this.search.trim(), page });
     this.pageRequests$.next(page);
   }
 

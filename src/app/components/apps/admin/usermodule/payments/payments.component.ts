@@ -8,6 +8,7 @@ import { PermissionService } from 'src/app/shared/services/permission.service';
 /** Who still owes money and who is overdue, worst first, plus a way to open any event's ledger. */
 import { ClientPage } from 'src/app/shared/components/pager/pager.component';
 import { Latest } from 'src/app/shared/utils/latest';
+import { ListAddress } from 'src/app/shared/utils/list-address';
 import { pageError } from 'src/app/shared/utils/page-error';
 @Component({
   selector: 'app-payments',
@@ -24,6 +25,7 @@ export class PaymentsComponent implements OnInit {
 
   /** Page of the bookings with money due on screen (rows per page is chosen under the list). */
   pg = new ClientPage();
+  private readonly address = new ListAddress();
   rows: OutstandingRow[] = [];
   loading = true;
   private readonly search = new Latest();
@@ -40,9 +42,19 @@ export class PaymentsComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
 
   ngOnInit(): void {
+    this.show = (['Overdue', 'Part paid', 'Unpaid'] as const).find(s => s === this.address.text('tab')) ?? 'all';
+    this.pg.page = this.address.page;
+    this.term = this.address.text('q');
     this.typed$.pipe(debounceTime(300), distinctUntilChanged(), takeUntilDestroyed(this.destroyRef)).subscribe(term => this.find(term));
     this.load();
+    if (this.term) { this.find(this.term); }
   }
+
+  /** Which bookings are listed, and on which page; the search above them finds any booking. */
+  setShow(show: PaymentsComponent['show']): void { this.show = show; this.pg.reset(); this.remember(); }
+  setPage(page: number): void { this.pg.page = page; this.remember(); }
+  setSize(size: number): void { this.pg.setSize(size); this.remember(); }
+  private remember(): void { this.address.remember({ tab: this.show === 'all' ? null : this.show, q: this.term.trim(), page: this.pg.page }); }
 
   load(): void {
     this.loading = true;
@@ -70,6 +82,7 @@ export class PaymentsComponent implements OnInit {
   }
 
   private find(term: string): void {
+    this.remember();
     if (term.trim().length < 2) { this.search.stop(); this.choices = []; this.searching = false; this.answeredFor = null; this.cdr.markForCheck(); return; }
     this.searching = true;
     this.searchFailed = '';

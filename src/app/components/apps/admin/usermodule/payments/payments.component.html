@@ -17,10 +17,10 @@
   <section class="ui-card pay-card" aria-label="Bookings with money owed">
     <div class="ui-card-head pay-head">
       <div class="ui-seg" role="group" aria-label="Show">
-        <button type="button" [attr.aria-pressed]="show === 'all'" (click)="show = 'all'">All <span class="pay-n">{{ rows.length }}</span></button>
-        <button type="button" [attr.aria-pressed]="show === 'Overdue'" (click)="show = 'Overdue'">Overdue <span class="pay-n">{{ count('Overdue') }}</span></button>
-        <button type="button" [attr.aria-pressed]="show === 'Part paid'" (click)="show = 'Part paid'">Part paid <span class="pay-n">{{ count('Part paid') }}</span></button>
-        <button type="button" [attr.aria-pressed]="show === 'Unpaid'" (click)="show = 'Unpaid'">Unpaid <span class="pay-n">{{ count('Unpaid') }}</span></button>
+        <button type="button" [attr.aria-pressed]="show === 'all'" (click)="setShow('all')">All <span class="pay-n">{{ rows.length }}</span></button>
+        <button type="button" [attr.aria-pressed]="show === 'Overdue'" (click)="setShow('Overdue')">Overdue <span class="pay-n">{{ count('Overdue') }}</span></button>
+        <button type="button" [attr.aria-pressed]="show === 'Part paid'" (click)="setShow('Part paid')">Part paid <span class="pay-n">{{ count('Part paid') }}</span></button>
+        <button type="button" [attr.aria-pressed]="show === 'Unpaid'" (click)="setShow('Unpaid')">Unpaid <span class="pay-n">{{ count('Unpaid') }}</span></button>
       </div>
       <div class="pay-find">
         <input type="search" class="ui-input pay-search" aria-label="Find any booking" placeholder="Find any booking by guest name or phone" [ngModel]="term" (ngModelChange)="onTerm($event)">
@@ -69,7 +69,7 @@
           </tbody>
         </table>
       </div>
-      <app-pager [page]="pg.page" [total]="shownRows?.length ?? 0" [pageSize]="pg.size" label="bookings with money due" (pageChange)="pg.page = $event" (pageSizeChange)="pg.setSize($event)"></app-pager>
+      <app-pager [page]="pg.page" [total]="shownRows?.length ?? 0" [pageSize]="pg.size" label="bookings with money due" (pageChange)="setPage($event)" (pageSizeChange)="setSize($event)"></app-pager>
     }
   </section>
 </div>

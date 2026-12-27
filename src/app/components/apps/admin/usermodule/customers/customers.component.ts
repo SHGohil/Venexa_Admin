@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, DestroyRef, OnInit, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, Validators } from '@angular/forms';
-import { Subject, catchError, debounceTime, distinctUntilChanged, map, of, switchMap } from 'rxjs';
+import { Subject, catchError, debounceTime, distinctUntilChanged, of, switchMap } from 'rxjs';
 import { BookingPhones, CustomerDetail, CustomerRow, CustomersService } from 'src/app/shared/services/customers.service';
 import { ConsentRow, PrivacyService } from 'src/app/shared/services/privacy.service';
 import * as FileSaver from 'file-saver';
@@ -15,6 +15,7 @@ import { Router } from '@angular/router';
 import { savedPageSize } from 'src/app/shared/components/pager/pager.component';
 import { ClientPage } from 'src/app/shared/components/pager/pager.component';
 import { apiErrorText, apiErrorTextAsync } from 'src/app/shared/utils/api-error';
+import { ListAddress } from 'src/app/shared/utils/list-address';
 import { pageError } from 'src/app/shared/utils/page-error';
 import { goToFirstMistake } from 'src/app/shared/utils/first-mistake';
 
@@ -54,6 +55,7 @@ export class CustomersComponent implements OnInit {
 
   /** Page of the bookings of this customer on screen (rows per page is chosen under the list). */
   epg = new ClientPage();
+  private readonly address = new ListAddress();
   pageSize = savedPageSize();
 
   rows: CustomerRow[] = [];
@@ -98,27 +100,26 @@ export class CustomersComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
 
   ngOnInit(): void {
+    this.search = this.address.text('q');
     // Only the newest request's answer is shown: switchMap drops an older search still on its way, which used to land last and
     // fill the list with the results for what was typed before.
     this.pageRequests$.pipe(
-      switchMap(page => this.customers.list(this.search, page, this.pageSize).pipe(
-        map(result => ({ page, result })),
-        catchError(e => of(pageError(e))),
-      )),
+      switchMap(page => this.customers.list(this.search, page, this.pageSize).pipe(catchError(e => of(pageError(e))))),
       takeUntilDestroyed(this.destroyRef),
     ).subscribe(answer => {
+      const last = typeof answer === 'string' ? this.page : Math.max(1, Math.ceil(answer.total / this.pageSize));
+      if (this.page > last) { this.load(last); return; }   // the address names a page that is no longer there
       this.loadFailed = typeof answer === 'string' ? answer : '';
       if (typeof answer !== 'string') {
-        this.rows = answer.result.items;
-        this.total = answer.result.total;
-        this.page = answer.page;
+        this.rows = answer.items;
+        this.total = answer.total;
       }
       this.loading = false;
       this.cdr.markForCheck();
     });
     this.searchTyped$.pipe(debounceTime(300), distinctUntilChanged(), takeUntilDestroyed(this.destroyRef))
       .subscribe(() => this.load(1));
-    this.load(1);
+    this.load(this.address.page);
   }
 
   get pageCount(): number {
@@ -133,6 +134,8 @@ export class CustomersComponent implements OnInit {
   load(page: number): void {
     this.loading = true;
     this.loadFailed = '';
+    this.page = page;
+    this.address.remember({ q: this.search.trim(), page });
     this.pageRequests$.next(page);
   }
 

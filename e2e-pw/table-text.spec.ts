@@ -74,7 +74,7 @@ test('a name is not split in the Owner column, and a follow-up note has room', a
   await booked('E2E Room');
   await page.setViewportSize({ width: 1366, height: 768 });
   await signInQuick(page);
-  await open(page, '/confirmed-events');
+  await open(page, '/confirmed-events?q=E2E%20Room');   // the list has pages
   await expect(page.locator('.bk-owner').filter({ hasText: 'Krishnamurthy' }).first()).toBeVisible();
   expect(await broken(page, '.bk-owner', /^(Krishnamurthy|manager|admin)$/)).toEqual([]);
 

@@ -17,6 +17,7 @@ const SIZES = [{ name: 'desktop', width: 1366, height: 800 }, { name: 'phone', w
 /** The booking card or list that holds this pager: everything on screen that is not the pager itself. */
 const holder = (pager: Locator) => pager.locator('xpath=ancestor::*[contains(@class,"ui-card")][1]');
 const contentOf = async (pager: Locator) => {
+  await expect(pager.page().locator('.ui-skeleton')).toHaveCount(0);   // the page number changes at once, the rows when they arrive
   const card = holder(pager);
   const around = (await card.count()) ? card : pager.locator('xpath=ancestor::app-pager/..');   // the packages list sits in a plain wrapper, not a card
   return (await around.innerText()).replace(/\s+/g, ' ').replace(/\d+–\d+ of \d+.*$/, '').trim();

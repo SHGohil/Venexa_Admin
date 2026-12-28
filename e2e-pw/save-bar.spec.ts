@@ -49,12 +49,14 @@ test('"Back to the top" does not sit on Save, and reaching Save does not move th
   await signInQuick(page);
   await page.goto('/#/settings/business');
   await expect(page.locator('#bsLegal')).toBeVisible({ timeout: 15_000 });
+  await page.waitForLoadState('networkidle');   // a part that arrives later moves the page by itself
   await page.evaluate(() => scrollTo(0, 900));
   const up = await page.locator('.tap-top').boundingBox();
   const bar = await page.locator('.ui-savebar').boundingBox();
   expect(up!.y + up!.height).toBeLessThanOrEqual(bar!.y);
 
+  const before = await page.evaluate(() => scrollY);
   await page.locator('.ui-savebar .ui-btn-primary').focus();
   await page.waitForTimeout(200);
-  expect(await page.evaluate(() => scrollY)).toBe(900);
+  expect(await page.evaluate(() => scrollY)).toBe(before);
 });

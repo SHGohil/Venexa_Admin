@@ -196,7 +196,7 @@ export function auditSentence(row: { actorUserId?: number | null; actorName: str
   const what = targetText(row.target);
   const name = row.actorName?.trim();
   const byCustomer = !name && !row.actorUserId ? BY_THE_CUSTOMER[row.action] : undefined;
-  const who = byCustomer ? 'The customer' : name || (row.actorUserId ? `User ${row.actorUserId}` : 'Venexa');
+  const who = byCustomer ? 'The customer' : name || (row.actorUserId ? `User ${row.actorUserId}` : 'TithiBook');
   const phrase = byCustomer ?? PHRASES[row.action] ?? `${row.action.split('.').join(' ')} {}`;
   return `${who} ${phrase.replace('{}', () => what)}`.trim() + '.';
 }

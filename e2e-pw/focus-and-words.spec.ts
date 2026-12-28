@@ -144,7 +144,7 @@ test.describe('one name for one thing (UI-40)', () => {
         await expect(heading, path).toBeVisible();
         // the Dashboard greets the person instead
         if (path !== '/dashboard') { await expect(heading, path).toHaveText(title).catch(async () => wrong.push(`${title}: heading "${await heading.innerText()}"`)); }
-        if (await p.title() !== `${title} · Venexa`) { wrong.push(`${title}: tab "${await p.title()}"`); }
+        if (await p.title() !== `${title} · TithiBook`) { wrong.push(`${title}: tab "${await p.title()}"`); }
       }
     }));
     expect(wrong).toEqual([]);

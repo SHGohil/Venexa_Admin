@@ -17,7 +17,7 @@ test.describe('importing from Excel or CSV', () => {
 
     const download = page.waitForEvent('download');
     await page.getByRole('button', { name: 'Download the template' }).click();
-    expect((await download).suggestedFilename()).toBe('venexa-rate-card-template.csv');
+    expect((await download).suggestedFilename()).toBe('tithibook-rate-card-template.csv');
 
     await page.locator('#imFile').setInputFiles(csv('Item,Rate,GST %', `E2E Lamp ${stamp},1200,18`, `E2E Bad ${stamp},abc,18`));
     await page.getByRole('button', { name: 'Check the file' }).click();

@@ -30,7 +30,7 @@ export class PermissionGuard {
     // Said only when the role is known: with the server out of reach at the first sign-in, nobody knows what this person may open.
     if (this.permissions.userId !== null) {
       const title = route.routeConfig?.title;
-      const page = typeof title === 'string' ? `“${title.replace(/\s*·\s*Venexa$/, '')}”` : 'that page';
+      const page = typeof title === 'string' ? `“${title.replace(/\s*·\s*TithiBook$/, '')}”` : 'that page';
       this.toast.warning(`You do not have access to ${page}`, 'Ask an administrator if you need it.', 8000);
     }
     return this.router.createUrlTree([this.permissions.homePath()]);

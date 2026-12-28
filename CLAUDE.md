@@ -25,6 +25,10 @@ re-skin (2026-08) the unused ~95% of that theme — blog, e-commerce, email, cha
 gallery, the 68-component demo dashboard, and 91k lines of theme SCSS — has been deleted.
 The application is now just `components/apps/admin/**` plus `auth/login` and `shared/**`.
 
+**Name:** people see **TithiBook** (page titles, sidebar, sign-in, messages, file names; mark `assets/brand/tithibook-mark.svg`).
+Internal names stay Venexa on purpose (repositories, API addresses, storage and lock names, the design system's comments). Do not
+show "Venexa" to a user.
+
 The backend is the sibling folder `../Venexa_API` in the same repository
 (`E:\WebChipArmor\Projects\Venexa`, GitLab `SumitaGohil/venexa`). Its `CLAUDE.md`
 documents the API's invariants. **When changing anything that crosses the wire, check both
@@ -172,7 +176,7 @@ guard.** Ask `PermissionService` (`shared/services/permission.service.ts`) inste
 
 - Event cards (`event-card-compact`, `event-card-detailed`) show the year under the month only when it is not the current year.
 - Chart text colours come from `theme.css` (`.apexcharts-*` rules), not from the chart options, so dark mode stays readable. Do not hard-code a dark legend colour in a component.
-- Every route has a `title` (`Page · Venexa`); `@for` loops over days/venues/items track by a real key (`day.date`, `venue.venueId`), never the object itself (NG0956).
+- Every route has a `title` (`Page · TithiBook`; the permission guard and the header cut that ending off); `@for` loops over days/venues/items track by a real key (`day.date`, `venue.venueId`), never the object itself (NG0956).
 - After a successful save, reset the form in place and show the toast; do not `window.location.reload()` (it discards the toast). Show API errors with the text the API sends (`error.error`, or the first `errors` entry of a validation response).
 - **Addresses have no `/admin` prefix** (dropped 05 Dec 2026): the staff screens sit at the top level (`#/dashboard`, `#/payments/event/:id`) because access is decided by role permissions, not the address. `shared/routes/routes.ts` matches `settings` before the empty-path screens; `app-routing.module.ts` redirects any old `#/admin/...` address (bookmarks, links already sent, an older API's setup links) to the same path without the prefix, keeping query values.
 - Login loads permissions before navigating (`PermissionService.load()` then `homePath()`).

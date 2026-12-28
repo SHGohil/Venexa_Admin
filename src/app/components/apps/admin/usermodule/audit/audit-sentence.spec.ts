@@ -32,11 +32,11 @@ describe('auditSentence', () => {
     expect(says('user.locked', 'user:3')).toBe('Asha was locked out after too many wrong passwords.');
   });
 
-  it('says what the customer did, what Venexa did by itself, and gives the number of a person who is gone', () => {
+  it('says what the customer did, what TithiBook did by itself, and gives the number of a person who is gone', () => {
     expect(says('quote.accepted', 'quote:8', null)).toBe('The customer accepted quote 8.');
     expect(says('quote.accepted', 'quote:8')).toBe('Asha recorded that quote 8 was accepted.');
     expect(says('agreement.signed', 'event:11', null)).toBe('The customer signed the agreement of booking 11.');
-    expect(says('portal.confirmed', 'event:11', null)).toBe('Venexa confirmed booking 11 because the advance was paid online.');
+    expect(says('portal.confirmed', 'event:11', null)).toBe('TithiBook confirmed booking 11 because the advance was paid online.');
     expect(says('quote.accepted', 'quote:8', null, 9)).toBe('User 9 recorded that quote 8 was accepted.');
   });
 

@@ -48,7 +48,7 @@ test.describe('a page that cannot be downloaded', () => {
     const popup = page.locator('.swal2-popup');
     await expect(popup).toContainText(TITLE);
     await expect(popup).toContainText('updated');
-    await expect(popup).not.toContainText('Venexa');   // customers see this too
+    await expect(popup).not.toContainText(/Venexa|TithiBook/);   // customers see this too
     await page.unroute(SCRIPTS);
     await popup.getByRole('button', { name: 'Reload' }).click();
     await expect(page.locator('app-insights')).toBeVisible();

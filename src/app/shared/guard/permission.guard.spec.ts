@@ -25,11 +25,11 @@ describe('A page the role does not allow', () => {
     TestBed.configureTestingModule({
       providers: [provideHttpClient(), provideHttpClientTesting(), { provide: ToastService, useValue: toast }, provideRouter([
         { path: 'dashboard', component: BlankPage },
-        { path: 'invoices', title: 'Invoices · Venexa', component: BlankPage, canActivate, data: { permission: 'finance.view' } },
-        { path: 'either', title: 'Either · Venexa', component: BlankPage, canActivate, data: { permission: ['finance.view', 'events.view'] } },
-        { path: 'both', title: 'Both · Venexa', component: BlankPage, canActivate, data: { permission: 'finance.view', alsoPermission: ['events.view'] } },
+        { path: 'invoices', title: 'Invoices · TithiBook', component: BlankPage, canActivate, data: { permission: 'finance.view' } },
+        { path: 'either', title: 'Either · TithiBook', component: BlankPage, canActivate, data: { permission: ['finance.view', 'events.view'] } },
+        { path: 'both', title: 'Both · TithiBook', component: BlankPage, canActivate, data: { permission: 'finance.view', alsoPermission: ['events.view'] } },
         { path: 'untitled', component: BlankPage, canActivate, data: { permission: 'finance.view' } },
-        { path: 'free', title: 'Free · Venexa', component: BlankPage, canActivate },
+        { path: 'free', title: 'Free · TithiBook', component: BlankPage, canActivate },
       ])],
     });
     router = TestBed.inject(Router);

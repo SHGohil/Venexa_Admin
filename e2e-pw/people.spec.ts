@@ -61,6 +61,42 @@ test.describe('forgot password', () => {
 });
 
 test.describe('people who leave', () => {
+  test('floor staff hand their work to other floor staff, and a line left on an old event stays behind', async ({ page }) => {
+    const floor = (await a.get('/Roles/templates')).find((t: any) => t.key === 'floor-staff');
+    const n = unique();
+    const role = await a.post('/Roles', { roleName: `E2E Floor ${n}`, description: 'e2e', permissions: floor.permissions });
+    const staff = async (name: string): Promise<{ userId: number; userName: string }> => {
+      const userName = `${name}_${n}`;
+      return { userId: (await a.post('/Users', { userName, password: PASSWORD, email: `${userName}@tests.invalid`, roleId: role.rolesId })).userId, userName };
+    };
+    const [leaver, other] = [await staff('e2e_floor_a'), await staff('e2e_floor_b')];
+    const line = async (day: number, slot: string) => {
+      const id = await booking(`E2E Floor Guest ${unique()}`, day, '6', slot, { eventStatusId: 2 });
+      await a.put(`/Operations/event/${id}/run-of-show`, [{ day: `${iso(day)}T00:00:00`, startTime: '09:00', endTime: '10:00', title: 'Lay the tables', ownerUserId: leaver.userId }]);
+    };
+    await line(253, '2');
+    await line(-20, '2');
+
+    await signInQuick(page);
+    const problems = watch(page);
+    await page.goto('/#/settings/users');
+    await page.getByLabel('Search users').fill(leaver.userName);
+    const row = page.locator('tbody tr', { hasText: leaver.userName });
+    await row.getByRole('button', { name: 'Options' }).click();
+    await page.getByRole('menuitem', { name: 'Hand over work…' }).click();
+    await expect(page.locator('#handoverNeeds')).toHaveText('Only people who can see Day operations are listed.');
+    const target = (await page.locator('#handoverTo option', { hasText: other.userName }).innerText()).trim();
+    await page.locator('#handoverTo').selectOption({ label: target });
+    await page.getByRole('button', { name: 'Hand over', exact: true }).click();
+    await expect(page.locator('.toast-item', { hasText: `1 run-of-show line moved to ${other.userName}.` })).toBeVisible();
+
+    await row.getByRole('button', { name: 'Options' }).click();
+    await page.getByRole('menuitem', { name: 'Switch off…' }).click();
+    await page.locator('.swal2-confirm').click();
+    await expect(row.locator('.users-off')).toBeVisible();   // the old line does not stop it
+    expect(problems.failed).toEqual([]);
+  });
+
   test('their bookings are handed over, then they are switched off and on again from the Users screen', async ({ page }) => {
     const leaver = await person('e2e_leaver');
     const guest = `E2E Leaver Guest ${unique()}`;

@@ -238,18 +238,18 @@
   </div>
   <div class="ui-modal-body">
     <p class="ui-small ui-faint">
-      Their open and upcoming bookings, open follow-ups, and the event tasks and run-of-show lines given to them that are not done yet
-      move to the person you choose. Past bookings and finished work stay with {{ handoverUser?.userName }}, so the reports still say
-      who did them. Someone with open work cannot be switched off until it is handed over.
+      Their open and upcoming bookings, open follow-ups, and the event tasks and run-of-show lines they still have to do move to the
+      person you choose. Past events and finished work stay with {{ handoverUser?.userName }}, so the reports still say who did them. Someone with open work cannot be switched off until it is handed over.
     </p>
     <div class="ui-field">
       <label for="handoverTo">Give them to</label>
-      <select id="handoverTo" class="ui-select" [(ngModel)]="handoverTo">
-        <option [ngValue]="null">{{ handoverOwnerIds === null ? 'Loading…' : handoverTargets.length ? 'Choose a person' : 'Nobody else can own bookings' }}</option>
+      <select id="handoverTo" class="ui-select" [(ngModel)]="handoverTo" [attr.aria-describedby]="handoverNeeds ? 'handoverNeeds' : null">
+        <option [ngValue]="null">{{ handoverChoices === null ? 'Loading…' : handoverTargets.length ? 'Choose a person' : 'Nobody else can take this work' }}</option>
         @for (u of handoverTargets; track u.userId) {
           <option [ngValue]="u.userId">{{ u.userName }} ({{ u.roleName }})</option>
         }
       </select>
+      @if (handoverNeeds) { <span id="handoverNeeds" class="ui-help">{{ handoverNeeds }}</span> }
     </div>
   </div>
   <div class="ui-modal-foot">

@@ -2,6 +2,10 @@ import { readAuthToken } from './auth-token';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { environment } from '../../../environments/environment';
+
+/** Who can take over someone's open work, and what it asks them to see ("bookings", "Follow-ups", "Day operations"). */
+export interface HandoverChoices { people: { userId: number; userName: string }[]; sees: string[]; }
+
 @Injectable({
   providedIn: 'root'
 })
@@ -58,6 +62,11 @@ dleleteusers(id , data) {
   /** Switches an account back on (and lifts a lockout). */
   activate(id: number) {
     return this.http.post(`${environment.backendAPIURL}/Users/${id}/activate`, {});
+  }
+
+  /** Who can take over everything this person still has open: the same rule as the hand-over itself. */
+  handoverChoices(id: number) {
+    return this.http.get<HandoverChoices>(`${environment.backendAPIURL}/Users/${id}/handover`);
   }
 
   /** Moves a person's open and upcoming bookings, open follow-ups, and open event tasks and run-of-show lines (GAP-09) to someone else. */

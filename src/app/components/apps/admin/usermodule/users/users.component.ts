@@ -1,6 +1,6 @@
 import { Component, OnInit, ChangeDetectionStrategy, inject } from '@angular/core';
 
-import {UsersService} from '../../../../../shared/services/users.service'
+import {HandoverChoices, UsersService} from '../../../../../shared/services/users.service'
 import { ModalService } from 'src/app/shared/services/modal.service';
 import { AbstractControl, FormBuilder, FormGroup, ValidationErrors, Validators } from '@angular/forms';
 import { ToastService } from 'src/app/shared/services/toast.service';
@@ -12,8 +12,8 @@ import { UserAccessDetail, UserAccessService, UserOverride } from 'src/app/share
 
 import { ClientPage } from 'src/app/shared/components/pager/pager.component';
 import { readStoredUser } from 'src/app/shared/services/auth-token';
-import { BookingOwnerService } from 'src/app/shared/services/booking-owner.service';
 import { goToFirstMistake } from 'src/app/shared/utils/first-mistake';
+import { Latest } from 'src/app/shared/utils/latest';
 import { menuClosed } from 'src/app/shared/utils/menu-closed';
 import { pageError } from '../../../../../shared/utils/page-error';
 /**
@@ -41,7 +41,6 @@ export class UsersComponent implements OnInit {
   private toast = inject(ToastService);
   perm = inject(PermissionService);
   private userAccess = inject(UserAccessService);
-  private owners = inject(BookingOwnerService);
 
   /** Page of the users on screen (rows per page is chosen under the list). */
   pg = new ClientPage();
@@ -386,26 +385,34 @@ handoverUser: any = null;
 handoverTo: number | null = null;
 handoverSaving = false;
 
-/** Who the API lets own bookings (on, and able to see bookings); null until the list arrives. */
-handoverOwnerIds: Set<number> | null = null;
+/** Who can take this person's open work, and what it asks them to see; null until the answer arrives. */
+handoverChoices: HandoverChoices | null = null;
+/** One answer at a time: the list is for one person, and the window may have been opened for another since. */
+private readonly choices = new Latest();
 
 /**
- * People who can take bookings over. Everyone switched on was offered, and the API then refused anyone whose role cannot see
- * bookings (review A11), so the list now comes from the same rule the API uses.
+ * People who can take the work over. Everyone switched on was offered, and the API then refused anyone whose role cannot see
+ * bookings (review A11). Now the API says who can take what this person has: floor staff can take over floor staff's tasks.
  */
 get handoverTargets(): any[] {
-  return (this.userdata ?? []).filter((u: any) => u.userId !== this.handoverUser?.userId && u.isActive !== false
-    && (this.handoverOwnerIds?.has(u.userId) ?? false));
+  const can = new Set(this.handoverChoices?.people.map(p => p.userId));
+  return (this.userdata ?? []).filter((u: any) => can.has(u.userId));
+}
+
+/** "Only people who can see bookings and Day operations are listed.", or '' when the work asks for nothing. */
+get handoverNeeds(): string {
+  const sees = this.handoverChoices?.sees ?? [];
+  return sees.length ? `Only people who can see ${listed(sees)} are listed.` : '';
 }
 
 openHandover(item: any, dialog: any) {
   this.handoverUser = item;
   this.handoverTo = null;
   this.handoverSaving = false;
-  this.handoverOwnerIds = null;
-  this.owners.owners().subscribe({
-    next: list => { this.handoverOwnerIds = new Set(list.map(o => o.userId)); },
-    error: () => { this.handoverOwnerIds = new Set(); },
+  this.handoverChoices = null;
+  this.choices.run(this.userservice.handoverChoices(item.userId), {
+    next: choices => { this.handoverChoices = choices; },
+    error: () => { this.handoverChoices = { people: [], sees: [] }; },
   });
   menuClosed().then(() => this.modalService.open(dialog, { size: 'md', watchInputs: true }));
 }
@@ -469,6 +476,10 @@ export function handoverText(moved: { bookings?: number; followUps?: number; tas
   if (!parts.length) {
     return `There was no open work to move to ${to}.`;
   }
-  const list = parts.length === 1 ? parts[0] : `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`;
-  return `${list} moved to ${to}.`;
+  return `${listed(parts)} moved to ${to}.`;
+}
+
+/** "a", "a and b", "a, b and c". */
+function listed(parts: string[]): string {
+  return parts.length === 1 ? parts[0] : `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`;
 }

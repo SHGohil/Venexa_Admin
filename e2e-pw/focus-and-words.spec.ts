@@ -150,6 +150,34 @@ test.describe('one name for one thing (UI-40)', () => {
     expect(wrong).toEqual([]);
   });
 
+  test('the Access log says what happened in a sentence, never "payment payment" or "user user"', async ({ page }) => {
+    const { eventsId } = await booking(2);
+    const quoteId = await sentQuote(eventsId);
+    await a.post(`/Quotes/${quoteId}/accept`);
+    const modes: any[] = await a.get('/PaymentModes');
+    await a.post('/Payments', { eventsId, paymentModeId: modes.find(m => m.isActive).paymentModeId, amount: 5000 });
+    await signInQuick(page);
+    await page.goto('/#/settings/audit');
+    await expect(page.locator('td[data-label="What happened"]', { hasText: `recorded a payment on booking ${eventsId}.` })).toBeVisible();
+    await expect(page.locator('td[data-label="What happened"]', { hasText: `marked quote ${quoteId} as sent.` })).toBeVisible();
+    // the whole log so far: no word twice, and nothing left in the server's own names ("event:12", "portal link created")
+    await page.getByLabel('Rows per page').selectOption('100');
+    await expect(page.locator('.ui-skeleton')).toHaveCount(0);
+    const said = await page.locator('td[data-label="What happened"]').allInnerTexts();
+    expect(said.length).toBeGreaterThan(20);
+    expect(said.filter(text => /\b(\w+) \1\b|:|\{\}/i.test(text))).toEqual([]);
+
+    // on a phone the dot stands in the first line of its sentence, not on a line of its own above it
+    await page.setViewportSize({ width: 390, height: 844 });
+    expect(await page.locator('td[data-label="What happened"]').first().evaluate(td => {
+      const dot = td.querySelector('.al-dot')!;
+      const words = document.createRange();
+      words.selectNodeContents(dot.nextSibling!);
+      const line = words.getClientRects()[0], spot = dot.getBoundingClientRect();
+      return spot.top >= line.top && spot.bottom <= line.bottom;
+    })).toBe(true);
+  });
+
   test('a confirmed booking is "Confirmed" on the function sheet, on Event operations and in the edit window', async ({ page }) => {
     const { eventsId } = await booking(2);
     await signInQuick(page);

@@ -1,7 +1,7 @@
 import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
-import { TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { Subject, of } from 'rxjs';
 import { ModalService } from 'src/app/shared/services/modal.service';
@@ -142,6 +142,7 @@ describe('DailyreportComponent lists', () => {
 describe('DailyreportComponent address', () => {
   let reports: jasmine.SpyObj<ReportsService>;
   let navigate: jasmine.Spy;
+  let shown: ComponentFixture<DailyreportComponent>;
 
   function open(query: Record<string, string>): DailyreportComponent {
     TestBed.configureTestingModule({
@@ -156,9 +157,9 @@ describe('DailyreportComponent address', () => {
     });
     TestBed.overrideTemplate(DailyreportComponent, '');
     navigate = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
-    const page = TestBed.createComponent(DailyreportComponent).componentInstance;
-    page.ngOnInit();
-    return page;
+    shown = TestBed.createComponent(DailyreportComponent);
+    shown.componentInstance.ngOnInit();
+    return shown.componentInstance;
   }
 
   beforeEach(() => {
@@ -185,14 +186,30 @@ describe('DailyreportComponent address', () => {
     page.search = ' Asha ';
     page.pg.page = 3;
     page.remember();
-    expect(navigate.calls.mostRecent().args[1].queryParams).toEqual({ tab: 'lost', q: 'Asha', hall: null, exec: null, sort: null, from: null, to: null, page: 3 });
+    expect(navigate.calls.mostRecent().args[1].queryParams).toEqual({ tab: 'lost', q: 'Asha', hall: null, exec: null, sort: null, from: null, to: null, page: '3' });
   });
 
   it('keeps the page where it is while someone searches, and goes to the top when the page is turned (UI-08)', () => {
     const page = open({});
+    page.search = 'Asha';
     page.remember();
     expect(navigate.calls.mostRecent().args[1].scroll).toBe('manual');
+    page.pg.page = 2;
     page.remember(true);
     expect(navigate.calls.mostRecent().args[1].scroll).toBe('after-transition');
+  });
+
+  // Review of the release branch (28 Dec 2026): "Search dates", then another page, and the answer brought the person back.
+  it('does not bring the person back when a date search answers after they left', () => {
+    const page = open({});
+    const found = new Subject<any>();
+    reports.getDailyquery.and.returnValue(found as any);
+    page.startDate = '2027-02-01';
+    page.endDate = '2027-02-10';
+    page.filterData();
+    navigate.calls.reset();
+    shown.destroy();
+    found.next([]);
+    expect(navigate).not.toHaveBeenCalled();
   });
 });

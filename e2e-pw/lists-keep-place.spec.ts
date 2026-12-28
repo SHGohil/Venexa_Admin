@@ -103,3 +103,53 @@ test('Confirmed events keeps its search, hall and dates, and a list on another p
   await expect(page.locator('tr.bk-row').first()).toBeVisible();
   await expect(page).not.toHaveURL(/999/);
 });
+
+// Review of the release branch (28 Dec 2026): Quotes and the Daily report wrote their address when a late answer arrived, which brought
+// a person back who had gone to another page in the meantime.
+test.describe('a late answer leaves the person where they went', () => {
+  /** Holds the answers to these requests until `open()`. */
+  async function hold(page: Page, which: (url: URL) => boolean) {
+    let open!: () => void;
+    const wait = new Promise<void>(resolve => { open = resolve; });
+    await page.route(which, async route => { await wait; await route.continue(); });
+    return { open };
+  }
+  /** Goes to Payments inside the app (a page load would drop the request), lets the answer in, and must still be there. */
+  async function staysOnPayments(page: Page, gate: { open: () => void }, answer: RegExp) {
+    await page.evaluate(() => { location.hash = '#/payments'; });
+    await expect(page.getByLabel('Find any booking')).toBeVisible();
+    const answered = page.waitForResponse(r => answer.test(r.url()));
+    gate.open();
+    await (await answered).finished();
+    await page.waitForTimeout(1500);   // nothing may happen, so there is nothing to wait for: the time in which it used to go back
+    await expect(page).toHaveURL(/#\/payments/);
+    await expect(page.getByLabel('Find any booking')).toBeVisible();
+  }
+
+  test('Quotes, after Re-price', async ({ page }) => {
+    const n = Date.now().toString().slice(-7);
+    const item = `E2E Late Hall ${n}`;
+    const rate = await a.post('/RateItems', { name: item, category: 'Hall', unit: 'event', unitPrice: 50000, gstRate: 18, sacCode: '997212' });
+    const booked = await bookFree(a, { personName: 'E2E Exec', guestName: `E2E Late ${n}`, venueIds: '6', eventTypeId: 1, eventTimeIds: '1', eventFoodtypeId: 1, comment: 'e2e',
+      guestCount: 80, eventDate: `${iso(570)}T00:00:00`, phonenumber: `92${n.padStart(8, '0')}`, eventStatusId: 0 }, { keepDay: true });
+    const q = await a.post('/Quotes', { eventsId: booked.eventsId, lines: [{ description: item, quantity: 1, unitPrice: 50000, gstRate: 18, discountPercent: 0, unit: 'event', sacCode: '997212' }] });
+    await a.post('/Pricing/rules', { name: 'E2E late', startDate: `${iso(570)}T00:00:00`, endDate: `${iso(570)}T00:00:00`, percent: 10, rateItemId: rate.rateItemId });
+
+    await page.goto('/#/quotes');
+    await page.locator('.qt-stale').getByRole('button', { name: 'Review' }).click();
+    const gate = await hold(page, u => u.pathname.endsWith('/reprice'));
+    await page.locator('.qt-stale-row', { hasText: q.number }).getByRole('button', { name: 'Re-price' }).click();
+    await page.keyboard.press('Escape');
+    await staysOnPayments(page, gate, /\/reprice$/);
+  });
+
+  test('the Daily report, after a search by date', async ({ page }) => {
+    await page.goto('/#/daily-report');
+    await page.locator('#startDate').fill(iso(1));
+    await page.locator('#endDate').fill(iso(90));
+    const gate = await hold(page, u => u.searchParams.has('from'));
+    await page.getByRole('button', { name: 'Search dates' }).click();
+    await expect(page.getByRole('button', { name: 'Searching…' })).toBeVisible();
+    await staysOnPayments(page, gate, /[?&]from=/);
+  });
+});

@@ -14,7 +14,7 @@ import { LeadSource, LeadSourcesService } from 'src/app/shared/services/lead-sou
 import { LostReason, LostReasonsService } from 'src/app/shared/services/lost-reasons.service';
 import { ClientPage } from 'src/app/shared/components/pager/pager.component';
 import { readStoredUser } from 'src/app/shared/services/auth-token';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ListAddress } from 'src/app/shared/utils/list-address';
 import { pageError } from 'src/app/shared/utils/page-error';
 import { statusWord } from 'src/app/shared/utils/booking-status';
 @Component({
@@ -27,8 +27,7 @@ import { statusWord } from 'src/app/shared/utils/booking-status';
 export class DailyreportComponent  implements OnInit {
   todaysservice = inject(TodaysqueryService);
   service = inject(ReportsService);
-  private readonly router = inject(Router);
-  private readonly route = inject(ActivatedRoute);
+  private readonly address = new ListAddress();
   private calendarService = inject(CalenderService);
   private eventsdata = inject(EventDataService);
   private modalService = inject(ModalService);
@@ -111,34 +110,29 @@ export class DailyreportComponent  implements OnInit {
    * goes to the top: while someone types in the search, that pushed the box off a small screen (UI-08).
    */
   remember(toTop = false): void {
-    this.router.navigate([], {
-      relativeTo: this.route, replaceUrl: true, scroll: toTop ? 'after-transition' : 'manual',
-      queryParams: {
-        tab: this.activeTab !== 'all' ? this.activeTab : null,
-        q: this.search.trim() || null,
-        hall: this.hallId || null,
-        exec: this.seleted_value || null,
-        sort: this.sort !== 'date' ? this.sort : null,
-        from: this.appliedRange?.from ?? null,
-        to: this.appliedRange?.to ?? null,
-        page: this.pg.page > 1 ? this.pg.page : null,
-      },
-    });
+    this.address.remember({
+      tab: this.activeTab !== 'all' ? this.activeTab : null,
+      q: this.search.trim(),
+      hall: this.hallId,
+      exec: this.seleted_value,
+      sort: this.sort !== 'date' ? this.sort : null,
+      from: this.appliedRange?.from ?? null,
+      to: this.appliedRange?.to ?? null,
+      page: this.pg.page,
+    }, toTop);
   }
 
   /** Puts back what the address names (see remember), then loads that list. */
   private restore(): void {
-    const p = this.route.snapshot.queryParamMap;
-    const tab = DailyreportComponent.tabs.includes(p.get('tab') ?? '') ? p.get('tab')! : 'all';
-    this.search = p.get('q') ?? '';
-    this.hallId = Number(p.get('hall')) || null;
-    this.seleted_value = p.get('exec') ?? '';
-    const sort = p.get('sort');
+    const named = this.address.text('tab');
+    const tab = DailyreportComponent.tabs.includes(named) ? named : 'all';
+    this.search = this.address.text('q');
+    this.hallId = Number(this.address.text('hall')) || null;
+    this.seleted_value = this.address.text('exec');
+    const sort = this.address.text('sort');
     this.sort = sort === 'date-desc' || sort === 'created' ? sort : 'date';
-    const day = /^\d{4}-\d{2}-\d{2}$/;
-    const from = p.get('from') ?? '', to = p.get('to') ?? '';
-    const page = Math.max(1, Math.floor(Number(p.get('page'))) || 1);
-    if (day.test(from) && day.test(to)) {
+    const from = this.address.day('from'), to = this.address.day('to');
+    if (from && to) {
       this.activeTab = tab;
       this.statusid = DailyreportComponent.statusOf(tab);
       this.startDate = from;
@@ -147,7 +141,7 @@ export class DailyreportComponent  implements OnInit {
     } else {
       this.setActiveTab(tab);
     }
-    this.pg.page = page;
+    this.pg.page = this.address.page;
     this.remember();
   }
 

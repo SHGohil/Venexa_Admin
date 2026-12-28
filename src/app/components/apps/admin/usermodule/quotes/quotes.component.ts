@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, DestroyRef, OnInit, TemplateRef, ViewChild, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, Validators } from '@angular/forms';
-import { ActivatedRoute, Router } from '@angular/router';
+import { Router } from '@angular/router';
 import { Subject, debounceTime, distinctUntilChanged, finalize } from 'rxjs';
 import {
   BillingService, BusinessProfile, EventChoice, StaleDraft, GST_RATES, QuoteDetail, QuoteLineWrite, QuotePreview, QuoteRow, QuoteStatus, RateItem, StateRow,
@@ -16,6 +16,7 @@ import Swal from 'sweetalert2';
 import { savedPageSize } from 'src/app/shared/components/pager/pager.component';
 import { apiErrorText, apiRefusalText } from 'src/app/shared/utils/api-error';
 import { Latest } from 'src/app/shared/utils/latest';
+import { ListAddress } from 'src/app/shared/utils/list-address';
 import { pageError } from 'src/app/shared/utils/page-error';
 import { isWrong } from 'src/app/shared/validators/related-fields';
 import { goToFirstMistake } from 'src/app/shared/utils/first-mistake';
@@ -33,7 +34,7 @@ export class QuotesComponent implements OnInit {
   private toast = inject(ToastService);
   private cdr = inject(ChangeDetectorRef);
   private router = inject(Router);
-  private route = inject(ActivatedRoute);
+  private readonly address = new ListAddress();
   perm = inject(PermissionService);
   /** The editor, for a quote opened from a link (the booking page's Open quote / Create quote). */
   @ViewChild('editor', { static: true }) private editorTpl?: TemplateRef<unknown>;
@@ -110,17 +111,16 @@ export class QuotesComponent implements OnInit {
     this.billing.states().subscribe({ next: s => { this.states = s; this.cdr.markForCheck(); }, error: () => {} });
     this.billing.rateItems(true).subscribe({ next: r => { this.rateItems = r; this.cdr.markForCheck(); }, error: () => {} });
     this.pricing.packages(true).subscribe({ next: p => { this.packages = p; this.cdr.markForCheck(); }, error: () => {} });
-    const address = this.route.snapshot.queryParamMap;
-    this.status = this.tabs.find(t => t.value === address.get('tab'))?.value ?? '';
-    this.search = address.get('q') ?? '';
-    this.load(Math.max(1, Math.floor(Number(address.get('page'))) || 1));
+    this.status = this.tabs.find(t => t.value === this.address.text('tab'))?.value ?? '';
+    this.search = this.address.text('q');
+    this.load(this.address.page);
     this.loadStale();
-    const open = Number(address.get('open'));
+    const open = Number(this.address.text('open'));
     if (Number.isInteger(open) && open > 0) { this.openById(open); }
   }
 
   /**
-   * Opens the quote a link names (?open=id); remember() has dropped it from the address, so a reload does not open it again. The
+   * Opens the quote a link names (?open=id); load() has dropped it from the address, so a reload does not open it again. The
    * booking page links here: a quote could only be reached by searching the list for the enquiry again (review, UI improvement 1).
    */
   openById(id: number): void {
@@ -225,7 +225,7 @@ export class QuotesComponent implements OnInit {
     this.loading = true;
     this.loadFailed = '';
     this.page = page;
-    this.remember();
+    this.address.remember({ tab: this.status, q: this.search.trim(), page, open: null });
     this.list.run(this.billing.quotes(this.status, this.search, page, this.pageSize), {
       next: result => {
         const last = Math.max(1, Math.ceil(result.total / this.pageSize));
@@ -233,14 +233,6 @@ export class QuotesComponent implements OnInit {
         this.rows = result.items; this.total = result.total; this.loading = false; this.cdr.markForCheck();
       },
       error: e => { this.loading = false; this.loadFailed = pageError(e); this.cdr.markForCheck(); },
-    });
-  }
-
-  /** The tab, search and page are kept in the address, so Back or a reload shows the same list, as on the Daily Report (UI-08). */
-  private remember(): void {
-    this.router.navigate([], {
-      relativeTo: this.route, replaceUrl: true, scroll: 'manual',   // or the page jumps to the top while someone types in the search
-      queryParams: { tab: this.status || null, q: this.search.trim() || null, page: this.page > 1 ? this.page : null },
     });
   }
 

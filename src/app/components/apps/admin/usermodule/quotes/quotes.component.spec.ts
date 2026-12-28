@@ -1,4 +1,4 @@
-import { TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
 import { Subject, throwError } from 'rxjs';
 import Swal from 'sweetalert2';
@@ -85,7 +85,12 @@ describe('QuotesComponent (quote editor)', () => {
   // UI-08: Back or a reload opened the first tab with an empty search.
   describe('the list in the address', () => {
     let navigate: jasmine.Spy;
-    const address = (query: Record<string, string>) => { (TestBed.inject(ActivatedRoute).snapshot as any).queryParamMap = convertToParamMap(query); };
+    let page: ComponentFixture<QuotesComponent>;
+    const address = (query: Record<string, string>) => {   // the page reads its address as it opens
+      (TestBed.inject(ActivatedRoute).snapshot as any).queryParamMap = convertToParamMap(query);
+      page = TestBed.createComponent(QuotesComponent);
+      component = page.componentInstance;
+    };
     const params = () => navigate.calls.mostRecent().args[1].queryParams;
 
     beforeEach(() => {
@@ -93,25 +98,47 @@ describe('QuotesComponent (quote editor)', () => {
       for (const load of ['business', 'states', 'rateItems', 'staleDrafts']) { (billing as any)[load] = () => new Subject(); }
       (TestBed.inject(PricingService) as any).packages = () => new Subject();
       billing.quotes = jasmine.createSpy('quotes').and.returnValue(new Subject());
+      address({});
     });
 
     it('loads the tab, search and page the address names', () => {
       address({ tab: 'Sent', q: 'Ravi', page: '3' });
       component.ngOnInit();
       expect(billing.quotes).toHaveBeenCalledOnceWith('Sent', 'Ravi', 3, component.pageSize);
-      expect(params()).toEqual({ tab: 'Sent', q: 'Ravi', page: 3 });
+      expect(navigate).not.toHaveBeenCalled();   // it says so already
     });
 
     it('opens on All, page 1, when the address makes no sense, and writes a clean one', () => {
       address({ tab: 'Nonsense', page: '-2' });
       component.ngOnInit();
       expect(billing.quotes).toHaveBeenCalledOnceWith('', '', 1, component.pageSize);
-      expect(params()).toEqual({ tab: null, q: null, page: null });
+      expect(params()).toEqual({ tab: null, q: null, page: null, open: null });
+    });
+
+    it('drops the quote a link opened, so a reload does not open it again', () => {
+      address({ open: '7' });
+      billing.quote.and.returnValue(new Subject());
+      component.ngOnInit();
+      expect(billing.quote).toHaveBeenCalledOnceWith(7, true);
+      expect(params()).toEqual({ tab: null, q: null, page: null, open: null });
+    });
+
+    // Review of the release branch (28 Dec 2026): "Re-price", then another page, and the answer brought the person back to Quotes.
+    it('does not bring the person back when an answer arrives after they left', () => {
+      const repriced = new Subject<any>();
+      (billing as any).repriceQuote = () => repriced;
+      component.setStatus('Draft');
+      component.reprice(1);
+      component.status = 'Sent';   // whatever would be written now
+      navigate.calls.reset();
+      page.destroy();
+      repriced.next({ quoteId: 1, number: 'QT-1', lines: [] });
+      expect(navigate).not.toHaveBeenCalled();
     });
 
     it('writes a chosen tab without moving the page', () => {
       component.setStatus('Accepted');
-      expect(params()).toEqual({ tab: 'Accepted', q: null, page: null });
+      expect(params()).toEqual({ tab: 'Accepted', q: null, page: null, open: null });
       expect(navigate.calls.mostRecent().args[1]).toEqual(jasmine.objectContaining({ replaceUrl: true, scroll: 'manual' }));
     });
 

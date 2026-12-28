@@ -39,6 +39,14 @@ describe('ListAddress', () => {
     expect(router.navigate.calls.mostRecent().args[1]!.queryParams).toEqual({ tab: 'Issued', q: null, hall: '4', page: '2' });
   });
 
+  it('goes to the top only when asked to', () => {
+    const address = open({});
+    address.remember({ page: 2 }, true);
+    expect(router.navigate.calls.mostRecent().args[1]!.scroll).toBe('after-transition');
+    address.remember({ page: 3 });
+    expect(router.navigate.calls.mostRecent().args[1]!.scroll).toBe('manual');
+  });
+
   it('writes nothing while the address already says it', () => {
     const plain = open({});
     plain.remember({ tab: null, q: '', page: 1 });

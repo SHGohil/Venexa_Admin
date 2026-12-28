@@ -16,11 +16,11 @@ import { FunctionSheetPrintComponent } from './function-sheet-print/function-she
 
 /** R-33: Event operations: the day view, the event page and function sheets. Loaded only when one of its addresses is first opened (shared/routes/routes.ts). */
 const routes: Routes = [
-    {path:'function-sheets', title:'Function sheets · Venexa', component:FunctionSheetsComponent, canActivate:[PermissionGuard], data:{permission:'functionsheets.view'}},
-    {path:'function-sheets/event/:id', title:'Function sheet · Venexa', component:FunctionSheetEditorComponent, canActivate:[PermissionGuard], canDeactivate:[unsavedChangesGuard], data:{permission:'functionsheets.view'}},
-    {path:'function-sheets/event/:id/print', title:'Function sheet · Venexa', component:FunctionSheetPrintComponent, canActivate:[PermissionGuard], data:{permission:'functionsheets.view'}},
-    {path:'operations', title:'Day operations · Venexa', component:OperationsDayComponent, canActivate:[PermissionGuard], data:{permission:'operations.view'}},
-    {path:'operations/event/:id', title:'Event operations · Venexa', component:OperationsEventComponent, canActivate:[PermissionGuard], canDeactivate:[unsavedChangesGuard], data:{permission:'operations.view'}},
+    {path:'function-sheets', title:'Function sheets · TithiBook', component:FunctionSheetsComponent, canActivate:[PermissionGuard], data:{permission:'functionsheets.view'}},
+    {path:'function-sheets/event/:id', title:'Function sheet · TithiBook', component:FunctionSheetEditorComponent, canActivate:[PermissionGuard], canDeactivate:[unsavedChangesGuard], data:{permission:'functionsheets.view'}},
+    {path:'function-sheets/event/:id/print', title:'Function sheet · TithiBook', component:FunctionSheetPrintComponent, canActivate:[PermissionGuard], data:{permission:'functionsheets.view'}},
+    {path:'operations', title:'Day operations · TithiBook', component:OperationsDayComponent, canActivate:[PermissionGuard], data:{permission:'operations.view'}},
+    {path:'operations/event/:id', title:'Event operations · TithiBook', component:OperationsEventComponent, canActivate:[PermissionGuard], canDeactivate:[unsavedChangesGuard], data:{permission:'operations.view'}},
 ];
 
 @NgModule({

@@ -26,9 +26,9 @@ function firstSegmentIn(paths: string[]): CanMatchFn {
 
 const routes: Routes = [
     // Each screen names the permission it needs; the password page is open to everyone signed in.
-    {path:'dashboard', title:'Dashboard · Venexa', component:DashboardComponent, canActivate:[PermissionGuard], data:{permission:'dashboard.view'}},
-    {path:'notification', title:'Notifications · Venexa', component:UsernotificationComponent, canActivate:[PermissionGuard], data:{permission:'notifications.view'}},
-    {path:'resetpassword', title:'Change password · Venexa', component:ResetpasswordComponent},
+    {path:'dashboard', title:'Dashboard · TithiBook', component:DashboardComponent, canActivate:[PermissionGuard], data:{permission:'dashboard.view'}},
+    {path:'notification', title:'Notifications · TithiBook', component:UsernotificationComponent, canActivate:[PermissionGuard], data:{permission:'notifications.view'}},
+    {path:'resetpassword', title:'Change password · TithiBook', component:ResetpasswordComponent},
     { path: '', canMatch: [firstSegmentIn(['daily-query', 'todays-events', 'daily-report', 'confirmed-events', 'calendar', 'bookings'])], loadChildren: () => import('./usermodule/bookings-area.module').then(m => m.BookingsAreaModule) },
     { path: '', canMatch: [firstSegmentIn(['customers', 'follow-ups', 'assistant', 'messages'])], loadChildren: () => import('./usermodule/sales-area.module').then(m => m.SalesAreaModule) },
     { path: '', canMatch: [firstSegmentIn(['operations', 'function-sheets'])], loadChildren: () => import('./usermodule/operations-area.module').then(m => m.OperationsAreaModule) },

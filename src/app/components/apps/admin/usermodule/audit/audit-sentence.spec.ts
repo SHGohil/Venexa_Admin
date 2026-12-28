@@ -9,11 +9,11 @@ describe('auditSentence', () => {
     expect(says('user.role.changed', 'user:12')).toBe('Asha changed the role of user 12.');
     expect(says('event.deleted', 'event:40')).toBe('Asha deleted booking 40.');
     expect(says('data.imported', 'import:customers')).toBe('Asha imported customers.');
-    expect(says('settings.modules', 'settings:modules')).toBe('Asha changed which parts of Venexa are on.');
+    expect(says('settings.modules', 'settings:modules')).toBe('Asha changed which parts of TithiBook are on.');
   });
 
   it('reads an unknown action from its words', () => {
-    expect(says('something.new.happened', 'payment:7', null)).toBe('Venexa something new happened payment 7.');
+    expect(says('something.new.happened', 'payment:7', null)).toBe('TithiBook something new happened payment 7.');
     expect(targetText('weird-target')).toBe('weird-target');
   });
 

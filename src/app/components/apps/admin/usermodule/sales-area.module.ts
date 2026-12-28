@@ -14,11 +14,11 @@ import { MessagesComponent } from './messages/messages.component';
 
 /** R-33: Sales: customers, follow-ups, the assistant and messages. Loaded only when one of its addresses is first opened (shared/routes/routes.ts). */
 const routes: Routes = [
-    {path:'messages', title:'Messages · Venexa', component:MessagesComponent, canActivate:[PermissionGuard], data:{permission:'messages.view'}},
-    {path:'assistant', title:'Assistant · Venexa', component:AssistantComponent, canActivate:[PermissionGuard], data:{permission:'assist.use'}},
-    {path:'assistant/:id', title:'Assistant · Venexa', component:AssistantComponent, canActivate:[PermissionGuard], data:{permission:'assist.use'}},
-    {path:'follow-ups', title:'Follow-ups · Venexa', component:FollowupsComponent, canActivate:[PermissionGuard], data:{permission:'followups.view'}},
-    {path:'customers', title:'Customers · Venexa', component:CustomersComponent, canActivate:[PermissionGuard], data:{permission:'customers.view'}},
+    {path:'messages', title:'Messages · TithiBook', component:MessagesComponent, canActivate:[PermissionGuard], data:{permission:'messages.view'}},
+    {path:'assistant', title:'Assistant · TithiBook', component:AssistantComponent, canActivate:[PermissionGuard], data:{permission:'assist.use'}},
+    {path:'assistant/:id', title:'Assistant · TithiBook', component:AssistantComponent, canActivate:[PermissionGuard], data:{permission:'assist.use'}},
+    {path:'follow-ups', title:'Follow-ups · TithiBook', component:FollowupsComponent, canActivate:[PermissionGuard], data:{permission:'followups.view'}},
+    {path:'customers', title:'Customers · TithiBook', component:CustomersComponent, canActivate:[PermissionGuard], data:{permission:'customers.view'}},
 ];
 
 @NgModule({

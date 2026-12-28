@@ -37,7 +37,7 @@ const PHRASES: Record<string, string> = {
 
   // settings, prices and rooms
   'settings.business.changed': 'changed the business profile',
-  'settings.modules': 'changed which parts of Venexa are on',
+  'settings.modules': 'changed which parts of TithiBook are on',
   'settings.privacy': 'changed the privacy notice',
   'settings.portal.changed': 'changed the customer page settings',
   'settings.public.changed': 'changed the website enquiry page',

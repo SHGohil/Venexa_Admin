@@ -72,6 +72,27 @@ test('on a laptop the entries of a booking show their buttons, and a list that f
   expect(await outOfSight(page)).toEqual([]);
 });
 
+test('Follow-ups fits a laptop with the widest words and dates it can show', async ({ page }) => {
+  // September is written with four letters, so its dates are the widest; a due date, "WhatsApp" and a long name beside it
+  const a = api();
+  const year = new Date().getFullYear() + 1;
+  const { eventsId } = await bookFree(a, {
+    eventDate: `${year + 1}-09-01T00:00:00`, personName: 'E2E Exec', guestName: LONG, phonenumber: `94${String(Date.now() % 100_000_000).padStart(8, '0')}`,
+    venueIds: '4', eventTypeId: 1, eventTimeIds: '2', eventStatusId: 1, eventFoodtypeId: 1, comment: 'e2e', guestCount: 250,
+  });
+  await a.post('/FollowUps', { eventsId, dueDate: `${year}-09-28`, type: 'whatsapp', note: 'First call: thank them, and ask about the date, the guests and the budget.' });
+  await signInQuick(page);
+  await page.goto('/#/follow-ups?tab=upcoming');
+  await expect(page.getByRole('row', { name: LONG }).getByText(`28 Sept ${year}`).first()).toBeVisible();
+  const slides: string[] = [];
+  for (const width of [1280, 1366, 1440, 1536]) {
+    await page.setViewportSize({ width, height: 768 });
+    const px = await page.locator('.fu-table').evaluate(t => t.parentElement!.scrollWidth - t.parentElement!.clientWidth);
+    if (px > 0) slides.push(`${px}px at ${width}`);
+  }
+  expect(slides).toEqual([]);
+});
+
 test('a table that still does not fit keeps its buttons in sight and shades its edge until the end', async ({ page }) => {
   await page.setViewportSize({ width: 1024, height: 768 });
   await signInQuick(page);

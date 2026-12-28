@@ -8,7 +8,10 @@
 .fu-late { box-shadow: inset 3px 0 0 var(--lost); }
 
 .fu-badge-late { margin-top: 3px; }   // under the date: beside it, it took the room of the note
-.fu-table { --ui-table-text: clamp(8rem, 100cqi - 50.5rem, 14rem); }   // what the other columns leave
+@container ui-table (900px < width <= 1060px) {   // a laptop: the note takes exactly what the other columns leave, so the list does not slide
+  .fu-table { --ui-table-text: 6.5rem; }
+  .fu-table .ui-td-text { width: 100%; }
+}
 
 .fu-wide { grid-column: 1 / -1; }
 

@@ -143,6 +143,8 @@ export const LOADING = { state: 'loading' } as const;
 export interface DashEvent {
   id: number;
   date: Date | null;
+  /** The last day; the same as `date` for a booking of one day. */
+  endDate: Date | null;
   title: string;
   customer: string;
   venue: string;
@@ -162,6 +164,8 @@ export interface Attention {
   title: string;
   text: string;
   link?: string;
+  /** What follows the `?` of the link, for a page that opens on a tab. */
+  query?: Record<string, string>;
 }
 
 /** One KPI card, ready to draw. */

@@ -32,7 +32,7 @@
                 <!-- the title is the button (one Tab stop, Enter opens it); its click area is stretched over the whole row -->
                 <button type="button" class="db-open db-stretch ui-timeline-title" (click)="open.emit(e)">{{ e.title }}<span class="ui-sr-only">, {{ e.customer }}, {{ e.date | date:'dd MMM yyyy' }}: open booking</span></button>
                 <span class="ui-timeline-meta">{{ e.customer }}</span>
-                <span class="ui-timeline-when">{{ relDay(e.date) }}@if (e.slot) {<span> · {{ e.slot }}</span>}@if (e.venue) {<span> · {{ e.venue }}</span>}</span>
+                <span class="ui-timeline-when">{{ relDay(e) }}@if (e.slot) {<span> · {{ e.slot }}</span>}@if (e.venue) {<span> · {{ e.venue }}</span>}</span>
               </span>
               <app-status-badge [eventStatusId]="e.statusId"></app-status-badge>
             </li>

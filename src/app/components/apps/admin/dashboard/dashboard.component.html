@@ -36,7 +36,7 @@
           <dt>Follow-ups due</dt>
           <dd>@if (l.followUpsFailed) {<span title="Could not be loaded">—</span>} @else if (l.dueToday === null) {<span class="ui-skeleton db-sk-num"></span>} @else { {{ l.dueToday }} }</dd>
         </a>
-        <a class="ui-ledger-item" routerLink="/follow-ups" [class.ui-alert]="(l.overdue ?? 0) > 0">
+        <a class="ui-ledger-item" routerLink="/follow-ups" [queryParams]="{ tab: 'overdue' }" [class.ui-alert]="(l.overdue ?? 0) > 0">
           <dt>Overdue</dt>
           <dd>@if (l.followUpsFailed) {<span title="Could not be loaded">—</span>} @else if (l.overdue === null) {<span class="ui-skeleton db-sk-num"></span>} @else { {{ l.overdue }} }</dd>
         </a>

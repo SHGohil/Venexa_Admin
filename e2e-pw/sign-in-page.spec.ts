@@ -150,5 +150,14 @@ test.describe('the sign-in page', () => {
     await eye('#chooseNew', 'choosing your own');
   });
 
+  for (const theme of ['light', 'dark']) {
+    test(`the two labels look the same, ${theme} theme (LOGIN-16)`, async ({ page }) => {
+      await page.addInitScript(t => localStorage.setItem('theme', t), theme);
+      await open(page);
+      const look = (field: string): Promise<string> => page.locator(`label[for="${field}"]`).evaluate(e => { const s = getComputedStyle(e); return `${s.color} ${s.font}`; });
+      expect(await look('password')).toBe(await look('email'));
+    });
+  }
+
   // next test here
 });

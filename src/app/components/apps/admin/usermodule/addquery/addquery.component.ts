@@ -17,7 +17,7 @@ import { readStoredUser } from 'src/app/shared/services/auth-token';
 import { HasUnsavedChanges, confirmDiscard, warnOnUnload } from 'src/app/shared/guard/unsaved-changes.guard';
 import { apiErrorText } from 'src/app/shared/utils/api-error';
 import { keepQuiet, pageError } from 'src/app/shared/utils/page-error';
-import { isWrong, notPast } from 'src/app/shared/validators/related-fields';
+import { isWrong, notPast, wholeNumber } from 'src/app/shared/validators/related-fields';
 
 /** The pick lists the form asks the server for, as the "could not be loaded" panel names them. */
 const PICK_LISTS = { venues: 'venues', slots: 'times of event', types: 'types of event', owners: 'owners', sources: 'lead sources' };
@@ -154,7 +154,7 @@ export class AddqueryComponent implements OnInit, HasUnsavedChanges {
       "createdBy":[''],
       "createdDate":[''],
       "comment":[''],
-      "guestCount":['', [Validators.min(1), Validators.max(100000)]],
+      "guestCount":['', [Validators.min(1), Validators.max(100000), wholeNumber]],
       "budget":['', [Validators.min(0)]],
       "leadSourceId":[''],
       "followUpDate":['', notPast],
@@ -517,7 +517,7 @@ private missing(): string[] {
   if (c.guestName.invalid) { missing.push('guest name'); }
   if (c.personName.invalid) { missing.push('attending sales executive'); }
   if (!this.venueIdsString) { missing.push('at least one venue'); }
-  if (c.guestCount.invalid) { missing.push('a guest count of at least 1'); }
+  if (c.guestCount.invalid) { missing.push('a whole guest count of at least 1'); }
   if (c.budget.invalid) { missing.push('a budget of 0 or more'); }
   if (c.eventDate.value && c.eventEndDate.value && c.eventEndDate.value < c.eventDate.value) { missing.push('a last day on or after the event date'); }
   if (c.followUpDate.invalid) { missing.push('a follow-up date of today or later'); }

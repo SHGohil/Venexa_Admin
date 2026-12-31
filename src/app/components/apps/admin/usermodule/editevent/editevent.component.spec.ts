@@ -112,6 +112,23 @@ describe('EditeventComponent with an enquiry that has no date yet', () => {
     expect(sent.request.body).toEqual(jasmine.objectContaining({ phonenumber: '9811122' }));
   }));
 
+  // ENQ-06 (31 Dec 2026): 150.7 guests was saved as 150 here too.
+  it('refuses a guest count with decimals before anything is sent', fakeAsync(() => {
+    const rule = 'Enter a whole number of guests, 1 or more, or leave it blank.';
+    const fixture = open(enquiry('2027-03-01T00:00:00'));
+    const shown = () => { tick(); return [...fixture.nativeElement.querySelectorAll('.ui-err')].map((e: HTMLElement) => e.textContent); };
+    expect(shown()).not.toContain(rule);
+
+    component.form.controls.guestCount.setValue('150.7');
+    component.save();
+    expect(shown()).toContain(rule);
+    backend.expectNone(r => r.method === 'POST' && r.url === saveUrl);
+
+    component.form.controls.guestCount.setValue('150');
+    component.save();
+    expect(backend.expectOne(r => r.method === 'POST' && r.url === saveUrl).request.body).toEqual(jasmine.objectContaining({ guestCount: 150 }));
+  }));
+
   // Review N-UI-4 (13 Dec 2026): extending the hold changed the booking, and the form's next save was refused as someone else's change.
   it('saves with the version the booking has after its hold was extended', () => {
     open(enquiry('2027-03-01T00:00:00', 1));

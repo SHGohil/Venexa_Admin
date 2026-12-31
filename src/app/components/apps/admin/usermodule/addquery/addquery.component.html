@@ -231,8 +231,8 @@
             <div class="ui-field">
               <label for="guestCount">Expected guests</label>
               <input id="guestCount" class="ui-input" formControlName="guestCount" type="number" min="1" max="100000" inputmode="numeric">
-              @if (form.controls.guestCount.invalid && form.controls.guestCount.touched) {
-                <span class="ui-err">Enter a number of guests, 1 or more.</span>
+              @if (wrong(form.controls.guestCount)) {
+                <span class="ui-err">Enter a whole number of guests, 1 or more.</span>
               }
             </div>
 

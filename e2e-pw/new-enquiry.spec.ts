@@ -253,4 +253,29 @@ test.describe('new enquiry page', () => {
       await expect(known).toContainText('3 earlier events');
     }
   });
+
+  // ENQ-06: 150.7 was saved as 150 without a word, here and in the Edit booking window.
+  test('a guest count with decimals is refused, also when the booking is edited', async ({ page }) => {
+    await signInQuick(page);
+    await fillIn(page, `E2E Decimals ${n}`);
+    await page.locator('#eventTypeId').selectOption({ index: 1 });   // the window asks for one before anything else
+    const guests = page.locator('#guestCount');
+    await guests.fill('150.7');
+    await expect(fieldOf(guests)).toContainText('Enter a whole number of guests, 1 or more.');
+    await page.getByRole('button', { name: 'Save enquiry' }).click();
+    await expect(page.locator('.aq-missing')).toHaveText('Please add a whole guest count of at least 1.');
+    await expect(guests).toBeFocused();
+    await guests.fill('150');
+    await page.getByRole('button', { name: 'Save enquiry' }).click();
+
+    await page.locator('.aq-saved').getByRole('link', { name: 'Open booking' }).click();
+    await expect(page.locator('[aria-label="Booking details"]')).toContainText('150');
+    await page.getByRole('button', { name: 'Edit booking', exact: true }).click();
+    const edited = page.locator('#ee-guestCount');
+    await expect(edited).toHaveValue('150');
+    await edited.fill('99.9');
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(fieldOf(edited)).toContainText('Enter a whole number of guests, 1 or more, or leave it blank.');
+    await expect(edited).toBeFocused();
+  });
 });

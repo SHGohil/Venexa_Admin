@@ -414,5 +414,21 @@ describe('AddqueryComponent, the page', () => {
       expect(component.knownCustomer).toBeNull();
       expect(looked.length).toBe(2);
     }));
+
+    it('takes whole numbers of guests only', () => {
+      const { type, press, text, messageAt } = filled();
+      for (const wrong of ['150.7', '0', '0.5']) {
+        type('guestCount', wrong);
+        expect(messageAt('guestCount')).withContext(wrong).toBe('Enter a whole number of guests, 1 or more.');
+        expect(text('.aq-need')).withContext(wrong).toContain('a whole guest count of at least 1');
+      }
+      press('Save enquiry');
+      expect(sent).toEqual([]);
+
+      type('guestCount', '150');
+      expect(messageAt('guestCount')).toBe('');
+      press('Save enquiry');
+      expect(sent[0].guestCount).toBe(150);
+    });
   });
 });

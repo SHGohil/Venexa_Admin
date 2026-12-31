@@ -28,6 +28,11 @@ export function notZero(control: AbstractControl): { zero: true } | null {
   return control.value !== null && control.value !== '' && Number(control.value) === 0 ? { zero: true } : null;
 }
 
+/** A number with decimals is refused: parseInt cut it without a word (ENQ-06, 31 Dec 2026). An empty box is left to Validators.required. */
+export function wholeNumber(control: AbstractControl): { whole: true } | null {
+  return control.value !== null && control.value !== '' && !Number.isInteger(Number(control.value)) ? { whole: true } : null;
+}
+
 /** The field is drawn red (UiFieldA11yDirective): its message shows exactly then. */
 export function isWrong(control: AbstractControl | null | undefined): boolean {
   return !!control && control.invalid && (control.touched || control.dirty);

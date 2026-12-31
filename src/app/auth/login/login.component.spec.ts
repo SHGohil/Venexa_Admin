@@ -203,4 +203,26 @@ describe('LoginComponent: choosing your own password', () => {
     component.resetPassword();
     expect(login.resetWithCode).toHaveBeenCalledOnceWith('asha', '123456', 'Own#Choice2026');
   });
+
+  // 31 Dec 2026: the red line of the box that was left moved the button from under the pointer, and the click was lost.
+  it('keeps the cursor in a wrong box while a button is pressed, and only then', () => {
+    const press = (markup: string): boolean => {
+      const place = document.createElement('div');
+      place.innerHTML = markup;
+      const event = new Event('mousedown', { cancelable: true });
+      Object.defineProperty(event, 'target', { value: place.querySelector('span') });
+      component.keepCursor(event);
+      return event.defaultPrevented;
+    };
+    const button = '<button><span></span></button>';
+    expect(press(button)).withContext('nothing is wrong').toBeFalse();
+    component.loginForm.patchValue({ email: '' });
+    expect(press(button)).toBeTrue();
+    expect(press('<p><span></span></p>')).withContext('beside the buttons').toBeFalse();
+    expect(press('<button disabled><span></span></button>')).withContext('a grey button: the box says why').toBeFalse();
+    component.mode = 'reset';
+    expect(press(button)).toBeTrue();
+    component.mode = 'forgot';
+    expect(press(button)).withContext('a card without red lines').toBeFalse();
+  });
 });

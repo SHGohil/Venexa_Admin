@@ -21,7 +21,8 @@ type LoginMode = 'signin' | 'forgot' | 'reset' | 'choose' | 'code';
     templateUrl: "./login.component.html",
     styleUrls: ["./login.component.scss"],
     changeDetection: ChangeDetectionStrategy.Eager,
-    imports: [CommonModule, SharedModule]
+    imports: [CommonModule, SharedModule],
+    host: { '(mousedown)': 'keepCursor($event)' }
 })
 export class LoginComponent {
   private fb = inject(FormBuilder);
@@ -211,6 +212,16 @@ export class LoginComponent {
 
   showPassword(){
     this.show = !this.show
+  }
+
+  /**
+   * Leaving an empty box shows its red line, which moves the buttons below it: a press that began on "Send a new code" ended beside it
+   * and did nothing, so the first click was lost (31 Dec 2026). While a box is wrong, pressing a button does not take the cursor out
+   * of it, so nothing moves before the click.
+   */
+  keepCursor(press: Event) {
+    const forms: Partial<Record<LoginMode, FormGroup>> = { signin: this.loginForm, reset: this.resetForm, choose: this.chooseForm };
+    if (forms[this.mode]?.invalid && (press.target as Element).closest('button:enabled')) { press.preventDefault(); }
   }
 
   // ---- forgot password ------------------------------------------------------------------------------------------------

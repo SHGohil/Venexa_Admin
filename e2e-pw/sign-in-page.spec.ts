@@ -159,5 +159,36 @@ test.describe('the sign-in page', () => {
     });
   }
 
-  // next test here
+  for (const [width, height] of [[1366, 768], [375, 812]]) {
+    test(`the first click on a button counts, although the empty box beside it turns red (${width}px)`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      const press = (name: string): Promise<void> => page.getByRole('button', { name, exact: true }).click({ delay: 90 });   // a person holds the button for a moment
+      const sent = (): Promise<unknown> => page.waitForRequest(r => r.method() === 'POST' && r.url().endsWith('/Login/forgot'), { timeout: 5000 });
+      await open(page);
+      await page.locator('#email').click();
+      await press('Show password');
+      await expect(page.locator('#password')).toHaveAttribute('type', 'text');
+      await page.locator('#email').click();
+      await press('Forgot password?');
+      await page.locator('#resetLogin').fill('nobody_at_all');
+      await press('Send me a code');
+      await expect(page.locator('#resetCode')).toBeFocused();
+
+      await Promise.all([sent(), press('Send a new code')]);
+      await expect(page.locator('#resetCode')).toBeFocused();
+      await expect(page.getByRole('button', { name: 'Send a new code' })).not.toHaveAttribute('aria-disabled', 'true');
+      await press('Show the new password');
+      await expect(page.locator('#newPassword')).toHaveAttribute('type', 'text');
+      const save = page.getByRole('button', { name: 'Set new password' });
+      const box = (await save.boundingBox())!;
+      await save.click({ delay: 90, position: { x: box.width / 2, y: 6 } });   // near its upper edge, where the click was lost
+      await expect(page.locator('.ui-err'), 'every wrong box is named').toHaveCount(3);
+      await expect(page.locator('#resetCode')).toBeFocused();
+
+      await page.reload();
+      await toCodeCard(page, 'nobody_at_all');
+      await press('Back to sign in');
+      await expect(page.locator('#email')).toBeVisible();
+    });
+  }
 });

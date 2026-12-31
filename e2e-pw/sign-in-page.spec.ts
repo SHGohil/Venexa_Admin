@@ -121,5 +121,34 @@ test.describe('the sign-in page', () => {
     await expect(staff).toHaveTitle('Sign in · TithiBook');
   });
 
+  test('the eye is crossed out while a password can be read, on every card (LOGIN-15)', async ({ page }) => {
+    const eye = async (box: string, name: string): Promise<void> => {
+      const input = page.locator(box);
+      const button = page.locator('.lg-input', { has: input }).locator('.lg-eye');
+      const crossedOut = button.locator('path[d*="M1 1l22 22"]');
+      await input.fill('something');
+      await expect(crossedOut, `${name}: hidden`).toHaveCount(0);
+      await expect(button.locator('svg')).toBeVisible();
+      await button.click();
+      await expect(input).toHaveAttribute('type', 'text');
+      await expect(crossedOut, `${name}: shown`).toHaveCount(1);
+      await button.click();
+      await expect(input).toHaveAttribute('type', 'password');
+      await expect(crossedOut, `${name}: hidden again`).toHaveCount(0);
+    };
+    await open(page);
+    await eye('#password', 'signing in');
+    await toCodeCard(page, 'nobody_at_all');
+    await eye('#newPassword', 'after a code');
+
+    await page.getByRole('button', { name: 'Back to sign in' }).click();
+    await page.route('**/api/Login', route => route.fulfill({ status: 200, json: { mustChangePassword: true, token: 'x', userdata: { userId: 7 } } }));
+    await page.locator('#email').fill('someone');
+    await page.locator('#password').fill('given by the administrator');
+    await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Choose your own password' })).toBeVisible();
+    await eye('#chooseNew', 'choosing your own');
+  });
+
   // next test here
 });

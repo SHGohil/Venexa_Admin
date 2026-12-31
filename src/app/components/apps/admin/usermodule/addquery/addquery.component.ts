@@ -17,7 +17,7 @@ import { readStoredUser } from 'src/app/shared/services/auth-token';
 import { HasUnsavedChanges, confirmDiscard, warnOnUnload } from 'src/app/shared/guard/unsaved-changes.guard';
 import { apiErrorText } from 'src/app/shared/utils/api-error';
 import { keepQuiet, pageError } from 'src/app/shared/utils/page-error';
-import { isWrong, notPast, wholeNumber } from 'src/app/shared/validators/related-fields';
+import { isWrong, notBlank, notPast, wholeNumber } from 'src/app/shared/validators/related-fields';
 
 /** The pick lists the form asks the server for, as the "could not be loaded" panel names them. */
 const PICK_LISTS = { venues: 'venues', slots: 'times of event', types: 'types of event', owners: 'owners', sources: 'lead sources' };
@@ -145,8 +145,8 @@ export class AddqueryComponent implements OnInit, HasUnsavedChanges {
       "eventsId":[''],
       "eventDate":['',],
       "eventEndDate":[''],
-      "personName":[this.ownName,Validators.required],
-      "guestName":['',Validators.required],
+      "personName":[this.ownName,notBlank],
+      "guestName":['',notBlank],
       "phonenumber":['',Validators.required],
       "venueIds":['',],
       "eventTypeId":['',],
@@ -495,7 +495,7 @@ get pickedSlotNames(): string {
 }
 /** Who the enquiry is handled by, as the summary shows it. */
 get ownerLabel(): string {
-  return this.form?.controls.personName.value || '';
+  return (this.form?.controls.personName.value ?? '').trim();
 }
 /** How many of the optional details are filled, shown on the shut "More details" row. */
 get moreFilled(): number {
@@ -603,7 +603,7 @@ onSelectTime(event: any) {
   onOwnerChange(): void {
     const id = this.form.controls.ownerUserId.value;
     const owner = this.owners.find(o => o.userId === Number(id));
-    const current = this.form.controls.personName.value;
+    const current = this.form.controls.personName.value?.trim();
     if (current && current !== this.autoExecutive) { return; }   // a name typed by hand stays
     const name = owner ? owner.userName : this.ownName;
     if (name) {

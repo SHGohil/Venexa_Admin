@@ -447,5 +447,16 @@ describe('AddqueryComponent, the page', () => {
       expect(component.venueIdsString).toBe('7,6');
       expect(component.isAllVenueSelected).toBeTrue();
     });
+
+    it('takes a name of only spaces for an empty one', () => {
+      const { type, press, text, messageAt } = filled();
+      type('guestName', '   ');
+      expect(messageAt('guestName')).toBe('Guest name is required.');
+      type('personName', '  ');
+      expect(messageAt('personName')).toBe('Attending sales executive is required.');
+      expect(text('.aq-need')).toBe('Still needed: guest name, attending sales executive.');
+      press('Save enquiry');
+      expect(sent).toEqual([]);
+    });
   });
 });

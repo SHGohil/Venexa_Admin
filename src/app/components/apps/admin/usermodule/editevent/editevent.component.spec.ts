@@ -129,6 +129,18 @@ describe('EditeventComponent with an enquiry that has no date yet', () => {
     expect(backend.expectOne(r => r.method === 'POST' && r.url === saveUrl).request.body).toEqual(jasmine.objectContaining({ guestCount: 150 }));
   }));
 
+  // ENQ-08 (31 Dec 2026): only spaces counted as a name until the API refused them.
+  it('takes a name of only spaces for an empty one', fakeAsync(() => {
+    const fixture = open(enquiry('2027-03-01T00:00:00'));
+    const shown = () => { tick(); return [...fixture.nativeElement.querySelectorAll('.ui-err')].map((e: HTMLElement) => e.textContent); };
+    expect(shown()).toEqual([]);
+
+    component.form.patchValue({ guestName: '   ', personName: '  ' });
+    component.save();
+    expect(shown()).toEqual(['Attending sales executive is required.', 'Guest name is required.']);
+    backend.expectNone(r => r.method === 'POST' && r.url === saveUrl);
+  }));
+
   // Review N-UI-4 (13 Dec 2026): extending the hold changed the booking, and the form's next save was refused as someone else's change.
   it('saves with the version the booking has after its hold was extended', () => {
     open(enquiry('2027-03-01T00:00:00', 1));

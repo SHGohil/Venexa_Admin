@@ -51,7 +51,7 @@
         <div class="ui-field">
           <label for="guestName">Guest name <span class="ui-req" aria-hidden="true">*</span></label>
           <input id="guestName" class="ui-input" formControlName="guestName" type="text" autocomplete="off">
-          @if (form.controls.guestName.invalid && form.controls.guestName.touched && form.controls.guestName.errors.required) {
+          @if (wrong(form.controls.guestName)) {
             <span class="ui-err">Guest name is required.</span>
           }
         </div>
@@ -75,7 +75,7 @@
           <div class="ui-field">
             <label for="personName">Attending sales executive <span class="ui-req" aria-hidden="true">*</span></label>
             <input id="personName" class="ui-input" formControlName="personName" type="text">
-            @if (form.controls.personName.invalid && form.controls.personName.touched && form.controls.personName.errors.required) {
+            @if (wrong(form.controls.personName)) {
               <span class="ui-err">Attending sales executive is required.</span>
             }
           </div>
@@ -199,7 +199,7 @@
       <section class="ui-card aq-summary" aria-labelledby="aq-h-sum">
         <p class="aq-kicker" id="aq-h-sum">This enquiry</p>
         <dl class="aq-sum">
-          <div><dt>Guest</dt><dd>{{ form.controls.guestName.value || '—' }}@if (form.controls.phonenumber.value) { <span class="ui-help"> · {{ form.controls.phonenumber.value }}</span> }</dd></div>
+          <div><dt>Guest</dt><dd>{{ form.controls.guestName.value?.trim() || '—' }}@if (form.controls.phonenumber.value) { <span class="ui-help"> · {{ form.controls.phonenumber.value }}</span> }</dd></div>
           <div><dt>When</dt><dd>{{ form.controls.eventDate.value ? (form.controls.eventDate.value | date:'dd MMM yyyy') : '—' }}@if (form.controls.eventEndDate.value && form.controls.eventEndDate.value !== form.controls.eventDate.value) { to {{ form.controls.eventEndDate.value | date:'dd MMM yyyy' }} }</dd></div>
           <div><dt>Where</dt><dd>{{ pickedVenueNames || '—' }}</dd></div>
           <div><dt>Slot</dt><dd>{{ pickedSlotNames || '—' }}</dd></div>

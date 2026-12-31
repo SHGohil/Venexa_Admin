@@ -1,6 +1,6 @@
 import { FormControl, FormGroup, Validators } from '@angular/forms';
 import { localDay } from '../utils/local-day';
-import { notBefore, notPast, notZero, onlyWhen, recheck } from './related-fields';
+import { notBefore, notBlank, notPast, notZero, onlyWhen, recheck } from './related-fields';
 
 describe('rules that need another field', () => {
   it('counts a rule only while the other field asks for it, and again when that one changes', () => {
@@ -34,6 +34,11 @@ describe('rules that need another field', () => {
     expect(notPast(new FormControl(localDay(yesterday)))).toEqual({ past: true });
     expect(notPast(new FormControl(localDay()))).toBeNull();
     expect(notPast(new FormControl(''))).toBeNull();
+  });
+
+  it('takes only spaces for an empty box', () => {
+    for (const blank of [null, '', '   ', '\t']) expect(notBlank(new FormControl(blank))).toEqual({ required: true });
+    for (const text of ['asha', ' asha ', 0]) expect(notBlank(new FormControl(text))).toBeNull();
   });
 
   it('refuses an amount of 0, not an empty box', () => {

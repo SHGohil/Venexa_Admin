@@ -300,4 +300,17 @@ test.describe('new enquiry page', () => {
     await expect(chosen).toHaveCount(halls);
     await expect(all).toBeChecked();
   });
+
+  // ENQ-08: "Ready to save." for a name of only spaces, which the server then refused in a pop-up.
+  test('a guest name of only spaces counts as empty', async ({ page }) => {
+    await signInQuick(page);
+    await fillIn(page, 'E2E Spaces');
+    const name = page.locator('#guestName');
+    await name.fill('   ');
+    await expect(fieldOf(name)).toContainText('Guest name is required.');
+    await expect(page.locator('.aq-need')).toHaveText('Still needed: guest name.');
+    await page.getByRole('button', { name: 'Save enquiry' }).click();
+    await expect(name).toBeFocused();
+    await expect(page.locator('.swal2-container')).toHaveCount(0);
+  });
 });

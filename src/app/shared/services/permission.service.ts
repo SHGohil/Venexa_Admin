@@ -3,6 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { BehaviorSubject, firstValueFrom } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { skipGlobalErrorDialog } from '../interceptors/http-error.context';
+import { answerWithin } from '../utils/answer-within';
 import { readAuthToken } from './auth-token';
 
 export type AccessScope = 'all' | 'own';
@@ -151,7 +152,8 @@ export class PermissionService {
   private async fetch(): Promise<void> {
     try {
       const me = await firstValueFrom(
-        this.http.get<MeResponse>(`${environment.backendAPIURL}/me`, { context: skipGlobalErrorDialog() })
+        // the app waits for this before it draws anything, so not for good (LOGIN-02)
+        this.http.get<MeResponse>(`${environment.backendAPIURL}/me`, { context: skipGlobalErrorDialog() }).pipe(answerWithin())
       );
       this.apply(me);
       this.loadError = null;

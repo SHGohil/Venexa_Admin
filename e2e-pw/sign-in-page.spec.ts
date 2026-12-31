@@ -242,4 +242,41 @@ test.describe('when something goes wrong', () => {
     await signInHere(page);
     await expect(page).toHaveURL(/#\/dashboard$/);
   });
+
+  test('a server that takes the call and never answers is given up after 20 seconds (LOGIN-02)', async ({ page }) => {
+    await page.clock.install();
+    const button = page.locator('.lg-submit');
+    /** Presses the card's button, waits as long as a person would, and returns what the card then says. */
+    const hang = async (api: string, busy: RegExp, press: () => Promise<void> = () => button.click()): Promise<string> => {
+      await page.route(api, () => undefined);   // taken, never answered
+      const asked = page.waitForRequest(api);
+      await press();
+      await asked;
+      await expect(button).toHaveText(busy);
+      await page.clock.fastForward(18_000);
+      await expect(button, 'a slow answer still counts').toHaveText(busy);
+      await page.clock.fastForward(3_000);
+      await expect(page.locator('.login-notice-err')).toBeVisible();
+      await expect(button, 'the button works again').not.toHaveAttribute('aria-disabled', 'true');
+      await page.unroute(api);
+      return (await page.locator('.login-notice-err').innerText()).trim();
+    };
+    const NO_ANSWER = 'The server did not answer. Please try again in a moment.';
+    await open(page);
+    await page.getByRole('button', { name: 'Forgot password?' }).click();
+    await page.locator('#resetLogin').fill('nobody_at_all');
+    expect(await hang('**/api/Login/forgot', /Sending/)).toContain('If a code arrives by email, you can use it.');
+    await page.getByRole('button', { name: 'I already have a code' }).click();
+    await page.locator('#resetCode').fill('123456');
+    await page.locator('#newPassword').fill(PASSWORD);
+    await page.locator('#confirmPassword').fill(PASSWORD);
+    expect(await hang('**/api/Login/reset', /Saving/)).toContain('Your password may already have been changed');
+    await page.getByRole('button', { name: 'Back to sign in' }).click();
+
+    expect(await hang('**/api/Login', /Signing in/, () => signInHere(page))).toBe(NO_ANSWER);
+    expect(await hang('**/api/me', /Signing in/)).toBe(NO_ANSWER);
+    await expect(notLoaded(page)).toBeVisible();
+    await button.click();
+    await expect(page).toHaveURL(/#\/dashboard$/);
+  });
 });

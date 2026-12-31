@@ -1,7 +1,13 @@
 import { skipGlobalErrorDialog } from '../interceptors/http-error.context';
+import { answerWithin } from '../utils/answer-within';
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { environment } from '../../../environments/environment';
+
+/** The change may have been made although no answer came, so the old password or the code may be refused at a second try. */
+const MAYBE_CHANGED = 'The server did not answer. Your password may already have been changed: go back to sign in and try the new one first.';
+
+/** Every call here gives up after a while (`answerWithin`), so the sign-in page never waits for good (LOGIN-02). */
 @Injectable({
   providedIn: 'root'
 })
@@ -26,7 +32,7 @@ export class LoginService {
     return this.http.post(url, {
       username: loginDetails.email,
       password: loginDetails.password
-    }, { context: skipGlobalErrorDialog(), withCredentials: true });
+    }, { context: skipGlobalErrorDialog(), withCredentials: true }).pipe(answerWithin());
   }
 
   /**
@@ -34,7 +40,8 @@ export class LoginService {
    * whether or not the account exists, so the screen can only say "if it exists, a code is on its way".
    */
   requestResetCode(login: string) {
-    return this.http.post<{ message: string }>(`${environment.backendAPIURL}/Login/forgot`, { login }, { context: skipGlobalErrorDialog() });
+    return this.http.post<{ message: string }>(`${environment.backendAPIURL}/Login/forgot`, { login }, { context: skipGlobalErrorDialog() })
+      .pipe(answerWithin('The server did not answer. If a code arrives by email, you can use it. Otherwise try again in a few minutes.'));
   }
 
   /**
@@ -43,17 +50,18 @@ export class LoginService {
    */
   chooseOwnPassword(token: string, userId: number, currentPassword: string, newPassword: string) {
     return this.http.post(`${environment.backendAPIURL}/resetpassword`, { userId, currentPassword, newPassword },
-      { headers: { Authorization: `Bearer ${token}` }, context: skipGlobalErrorDialog() });
+      { headers: { Authorization: `Bearer ${token}` }, context: skipGlobalErrorDialog() }).pipe(answerWithin(MAYBE_CHANGED));
   }
 
   /** Two-step sign-in, step 2: the challenge from the password step and the authenticator code, or a recovery code. */
   twoFactor(challenge: string, code: string | null, recoveryCode: string | null) {
     return this.http.post(`${environment.backendAPIURL}/Login/two-factor`, { challenge, code, recoveryCode },
-      { context: skipGlobalErrorDialog(), withCredentials: true });
+      { context: skipGlobalErrorDialog(), withCredentials: true }).pipe(answerWithin());
   }
 
   /** Forgot password, step 2: the code from the email and the new password. Ends every other session. */
   resetWithCode(login: string, code: string, newPassword: string) {
-    return this.http.post(`${environment.backendAPIURL}/Login/reset`, { login, code, newPassword }, { context: skipGlobalErrorDialog() });
+    return this.http.post(`${environment.backendAPIURL}/Login/reset`, { login, code, newPassword }, { context: skipGlobalErrorDialog() })
+      .pipe(answerWithin(MAYBE_CHANGED));
   }
 }

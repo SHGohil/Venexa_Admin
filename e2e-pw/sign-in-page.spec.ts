@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { PASSWORD, watch } from './helpers';
+import { PASSWORD, signInQuick, watch } from './helpers';
 
 // The login module of the bug list (31 Dec 2026): what the sign-in page says and does, card by card.
 
@@ -105,6 +105,20 @@ test.describe('the sign-in page', () => {
     await page.locator('#email').fill(' nobody_at_all');
     await expect(page.locator('#emailErr')).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Sign in', exact: true })).toBeEnabled();
+  });
+
+  test('the browser tab says Sign in, also after signing out (LOGIN-14)', async ({ page, context }) => {
+    await open(page);
+    await expect(page).toHaveTitle('Sign in · TithiBook');
+
+    const staff = await context.newPage();
+    await signInQuick(staff);
+    await staff.goto('/#/dashboard');
+    await expect(staff).toHaveTitle('Dashboard · TithiBook');
+    await staff.locator('app-my-account button').first().click();
+    await staff.getByText('Sign out', { exact: true }).click();
+    await expect(staff.locator('#email')).toBeVisible();
+    await expect(staff).toHaveTitle('Sign in · TithiBook');
   });
 
   // next test here

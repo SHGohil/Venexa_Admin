@@ -23,6 +23,7 @@ const routes: Routes = [
     // The sign-in page and the two customer pages below load on their own: a customer opening their link does not
     // download them in the staff app's main bundle, and the staff app does not carry them after sign-in.
     path: 'auth/login',
+    title: 'Sign in · TithiBook',   // without one the tab kept the name of the last page after signing out (LOGIN-14)
     loadComponent: () => import('./auth/login/login.component').then(m => m.LoginComponent)
   },
   {

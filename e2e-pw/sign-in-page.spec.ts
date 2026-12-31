@@ -89,5 +89,23 @@ test.describe('the sign-in page', () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'no sideways sliding').toBe(true);
   });
 
+  test('a username of only spaces is asked for like an empty one, without calling the server (LOGIN-13)', async ({ page }) => {
+    let calls = 0;
+    page.on('request', r => { if (r.method() === 'POST' && r.url().endsWith('/Login')) calls++; });
+    await open(page);
+    await page.locator('#email').fill('   ');
+    await page.locator('#password').fill('anything');
+    await expect(page.locator('#emailErr')).toHaveText('Enter your username or email address.');
+    await expect(page.locator('#email')).toHaveAttribute('aria-invalid', 'true');
+    await expect(page.getByRole('button', { name: 'Sign in', exact: true })).toBeDisabled();
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(300);
+    expect(calls).toBe(0);
+
+    await page.locator('#email').fill(' nobody_at_all');
+    await expect(page.locator('#emailErr')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Sign in', exact: true })).toBeEnabled();
+  });
+
   // next test here
 });

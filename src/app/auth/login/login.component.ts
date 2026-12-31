@@ -10,6 +10,7 @@ import { safeReturnUrl } from '../../shared/services/session.service';
 import { PrototypeSkinService } from '../../shared/services/prototype-skin.service';
 import { SERVER_FAULT, apiErrorText, apiRefusalText, technicalReason } from 'src/app/shared/utils/api-error';
 import { putCursor } from 'src/app/shared/utils/put-cursor';
+import { notBlank } from 'src/app/shared/validators/related-fields';
 import { environment } from 'src/environments/environment';
 
 /** Which card the page shows: signing in, asking for a reset code, using it, or choosing your own password after an administrator set it. */
@@ -69,7 +70,7 @@ export class LoginComponent {
     const arrival = this.router.currentNavigation() ?? this.router.lastSuccessfulNavigation();
     this.notice = arrival?.extras.state?.['sessionEnded'] ?? null;
     this.loginForm = this.fb.group({
-      email: ['', [Validators.required]],
+      email: ['', notBlank],
       password: ['', Validators.required],
     });
     this.resetForm = this.fb.group({
@@ -232,7 +233,7 @@ export class LoginComponent {
     this.loginForm.markAsUntouched();
     this.loginForm.markAsPristine();
     this.resetForm.reset();
-    putCursor(this.loginForm.value['email'] ? '#password' : '#email');
+    putCursor(this.loginForm.controls['email'].valid ? '#password' : '#email');
   }
 
   /** The name typed on the forgot-password card, or '' after asking for it there. */

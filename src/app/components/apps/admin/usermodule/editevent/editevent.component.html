@@ -28,7 +28,7 @@
 
     <div class="ui-field">
       <label for="ee-personName">Attending sales executive <span class="ui-req" aria-hidden="true">*</span></label>
-      <input id="ee-personName" class="ui-input" formControlName="personName" type="text">
+      <input id="ee-personName" class="ui-input" formControlName="personName" type="text" maxlength="200">
       @if (form.controls.personName.invalid && form.controls.personName.touched) {
         <span class="ui-err">Attending sales executive is required.</span>
       }
@@ -36,7 +36,7 @@
 
     <div class="ui-field">
       <label for="ee-guestName">Guest name <span class="ui-req" aria-hidden="true">*</span></label>
-      <input id="ee-guestName" class="ui-input" formControlName="guestName" type="text">
+      <input id="ee-guestName" class="ui-input" formControlName="guestName" type="text" maxlength="200">
       @if (form.controls.guestName.invalid && form.controls.guestName.touched) {
         <span class="ui-err">Guest name is required.</span>
       }
@@ -171,7 +171,8 @@
 
     <div class="ui-field ee-wide">
       <label for="ee-comment">Comment</label>
-      <textarea id="ee-comment" class="ui-textarea" formControlName="comment" rows="3"></textarea>
+      <textarea id="ee-comment" class="ui-textarea" formControlName="comment" rows="3" maxlength="4000"></textarea>
+      <span class="ui-help">{{ (form.controls.comment.value || '').length | number }} / 4,000 characters@if ((form.controls.comment.value || '').length >= 4000) {. The comment is full: anything after this is left out.}</span>
     </div>
   </form>
 

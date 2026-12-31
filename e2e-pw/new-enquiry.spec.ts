@@ -313,4 +313,26 @@ test.describe('new enquiry page', () => {
     await expect(name).toBeFocused();
     await expect(page.locator('.swal2-container')).toHaveCount(0);
   });
+
+  // ENQ-09: the box took any length, and the server then answered in programmers' words.
+  test('a comment stops at 4,000 characters and says so, also when the booking is edited', async ({ page }) => {
+    // pasted, as a person does: setting the value from a script goes past the box's own limit
+    const paste = async (box: Locator, text: string) => { await box.focus(); await page.evaluate(t => document.execCommand('insertText', false, t), text); };
+    await signInQuick(page);
+    await fillIn(page, `E2E Long Comment ${n}`);
+    const comment = page.locator('#comment');
+    await paste(comment, 'c'.repeat(4500));
+    expect((await comment.inputValue()).length).toBe(4000);
+    await expect(fieldOf(comment)).toContainText('4,000 / 4,000 characters. The comment is full');
+    await page.getByRole('button', { name: 'Save enquiry' }).click();
+
+    await page.locator('.aq-saved').getByRole('link', { name: 'Open booking' }).click();
+    await page.getByRole('button', { name: 'Edit booking', exact: true }).click();
+    const edited = page.locator('#ee-comment');
+    await expect(edited).toHaveValue('c'.repeat(4000));
+    await edited.fill('');
+    await paste(edited, 'd'.repeat(4100));
+    expect((await edited.inputValue()).length).toBe(4000);
+    await expect(fieldOf(edited)).toContainText('The comment is full');
+  });
 });

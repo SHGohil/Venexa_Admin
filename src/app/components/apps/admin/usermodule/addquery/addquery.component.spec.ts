@@ -458,5 +458,18 @@ describe('AddqueryComponent, the page', () => {
       press('Save enquiry');
       expect(sent).toEqual([]);
     });
+
+    it('counts the comment and stops it at 4,000 characters', () => {
+      const { page, type } = filled();
+      const comment = page.querySelector<HTMLTextAreaElement>('#comment')!;
+      const count = () => comment.closest('.ui-field')!.querySelector('.ui-help')!.textContent;
+      expect(comment.maxLength).toBe(4000);
+      expect(count()).toBe('0 / 4,000 characters');
+      type('comment', 'x'.repeat(1250));
+      expect(count()).toBe('1,250 / 4,000 characters');
+      type('comment', 'x'.repeat(4000));
+      expect(count()).toBe('4,000 / 4,000 characters. The comment is full: anything after this is left out.');
+      expect(['guestName', 'personName'].map(id => page.querySelector<HTMLInputElement>(`#${id}`)!.maxLength)).toEqual([200, 200]);
+    });
   });
 });

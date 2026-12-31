@@ -184,4 +184,23 @@ describe('LoginComponent: choosing your own password', () => {
     refused();
     expect(component.notice).withContext('the news is over').toBeNull();
   });
+
+  it('takes a code that already arrived without asking for another one (LOGIN-06)', () => {
+    component.showForgot();
+    component.resetLogin = '  ';
+    component.haveCode();
+    expect(component.mode).withContext('the code belongs to an account: which one?').toBe('forgot');
+    expect(component.notice).toBe('Enter your username or email address.');
+
+    component.resetLogin = ' asha ';
+    component.haveCode();
+    expect(component.mode).toBe('reset');
+    expect(component.notice).toBeNull();
+    expect(login.requestResetCode).not.toHaveBeenCalled();
+
+    component.resetForm.setValue({ code: '123456', newPassword: 'Own#Choice2026', confirm: 'Own#Choice2026' });
+    login.resetWithCode.and.returnValue(of({}));
+    component.resetPassword();
+    expect(login.resetWithCode).toHaveBeenCalledOnceWith('asha', '123456', 'Own#Choice2026');
+  });
 });

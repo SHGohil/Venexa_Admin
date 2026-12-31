@@ -51,5 +51,43 @@ test.describe('the sign-in page', () => {
     expect(problems.errors).toEqual([]);
   });
 
+  test('a code that already arrived can be used after the page was loaded again (LOGIN-06)', async ({ page }) => {
+    let asked = 0;
+    page.on('request', r => { if (r.method() === 'POST' && r.url().endsWith('/Login/forgot')) asked++; });
+    await open(page);
+    await toCodeCard(page, 'nobody_at_all');
+    await page.reload();
+    await page.getByRole('button', { name: 'Forgot password?' }).click();
+    const haveCode = page.getByRole('button', { name: 'I already have a code' });
+    await haveCode.click();
+    await expect(page.locator('.login-notice-err')).toHaveText('Enter your username or email address.');
+    await expect(page.locator('#resetLogin')).toBeFocused();
+
+    await page.locator('#resetLogin').fill(' nobody_at_all ');
+    await haveCode.click();
+    await expect(page.locator('#resetCode')).toBeFocused();
+    await expect(page.locator('.login-notice')).toHaveCount(0);
+    expect(asked, 'no second code, which would cancel the first').toBe(1);
+
+    let sent: unknown;
+    await page.route('**/api/Login/reset', route => { sent = route.request().postDataJSON(); return route.fulfill({ status: 200, json: {} }); });
+    await page.locator('#resetCode').fill('123456');
+    await page.locator('#newPassword').fill(PASSWORD);
+    await page.locator('#confirmPassword').fill(PASSWORD);
+    await page.getByRole('button', { name: 'Set new password' }).click();
+    await expect(page.locator('.login-notice')).toContainText('has been changed');
+    expect(sent).toEqual({ login: 'nobody_at_all', code: '123456', newPassword: PASSWORD });
+  });
+
+  test('the two buttons under the forgot-password form fit on a small phone', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await open(page);
+    await page.getByRole('button', { name: 'Forgot password?' }).click();
+    const [back, have] = [await page.getByRole('button', { name: 'Back to sign in' }).boundingBox(), await page.getByRole('button', { name: 'I already have a code' }).boundingBox()];
+    expect(have!.x + have!.width).toBeLessThanOrEqual(320 - 16);
+    expect(have!.x >= back!.x + back!.width || have!.y >= back!.y + back!.height, 'they do not cover each other').toBe(true);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'no sideways sliding').toBe(true);
+  });
+
   // next test here
 });

@@ -102,10 +102,13 @@
             <input id="resetLogin" name="resetLogin" class="ui-input" type="text" inputmode="email" autocapitalize="none" spellcheck="false" autocomplete="username" [(ngModel)]="resetLogin" [ngModelOptions]="{standalone: true}">
           </div>
           <button class="ui-btn ui-btn-primary lg-submit" type="submit" [attr.aria-disabled]="busy ? 'true' : null">@if (busy) { <span class="lg-spin" aria-hidden="true"></span> Sending… } @else { Send me a code }</button>
-          <button type="button" class="lg-back" (click)="backToSignIn()">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg>
-            Back to sign in
-          </button>
+          <div class="login-row">
+            <button type="button" class="lg-back" (click)="backToSignIn()">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg>
+              Back to sign in
+            </button>
+            <button type="button" class="lg-link" (click)="haveCode()" [attr.aria-disabled]="busy ? 'true' : null">I already have a code</button>
+          </div>
         </form>
       }
 

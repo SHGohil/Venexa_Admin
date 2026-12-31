@@ -235,15 +235,35 @@ export class LoginComponent {
     putCursor(this.loginForm.value['email'] ? '#password' : '#email');
   }
 
-  requestCode() {
-    if (this.busy) { return; }
+  /** The name typed on the forgot-password card, or '' after asking for it there. */
+  private nameForReset(): string {
     const login = (this.resetLogin ?? '').trim();
     if (!login) {
       this.notice = 'Enter your username or email address.';
       this.noticeIsError = true;
       putCursor('#resetLogin');
-      return;
     }
+    return login;
+  }
+
+  /**
+   * Straight to the code card. A reload loses that card (a phone does it by itself when someone comes back from the mail app), and the
+   * only way back was a new code, which cancels the one just received; only a few an hour are sent (LOGIN-06, 31 Dec 2026).
+   */
+  haveCode() {
+    if (this.busy) { return; }
+    const login = this.nameForReset();
+    if (!login) { return; }
+    this.resetLogin = login;
+    this.notice = null;
+    this.mode = 'reset';
+    putCursor('#resetCode');
+  }
+
+  requestCode() {
+    if (this.busy) { return; }
+    const login = this.nameForReset();
+    if (!login) { return; }
     this.busy = true;
     this.notice = null;
     this.loginservice.requestResetCode(login).subscribe({

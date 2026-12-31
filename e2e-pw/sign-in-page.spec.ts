@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { PASSWORD, signIn, signInQuick, watch } from './helpers';
+import { API, PASSWORD, signIn, signInQuick, watch } from './helpers';
 
 // The login module of the bug list (31 Dec 2026): what the sign-in page says and does, card by card.
 
@@ -322,5 +322,28 @@ test.describe('when something goes wrong', () => {
     await expect(page.locator('#email')).toBeVisible();
     await signInHere(page);
     await expect(page).toHaveURL(/#\/dashboard$/);
+  });
+
+  test('a copy of the login stops working the moment the person signs out (LOGIN-08)', async ({ page, browser }) => {
+    const saved = (p: Page) => p.evaluate(() => (JSON.parse(localStorage.getItem('user')!) as { token: string }).token);
+    const me = async (token: string) => (await fetch(`${API}/me`, { headers: { Authorization: `Bearer ${token}` } })).status;
+    await signIn(page, 'e2e_viewer');
+    const copied = await saved(page);
+    const phone = await browser.newPage();
+    await signIn(phone, 'e2e_viewer');
+    expect(await me(copied)).toBe(200);
+
+    const retired = page.waitForResponse(r => r.url().endsWith('/Login/logout'));
+    await page.locator('app-my-account button').first().click();
+    await page.getByText('Sign out', { exact: true }).click();
+    expect((await retired).ok()).toBe(true);
+    expect(await me(copied), 'the copied login').toBe(401);
+    expect(await me(await saved(phone)), 'the other device').toBe(200);
+    await phone.reload();
+    await expect(phone).toHaveURL(/#\/calendar$/);
+    await phone.close();
+
+    await signIn(page, 'e2e_viewer');
+    await expect(page).toHaveURL(/#\/calendar$/);
   });
 });

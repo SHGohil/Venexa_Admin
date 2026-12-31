@@ -68,4 +68,18 @@ describe('PermissionService refresh', () => {
     backend.expectOne(me).flush({ roleName: 'Admin', permissions: [] });
     await Promise.all([a, b]);
   });
+
+  it('says why the permissions did not load, and sends nobody to a page before they are known (LOGIN-01)', async () => {
+    const failed = permissions.load();
+    backend.expectOne(me).flush(null, { status: 503, statusText: 'Service Unavailable' });
+    await failed;
+    expect((permissions.loadError as { status: number }).status).toBe(503);
+    expect(permissions.homePath()).toBe('/auth/login');
+
+    const loaded = permissions.load();
+    backend.expectOne(me).flush({ userId: 7, roleName: 'Nothing ticked', permissions: [] });
+    await loaded;
+    expect(permissions.loadError).toBeNull();
+    expect(permissions.homePath()).withContext('known, and nothing is allowed').toBe('/resetpassword');
+  });
 });

@@ -5,6 +5,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { LoginComponent } from './login.component';
 import { LoginService } from '../../shared/services/login.service';
 import { PermissionService } from '../../shared/services/permission.service';
+import { SessionService } from '../../shared/services/session.service';
 import { PrototypeSkinService } from '../../shared/services/prototype-skin.service';
 import { isWrong } from '../../shared/validators/related-fields';
 
@@ -13,9 +14,13 @@ describe('LoginComponent: choosing your own password', () => {
   let login: jasmine.SpyObj<LoginService>;
   let router: jasmine.SpyObj<Router>;
   let component: LoginComponent;
+  let permissions: { load: jasmine.Spy; clear: jasmine.Spy; homePath: () => string; userId: number | null; loadError: unknown };
+  let session: { signOut: jasmine.Spy; isLeaving: boolean };
 
   beforeEach(() => {
     localStorage.removeItem('user');
+    permissions = { load: jasmine.createSpy('load').and.resolveTo(), clear: jasmine.createSpy('clear'), homePath: () => '/dashboard', userId: 7, loadError: null };
+    session = { signOut: jasmine.createSpy('signOut').and.resolveTo(true), isLeaving: false };
     login = jasmine.createSpyObj<LoginService>('LoginService', ['adminLogin', 'chooseOwnPassword', 'twoFactor', 'requestResetCode', 'resetWithCode']);
     router = jasmine.createSpyObj<Router>('Router', ['navigateByUrl', 'currentNavigation', 'lastSuccessfulNavigation']);
     router.navigateByUrl.and.resolveTo(true);
@@ -24,7 +29,8 @@ describe('LoginComponent: choosing your own password', () => {
       providers: [
         { provide: LoginService, useValue: login },
         { provide: Router, useValue: router },
-        { provide: PermissionService, useValue: { load: () => Promise.resolve(), homePath: () => '/dashboard' } },
+        { provide: PermissionService, useValue: permissions },
+        { provide: SessionService, useValue: session },
         { provide: PrototypeSkinService, useValue: {} },
         { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap({}) } } },
       ],
@@ -33,6 +39,8 @@ describe('LoginComponent: choosing your own password', () => {
     component = TestBed.createComponent(LoginComponent).componentInstance;
     component.loginForm.setValue({ email: 'asha', password: 'Typed#ByAdmin1' });
   });
+
+  afterEach(() => localStorage.removeItem('user'));
 
   it('says that the session ended when it was opened for that reason (UI-16), and nothing otherwise', () => {
     expect(component.notice).toBeNull();
@@ -224,5 +232,50 @@ describe('LoginComponent: choosing your own password', () => {
     expect(press(button)).toBeTrue();
     component.mode = 'forgot';
     expect(press(button)).withContext('a card without red lines').toBeFalse();
+  });
+
+  // LOGIN-01 (31 Dec 2026): with the permissions out of reach the person landed on Change password, with an empty menu and no word why.
+  describe('an account whose details do not load', () => {
+    const settled = () => new Promise(resolve => setTimeout(resolve));
+    const lost = new HttpErrorResponse({ status: 0 });
+
+    it('says why, tries again, and only then opens the app', async () => {
+      permissions.userId = null;
+      permissions.loadError = lost;
+      login.adminLogin.and.returnValue(of({ token: 'real-token', userdata: { userId: 7 } }));
+      component.login();
+      await settled();
+      expect(permissions.clear).withContext('nothing of the person before').toHaveBeenCalledBefore(permissions.load);
+      expect(component.mode).toBe('details');
+      expect(component.notice).toContain('did not respond');
+      expect(component.busy).toBeFalse();
+      expect(router.navigateByUrl).not.toHaveBeenCalled();
+
+      permissions.load.and.callFake(() => { permissions.userId = 7; return Promise.resolve(); });
+      component.tryAgain();
+      component.tryAgain();
+      await settled();
+      expect(permissions.load).withContext('one more, however often the button is pressed').toHaveBeenCalledTimes(2);
+      expect(router.navigateByUrl).toHaveBeenCalledOnceWith('/dashboard');
+    });
+
+    it('is said too when a page sends the person here, but not while they are signing out', () => {
+      localStorage.setItem('user', JSON.stringify({ token: `x.${btoa(JSON.stringify({ exp: 4102444800 }))}.y` }));
+      permissions.userId = null;
+      permissions.loadError = lost;
+      const opened = () => TestBed.createComponent(LoginComponent).componentInstance;
+      expect(opened().mode).toBe('details');
+      session.isLeaving = true;
+      expect(opened().mode).toBe('signin');
+    });
+
+    it('can be left by signing out', async () => {
+      component.mode = 'details';
+      await component.signOut();
+      expect(session.signOut).toHaveBeenCalledOnceWith({ retireOnServer: true });
+      expect(component.mode).toBe('signin');
+      expect(component.loginForm.value).toEqual({ email: 'asha', password: '' });
+      expect(component.notice).toBeNull();
+    });
   });
 });

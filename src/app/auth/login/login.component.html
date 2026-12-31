@@ -83,6 +83,20 @@
         </form>
       }
 
+      @if (mode === 'details') {
+        <form class="lg-form" (ngSubmit)="tryAgain()" novalidate>
+          <header class="lg-head">
+            <h1>Your account details did not load</h1>
+            <p>You are signed in, but we could not find out which pages you may open. There is nothing wrong with your password.</p>
+          </header>
+          @if (notice) {
+            <p class="login-notice" [class.login-notice-err]="noticeIsError" role="alert">{{ notice }}</p>
+          }
+          <button id="tryAgain" class="ui-btn ui-btn-primary lg-submit" type="submit" [attr.aria-disabled]="busy ? 'true' : null">@if (busy) { <span class="lg-spin" aria-hidden="true"></span> Trying… } @else { Try again }</button>
+          <button type="button" class="lg-back" (click)="signOut()" [attr.aria-disabled]="busy ? 'true' : null">Sign out</button>
+        </form>
+      }
+
       @if (mode === 'forgot') {
         <form class="lg-form" (ngSubmit)="requestCode()" novalidate>
           <header class="lg-head">

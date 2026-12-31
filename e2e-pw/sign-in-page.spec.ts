@@ -192,3 +192,54 @@ test.describe('the sign-in page', () => {
     });
   }
 });
+
+test.describe('when something goes wrong', () => {
+  const SIGNED_IN = () => localStorage.getItem('user') !== null;
+  const signInHere = async (page: Page): Promise<void> => {
+    await page.locator('#email').fill('e2e_admin');
+    await page.locator('#password').fill(PASSWORD);
+    await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  };
+  const notLoaded = (page: Page) => page.getByRole('heading', { name: 'Your account details did not load' });
+
+  test('an account whose details do not load says so and tries again, instead of opening Change password (LOGIN-01)', async ({ page }) => {
+    await page.route('**/api/me', route => route.abort());
+    await page.goto('/#/auth/login?returnUrl=%2Fcustomers');
+    await signInHere(page);
+    const again = page.getByRole('button', { name: 'Try again' });
+    await expect(notLoaded(page)).toBeVisible();
+    await expect(page.locator('.login-notice-err')).toHaveText('The server did not respond. Check your connection and try again.');
+    await expect(again).toBeFocused();
+    await again.click();
+    await expect(page.locator('.login-notice-err')).toBeVisible();
+    await expect(page).toHaveURL(/#\/auth\/login/);
+
+    await page.goto('/#/invoices');   // another page asked for meanwhile, then the browser loaded again
+    await expect(page).toHaveURL(/#\/auth\/login\?returnUrl=%2Finvoices/);
+    await page.reload();
+    await expect(notLoaded(page)).toBeVisible();
+
+    await page.unroute('**/api/me');
+    await page.getByRole('button', { name: 'Try again' }).click();
+    await expect(page).toHaveURL(/#\/invoices$/);
+    await expect(page.getByRole('navigation').getByRole('link', { name: 'Dashboard' }).first(), 'the menu is there').toBeAttached();
+  });
+
+  test('that card can be left by signing out (LOGIN-01)', async ({ page }) => {
+    await page.route('**/api/me', route => route.fulfill({ status: 500, json: { title: 'x' } }));
+    await open(page);
+    await signInHere(page);
+    await expect(page.locator('.login-notice-err')).toContainText('Something went wrong on the server');
+    const retired = page.waitForResponse(r => r.url().endsWith('/Login/logout'));
+    await page.getByRole('button', { name: 'Sign out' }).click();
+    expect((await retired).ok()).toBe(true);
+    await expect(page.locator('#password')).toBeFocused();
+    await expect(page.locator('#password')).toHaveValue('');
+    await expect(page.locator('.login-notice, .ui-err')).toHaveCount(0);
+    expect(await page.evaluate(SIGNED_IN)).toBe(false);
+
+    await page.unroute('**/api/me');
+    await signInHere(page);
+    await expect(page).toHaveURL(/#\/dashboard$/);
+  });
+});

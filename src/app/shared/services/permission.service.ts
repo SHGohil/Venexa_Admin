@@ -46,6 +46,8 @@ export class PermissionService {
   static readonly RefreshOnReturnAfter = 60_000;
   private lastLoaded = 0;
   private loading: Promise<void> | null = null;
+  /** Why the last read failed, for the page that has to say so (`apiErrorText`); null once a read worked. */
+  loadError: unknown = null;
 
   constructor() {
     this.restoreFromCache();
@@ -84,8 +86,12 @@ export class PermissionService {
    * Where to send someone who has landed somewhere they may not be: the dashboard when their role
    * allows it, otherwise the first screen it does allow. The password page needs no permission, so a
    * role with nothing ticked still lands somewhere that works instead of looping.
+   *
+   * While it is not known what they may do (it could not be loaded, and there is no copy from before) that is the sign-in page,
+   * which says so and tries again. It was the password page, with an empty menu and no word why (LOGIN-01, 31 Dec 2026).
    */
   homePath(): string {
+    if (this.uid === null) { return '/auth/login'; }
     // A screen that needs several permissions names them all: the guard sends anyone without them here, so pointing back at it
     // would loop (CON-4, CON-5).
     const order: [string | string[], string][] = [
@@ -132,7 +138,7 @@ export class PermissionService {
     return this.has('events.edit.direct') || this.has('events.edit.request');
   }
 
-  /** Asks the API who the user is and what they may do. Never throws: on failure the cached copy stays. */
+  /** Asks the API who the user is and what they may do. Never throws: on failure the cached copy stays, and `loadError` says why. */
   load(): Promise<void> {
     if (!readAuthToken()) {
       this.clear();
@@ -148,17 +154,20 @@ export class PermissionService {
         this.http.get<MeResponse>(`${environment.backendAPIURL}/me`, { context: skipGlobalErrorDialog() })
       );
       this.apply(me);
+      this.loadError = null;
       this.lastLoaded = Date.now();
       localStorage.setItem(PermissionService.CacheKey, JSON.stringify(me));
-    } catch {
+    } catch (e) {
       // A 401 is handled by the auth interceptor (it signs out). Any other failure, such as the
       // server being unreachable, keeps whatever was cached so the user is not locked out of the UI.
+      this.loadError = e;
     }
   }
 
   /** Forgets the permissions. Called on sign-out. */
   clear(): void {
     this.lastLoaded = 0;
+    this.loadError = null;
     this.grants = new Map();
     this.role = '';
     this.uid = null;

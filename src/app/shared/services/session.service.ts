@@ -36,6 +36,12 @@ export class SessionService {
   private readonly modal = inject(ModalService);
   private readonly location = inject(Location);
 
+  /**
+   * On the way to the sign-in page to end the session. The saved login is removed only after getting there (a page with unsaved text
+   * may keep the person), so until then the sign-in page must not take them for someone who is signed in and stays so.
+   */
+  isLeaving = false;
+
   /** The way to the sign-in page after the session ended, shared by the calls that find it out together. */
   private leaving: Promise<boolean> | null = null;
   /** The page the person chose to stay on although the session had ended, and the refused login: background calls do not ask again. */
@@ -51,7 +57,8 @@ export class SessionService {
     if (options.retireOnServer) {
       // The sign-in page could not be downloaded (`PageDownloadService` says so): the person had already chosen to leave, so the
       // session ends all the same. Reload then showed the sign-in page to someone who was still signed in (UI-17, 24 Dec 2026).
-      const left = await this.router.navigate(['/auth/login']).catch(() => true);
+      // From the sign-in page itself (an account that did not load, LOGIN-01) there is nowhere to go.
+      const left = isSignInPage(this.router.url) || await this.openSignInPage();
       if (!left) { return false; }   // the person chose to stay
       // Sent before the saved login is removed, so the interceptor still attaches the token; the browser sends the HttpOnly
       // refresh cookie and the API retires it. The person is signed out here whatever the answer.
@@ -86,10 +93,11 @@ export class SessionService {
   private async leaveEnded(url: string): Promise<boolean> {
     const typed = this.modal.hasUnsavedChanges();
     const returnUrl = safeReturnUrl(url);
+    this.isLeaving = true;
     const left = await this.router.navigate(['/auth/login'], {
       queryParams: returnUrl ? { returnUrl } : {},
       state: { sessionEnded: typed ? `${SESSION_ENDED} What you typed in the open window was not saved.` : SESSION_ENDED },
-    }).catch(() => false);
+    }).catch(() => false).finally(() => { this.isLeaving = false; });
     if (left === false) {
       this.stayed = { url, token: readAuthToken() };
       return false;
@@ -99,6 +107,11 @@ export class SessionService {
     this.modal.dismissAll();
     Swal.close();   // a question that was waiting for an answer
     return true;
+  }
+
+  private openSignInPage(): Promise<boolean> {
+    this.isLeaving = true;
+    return this.router.navigate(['/auth/login']).catch(() => true).finally(() => { this.isLeaving = false; });
   }
 
   private clearSession(): void {

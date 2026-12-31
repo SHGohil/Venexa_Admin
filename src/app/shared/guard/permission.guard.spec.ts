@@ -25,6 +25,7 @@ describe('A page the role does not allow', () => {
     TestBed.configureTestingModule({
       providers: [provideHttpClient(), provideHttpClientTesting(), { provide: ToastService, useValue: toast }, provideRouter([
         { path: 'dashboard', component: BlankPage },
+        { path: 'auth/login', component: BlankPage },
         { path: 'invoices', title: 'Invoices · TithiBook', component: BlankPage, canActivate, data: { permission: 'finance.view' } },
         { path: 'either', title: 'Either · TithiBook', component: BlankPage, canActivate, data: { permission: ['finance.view', 'events.view'] } },
         { path: 'both', title: 'Both · TithiBook', component: BlankPage, canActivate, data: { permission: 'finance.view', alsoPermission: ['events.view'] } },
@@ -68,11 +69,11 @@ describe('A page the role does not allow', () => {
     expect(toast.warning).toHaveBeenCalledTimes(1);
   });
 
-  it('says nothing while the role is not known (the server is out of reach)', async () => {
+  it('goes to the sign-in page while the role is not known (the server is out of reach), which says so and comes back', async () => {
     may();
     userId = null;
-    await router.navigateByUrl('/invoices');
-    expect(router.url).toBe('/dashboard');
+    await router.navigateByUrl('/invoices?page=2');
+    expect(router.url).toBe('/auth/login?returnUrl=%2Finvoices%3Fpage%3D2');
     expect(toast.warning).not.toHaveBeenCalled();
   });
 });

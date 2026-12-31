@@ -87,6 +87,25 @@ describe('SessionService.signOut', () => {
     expect(permissions.has('users.manage')).toBeFalse();
   });
 
+  // LOGIN-01, LOGIN-09: the sign-in page opens while the saved login is still there, and must know that this is the way out.
+  it('is leaving until the sign-in page is open or the person stays', async () => {
+    const during: boolean[] = [];
+    router.navigate.and.callFake(() => { during.push(session.isLeaving); return Promise.resolve(false); });
+    await session.signOut({ retireOnServer: true });
+    expect(session.isLeaving).toBeFalse();
+    await session.ended();
+    expect(session.isLeaving).toBeFalse();
+    expect(during).toEqual([true, true]);
+  });
+
+  it('ends the session on the sign-in page itself, without going anywhere (LOGIN-01)', async () => {
+    (router as unknown as { url: string }).url = '/auth/login?returnUrl=%2Fquotes';
+    expect(await session.signOut({ retireOnServer: true })).toBeTrue();
+    backend.expectOne(`${environment.backendAPIURL}/Login/logout`).flush(null);
+    expect(router.navigate).not.toHaveBeenCalled();
+    expect(localStorage.getItem('user')).toBeNull();
+  });
+
   it('signs out locally even when the server call fails', async () => {
     await session.signOut({ retireOnServer: true });
     backend.expectOne(`${environment.backendAPIURL}/Login/logout`).flush(null, { status: 0, statusText: 'Unknown Error' });

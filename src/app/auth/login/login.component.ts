@@ -6,15 +6,19 @@ import { HttpErrorResponse } from "@angular/common/http";
 import { ActivatedRoute, Router } from "@angular/router";
 import {LoginService} from '../../shared/services/login.service'
 import { PermissionService } from '../../shared/services/permission.service';
-import { safeReturnUrl } from '../../shared/services/session.service';
+import { SessionService, safeReturnUrl } from '../../shared/services/session.service';
+import { AdminGuard } from '../../shared/guard/admin.guard';
 import { PrototypeSkinService } from '../../shared/services/prototype-skin.service';
 import { SERVER_FAULT, apiErrorText, apiRefusalText, technicalReason } from 'src/app/shared/utils/api-error';
 import { putCursor } from 'src/app/shared/utils/put-cursor';
 import { notBlank } from 'src/app/shared/validators/related-fields';
 import { environment } from 'src/environments/environment';
 
-/** Which card the page shows: signing in, asking for a reset code, using it, or choosing your own password after an administrator set it. */
-type LoginMode = 'signin' | 'forgot' | 'reset' | 'choose' | 'code';
+/**
+ * Which card the page shows: signing in, asking for a reset code, using it, choosing your own password after an administrator set it,
+ * the two-step code, or "details": signed in, but what the person may do could not be loaded.
+ */
+type LoginMode = 'signin' | 'forgot' | 'reset' | 'choose' | 'code' | 'details';
 
 @Component({
     selector: "app-login",
@@ -29,6 +33,7 @@ export class LoginComponent {
   router = inject(Router);
   loginservice = inject(LoginService);
   private permissions = inject(PermissionService);
+  private readonly session = inject(SessionService);
 
   public newUser = false;
   public loginForm: FormGroup;
@@ -83,6 +88,8 @@ export class LoginComponent {
       newPassword: ['', [Validators.required, Validators.minLength(8)]],
       confirm: ['', Validators.required],
     });
+    // sent here by a page that could not tell whether this person may open it (`PermissionGuard`), or by the site's own address
+    if (AdminGuard.isSignedIn() && !this.session.isLeaving) { this.accountNotLoaded(); }
   }
 
   login() {
@@ -185,12 +192,51 @@ export class LoginComponent {
     const saved: any = { ...(apidata as any) };
     delete saved.refreshToken;
     localStorage.setItem("user", JSON.stringify(saved));
-    // Load what this person may do before leaving the login page: the route guards read it, and
-    // without it every screen looks forbidden and the user lands on the fallback page.
-    // Back to the page that sent them here (a guarded address, or an expired session) when it is an address inside the app
-    // (F7: it was set but ignored); otherwise their home screen. The route guards still decide whether they may open it.
-    const returnUrl = safeReturnUrl(this.route.snapshot.queryParamMap.get('returnUrl'));
-    this.permissions.load().then(() => this.router.navigateByUrl(returnUrl ?? this.permissions.homePath())).finally(() => { this.busy = false; });
+    this.permissions.clear();   // nothing left of whoever used this browser before, should this person's own not load
+    void this.openApp();
+  }
+
+  /**
+   * Leaves for the app once it is known what this person may do: the route guards read it, and without it every screen looks
+   * forbidden. It used to go on without it when it could not be loaded, to Change password with an empty menu and no word why; now
+   * a card says so and offers to try again (LOGIN-01, 31 Dec 2026).
+   *
+   * Goes back to the page that sent them here (a guarded address, or an expired session) when it is an address inside the app
+   * (F7: it was set but ignored); otherwise to their home screen. The route guards still decide whether they may open it.
+   */
+  private async openApp(): Promise<void> {
+    this.busy = true;
+    this.notice = null;
+    try {
+      await this.permissions.load();
+      if (this.permissions.userId === null) {
+        this.accountNotLoaded();
+        return;
+      }
+      const returnUrl = safeReturnUrl(this.route.snapshot.queryParamMap.get('returnUrl'));
+      await this.router.navigateByUrl(returnUrl ?? this.permissions.homePath());
+    } finally {
+      this.busy = false;
+    }
+  }
+
+  private accountNotLoaded() {
+    this.mode = 'details';
+    this.notice = apiErrorText(this.permissions.loadError, 'Please try again. If it keeps happening, contact support.');
+    this.noticeIsError = true;
+    putCursor('#tryAgain');
+  }
+
+  tryAgain() {
+    if (!this.busy) { void this.openApp(); }
+  }
+
+  /** The way out of that card: the login is saved by then, so going back to the sign-in card alone would leave them signed in. */
+  async signOut() {
+    if (this.busy) { return; }
+    await this.session.signOut({ retireOnServer: true });
+    this.loginForm.patchValue({ password: '' });
+    this.backToSignIn();
   }
 
   /** Why the last sign-in was refused, shown on the card; cleared on the next attempt. */

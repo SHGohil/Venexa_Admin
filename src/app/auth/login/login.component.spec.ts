@@ -6,6 +6,7 @@ import { LoginComponent } from './login.component';
 import { LoginService } from '../../shared/services/login.service';
 import { PermissionService } from '../../shared/services/permission.service';
 import { PrototypeSkinService } from '../../shared/services/prototype-skin.service';
+import { isWrong } from '../../shared/validators/related-fields';
 
 // Review 9b, week-one gaps (15 Dec 2026): someone whose password an administrator set chooses their own straight after signing in.
 describe('LoginComponent: choosing your own password', () => {
@@ -153,5 +154,34 @@ describe('LoginComponent: choosing your own password', () => {
     expect(component.mode).toBe('signin');
     expect(component.signInError).toContain('Sign in again');
     expect(component.loginForm.value.password).toBe('');
+  });
+
+  // LOGIN-03 (31 Dec 2026): after a reset the page said "Your password has been changed", "Sign-in failed" and "Enter your password" at once.
+  it('says only the news after a reset, and drops it at the next sign-in', () => {
+    const refused = (): void => {
+      login.adminLogin.and.returnValue(throwError(() => new HttpErrorResponse({ status: 400, error: 'Sign-in failed.' })));
+      component.loginForm.markAllAsTouched();
+      component.login();
+      expect(component.signInError).toBe('Sign-in failed.');
+    };
+    refused();
+    component.showForgot();
+    component.backToSignIn();
+    expect(component.signInError).toBeNull();
+    expect(component.loginForm.value.password).withContext('what was typed is kept').toBe('Typed#ByAdmin1');
+
+    refused();
+    component.loginForm.controls['password'].markAsDirty();
+    component.showForgot();
+    component.mode = 'reset';
+    component.resetForm.setValue({ code: '123456', newPassword: 'Own#Choice2026', confirm: 'Own#Choice2026' });
+    login.resetWithCode.and.returnValue(of({}));
+    component.resetPassword();
+    expect(component.notice).toContain('has been changed');
+    expect(component.signInError).toBeNull();
+    expect(isWrong(component.loginForm.controls['password'])).withContext('empty, but nobody left it empty').toBeFalse();
+
+    refused();
+    expect(component.notice).withContext('the news is over').toBeNull();
   });
 });

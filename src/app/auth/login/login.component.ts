@@ -92,6 +92,7 @@ export class LoginComponent {
 
       this.busy = true;
       this.signInError = null;
+      this.notice = null;   // "Your password has been changed" stayed above a later sign-in that failed (LOGIN-03)
       this.loginservice.adminLogin(user).subscribe(apidata=>{
         const step = apidata as { twoFactorRequired?: boolean; challenge?: string };
         if (step?.twoFactorRequired && step.challenge) {
@@ -226,6 +227,10 @@ export class LoginComponent {
     this.challenge = null;
     this.notice = message;
     this.noticeIsError = false;
+    // A new start: the refusal and the red boxes from before the reset stood under "Your password has been changed" (LOGIN-03).
+    this.signInError = null;
+    this.loginForm.markAsUntouched();
+    this.loginForm.markAsPristine();
     this.resetForm.reset();
     putCursor(this.loginForm.value['email'] ? '#password' : '#email');
   }

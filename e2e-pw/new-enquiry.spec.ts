@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { Locator, Page, test, expect } from '@playwright/test';
 import { api, bookFree, iso, signInQuick, watch } from './helpers';
 
 // The redesigned New Enquiry page: the executive is already filled in, the side panel shows which halls are free on the chosen date
@@ -8,6 +8,19 @@ const a = api();
 let n = Date.now() % 100000;
 const esc = (t: string) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const phone = () => `9777${String(n++ % 1_000_000).padStart(6, '0')}`;
+const fieldOf = (box: Locator) => box.locator('xpath=ancestor::*[contains(@class,"ui-field")][1]');
+
+/** The page with a correct enquiry typed in, ready to save, and "More details" open. */
+async function fillIn(page: Page, guest: string, number = phone()): Promise<void> {
+  await page.goto('/#/daily-query');
+  await page.locator('#phonenumber').fill(number);
+  await page.locator('#guestName').fill(guest);
+  await page.locator('#eventDate').fill(iso(2100 + (Date.now() % 300)));
+  await page.locator('#eventDate').dispatchEvent('change');
+  await page.locator('.aq-slot:not([disabled])').first().click();
+  await page.locator('#aq-more-toggle').click();
+  await expect(page.locator('.aq-ready')).toHaveText('Ready to save.');
+}
 
 test.describe('new enquiry page', () => {
   test('the executive is already the person signed in, and "More details" is shut until wanted', async ({ page }) => {
@@ -169,5 +182,28 @@ test.describe('new enquiry page', () => {
     await page.getByRole('button', { name: 'Save enquiry' }).click();
     await expect(page.locator('.aq-saved')).toContainText('Daily report › History');
     await expect(warning, 'gone with the cleared form').toHaveCount(0);
+  });
+
+  // ENQ-03: the enquiry was saved first, and only then the follow-up was refused and lost.
+  test('a follow-up date in the past is refused beside the field, and nothing is saved', async ({ page }) => {
+    await signInQuick(page);
+    await fillIn(page, `E2E Late Follow-up ${n}`);
+    const posts: string[] = [];
+    page.on('request', r => { if (r.method() === 'POST' && /\/Events$/.test(r.url())) posts.push(r.url()); });
+    const date = page.locator('#followUpDate');
+    await date.fill(iso(-1));
+    await expect(fieldOf(date)).toContainText('Choose today or a later day.');
+    await page.locator('#aq-more-toggle').click();               // shut with the mistake inside
+    await page.getByRole('button', { name: 'Save enquiry' }).click();
+
+    await expect(page.locator('.aq-missing')).toHaveText('Please add a follow-up date of today or later.');
+    await expect(date, 'opened, with the cursor in it').toBeFocused();
+    expect(posts).toEqual([]);
+
+    await date.fill(iso(0));
+    await expect(fieldOf(date)).not.toContainText('Choose today');
+    await page.getByRole('button', { name: 'Save enquiry' }).click();
+    await expect(page.locator('.aq-saved')).toBeVisible();
+    await expect(page.locator('.swal2-container'), 'no follow-up was refused').toHaveCount(0);
   });
 });

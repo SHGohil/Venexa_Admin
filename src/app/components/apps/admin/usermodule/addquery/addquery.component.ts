@@ -17,6 +17,7 @@ import { readStoredUser } from 'src/app/shared/services/auth-token';
 import { HasUnsavedChanges, confirmDiscard, warnOnUnload } from 'src/app/shared/guard/unsaved-changes.guard';
 import { apiErrorText } from 'src/app/shared/utils/api-error';
 import { keepQuiet, pageError } from 'src/app/shared/utils/page-error';
+import { isWrong, notPast } from 'src/app/shared/validators/related-fields';
 
 /** The pick lists the form asks the server for, as the "could not be loaded" panel names them. */
 const PICK_LISTS = { venues: 'venues', slots: 'times of event', types: 'types of event', owners: 'owners', sources: 'lead sources' };
@@ -57,6 +58,7 @@ export class AddqueryComponent implements OnInit, HasUnsavedChanges {
   private readonly followUps = inject(FollowUpsService);
   /** The kinds of contact offered for the first follow-up. */
   readonly followUpTypes = FOLLOW_UP_TYPES;
+  readonly wrong = isWrong;
   /** Today as yyyy-mm-dd, the earliest day a follow-up can be planned for. */
   readonly todayIso = (() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; })();
   private readonly leadSourcesService = inject(LeadSourcesService);
@@ -155,7 +157,7 @@ export class AddqueryComponent implements OnInit, HasUnsavedChanges {
       "guestCount":['', [Validators.min(1), Validators.max(100000)]],
       "budget":['', [Validators.min(0)]],
       "leadSourceId":[''],
-      "followUpDate":[''],
+      "followUpDate":['', notPast],
       "followUpType":['call'],
       "messageOptIn":[false],
       "ownerUserId":[null],
@@ -513,6 +515,7 @@ private missing(): string[] {
   if (c.guestCount.invalid) { missing.push('a guest count of at least 1'); }
   if (c.budget.invalid) { missing.push('a budget of 0 or more'); }
   if (c.eventDate.value && c.eventEndDate.value && c.eventEndDate.value < c.eventDate.value) { missing.push('a last day on or after the event date'); }
+  if (c.followUpDate.invalid) { missing.push('a follow-up date of today or later'); }
   return missing;
 }
 
@@ -606,8 +609,8 @@ onSelectTime(event: any) {
 
     // Said beside the Save button, not in a pop-up, and the cursor goes to the first field to fix (T38).
     if (missing.length) {
-      // a wrong guest count or budget sits in the shut "More details": open it so the field to fix is on screen
-      if (this.form.controls.guestCount.invalid || this.form.controls.budget.invalid) { this.moreOpen = true; }
+      // a wrong guest count, budget or follow-up date sits in the shut "More details": open it so the field to fix is on screen
+      if ([this.form.controls.guestCount, this.form.controls.budget, this.form.controls.followUpDate].some(c => c.invalid)) { this.moreOpen = true; }
       this.form.markAllAsTouched();
       this.missingNote = `Please add ${missing.join(', ')}.`;
       setTimeout(() => (document.querySelector<HTMLElement>('.aq-card [aria-invalid="true"]')

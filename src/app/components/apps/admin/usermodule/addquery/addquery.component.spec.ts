@@ -321,4 +321,55 @@ describe('AddqueryComponent, the page', () => {
       expect(warning(open().page)).toContain('10 Jan 2020');
     });
   });
+
+  // The New enquiry bugs of the list of 31 Dec 2026 (ENQ-03 to ENQ-09): what was typed is checked, and said beside the field, before saving.
+  describe('what is typed', () => {
+    let sent: any[];
+
+    beforeEach(() => {
+      down.clear();
+      sent = [];
+      (TestBed.inject(EventDataService) as any).postevents = (enquiry: any) => { sent.push(enquiry); return of({ eventsId: 5 }); };
+    });
+
+    /** The page with a correct enquiry typed in and "More details" open. */
+    function filled() {
+      const opened = open();
+      const { fixture, page, pickDate } = opened;
+      const draw = () => { fixture.changeDetectorRef.markForCheck(); fixture.detectChanges(); };
+      const type = (field: string, value: string) => {
+        const box = page.querySelector<HTMLInputElement>(`#${field}`)!;
+        box.value = value;
+        box.dispatchEvent(new Event('input'));
+        box.dispatchEvent(new Event('blur'));
+        draw();
+      };
+      const press = (name: string) => { [...page.querySelectorAll('button')].find(b => (b.getAttribute('aria-label') ?? b.textContent)!.includes(name))!.click(); draw(); };
+      const text = (selector: string) => (page.querySelector(selector)?.textContent ?? '').trim();
+      const messageAt = (field: string) => (page.querySelector(`#${field}`)!.closest('.ui-field')!.querySelector('.ui-err')?.textContent ?? '').trim();
+      type('phonenumber', '5550100007');
+      type('guestName', 'Ravi');
+      pickDate('2099-01-10');
+      press('Morning at Lotus Hall');
+      press('More details');
+      expect(text('.aq-ready')).toBe('Ready to save.');
+      return { ...opened, draw, type, press, text, messageAt };
+    }
+
+    it('refuses a follow-up date in the past beside the field, and takes today', () => {
+      const { component, page, type, press, text, messageAt } = filled();
+      type('followUpDate', '2020-12-20');
+      expect(messageAt('followUpDate')).toBe('Choose today or a later day.');
+      expect(text('.aq-need')).toContain('a follow-up date of today or later');
+
+      press('More details');                          // shut again with the mistake inside
+      press('Save enquiry');
+      expect(sent).toEqual([]);
+      expect(page.querySelector('#followUpDate')).withContext('opened so it can be fixed').not.toBeNull();
+
+      type('followUpDate', component.todayIso);
+      expect(messageAt('followUpDate')).toBe('');
+      expect(text('.aq-ready')).toBe('Ready to save.');
+    });
+  });
 });

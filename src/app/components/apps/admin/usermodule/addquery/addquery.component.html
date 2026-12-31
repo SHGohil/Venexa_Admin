@@ -258,6 +258,7 @@
               <div class="ui-field">
                 <label for="followUpDate">Follow up on</label>
                 <input id="followUpDate" class="ui-input" formControlName="followUpDate" type="date" [min]="todayIso">
+                @if (wrong(form.controls.followUpDate)) { <span class="ui-err">Choose today or a later day.</span> }
               </div>
 
               <div class="ui-field">

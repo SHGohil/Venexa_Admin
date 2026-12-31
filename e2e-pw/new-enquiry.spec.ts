@@ -206,4 +206,29 @@ test.describe('new enquiry page', () => {
     await expect(page.locator('.aq-saved')).toBeVisible();
     await expect(page.locator('.swal2-container'), 'no follow-up was refused').toHaveCount(0);
   });
+
+  // ENQ-04: the red line stayed beside "Ready to save.", and even on the emptied form after Cancel.
+  test('the red line beside Save goes as the fields are filled in, and with Cancel', async ({ page }) => {
+    await signInQuick(page);
+    await page.goto('/#/daily-query');
+    const note = page.locator('.aq-missing');
+    await page.getByRole('button', { name: 'Save enquiry' }).click();
+    await expect(note).toHaveText('Please add phone number, guest name, at least one venue.');
+    await page.locator('#phonenumber').fill(phone());
+    await expect(note).toHaveText('Please add guest name, at least one venue.');
+    await page.locator('#guestName').fill('E2E Note');
+    await page.locator('#eventDate').fill(iso(2000));
+    await page.locator('#eventDate').dispatchEvent('change');
+    await page.locator('.aq-slot:not([disabled])').first().click();
+    await expect(page.locator('.aq-ready')).toBeVisible();
+    await expect(note).toHaveCount(0);
+
+    await page.locator('#guestName').fill('');
+    await page.getByRole('button', { name: 'Save enquiry' }).click();
+    await expect(note).toHaveText('Please add guest name.');
+    await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+    await page.getByRole('button', { name: 'Leave without saving' }).click();
+    await expect(page.locator('#phonenumber')).toHaveValue('');
+    await expect(note).toHaveCount(0);
+  });
 });

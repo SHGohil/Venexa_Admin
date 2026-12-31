@@ -338,8 +338,14 @@ geteventtime(){
  */
 private slotsAsk = 0;
 
-/** What is missing, said beside the Save button. */
-missingNote: string | null = null;
+/** Save was pressed with something missing, and neither a save nor a cleared form came after. */
+private saveRefused = false;
+
+/** What is missing, said beside the Save button once it was pressed: only what still is, so it goes as the fields are filled in (ENQ-04). */
+get missingNote(): string | null {
+  const missing = this.saveRefused ? this.missing() : [];
+  return missing.length ? `Please add ${missing.join(', ')}.` : null;
+}
 
 /** What the slot list says under it: which slots are offered, or that none is free. */
 slotsNote: string | null = null;
@@ -574,6 +580,7 @@ onSelectTime(event: any) {
     this.form.reset({ followUpType: 'call', personName: this.ownName, eventTypeId: '', leadSourceId: '', ownerUserId: null, messageOptIn: false,
       eventsId: '', eventDate: '', eventEndDate: '', guestName: '', phonenumber: '', venueIds: '', eventTimeIds: '', comment: '', guestCount: '', budget: '', followUpDate: '' });
     this.allVenuesNeedsDate = false;
+    this.saveRefused = false;
     this.availDate$.next('');
     this.knownCustomer = null;
     this.selectedVenueIds = [];
@@ -612,12 +619,12 @@ onSelectTime(event: any) {
       // a wrong guest count, budget or follow-up date sits in the shut "More details": open it so the field to fix is on screen
       if ([this.form.controls.guestCount, this.form.controls.budget, this.form.controls.followUpDate].some(c => c.invalid)) { this.moreOpen = true; }
       this.form.markAllAsTouched();
-      this.missingNote = `Please add ${missing.join(', ')}.`;
+      this.saveRefused = true;
       setTimeout(() => (document.querySelector<HTMLElement>('.aq-card [aria-invalid="true"]')
         ?? (!this.venueIdsString ? document.querySelector<HTMLElement>('#venueIds input') : null))?.focus());
       return;
     }
-    this.missingNote = null;
+    this.saveRefused = false;
 
     const obj = {
       "eventDate": val.eventDate ? new Date(val.eventDate) : null,

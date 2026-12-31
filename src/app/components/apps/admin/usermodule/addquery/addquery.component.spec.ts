@@ -371,5 +371,25 @@ describe('AddqueryComponent, the page', () => {
       expect(messageAt('followUpDate')).toBe('');
       expect(text('.aq-ready')).toBe('Ready to save.');
     });
+
+    it('says beside Save only what is still missing, and nothing once the form is cleared', () => {
+      const { type, press, text, component, draw } = filled();
+      type('phonenumber', '');
+      type('guestName', '');
+      expect(text('.aq-missing')).withContext('Save was not pressed yet').toBe('');
+      press('Save enquiry');
+      expect(text('.aq-missing')).toBe('Please add phone number, guest name.');
+
+      type('phonenumber', '5550100007');
+      expect(text('.aq-missing')).toBe('Please add guest name.');
+      type('guestName', 'Ravi');
+      expect(text('.aq-missing')).toBe('');
+
+      type('guestName', '');
+      press('Save enquiry');
+      (component as any).resetForm();                 // Cancel, "Leave without saving"
+      draw();
+      expect(text('.aq-missing')).toBe('');
+    });
   });
 });

@@ -335,4 +335,16 @@ test.describe('new enquiry page', () => {
     expect((await edited.inputValue()).length).toBe(4000);
     await expect(fieldOf(edited)).toContainText('The comment is full');
   });
+
+  test('a customer is recognised when the form is opened from their record', async ({ page }) => {
+    const number = phone();
+    const guest = `E2E From Record ${n}`;
+    await a.post('/Events', { eventDate: `${iso(2050)}T00:00:00`, personName: 'E2E Exec', guestName: guest, phonenumber: number, venueIds: '1', eventTypeId: 1, eventTimeIds: '1', eventStatusId: 0, comment: 'e2e' });
+    await signInQuick(page);
+    await page.goto(`/#/customers?q=${number}`);
+    await page.locator('tr', { hasText: guest }).first().click();
+    await page.getByRole('button', { name: 'New enquiry for this customer' }).click();
+    await expect(page.locator('#phonenumber')).toHaveValue(number);
+    await expect(page.locator('.aq-known')).toContainText(`Returning customer: ${guest} · 1 earlier event`);
+  });
 });

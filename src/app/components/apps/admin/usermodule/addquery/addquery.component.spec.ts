@@ -471,5 +471,14 @@ describe('AddqueryComponent, the page', () => {
       expect(count()).toBe('4,000 / 4,000 characters. The comment is full: anything after this is left out.');
       expect(['guestName', 'personName'].map(id => page.querySelector<HTMLInputElement>(`#${id}`)!.maxLength)).toEqual([200, 200]);
     });
+
+    // Opened with "New enquiry for this customer": the number was filled in before anything listened for it.
+    it('recognises the customer whose record it was opened from', fakeAsync(() => {
+      (TestBed.inject(ActivatedRoute) as any).snapshot = { queryParamMap: convertToParamMap({ name: 'Ananya', phone: '5550100007' }) };
+      (TestBed.inject(CustomersService) as any).byPhone = (phone: string) => of({ name: 'Ananya', phone, eventCount: 2 });
+      const { component } = open();
+      tick(400);
+      expect(component.knownCustomer?.eventCount).toBe(2);
+    }));
   });
 });

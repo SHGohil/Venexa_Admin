@@ -1,6 +1,6 @@
 import { Component, OnInit, ChangeDetectionStrategy, DestroyRef, HostListener, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Subject, catchError, debounceTime, distinctUntilChanged, forkJoin, map, of, switchMap } from 'rxjs';
+import { Subject, catchError, forkJoin, map, of, switchMap, timer } from 'rxjs';
 import { CustomerRow, CustomersService } from 'src/app/shared/services/customers.service';
 import { LeadSource, LeadSourcesService } from 'src/app/shared/services/lead-sources.service';
 import { PermissionService } from 'src/app/shared/services/permission.service';
@@ -175,9 +175,8 @@ export class AddqueryComponent implements OnInit, HasUnsavedChanges {
     // Recognise a returning customer while the phone number is typed (once it looks complete).
     if (this.perm.has('customers.view')) {
       this.phoneTyped$.pipe(
-        debounceTime(400),
-        distinctUntilChanged(),
-        switchMap(phone => phone.length >= 7 ? this.customers.byPhone(phone) : of(null)),
+        // The same number is looked up again: after a save it is often the same guest asking for a second date (ENQ-05).
+        switchMap(phone => phone.length >= 7 ? timer(400).pipe(switchMap(() => this.customers.byPhone(phone))) : of(null)),
         takeUntilDestroyed(this.destroyRef),
       ).subscribe(customer => this.knownCustomer = customer);
     }
@@ -583,6 +582,7 @@ onSelectTime(event: any) {
     this.saveRefused = false;
     this.availDate$.next('');
     this.knownCustomer = null;
+    this.phoneTyped$.next('');   // and a look-up still on its way is dropped
     this.selectedVenueIds = [];
     this.venueIdsString = '';
     this.selectedTimeIds = [];

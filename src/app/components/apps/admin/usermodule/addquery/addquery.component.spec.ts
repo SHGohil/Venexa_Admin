@@ -1,5 +1,5 @@
 import { Component, Input, NO_ERRORS_SCHEMA } from '@angular/core';
-import { TestBed } from '@angular/core/testing';
+import { TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { FormControl, FormGroup, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { NgSelectModule } from '@ng-select/ng-select';
 import { Observable, Subject, defer, of, throwError } from 'rxjs';
@@ -391,5 +391,28 @@ describe('AddqueryComponent, the page', () => {
       draw();
       expect(text('.aq-missing')).toBe('');
     });
+
+    it('recognises the same customer again after a save, and never on the empty form', fakeAsync(() => {
+      const looked: string[] = [];
+      (TestBed.inject(CustomersService) as any).byPhone = (phone: string) => { looked.push(phone); return of({ name: 'Ananya', eventCount: 1 }); };
+      const { component, type, press } = filled();
+      expect(component.knownCustomer).withContext('waits until the typing stops').toBeNull();
+      tick(400);
+      expect(component.knownCustomer?.name).toBe('Ananya');
+
+      press('Save enquiry');
+      expect(sent.length).toBe(1);
+      expect(component.knownCustomer).toBeNull();
+      type('phonenumber', '5550100007');
+      tick(400);
+      expect(component.knownCustomer?.name).toBe('Ananya');
+      expect(looked).toEqual(['5550100007', '5550100007']);
+
+      type('phonenumber', '5550100008');              // cleared before the look-up is sent
+      (component as any).resetForm();
+      tick(1000);
+      expect(component.knownCustomer).toBeNull();
+      expect(looked.length).toBe(2);
+    }));
   });
 });

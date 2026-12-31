@@ -231,4 +231,26 @@ test.describe('new enquiry page', () => {
     await expect(page.locator('#phonenumber')).toHaveValue('');
     await expect(note).toHaveCount(0);
   });
+
+  // ENQ-05: a guest asking for two dates was recognised only the first time.
+  test('a returning customer is recognised again on the next enquiry', async ({ page }) => {
+    const number = phone();
+    const known = page.locator('.aq-known');
+    await signInQuick(page);
+    await fillIn(page, `E2E Twice ${n}`, number);
+    await page.getByRole('button', { name: 'Save enquiry' }).click();
+    await expect(page.locator('.aq-saved')).toBeVisible();
+    await expect(known, 'the form is empty').toHaveCount(0);
+
+    for (const events of ['1 earlier event', '2 earlier events']) {
+      await fillIn(page, `E2E Twice ${n}`, number);
+      await expect(known).toContainText(events);
+      await page.getByRole('button', { name: 'Save enquiry' }).click();
+      await expect(page.locator('#phonenumber')).toHaveValue('');
+      await expect(known).toHaveCount(0);
+      if (events.startsWith('1')) continue;
+      await page.locator('#phonenumber').fill(number);          // the same number, with nothing typed in between
+      await expect(known).toContainText('3 earlier events');
+    }
+  });
 });

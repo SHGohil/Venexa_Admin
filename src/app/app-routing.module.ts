@@ -5,6 +5,7 @@ import { content } from "./shared/routes/routes";
 import { CommonModule } from '@angular/common';
 import { AdminGuard } from './shared/guard/admin.guard';
 import { openWindowGuard } from './shared/guard/open-window.guard';
+import { signInPageGuard } from './shared/guard/sign-in-page.guard';
 import { PermissionService } from './shared/services/permission.service';
 import { RecordRouteReuseStrategy } from './shared/utils/record-route-reuse.strategy';
 
@@ -24,6 +25,7 @@ const routes: Routes = [
     // download them in the staff app's main bundle, and the staff app does not carry them after sign-in.
     path: 'auth/login',
     title: 'Sign in · TithiBook',   // without one the tab kept the name of the last page after signing out (LOGIN-14)
+    canActivate: [signInPageGuard],
     loadComponent: () => import('./auth/login/login.component').then(m => m.LoginComponent)
   },
   {

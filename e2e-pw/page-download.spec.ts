@@ -1,5 +1,5 @@
 import { Page, expect, test } from '@playwright/test';
-import { signInQuick } from './helpers';
+import { signIn, signInQuick } from './helpers';
 
 // UI-17 (24 Dec 2026): each area of the site is downloaded the first time it is opened. When that failed (no connection, or the files
 // replaced by a new version), the click did nothing at all: the old page stayed, without a word.
@@ -58,7 +58,11 @@ test.describe('a page that cannot be downloaded', () => {
   });
 
   test('Sign out ends the session although the sign-in page did not arrive', async ({ page }) => {
-    await onDashboard(page);
+    // the form, not the quick way: that one puts the login back at every page load, and the sign-in page sends someone signed in home
+    await signIn(page, 'e2e_admin');
+    await page.reload();   // so that the sign-in page is one that still has to be downloaded
+    await expect(page.locator('app-page-header, h1').first()).toBeVisible();
+    await page.waitForLoadState('networkidle');
     await page.route(SCRIPTS, r => r.fulfill({ status: 404, contentType: 'text/plain', body: 'Not found' }));
     await page.locator('app-my-account button').first().click();
     await page.getByText('Sign out', { exact: true }).click();

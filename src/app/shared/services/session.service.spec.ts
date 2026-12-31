@@ -191,6 +191,15 @@ describe('SessionService.ended', () => {
     expect(router.navigate.calls.mostRecent().args[1].queryParams).toEqual({ returnUrl: '/invoices/4' });
   });
 
+  it('forgets a login that no longer works when the app was opened on the sign-in page, which then stays (LOGIN-09)', async () => {
+    router.url = '/';
+    router.navigated = false;
+    spyOn(TestBed.inject(Location), 'path').and.returnValue('/auth/login');
+    expect(await session.ended()).toBeTrue();
+    expect(router.navigate).not.toHaveBeenCalled();
+    expect(localStorage.getItem('user')).toBeNull();
+  });
+
   it('drops a way back that is not inside the app', async () => {
     router.url = '//evil.example/x';
     await session.ended();

@@ -84,7 +84,11 @@ export class SessionService {
   ended({ background = false } = {}): Promise<boolean> {
     // while the app is starting the router has no address yet, only the browser has
     const url = this.router.navigated ? this.router.url : this.location.path();
-    if (isSignInPage(url)) { return Promise.resolve(true); }   // a late answer to the page that was left
+    if (isSignInPage(url)) {
+      // The app was opened here with a saved login that no longer works: without it, this page is where to sign in (LOGIN-09).
+      if (!this.router.navigated) { this.clearSession(); }
+      return Promise.resolve(true);   // else a late answer to the page that was left
+    }
     if (background && this.stayed?.url === url && this.stayed.token === readAuthToken()) { return Promise.resolve(false); }
     this.leaving ??= this.leaveEnded(url).finally(() => { this.leaving = null; });
     return this.leaving;

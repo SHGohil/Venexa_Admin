@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { PASSWORD, signInQuick, watch } from './helpers';
+import { PASSWORD, signIn, signInQuick, watch } from './helpers';
 
 // The login module of the bug list (31 Dec 2026): what the sign-in page says and does, card by card.
 
@@ -277,6 +277,50 @@ test.describe('when something goes wrong', () => {
     expect(await hang('**/api/me', /Signing in/)).toBe(NO_ANSWER);
     await expect(notLoaded(page)).toBeVisible();
     await button.click();
+    await expect(page).toHaveURL(/#\/dashboard$/);
+  });
+
+  test('someone signed in goes home from the sign-in address, and can still sign out (LOGIN-09)', async ({ page, context }) => {
+    const form = page.locator('#email');
+    await signIn(page, 'e2e_admin');
+    await expect(page).toHaveURL(/#\/dashboard$/);
+    for (const [address, lands] of [['/#/auth/login', /#\/dashboard$/], ['/#/auth/login?returnUrl=%2Fcustomers', /#\/customers$/], ['/#/auth/login', /#\/dashboard$/]] as const) {
+      await page.goto(address);   // typed in the address bar of the open app
+      await expect(page, address).toHaveURL(lands);
+      await expect(form).toHaveCount(0);
+    }
+    const bookmark = await context.newPage();
+    await bookmark.goto('/#/auth/login');
+    await expect(bookmark).toHaveURL(/#\/dashboard$/);
+    await expect(bookmark.locator('app-my-account')).toBeVisible();
+    await bookmark.close();
+
+    await page.locator('app-my-account button').first().click();
+    await page.getByText('Sign out', { exact: true }).click();
+    await expect(form).toBeVisible();
+    expect(await page.evaluate(SIGNED_IN)).toBe(false);
+
+    await form.fill('e2e_viewer');
+    await page.locator('#password').fill(PASSWORD);
+    await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+    await expect(page).toHaveURL(/#\/calendar$/);
+    await page.goBack();   // the sign-in page is the one before
+    await expect(page).toHaveURL(/#\/calendar$/);
+    await expect(form).toHaveCount(0);
+  });
+
+  test('a saved login that no longer works does not keep anyone from the sign-in page (LOGIN-09)', async ({ page }) => {
+    await signIn(page, 'e2e_admin');
+    await page.context().clearCookies();
+    await page.evaluate(() => {
+      const user = JSON.parse(localStorage.getItem('user')!);
+      user.token = user.token.slice(0, -6) + (user.token.endsWith('AAAAAA') ? 'BBBBBB' : 'AAAAAA');
+      localStorage.setItem('user', JSON.stringify(user));
+    });
+    await page.goto('about:blank');
+    await page.goto('/#/auth/login');
+    await expect(page.locator('#email')).toBeVisible();
+    await signInHere(page);
     await expect(page).toHaveURL(/#\/dashboard$/);
   });
 });

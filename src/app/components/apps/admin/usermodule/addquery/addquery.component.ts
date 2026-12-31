@@ -476,7 +476,7 @@ pickSlot(venueId: number, slotId: number): void {
     this.selectedVenueIds = [...this.selectedVenueIds, venueId];
     this.venueIdsString = this.selectedVenueIds.join(',');
     this.form.controls.venueIds.setValue(this.selectedVenueIds);
-    this.isAllVenueSelected = false;
+    this.matchAllVenues();
   }
   this.selectedTimeIds = this.selectedTimeIds.includes(slotId)
     ? this.selectedTimeIds.filter(id => id !== slotId)
@@ -539,8 +539,16 @@ onSelect(event: any) {
   
     this.venueIdsString = this.selectedVenueIds.join(',');
   }
+  this.matchAllVenues();
   this.loadSlots();
 }
+
+/** "All venues" is on exactly while every hall is chosen: it stayed on after some were taken off again (ENQ-07). */
+private matchAllVenues(): void {
+  const all: any[] = this.venueData$ ?? [];
+  if (all.length) { this.isAllVenueSelected = all.every(v => this.selectedVenueIds.includes(v.venueId)); }
+}
+
 onSelectTime(event: any) {
   const selectedIds = event.map((item: any) => item.eventTimeId); 
 

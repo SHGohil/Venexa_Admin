@@ -430,5 +430,22 @@ describe('AddqueryComponent, the page', () => {
       press('Save enquiry');
       expect(sent[0].guestCount).toBe(150);
     });
+
+    it('switches "All venues" off when a hall is taken off, and on when all are chosen again', () => {
+      const { component, page, press, draw } = filled();
+      expect(component.isAllVenueSelected).toBeFalse();
+      page.querySelector<HTMLInputElement>('#totalVenue')!.click();
+      draw();
+      expect(component.venueIdsString).toBe('6,7');
+      expect(component.isAllVenueSelected).toBeTrue();
+
+      page.querySelector<HTMLElement>('#venueIds .ng-value-icon')!.click();
+      draw();
+      expect(component.venueIdsString).toBe('7');
+      expect(component.isAllVenueSelected).toBeFalse();
+      press('Morning at Lotus Hall');
+      expect(component.venueIdsString).toBe('7,6');
+      expect(component.isAllVenueSelected).toBeTrue();
+    });
   });
 });

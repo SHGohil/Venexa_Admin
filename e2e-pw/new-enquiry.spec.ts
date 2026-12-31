@@ -278,4 +278,26 @@ test.describe('new enquiry page', () => {
     await expect(fieldOf(edited)).toContainText('Enter a whole number of guests, 1 or more, or leave it blank.');
     await expect(edited).toBeFocused();
   });
+
+  // ENQ-07: the switch said "All venues" with only two of them left.
+  test('"All venues" goes off as soon as a hall is taken off', async ({ page }) => {
+    await signInQuick(page);
+    await page.goto('/#/daily-query');
+    await page.locator('#eventDate').fill(iso(2000));
+    await page.locator('#eventDate').dispatchEvent('change');
+    const all = page.getByRole('switch', { name: 'All venues' });
+    const chosen = page.locator('#venueIds .ng-value');
+    await expect(page.locator('.aq-avail-row').first()).toBeVisible();
+    await all.click();
+    await expect(all).toBeChecked();
+    const halls = await chosen.count();
+    expect(halls).toBeGreaterThan(1);
+
+    await chosen.first().locator('.ng-value-icon').click();
+    await expect(chosen).toHaveCount(halls - 1);
+    await expect(all).not.toBeChecked();
+    await all.click();
+    await expect(chosen).toHaveCount(halls);
+    await expect(all).toBeChecked();
+  });
 });

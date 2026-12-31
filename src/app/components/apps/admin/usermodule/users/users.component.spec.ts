@@ -1,6 +1,6 @@
 import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { Subject } from 'rxjs';
+import { Subject, of } from 'rxjs';
 import { ModalService } from 'src/app/shared/services/modal.service';
 import { PermissionService } from 'src/app/shared/services/permission.service';
 import { ToastService } from 'src/app/shared/services/toast.service';
@@ -73,5 +73,35 @@ describe('UsersComponent hand-over window', () => {
     answers[1].next({ people: [{ userId: 2, userName: 'Floor one' }], sees: ['Day operations'] });
     answers[0].next({ people: [{ userId: 1, userName: 'Asha' }], sees: ['bookings'] });   // the first window's answer arrives last
     expect(names()).toEqual(['Floor one']);
+  });
+});
+
+// LOGIN-04 (31 Dec 2026): a locked person was shown as plain Active, and only a new password let them back in.
+describe('UsersComponent, someone locked out', () => {
+  it('is locked until the time given, and Unlock asks the server and loads the list again', () => {
+    const users = jasmine.createSpyObj<UsersService>('UsersService', ['unlock', 'getUsers']);
+    users.unlock.and.returnValue(of({}));
+    users.getUsers.and.returnValue(of([]));
+    const toast = jasmine.createSpyObj<ToastService>('ToastService', ['success']);
+    TestBed.configureTestingModule({
+      declarations: [UsersComponent],
+      schemas: [NO_ERRORS_SCHEMA],
+      providers: [
+        { provide: UsersService, useValue: users },
+        { provide: UserAccessService, useValue: {} },
+        { provide: ToastService, useValue: toast },
+        { provide: ModalService, useValue: {} },
+        { provide: PermissionService, useValue: { has: () => true } },
+      ],
+    });
+    TestBed.overrideComponent(UsersComponent, { set: { template: '', styleUrls: [] } });
+    const page = TestBed.createComponent(UsersComponent).componentInstance;
+    const inMinutes = (n: number) => ({ userId: 7, userName: 'Asha', lockedUntil: new Date(Date.now() + n * 60_000).toISOString() });
+    expect([inMinutes(5), inMinutes(-1), { lockedUntil: null }].map(u => page.isLocked(u))).toEqual([true, false, false]);
+
+    page.unlock(inMinutes(5));
+    expect(users.unlock).toHaveBeenCalledOnceWith(7);
+    expect(users.getUsers).toHaveBeenCalledTimes(1);
+    expect(toast.success).toHaveBeenCalledOnceWith('Unlocked', 'Asha can try to sign in again now.');
   });
 });

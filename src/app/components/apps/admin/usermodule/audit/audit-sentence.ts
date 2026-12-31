@@ -14,6 +14,7 @@ const PHRASES: Record<string, string> = {
   'user.deactivated': 'switched off {}',
   'user.deleted': 'deleted {}',
   'user.locked': 'was locked out after too many wrong passwords',
+  'user.unlocked': 'unlocked {}',
   'user.handover': 'handed over the work of {}',
   'user.password.changed': 'changed their own password',
   'user.password.reset': 'reset the password of {}',

@@ -66,7 +66,7 @@
                     @else { <span class="ui-badge ui-confirmed">Active</span> }
                     @if (item.mustChangePassword) { <span class="ui-badge ui-neutral" title="An administrator set the password; they choose their own when they next sign in">New password due</span> }
                     @if (item.twoFactorEnabled) { <span class="ui-badge ui-neutral" title="Signs in with a password and a code from an authenticator app">Two-step</span> }
-                    @if (isLocked(item)) { <span class="ui-badge ui-tentative users-locked" [title]="'Too many wrong passwords. Locked until ' + (item.lockedUntil | date:'h:mm a')">Locked</span> }
+                    @if (isLocked(item)) { <span class="ui-badge ui-tentative users-locked" title="Too many wrong passwords. They can sign in again after this time">Locked until {{ item.lockedUntil | date:'h:mm a' }}</span> }
                   </span>
                 </td>
                 <td data-label="Created" class="us-md-hide"><span class="us-created">{{item.createdDate|date:'dd MMM yyyy'}}@if (item.createdByName) { <span class="us-by">by {{item.createdByName}}</span> }</span></td>
@@ -76,6 +76,10 @@
                     <ng-template #rowMenu>
                       <div class="ui-menu" cdkMenu>
                         <button type="button" class="ui-menu-item" cdkMenuItem (cdkMenuItemTriggered)="edit(item,content)">Edit</button>
+                        <!-- someone switched off gets this with Switch on -->
+                        @if (isLocked(item) && item.isActive !== false) {
+                          <button type="button" class="ui-menu-item" cdkMenuItem (cdkMenuItemTriggered)="unlock(item)">Unlock</button>
+                        }
                         @if (item.roleName !== 'Admin') {
                           <button type="button" class="ui-menu-item" cdkMenuItem (cdkMenuItemTriggered)="openAccess(item,accessDialog)">Access…</button>
                         }

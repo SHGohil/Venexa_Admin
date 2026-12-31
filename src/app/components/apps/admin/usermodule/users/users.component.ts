@@ -381,6 +381,14 @@ switchOn(item: any) {
   });
 }
 
+/** Someone who asks for help after too many wrong passwords need not wait, or get a new password (LOGIN-04). */
+unlock(item: any) {
+  this.userservice.unlock(item.userId).subscribe(() => {
+    this.getusers();
+    this.toast.success('Unlocked', `${item.userName} can try to sign in again now.`);
+  });
+}
+
 handoverUser: any = null;
 handoverTo: number | null = null;
 handoverSaving = false;

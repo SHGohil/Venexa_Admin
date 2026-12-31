@@ -251,3 +251,33 @@ test.describe('cancelling a booking', () => {
     expect(problems.errors).toEqual([]);
   });
 });
+
+test.describe('locked out after wrong passwords (LOGIN-04)', () => {
+  test('the Users list says until when, and Unlock lets them sign in at once', async ({ page }) => {
+    const locked = await person('e2e_locked');
+    const wrong = () => fetch(`${API}/Login`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username: locked.userName, password: `${PASSWORD}x` }) });
+    for (let i = 0; i < 5; i++) { await wrong(); }
+    expect(await signInStatus(locked.userName), 'the right password is refused too').toBe(400);
+
+    await signInQuick(page);
+    const problems = watch(page);
+    await page.goto('/#/settings/users');
+    await page.getByLabel('Search users').fill(locked.userName);
+    const row = page.locator('tbody tr', { hasText: locked.userName });
+    await expect(row.locator('.users-locked')).toHaveText(/^Locked until \d{1,2}:\d\d [AP]M$/i);
+    await row.getByRole('button', { name: 'Options' }).click();
+    await page.getByRole('menuitem', { name: 'Unlock' }).click();
+    await expect(page.locator('body')).toContainText(`${locked.userName} can try to sign in again now.`);
+    await expect(row.locator('.users-locked')).toHaveCount(0);
+    expect(await signInStatus(locked.userName)).toBe(200);
+
+    await row.getByRole('button', { name: 'Options' }).click();
+    await expect(page.getByRole('menuitem', { name: 'Edit' })).toBeVisible();
+    await expect(page.getByRole('menuitem', { name: 'Unlock' }), 'only for someone locked').toHaveCount(0);
+    await page.keyboard.press('Escape');
+    await page.goto('/#/settings/audit');
+    await expect(page.locator('body')).toContainText(new RegExp(`unlocked (${locked.userName}|user ${locked.userId})`));
+    expect(problems.failed).toEqual([]);
+    expect(problems.errors).toEqual([]);
+  });
+});

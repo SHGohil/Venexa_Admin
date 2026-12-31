@@ -64,6 +64,11 @@ dleleteusers(id , data) {
     return this.http.post(`${environment.backendAPIURL}/Users/${id}/activate`, {});
   }
 
+  /** Lifts the lock after too many wrong passwords. */
+  unlock(id: number) {
+    return this.http.post(`${environment.backendAPIURL}/Users/${id}/unlock`, {});
+  }
+
   /** Who can take over everything this person still has open: the same rule as the hand-over itself. */
   handoverChoices(id: number) {
     return this.http.get<HandoverChoices>(`${environment.backendAPIURL}/Users/${id}/handover`);

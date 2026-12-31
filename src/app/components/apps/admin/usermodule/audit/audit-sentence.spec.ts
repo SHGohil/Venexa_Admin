@@ -43,7 +43,7 @@ describe('auditSentence', () => {
   // Every action the API writes, under the thing it names (AddAudit in Venexa_API, 28 Dec 2026). A new one there belongs here too.
   const ACTIONS: Record<string, string[]> = {
     'user:5': ['user.created', 'user.details.changed', 'user.role.changed', 'user.permissions.changed', 'user.activated', 'user.deactivated', 'user.deleted',
-      'user.locked', 'user.handover', 'user.password.changed', 'user.password.reset', 'user.password.reset.self', 'user.password.reset.requested',
+      'user.locked', 'user.unlocked', 'user.handover', 'user.password.changed', 'user.password.reset', 'user.password.reset.self', 'user.password.reset.requested',
       'user.password.reset.limited', 'user.password.reset.server', 'user.2fa.enabled', 'user.2fa.disabled', 'user.2fa.recovery-renewed',
       'user.2fa.recovery-used', 'user.2fa.reset', 'security.refused.burst'],
     'role:3': ['role.created', 'role.updated', 'role.deleted', 'role.permissions.changed'],

@@ -1,11 +1,11 @@
 <div class="ui-stack-lg fs">
-  <app-page-header title="Function sheets" subtitle="{{ loading || failed ? '' : rows.length + ' confirmed booking' + (rows.length === 1 ? '' : 's') + (attention ? ' · ' + attention + (attention === 1 ? ' needs' : ' need') + ' attention' : '') }}"></app-page-header>
+  <app-page-header title="Function sheets" subtitle="{{ loading || failed || wrong ? '' : rows.length + ' confirmed booking' + (rows.length === 1 ? '' : 's') + (attention ? ' · ' + attention + (attention === 1 ? ' needs' : ' need') + ' attention' : '') }}"></app-page-header>
 
   <div class="ui-card fs-card">
     <div class="ui-card-head fs-head">
       <div class="fs-filter">
-        <div class="ui-field"><label for="fsFrom">From</label><input id="fsFrom" class="ui-input" type="date" [(ngModel)]="from" (change)="load()"></div>
-        <div class="ui-field"><label for="fsTo">To</label><input id="fsTo" class="ui-input" type="date" [(ngModel)]="to" (change)="load()"></div>
+        <div class="ui-field"><label for="fsFrom">From</label><input id="fsFrom" class="ui-input" type="date" [(ngModel)]="from" [class.ui-invalid]="wrong?.at === 'from'" [attr.aria-invalid]="wrong?.at === 'from' ? true : null" [attr.aria-describedby]="wrong?.at === 'from' ? 'fsDateErr' : null" (change)="changeDates()">@if (wrong?.at === 'from') { <span class="ui-err" id="fsDateErr" role="alert">{{ wrong?.why }}</span> }</div>
+        <div class="ui-field"><label for="fsTo">To</label><input id="fsTo" class="ui-input" type="date" [(ngModel)]="to" [class.ui-invalid]="wrong?.at === 'to'" [attr.aria-invalid]="wrong?.at === 'to' ? true : null" [attr.aria-describedby]="wrong?.at === 'to' ? 'fsDateErr' : null" (change)="changeDates()">@if (wrong?.at === 'to') { <span class="ui-err" id="fsDateErr" role="alert">{{ wrong?.why }}</span> }</div>
       </div>
       @if (!loading && rows.length) {
         <div class="ui-seg fs-seg" role="group" aria-label="Show">
@@ -36,7 +36,12 @@
             <app-empty-state tone="error" title="The sheets could not be loaded" [text]="failed"><button type="button" class="ui-btn" (click)="load()">Try again</button></app-empty-state>
           </td></tr></tbody>
         }
-        @if (!loading && !failed && !rows.length) {
+        @if (wrong) {
+          <tbody><tr><td colspan="6">
+            <app-empty-state icon="search" title="Check the dates" text="No sheets are shown until the dates are right."><button type="button" class="ui-btn" (click)="usualDates()">Show the next 60 days</button></app-empty-state>
+          </td></tr></tbody>
+        }
+        @if (!loading && !failed && !wrong && !rows.length) {
           <tbody><tr><td colspan="6">
             <app-empty-state icon="inbox" title="No confirmed bookings in this window" text="A function sheet is made for a confirmed booking. Change the dates to look further ahead."></app-empty-state>
           </td></tr></tbody>
@@ -50,7 +55,7 @@
           <tbody>
             @for (row of pg.rows(shown); track row.eventsId) {
               <tr class="fs-row" [class.fs-flag]="row.state === 'Needs reissue' || row.state === 'Not started'" tabindex="0" uiKeyClick (click)="open(row)">
-                <td data-label="Event date"><b>{{ row.eventDate | date:'EEE, dd MMM yyyy' }}</b></td>
+                <td data-label="Event date"><b>{{ row.eventDate | date:'EEE, dd MMM yyyy' }}</b>@if (row.eventEndDate && row.eventEndDate.slice(0, 10) > row.eventDate.slice(0, 10)) { <div class="fs-ver">to {{ row.eventEndDate | date:'dd MMM yyyy' }}</div> }</td>
                 <td data-label="Guest" class="ui-td-name">{{ row.guestName || 'Guest' }}</td>
                 <td data-label="Venue">{{ row.venues || '—' }}</td>
                 <td data-label="Guests" class="fs-num">{{ row.guestCount ?? '—' }}</td>
@@ -67,6 +72,6 @@
         }
       </table>
     </div>
-    <app-pager [page]="pg.page" [total]="shown?.length ?? 0" [pageSize]="pg.size" label="function sheets" (pageChange)="pg.page = $event" (pageSizeChange)="pg.setSize($event)"></app-pager>
+    <app-pager [page]="pg.page" [total]="shown?.length ?? 0" [pageSize]="pg.size" label="function sheets" (pageChange)="turn($event)" (pageSizeChange)="resize($event)"></app-pager>
   </div>
 </div>

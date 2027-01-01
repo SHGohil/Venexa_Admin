@@ -68,7 +68,7 @@
             <thead><tr><th>Meal</th><th>Food type</th><th class="qp-num">Guests</th></tr></thead>
             <tbody>
               @for (c of content.counts; track $index) { <tr><td>{{ c.meal }}</td><td>{{ c.foodType }}</td><td class="qp-num"><b>{{ c.guests }}</b></td></tr> }
-              <tr><td colspan="2"><b>Total</b></td><td class="qp-num"><b>{{ totalGuests }}</b></td></tr>
+              @for (t of totals; track t.meal) { <tr><td colspan="2"><b>{{ t.label }}</b></td><td class="qp-num"><b>{{ t.guests }}</b></td></tr> }
             </tbody>
           </table>
         </div>

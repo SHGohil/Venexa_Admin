@@ -28,7 +28,7 @@
 .fe-row-2 { grid-template-columns: 2fr 1fr 5.5rem; }
 .fe-row-3 { grid-template-columns: 1fr 2fr 2fr 5.5rem; }
 .fe-guests { text-align: right; font-variant-numeric: tabular-nums; }
-.fe-total { display: flex; gap: var(--space-6, 1.5rem); margin: var(--space-3, .75rem) 0 0; dt { font: 500 .75rem/1.2 var(--font-body, inherit); color: var(--text-2); } dd { margin: 2px 0 0; font: var(--type-stat, 600 1.25rem/1.2 inherit); font-variant-numeric: tabular-nums; } }
+.fe-total { display: flex; flex-wrap: wrap; gap: var(--space-6, 1.5rem); margin: var(--space-3, .75rem) 0 0; dt { font: 500 .75rem/1.2 var(--font-body, inherit); color: var(--text-2); } dd { margin: 2px 0 0; font: var(--type-stat, 600 1.25rem/1.2 inherit); font-variant-numeric: tabular-nums; } }
 .fe-bad { margin: var(--space-3, .75rem) 0 0; }
 .fe-actions { align-items: center; flex-wrap: wrap; }
 
@@ -50,7 +50,7 @@
   .fe-row-2 { grid-template-columns: 1fr 1fr; }
   .fe-row-2 > input:first-child { grid-column: 1 / -1; }
   .fe-row-3 { grid-template-columns: 1fr 1fr; }
-  .fe-menu > input:nth-child(2) { grid-column: 1 / -1; grid-row: 1; }
+  .fe-menu > .ui-field { grid-column: 1 / -1; grid-row: 1; }
   .fe-count > .ui-field { grid-column: 1 / -1; }
   .fe-row .ui-btn { justify-self: start; }
   .fe-actions { justify-content: stretch; > .ui-btn { flex: 1 1 auto; } }

@@ -10,6 +10,7 @@ export interface SheetListRow {
   eventsId: number;
   guestName: string | null;
   eventDate: string | null;
+  eventEndDate: string | null;
   guestCount: number | null;
   venues: string;
   state: SheetState;
@@ -75,6 +76,8 @@ export interface SheetDetail {
   versions: SheetVersionRow[];
   modifiedDate: string | null;
   canIssue: boolean;
+  /** What the working copy held when it was read: sent back with a save or an issue, so a colleague's copy is not saved over (FS-06). */
+  draftVersion?: string;
 }
 
 export interface MenuItem {
@@ -104,12 +107,14 @@ export class FunctionSheetsService {
   }
 
   // The screen shows the API's own message in a dialog, so the global pop-up is skipped for saves.
-  save(eventId: number, content: SheetContent): Observable<SheetDetail> {
-    return this.http.put<SheetDetail>(`${this.api}/FunctionSheets/event/${eventId}`, content, { context: skipGlobalErrorDialog() });
+  private openedAs(version?: string) { return { context: skipGlobalErrorDialog(), params: version ? { version } : undefined }; }
+
+  save(eventId: number, content: SheetContent, version?: string): Observable<SheetDetail> {
+    return this.http.put<SheetDetail>(`${this.api}/FunctionSheets/event/${eventId}`, content, this.openedAs(version));
   }
 
-  issue(eventId: number, note: string | null): Observable<SheetDetail> {
-    return this.http.post<SheetDetail>(`${this.api}/FunctionSheets/event/${eventId}/issue`, { note }, { context: skipGlobalErrorDialog() });
+  issue(eventId: number, note: string | null, version?: string): Observable<SheetDetail> {
+    return this.http.post<SheetDetail>(`${this.api}/FunctionSheets/event/${eventId}/issue`, { note }, this.openedAs(version));
   }
 
   dishes(): Observable<MenuItem[]> {

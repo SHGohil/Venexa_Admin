@@ -28,6 +28,12 @@ export function notBlank(control: AbstractControl): { required: true } | null {
   return String(control.value ?? '').trim() ? null : { required: true };
 }
 
+/** A phone number has 7 to 15 digits, as the API's PhoneNumber.Rule; an empty box is left to Validators.required. */
+export function phoneDigits(control: AbstractControl): { phone: true } | null {
+  const text = String(control.value ?? '').trim(), digits = text.replace(/\D/g, '').length;
+  return text && (digits < 7 || digits > 15) ? { phone: true } : null;
+}
+
 /** An amount of 0 is refused; an empty box is left to Validators.required. */
 export function notZero(control: AbstractControl): { zero: true } | null {
   return control.value !== null && control.value !== '' && Number(control.value) === 0 ? { zero: true } : null;

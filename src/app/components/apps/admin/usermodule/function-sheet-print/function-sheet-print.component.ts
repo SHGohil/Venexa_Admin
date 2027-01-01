@@ -4,6 +4,7 @@ import { ActivatedRoute } from '@angular/router';
 import { forkJoin, map, of, switchMap } from 'rxjs';
 import { BillingService, Letterhead } from 'src/app/shared/services/billing.service';
 import { FunctionSheetsService, IssuedSheet, SheetBooking, SheetContent, SheetDetail } from 'src/app/shared/services/function-sheets.service';
+import { mealTotals } from 'src/app/shared/utils/meal-totals';
 import { pageError } from 'src/app/shared/utils/page-error';
 
 interface MenuSection {
@@ -100,8 +101,11 @@ export class FunctionSheetPrintComponent implements OnInit {
     return sections;
   }
 
-  get totalGuests(): number {
-    return (this.content?.counts ?? []).reduce((sum, c) => sum + (c.guests || 0), 0);
+  /** The total of the one meal, or of each meal that has more than one row (FS-05). */
+  get totals(): { meal: string; label: string; guests: number }[] {
+    const meals = mealTotals(this.content?.counts ?? []);
+    if (meals.length === 1) { return [{ ...meals[0], label: 'Total' }]; }
+    return meals.filter(m => m.rows > 1).map(m => ({ ...m, label: m.meal ? `${m.meal}, total` : 'Total' }));
   }
 
   print(): void {

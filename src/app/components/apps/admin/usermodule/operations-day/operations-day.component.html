@@ -4,7 +4,7 @@
   <div class="ui-card od-bar">
     <div class="od-nav" role="group" aria-label="Choose the day">
       <button type="button" class="ui-btn ui-btn-icon" (click)="move(-1)" aria-label="Previous day">‹</button>
-      <input class="ui-input od-date" type="date" [(ngModel)]="date" (ngModelChange)="load()" aria-label="Day">
+      <input class="ui-input od-date" type="date" [ngModel]="date" (ngModelChange)="pick($event)" #dayBox (blur)="dayBox.value = date" aria-label="Day">
       <button type="button" class="ui-btn ui-btn-icon" (click)="move(1)" aria-label="Next day">›</button>
       @if (isToday) { <span class="ui-badge ui-confirmed od-today">Today</span> }
       @else { <button type="button" class="ui-btn ui-btn-ghost" (click)="today()">Back to today</button> }
@@ -70,7 +70,7 @@
                             [disabled]="!perm.has('operations.tasks') || runBusy.has(r.runOfShowItemId)"
                             [attr.aria-label]="(r.done ? 'Mark not done: ' : 'Mark done: ') + r.title" [attr.aria-pressed]="!!r.done"></button>
                         }
-                        <span class="od-time">{{ r.startTime }}@if (r.endTime) { <small>to {{ r.endTime }}</small> }</span>
+                        <span class="od-time">{{ r.startTime }}@if (r.endTime) { <small>to {{ r.endTime }}@if (r.endTime < r.startTime) { <span class="od-nextday">next day</span> }</small> }</span>
                         <span class="od-what">
                           <b>{{ r.title }}</b>
                           @if (phase(e.runOfShow, $index) === 'now') { <span class="ui-badge ui-confirmed od-mark">Now</span> }

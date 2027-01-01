@@ -5,6 +5,7 @@ import { ToastService } from 'src/app/shared/services/toast.service';
 import Swal from 'sweetalert2';
 import { Latest } from 'src/app/shared/utils/latest';
 import { apiErrorText } from 'src/app/shared/utils/api-error';
+import { shortDay } from 'src/app/shared/utils/short-day';
 import { keepQuiet, pageError } from 'src/app/shared/utils/page-error';
 
 function pad(n: number): string { return String(n).padStart(2, '0'); }
@@ -84,6 +85,16 @@ export class OperationsDayComponent implements OnInit, OnDestroy {
 
   // ---- the day ------------------------------------------------------------------------------------
 
+  /**
+   * The day box: a cleared box, or one whose year is still being typed, is no day, and the day on screen stays; leaving the box
+   * brings it back. It was kept as the day: "Invalid Date", and the arrows asked for NaN-NaN-NaN (OPS-07, 1 Jan 2027).
+   */
+  pick(value: string): void {
+    if (!/^[2-9]\d{3}-\d\d-\d\d$/.test(value ?? '') || value === this.date) { return; }
+    this.date = value;
+    this.load();
+  }
+
   move(days: number): void {
     const d = new Date(this.date + 'T00:00:00');
     d.setDate(d.getDate() + days);
@@ -123,6 +134,7 @@ export class OperationsDayComponent implements OnInit, OnDestroy {
       const firstAhead = list.findIndex(x => !!x.startTime && x.startTime > now);
       return firstAhead === i ? 'next' : 'plan';
     }
+    if (r.endTime && r.endTime < r.startTime) { return 'now'; }   // it ends after midnight (OPS-02)
     const end = r.endTime || list[i + 1]?.startTime || null;
     return end && end <= now ? 'past' : 'now';
   }
@@ -157,7 +169,7 @@ export class OperationsDayComponent implements OnInit, OnDestroy {
 
   dueText(task: OpsTask): string {
     const due = task.dueDate.slice(0, 10);
-    const label = due === this.date ? 'today' : new Date(due + 'T00:00:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+    const label = due === this.date ? 'today' : shortDay(due);
     return task.dueTime ? `${label}, ${task.dueTime}` : label;
   }
 

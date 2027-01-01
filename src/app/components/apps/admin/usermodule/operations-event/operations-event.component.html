@@ -2,7 +2,7 @@
   <div class="ui-skeleton" style="height: 320px; border-radius: var(--r-lg);"></div>
 } @else if (failed || !pack) {
   <div class="ui-card"><app-empty-state tone="error" title="This event could not be opened" [text]="failed">
-    <button type="button" class="ui-btn" (click)="retry()">Try again</button>
+    @if (eventId) { <button type="button" class="ui-btn" (click)="retry()">Try again</button> }
     <a class="ui-btn" routerLink="/operations">Back to day operations</a>
   </app-empty-state></div>
 } @else {
@@ -33,7 +33,7 @@
 
     <div class="ui-tabs oe-tabs" role="tablist" aria-label="Event operations">
       <button type="button" role="tab" class="ui-tab" [class.ui-active]="tab === 'run'" (click)="tab = 'run'">Run of show <span class="oe-count">{{ run.length }}</span>@if (runDirty) { <span class="oe-dot" aria-hidden="true"></span><span class="ui-sr-only">, unsaved changes</span> }</button>
-      <button type="button" role="tab" class="ui-tab" [class.ui-active]="tab === 'tasks'" (click)="tab = 'tasks'">Tasks @if (openTasks.length) { ({{ openTasks.length }}) }</button>
+      <button type="button" role="tab" class="ui-tab" [class.ui-active]="tab === 'tasks'" (click)="tab = 'tasks'">Tasks @if (openTasks.length) { ({{ openTasks.length }}) }@if (taskDirty) { <span class="oe-dot" aria-hidden="true"></span><span class="ui-sr-only">, unsaved changes</span> }</button>
       <button type="button" role="tab" class="ui-tab" [class.ui-active]="tab === 'staff'" (click)="tab = 'staff'">Roster <span class="oe-count">{{ staff.length }}</span>@if (staffDirty) { <span class="oe-dot" aria-hidden="true"></span><span class="ui-sr-only">, unsaved changes</span> }</button>
       <button type="button" role="tab" class="ui-tab" [class.ui-active]="tab === 'layout'" (click)="tab = 'layout'">Layout@if (layoutDirty) { <span class="oe-dot" aria-hidden="true"></span><span class="ui-sr-only">, unsaved changes</span> }</button>
     </div>
@@ -52,7 +52,7 @@
           <div class="oe-grid oe-run-grid" [class.oe-multi]="days.length > 1">
             <div class="oe-headrow" aria-hidden="true">
               @if (days.length > 1) { <span>Day</span> }
-              <span>Start</span><span>End</span><span>What happens</span><span>Who</span><span>Note</span><span></span>
+              <span>Start <span class="ui-req" aria-hidden="true">*</span></span><span>End</span><span>What happens <span class="ui-req" aria-hidden="true">*</span></span><span>Who</span><span>Note</span><span></span>
             </div>
             @for (r of run; track $index; let i = $index) {
               <div class="oe-row oe-run">
@@ -63,9 +63,9 @@
                     </select>
                   </label>
                 }
-                <label class="oe-f"><span class="oe-lbl">Start</span><input class="ui-input oe-time" type="time" [(ngModel)]="r.startTime" [disabled]="!canManage" [attr.aria-label]="'Start time for line ' + (i + 1)"></label>
-                <label class="oe-f"><span class="oe-lbl">End</span><input class="ui-input oe-time" type="time" [(ngModel)]="r.endTime" [disabled]="!canManage" [attr.aria-label]="'End time for line ' + (i + 1)"></label>
-                <label class="oe-f oe-f-wide oe-what"><span class="oe-lbl">What happens</span><input class="ui-input" [(ngModel)]="r.title" maxlength="200" placeholder="What happens" [disabled]="!canManage" [attr.aria-label]="'What happens in line ' + (i + 1)"></label>
+                <label class="oe-f"><span class="oe-lbl">Start <span class="ui-req" aria-hidden="true">*</span></span><input class="ui-input oe-time" type="time" [(ngModel)]="r.startTime" [disabled]="!canManage" aria-required="true" [class.ui-invalid]="runWrong(r, 'startTime')" [attr.aria-invalid]="runWrong(r, 'startTime') ? true : null" [attr.aria-label]="'Start time for line ' + (i + 1)">@if (runWrong(r, 'startTime'); as why) { <span class="ui-err">{{ why }}</span> }</label>
+                <label class="oe-f"><span class="oe-lbl">End</span><input class="ui-input oe-time" type="time" [(ngModel)]="r.endTime" [disabled]="!canManage" [class.ui-invalid]="runWrong(r, 'endTime')" [attr.aria-invalid]="runWrong(r, 'endTime') ? true : null" [attr.aria-label]="'End time for line ' + (i + 1)">@if (runWrong(r, 'endTime'); as why) { <span class="ui-err">{{ why }}</span> } @else if (nextDay(r)) { <span class="oe-nextday">next day</span> }</label>
+                <label class="oe-f oe-f-wide oe-what"><span class="oe-lbl">What happens <span class="ui-req" aria-hidden="true">*</span></span><input class="ui-input" [(ngModel)]="r.title" maxlength="200" placeholder="What happens" [disabled]="!canManage" aria-required="true" [class.ui-invalid]="runWrong(r, 'title')" [attr.aria-invalid]="runWrong(r, 'title') ? true : null" [attr.aria-label]="'What happens in line ' + (i + 1)">@if (runWrong(r, 'title'); as why) { <span class="ui-err">{{ why }}</span> }</label>
                 <label class="oe-f oe-f-wide oe-who"><span class="oe-lbl">Who</span>
                   <select class="ui-select" [(ngModel)]="r.ownerUserId" [disabled]="!canManage" [attr.aria-label]="'Who looks after line ' + (i + 1)">
                     <option [ngValue]="null">Nobody in particular</option>
@@ -104,7 +104,7 @@
           </div>
           @if (canManage) {
             <div class="oe-head-act">
-              <button type="button" class="ui-btn" (click)="addChecklist()">Add the standard checklist</button>
+              <button type="button" class="ui-btn" (click)="addChecklist()" [disabled]="addingChecklist">{{ addingChecklist ? 'Adding…' : 'Add the standard checklist' }}</button>
               <button type="button" class="ui-btn ui-btn-primary" (click)="startTask(null)">+ Add a task</button>
             </div>
           }
@@ -114,8 +114,8 @@
           <form class="oe-taskform" (ngSubmit)="saveTask()" aria-label="Task">
             <p class="oe-formtitle">{{ editing ? 'Change the task' : 'New task' }}</p>
             <div class="oe-taskgrid">
-              <div class="ui-field oe-f-wide"><label for="tkTitle">What has to be done <span class="ui-req" aria-hidden="true">*</span></label><input id="tkTitle" class="ui-input" name="title" [(ngModel)]="taskForm.title" maxlength="200" placeholder="What has to be done" aria-label="Task"></div>
-              <div class="ui-field"><label for="tkDue">Due day</label><input id="tkDue" class="ui-input" type="date" name="dueDate" [(ngModel)]="taskForm.dueDate" aria-label="Due day"></div>
+              <div class="ui-field oe-f-wide"><label for="tkTitle">What has to be done <span class="ui-req" aria-hidden="true">*</span></label><input id="tkTitle" class="ui-input" name="title" [(ngModel)]="taskForm.title" maxlength="200" placeholder="What has to be done" aria-label="Task" aria-required="true" [class.ui-invalid]="taskWrong('title')" [attr.aria-invalid]="taskWrong('title') ? true : null">@if (taskWrong('title'); as why) { <span class="ui-err">{{ why }}</span> }</div>
+              <div class="ui-field"><label for="tkDue">Due day <span class="ui-req" aria-hidden="true">*</span></label><input id="tkDue" class="ui-input" type="date" name="dueDate" [(ngModel)]="taskForm.dueDate" aria-label="Due day" aria-required="true" [class.ui-invalid]="taskWrong('dueDate')" [attr.aria-invalid]="taskWrong('dueDate') ? true : null">@if (taskWrong('dueDate'); as why) { <span class="ui-err">{{ why }}</span> }</div>
               <div class="ui-field"><label for="tkTime">Due time</label><input id="tkTime" class="ui-input" type="time" name="dueTime" [(ngModel)]="taskForm.dueTime" aria-label="Due time (optional)"></div>
               <div class="ui-field"><label for="tkWho">Who is responsible</label>
                 <select id="tkWho" class="ui-select" name="assignee" [(ngModel)]="taskForm.assigneeUserId" aria-label="Who is responsible">
@@ -132,7 +132,7 @@
               <div class="ui-field oe-f-wide"><label for="tkNote">Note</label><input id="tkNote" class="ui-input" name="notes" [(ngModel)]="taskForm.notes" maxlength="500" placeholder="Note (optional)" aria-label="Note"></div>
             </div>
             <div class="oe-foot oe-foot-tight">
-              <button type="button" class="ui-btn ui-btn-ghost" (click)="showTaskForm = false">Cancel</button>
+              <button type="button" class="ui-btn ui-btn-ghost" (click)="cancelTask()">Cancel</button>
               <button type="submit" class="ui-btn ui-btn-primary" [disabled]="saving">{{ editing ? 'Save task' : 'Add task' }}</button>
             </div>
           </form>
@@ -193,10 +193,10 @@
             <ul>
               @for (c of clashes; track c.otherEventsId + '-' + (c.userId ?? c.name)) {
                 <li>
-                  <b>{{ c.name }}</b> ({{ c.roleLabel }}{{ c.shiftStart ? ', ' + c.shiftStart + '–' + c.shiftEnd : ', all day' }})
+                  <b>{{ c.name }}</b> ({{ c.roleLabel }}, {{ shiftText(c.shiftStart, c.shiftEnd) }})
                   is also {{ c.otherRole }} for
                   <a [routerLink]="['/operations/event', c.otherEventsId]">{{ c.otherGuest || 'another booking' }}</a>
-                  on {{ c.otherEventDate | date:'dd MMM yyyy' }}{{ c.otherShiftStart ? ', ' + c.otherShiftStart + '–' + c.otherShiftEnd : ', all day' }}.
+                  on {{ c.otherEventDate | date:'dd MMM yyyy' }}, {{ shiftText(c.otherShiftStart, c.otherShiftEnd) }}.
                 </li>
               }
             </ul>
@@ -205,19 +205,19 @@
         @if (!staff.length) { <app-empty-state icon="users" title="Nobody on the roster yet" text="Add the captain, the service staff and anyone hired for the day."></app-empty-state> }
         @else {
           <div class="oe-grid oe-staff-grid">
-            <div class="oe-headrow" aria-hidden="true"><span>Person</span><span>Role</span><span>Shift starts</span><span>Shift ends</span><span>Note</span><span></span></div>
+            <div class="oe-headrow" aria-hidden="true"><span>Person <span class="ui-req" aria-hidden="true">*</span></span><span>Role <span class="ui-req" aria-hidden="true">*</span></span><span>Shift starts</span><span>Shift ends</span><span>Note</span><span></span></div>
             @for (s of staff; track $index; let i = $index) {
               <div class="oe-row oe-staff">
                 <div class="oe-f oe-person">
-                  <span class="oe-lbl">Person</span>
+                  <span class="oe-lbl">Person <span class="ui-req" aria-hidden="true">*</span></span>
                   <select class="ui-select" [(ngModel)]="s.userId" [disabled]="!canManage" [attr.aria-label]="'Person ' + (i + 1)">
                     <option [ngValue]="null">Someone not listed (type the name)</option>
                     @if (notOffered(s.userId); as name) { <option [ngValue]="s.userId">{{ name }}</option> }
                     @for (p of people; track p.userId) { <option [ngValue]="p.userId">{{ p.name }}</option> }
                   </select>
-                  @if (!s.userId) { <input class="ui-input" [(ngModel)]="s.name" maxlength="100" placeholder="Name" [disabled]="!canManage" [attr.aria-label]="'Name ' + (i + 1)"> }
+                  @if (!s.userId) { <input class="ui-input" [(ngModel)]="s.name" maxlength="100" placeholder="Name" [disabled]="!canManage" aria-required="true" [class.ui-invalid]="staffWrong(s, 'name')" [attr.aria-invalid]="staffWrong(s, 'name') ? true : null" [attr.aria-label]="'Name ' + (i + 1)">@if (staffWrong(s, 'name'); as why) { <span class="ui-err">{{ why }}</span> } }
                 </div>
-                <label class="oe-f"><span class="oe-lbl">Role</span><input class="ui-input" [(ngModel)]="s.roleLabel" maxlength="60" placeholder="Role, e.g. Captain" [disabled]="!canManage" [attr.aria-label]="'Role ' + (i + 1)"></label>
+                <label class="oe-f"><span class="oe-lbl">Role <span class="ui-req" aria-hidden="true">*</span></span><input class="ui-input" [(ngModel)]="s.roleLabel" maxlength="60" placeholder="Role, e.g. Captain" [disabled]="!canManage" aria-required="true" [class.ui-invalid]="staffWrong(s, 'roleLabel')" [attr.aria-invalid]="staffWrong(s, 'roleLabel') ? true : null" [attr.aria-label]="'Role ' + (i + 1)">@if (staffWrong(s, 'roleLabel'); as why) { <span class="ui-err">{{ why }}</span> }</label>
                 <label class="oe-f"><span class="oe-lbl">Shift starts</span><input class="ui-input oe-time" type="time" [(ngModel)]="s.shiftStart" [disabled]="!canManage" [attr.aria-label]="'Shift start ' + (i + 1)"></label>
                 <label class="oe-f"><span class="oe-lbl">Shift ends</span><input class="ui-input oe-time" type="time" [(ngModel)]="s.shiftEnd" [disabled]="!canManage" [attr.aria-label]="'Shift end ' + (i + 1)"></label>
                 <label class="oe-f oe-f-wide oe-line-note"><span class="oe-lbl">Note</span><input class="ui-input" [(ngModel)]="s.notes" maxlength="300" placeholder="Note (optional)" [disabled]="!canManage" [attr.aria-label]="'Note ' + (i + 1)"></label>
@@ -254,9 +254,9 @@
                 @for (s of styles; track s) { <option [value]="s">{{ s }}</option> }
               </select>
             </div>
-            <div class="ui-field"><label for="lyTables">{{ layout.style === 'Theatre' ? 'Rows of seats' : 'Tables' }}</label><input id="lyTables" class="ui-input" type="number" min="0" max="500" [(ngModel)]="layout.tables" [disabled]="!canManage"></div>
-            <div class="ui-field"><label for="lySeats">{{ layout.style === 'Theatre' ? 'Seats per row' : 'Seats per table' }}</label><input id="lySeats" class="ui-input" type="number" min="0" max="30" [(ngModel)]="layout.seatsPerTable" [disabled]="!canManage"></div>
-            <div class="ui-field"><label for="lyBuffet">Buffet stations</label><input id="lyBuffet" class="ui-input" type="number" min="0" max="20" [(ngModel)]="layout.buffetStations" [disabled]="!canManage"></div>
+            <div class="ui-field"><label for="lyTables">{{ layout.style === 'Theatre' ? 'Rows of seats' : 'Tables' }}</label><input id="lyTables" class="ui-input" type="number" min="0" max="500" step="1" [(ngModel)]="layout.tables" [disabled]="!canManage" [class.ui-invalid]="numberWrong(layout.tables, 500)" [attr.aria-invalid]="numberWrong(layout.tables, 500) ? true : null">@if (numberWrong(layout.tables, 500); as why) { <span class="ui-err">{{ why }}</span> }</div>
+            <div class="ui-field"><label for="lySeats">{{ layout.style === 'Theatre' ? 'Seats per row' : 'Seats per table' }}</label><input id="lySeats" class="ui-input" type="number" min="0" max="30" step="1" [(ngModel)]="layout.seatsPerTable" [disabled]="!canManage" [class.ui-invalid]="numberWrong(layout.seatsPerTable, 30)" [attr.aria-invalid]="numberWrong(layout.seatsPerTable, 30) ? true : null">@if (numberWrong(layout.seatsPerTable, 30); as why) { <span class="ui-err">{{ why }}</span> }</div>
+            <div class="ui-field"><label for="lyBuffet">Buffet stations</label><input id="lyBuffet" class="ui-input" type="number" min="0" max="20" step="1" [(ngModel)]="layout.buffetStations" [disabled]="!canManage" [class.ui-invalid]="numberWrong(layout.buffetStations, 20)" [attr.aria-invalid]="numberWrong(layout.buffetStations, 20) ? true : null">@if (numberWrong(layout.buffetStations, 20); as why) { <span class="ui-err">{{ why }}</span> }</div>
             <label class="ui-check"><input class="ui-check-input" type="checkbox" [(ngModel)]="layout.hasStage" [disabled]="!canManage"> <span>Stage</span></label>
             <label class="ui-check"><input class="ui-check-input" type="checkbox" [(ngModel)]="layout.hasDanceFloor" [disabled]="!canManage"> <span>Dance floor</span></label>
             <div class="ui-field oe-wide"><label for="lyNotes">Notes for the set-up team</label><textarea id="lyNotes" class="ui-textarea" rows="3" maxlength="1000" [(ngModel)]="layout.notes" [disabled]="!canManage"></textarea></div>
@@ -265,7 +265,7 @@
             <div><dt>Seats</dt><dd>{{ seats }}</dd></div>
             <div><dt>Guests booked</dt><dd>{{ pack.event.guestCount || '—' }}</dd></div>
           </dl>
-          @if (seatGap > 0) { <p class="ui-note ui-warn oe-gap" role="status">{{ seatGap }} seat{{ seatGap === 1 ? '' : 's' }} fewer than the guests booked.</p> }
+          @if (seatGap > 0 && !layoutWrong) { <p class="ui-note ui-warn oe-gap" role="status">{{ seatGap }} seat{{ seatGap === 1 ? '' : 's' }} fewer than the guests booked.</p> }
           @if (canManage) {
             <div class="oe-foot">
               <span class="oe-grow"></span>
@@ -277,10 +277,10 @@
 
         <div class="ui-card oe-card oe-plan-card">
           <p class="ui-kicker">Plan</p>
-          <svg viewBox="0 0 400 270" class="oe-plan" role="img" [attr.aria-label]="'Plan of the room: ' + layout.style + ', ' + layout.tables + ' ' + (layout.style === 'Theatre' ? 'rows' : 'tables')">
+          <svg viewBox="0 0 400 270" class="oe-plan" role="img" [attr.aria-label]="'Plan of the room: ' + layout.style + ', ' + tables + ' ' + (layout.style === 'Theatre' ? 'rows' : 'tables')">
             <rect x="2" y="2" width="396" height="266" rx="8" class="oe-room"></rect>
             @if (layout.hasStage) { <rect x="110" y="8" width="180" height="26" rx="4" class="oe-stage"></rect><text x="200" y="26" text-anchor="middle" class="oe-label">Stage</text> }
-            @if (layout.hasDanceFloor) { <rect x="165" y="105" width="70" height="60" rx="4" class="oe-dance"></rect><text x="200" y="140" text-anchor="middle" class="oe-label">Dance</text> }
+            @if (layout.hasDanceFloor) { <rect x="165" [attr.y]="danceTop" width="70" [attr.height]="danceHeight" rx="4" class="oe-dance"></rect><text x="200" [attr.y]="danceTop + danceHeight / 2 + 4" text-anchor="middle" class="oe-label">Dance</text> }
             @for (s of shapes; track $index) {
               @if (s.kind === 'circle') { <circle [attr.cx]="s.x" [attr.cy]="s.y" [attr.r]="s.w / 2" class="oe-table"></circle> }
               @else { <rect [attr.x]="s.kind === 'dot' ? s.x - s.w / 2 : s.x" [attr.y]="s.kind === 'dot' ? s.y - s.h / 2 : s.y" [attr.width]="s.w" [attr.height]="s.h" rx="2" [class]="s.kind === 'dot' ? 'oe-seat' : 'oe-table'"></rect> }
@@ -293,6 +293,7 @@
             @if (layout.hasDanceFloor) { <li><i class="oe-k oe-k-dance"></i>Dance floor</li> }
             @if (buffets.length) { <li><i class="oe-k oe-k-buffet"></i>Buffet</li> }
           </ul>
+          @if (rowsLeftOut) { <p class="ui-help">The plan has room for the first {{ maxRows }} rows; {{ rowsLeftOut }} more are not drawn.</p> }
           <p class="ui-help">A rough plan drawn from the numbers, to show the team the idea. It is not to scale.</p>
         </div>
       </div>

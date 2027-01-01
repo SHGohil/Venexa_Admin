@@ -56,6 +56,9 @@ test.describe('settings', () => {
     const crumb = page.getByRole('navigation', { name: 'Breadcrumb' });
     await expect(crumb).toContainText('All settings');
     await expect(crumb).toContainText('Business profile');
+    await page.goBack();                                          // SET-02: Back shows the same search
+    await expect(page.getByLabel('Find a setting')).toHaveValue('GST');
+    await page.locator('.sh-link', { hasText: 'Business profile' }).click();
     await page.getByRole('navigation', { name: 'Your venue settings' }).getByRole('link', { name: 'All settings' }).click();
     await expect(page).toHaveURL(/#\/settings$/);
   });

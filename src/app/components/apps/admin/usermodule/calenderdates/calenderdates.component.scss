@@ -94,7 +94,8 @@
 
 .cal-grid-wrap {
   overflow-x: auto;
-  padding: 0 var(--space-1, 0.25rem);
+  padding: 0 var(--space-1, 0.25rem) 0 0;   // none at the left: the days showed in it beside the pinned hall names
+  scroll-padding-left: 130px;   // a day reached with the keyboard is not left under the hall names
   scrollbar-width: thin;
 }
 
@@ -247,17 +248,17 @@
 .cal-k-lapsed { --c: var(--text-3); }
 .cal-fail { margin: var(--space-3, 0.75rem); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3, 0.75rem); }
 
-// On narrow screens the grid is wider than the viewport. Pin the venue column so
-// you always know which row you are looking at while swiping to later days.
+// The grid is wider than its card on narrow screens, and on a laptop with the menu open (CAL-02, 1 Jan 2027). Pin the venue column
+// so you always know which row you are looking at while scrolling to later days.
+.cal-th-corner,
+.cal-th-venue {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  background: var(--surface);
+  box-shadow: 4px 0 6px -4px rgba(0, 0, 0, 0.25);
+}
 @media (max-width: 991.98px) {
-  .cal-th-corner,
-  .cal-th-venue {
-    position: sticky;
-    left: 0;
-    z-index: 2;
-    background: var(--surface);
-    box-shadow: 4px 0 6px -4px rgba(0, 0, 0, 0.25);
-  }
   .cal-th-corner, .cal-th-venue { width: 96px; min-width: 96px; max-width: 96px; }
 }
 
@@ -366,6 +367,7 @@
   margin-bottom: var(--space-2, 0.6rem);
   padding: var(--space-3, 0.75rem) var(--space-4, 0.9rem);
   display: grid;
+  grid-template-columns: minmax(0, 1fr);   // never wider than the card: a long name pushed the status over its edge (CAL-06)
   gap: 0.35rem;
   cursor: pointer;
   background: var(--surface);
@@ -377,7 +379,7 @@
   &:hover { border-color: var(--primary); border-left-color: var(--c, var(--primary)); box-shadow: var(--shadow-sm, var(--shadow-2)); }
   &:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 }
-.cal-ev-top { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2, 0.5rem); }
+.cal-ev-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2, 0.5rem); }
 .cal-ev-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 0.4rem; }
 
 // Status by shape as well as colour (T38): confirmed filled, held half-filled, a lapsed hold the same shape in grey and dashed,

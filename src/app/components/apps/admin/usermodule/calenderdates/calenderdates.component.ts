@@ -176,7 +176,7 @@ this.selectedIndex = this.months.indexOf(this.months[currentMonth]);
     this.restoreView();
     this.toggleSelection(this.selectedIndex);
       this.currentYear = new Date().getFullYear()
-      this.getSpecialDates(this.currentYear);
+      this.getSpecialDates();
       // The whole-year calendar and the four pick lists used to load here too, for a form this screen no longer has (the
       // booking dialog loads its own lists), and the month was asked for twice. Only what the page draws is loaded now.
       if (this.view === 'week') {
@@ -262,12 +262,10 @@ private applyLatestMonth(): void {
     const y = first.getFullYear();
     const m = first.getMonth();
     if (y < this.years[0] || y > this.years[this.years.length - 1]) return;
-    const yearChanged = y !== Number(this.currentYear);
     this.showEarlier = false;   // back in this month, the agenda starts from today again
     this.currentYear = y;
     this.currentMonthIndex = m;
     this.selectedIndex = m;
-    if (yearChanged) this.getSpecialDates(y);
     this.getonecaledetdata(m + 1);
     if (this.view === 'week') {
       const now = new Date();
@@ -387,11 +385,10 @@ private applyLatestMonth(): void {
     }
   }
   
-  getSpecialDates(id: number) {
-    
-    this.calendarService.specialdates().subscribe((data: any) => { // Assuming data is an array
-      this.specialdates = data.filter(c => c.year === id);
-    
+  /** Every special date, whatever its year: with the shown year's only, a week across New Year left January unmarked (CAL-05, 1 Jan 2027). */
+  getSpecialDates() {
+    this.calendarService.specialdates().subscribe((data: any) => {
+      this.specialdates = (data ?? []).filter(c => c.date);
     });
   }
   
@@ -446,6 +443,8 @@ private applyLatestMonth(): void {
     this.refreshDisplayedMonth();
     if (this.view === 'week') this.loadWeek();
     if (this.currentdateselected) this.getoncedatedata(this.currentdateselected);
+    // The save may have taken or freed a slot: the table kept saying Free for a hall just confirmed (CAL-04, 1 Jan 2027).
+    if (this.selectedDay) this.loadDaySlots(this.selectedDay);
   }
 
   geteventdetails(id: number) {
@@ -655,11 +654,17 @@ private applyLatestMonth(): void {
     if (view === 'week') {
       const now = new Date();
       const inShownMonth = now.getFullYear() === Number(this.currentYear) && now.getMonth() === this.currentMonthIndex;
-      const anchor = this.selectedDay ? new Date(this.selectedDay + 'T00:00:00')
+      const chosen = this.selectedDay ? new Date(this.selectedDay + 'T00:00:00') : null;
+      const anchor = chosen && this.inShownMonth(chosen) ? chosen
         : inShownMonth ? now : new Date(Number(this.currentYear), this.currentMonthIndex, 1);
       this.weekStart = this.mondayOf(anchor);
       this.loadWeek();
     }
+  }
+
+  /** The chosen day, or most of its week, is in the month on screen. A day chosen earlier in another month took Week back there (CAL-03, 1 Jan 2027). */
+  private inShownMonth(day: Date): boolean {
+    return [day, this.addDays(this.mondayOf(day), 3)].some(d => d.getFullYear() === Number(this.currentYear) && d.getMonth() === this.currentMonthIndex);
   }
 
   /** The arrows: a week at a time in week view, otherwise a month. */
@@ -699,7 +704,6 @@ private applyLatestMonth(): void {
     const y = day.getFullYear();
     const m = day.getMonth();
     if (y === Number(this.currentYear) && m === this.currentMonthIndex) return;
-    if (y !== Number(this.currentYear)) this.getSpecialDates(y);
     this.currentYear = y;
     this.currentMonthIndex = m;
     this.selectedIndex = m;
@@ -838,8 +842,10 @@ private applyLatestMonth(): void {
     const days = (this.onecalendarData as any)?.days;
     if (!days) return null;
     const out = { confirmed: 0, held: 0, lapsed: 0, open: 0, lost: 0 };
+    const counted = new Set<number>();   // a booking of several days stands on each of them, and is one booking (CAL-01, 1 Jan 2027)
     for (const d of days) for (const e of d.events ?? []) {
-      if (!this.shown(e)) continue;
+      if (!this.shown(e) || counted.has(e.eventsId)) continue;
+      counted.add(e.eventsId);
       const k = this.statusKey(e);
       if (k === 'confirmed') out.confirmed++; else if (k === 'tentative') out.held++; else if (k === 'lapsed') out.lapsed++;
       else if (k === 'lost') out.lost++; else out.open++;

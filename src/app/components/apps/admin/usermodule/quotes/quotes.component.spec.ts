@@ -1,12 +1,13 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
-import { Subject, throwError } from 'rxjs';
+import { Subject, of, throwError } from 'rxjs';
 import Swal from 'sweetalert2';
 import { BillingService, QuotePreview } from 'src/app/shared/services/billing.service';
 import { ModalService } from 'src/app/shared/services/modal.service';
 import { PermissionService } from 'src/app/shared/services/permission.service';
 import { PricingService } from 'src/app/shared/services/pricing.service';
 import { ToastService } from 'src/app/shared/services/toast.service';
+import { localDay } from 'src/app/shared/utils/local-day';
 import { QuotesComponent } from './quotes.component';
 
 // G-12: the quote editor's rules that matter for money. The totals always come from the server (Phase 08.1 I2): an answer for
@@ -178,7 +179,7 @@ describe('QuotesComponent (quote editor)', () => {
   // Review N-UI-5 (13 Dec 2026): a custom line had no HSN/SAC code or unit, so the invoice printed without them and the e-invoice was refused.
   it('sends the HSN/SAC code and unit typed on a custom line', () => {
     billing.updateQuote.and.returnValue(throwError(() => ({ status: 500 })));
-    component.form.patchValue({ validUntil: '2026-12-31' });
+    component.form.patchValue({ validUntil: localDay() });
     component.addCustomLine();
     Object.assign(component.lines[1], { description: 'Valet parking', sacCode: ' 998599 ', unit: 'car', unitPrice: 500 });
     Object.assign(component.lines[0], { unit: '  ' });
@@ -193,12 +194,142 @@ describe('QuotesComponent (quote editor)', () => {
   it('leaves a failed save to the app-wide error dialog and is ready to try again', () => {
     const fire = spyOn(Swal, 'fire');
     billing.updateQuote.and.returnValue(throwError(() => ({ status: 500, error: { title: 'An unexpected error occurred.' } })));
-    component.form.patchValue({ validUntil: '2026-12-31' });
+    component.form.patchValue({ validUntil: localDay() });
 
     component.save();
 
     expect(billing.updateQuote).toHaveBeenCalled();
     expect(fire).not.toHaveBeenCalled();
     expect(component.working).toBeFalse();
+  });
+
+  // QUO-01, QUO-04, QUO-06 and QUO-09 (1 Jan 2027): what is wrong is said at its box, and only then.
+  describe('before a draft is saved', () => {
+    const line = (over: object = {}) => ({ description: 'Hall rent', sacCode: '', unit: 'event', quantity: 1, unitPrice: 100000, discountPercent: 0, gstRate: 18, ...over });
+    beforeEach(() => component.form.patchValue({ validUntil: localDay(), notes: '' }));
+
+    it('takes a GST number in small letters and sends it in capitals', () => {
+      billing.updateQuote.and.returnValue(new Subject());
+      component.form.controls.customerGstin.setValue('27abcde1234f1z5');
+      expect(component.form.valid).toBeTrue();
+      component.save();
+      expect((billing.updateQuote.calls.mostRecent().args[1] as any).customerGstin).toBe('27ABCDE1234F1Z5');
+      component.form.controls.customerGstin.setValue('27abcde1234f1y5');
+      expect(component.form.controls.customerGstin.invalid).toBeTrue();
+    });
+
+    it('says every mistake of every line after a refused save, and nothing in a line added since until its box is left', () => {
+      component.lines = [line({ description: ' ' }), line({ sacCode: 'abc!!', quantity: 0 })];
+      expect(component.mistake(component.lines[0], 'description', false)).toBeUndefined();
+      component.save();
+      expect(billing.updateQuote).not.toHaveBeenCalled();
+      expect(component.working).toBeFalse();
+      expect(component.mistake(component.lines[0], 'description', false)).toBe('Describe the line.');
+      expect(component.mistake(component.lines[1], 'sacCode', false)).toBe('4, 6 or 8 digits.');
+      expect(component.mistake(component.lines[1], 'quantity', false)).toBe('Above 0.');
+      component.addCustomLine();
+      expect(component.mistake(component.lines[2], 'description', false)).toBeUndefined();
+      expect(component.mistake(component.lines[2], 'description', true)).toBe('Describe the line.');
+    });
+
+    it('refuses a day that has passed on a draft; a quote that has run out is only shown, with its place of supply locked', () => {
+      const detail = (status: string) => ({ quoteId: 1, eventsId: 2, status, validUntil: '2026-01-05T00:00:00', placeOfSupplyState: '36', lines: [] }) as any;
+      const open = (status: string) => { billing.quote.and.returnValue(of(detail(status))); component.open({ quoteId: 1 } as any, null); };
+      const { validUntil, placeOfSupplyState } = component.form.controls;
+      open('Draft');
+      expect(validUntil.hasError('past')).toBeTrue();
+      expect(placeOfSupplyState.enabled).toBeTrue();
+      open('Expired');
+      expect(validUntil.valid).toBeTrue();
+      expect(placeOfSupplyState.disabled).toBeTrue();
+      expect(component.form.getRawValue().placeOfSupplyState).toBe('36');
+      open('Draft');
+      expect(placeOfSupplyState.enabled).toBeTrue();
+    });
+  });
+
+  // QUO-07 and QUO-08 (1 Jan 2027): a slip in the year, or a price left at 0, went to the customer without a word.
+  describe('sending a quote', () => {
+    const send = (saved: object, answer = false) => {
+      billing.moveQuote = jasmine.createSpy('moveQuote').and.returnValue(new Subject());
+      billing.quotes = jasmine.createSpy('quotes').and.returnValue(new Subject());
+      const fire = spyOn(Swal, 'fire').and.resolveTo({ isConfirmed: answer } as any);
+      billing.updateQuote.and.returnValue(of({
+        quoteId: 1, eventsId: 2, status: 'Draft', lines: [{}], total: 118000, validUntil: '2027-06-16T00:00:00', eventDate: '2027-06-16T00:00:00', ...saved,
+      } as any));
+      component.form.patchValue({ validUntil: localDay() });
+      component.send();
+      return fire;
+    };
+    const asked = (fire: jasmine.Spy) => (fire.calls.mostRecent().args[0] as any).text;
+
+    for (const fine of [{}, { eventDate: null }, { lines: [], total: 0 }]) {
+      it(`asks nothing when it is as it should be: ${JSON.stringify(fine)}`, () => {
+        expect(send(fine)).not.toHaveBeenCalled();
+        expect(billing.moveQuote).toHaveBeenCalledOnceWith(1, 'send');
+      });
+    }
+
+    it('asks about a total of 0, and leaves the draft as it is when the answer is no', async () => {
+      const fire = send({ total: 0 });
+      await Promise.resolve();
+      expect(asked(fire)).toBe('The total of this quote is 0.');
+      expect(billing.moveQuote).not.toHaveBeenCalled();
+      expect(component.working).toBeFalse();
+    });
+
+    it('asks about a day after the event, and sends it when the answer is yes', async () => {
+      const fire = send({ validUntil: '2099-12-31T00:00:00' }, true);
+      await Promise.resolve();
+      expect(asked(fire)).toBe('It stays valid until 31 Dec 2099, after the event on 16 Jun 2027.');
+      expect(billing.moveQuote).toHaveBeenCalledOnceWith(1, 'send');
+    });
+  });
+
+  // QUO-02: the later of two people's saves removed the other's lines without a word.
+  describe('a draft someone else changed meanwhile', () => {
+    const theirs = {
+      quoteId: 1, eventsId: 2, status: 'Draft', validUntil: '2027-02-28T00:00:00', placeOfSupplyState: '36', customerName: 'Asha', notes: 'Theirs', draftVersion: 'v2',
+      lines: [{ description: 'Hall rent', quantity: 1, unitPrice: 100000, gstRate: 18 }, { description: 'Decor', quantity: 1, unitPrice: 50000, gstRate: 18 }],
+    } as any;
+    const save = (answer: { isConfirmed: boolean }) => {
+      const fire = spyOn(Swal, 'fire').and.resolveTo(answer as any);
+      billing.updateQuote.and.returnValue(throwError(() => ({ status: 409, error: 'Someone else changed the quote while you had it open, so yours was not saved over it.' })));
+      billing.quote.and.returnValue(of(theirs));
+      component.quote!.draftVersion = 'v1';
+      component.form.patchValue({ validUntil: localDay(), notes: 'Mine' });
+      component.lines[0].unitPrice = 90000;
+      component.save();
+      return fire;
+    };
+
+    it('says which draft was opened, and keeps what was typed when the person stays', async () => {
+      const fire = save({ isConfirmed: false });
+      await Promise.resolve();
+      expect((billing.updateQuote.calls.mostRecent().args[1] as any).draftVersion).toBe('v1');
+      expect(fire.calls.mostRecent().args[0]).toEqual(jasmine.objectContaining({ title: 'Changed by someone else' }));
+      expect(billing.quote).not.toHaveBeenCalled();
+      expect(component.form.value.notes).toBe('Mine');
+      expect(component.lines[0].unitPrice).toBe(90000);
+      expect(component.working).toBeFalse();
+    });
+
+    it('loads theirs in the same window when asked to', async () => {
+      save({ isConfirmed: true });
+      await Promise.resolve();
+      expect(component.lines.map(l => l.description)).toEqual(['Hall rent', 'Decor']);
+      expect(component.form.value.notes).toBe('Theirs');
+      expect(component.quote!.draftVersion).toBe('v2');
+      expect(component.editorDirty).toBeFalse();
+    });
+
+    it("takes over a colleague's details too when the draft is re-priced, or the next save would undo them", () => {
+      billing.repriceQuote = jasmine.createSpy('repriceQuote').and.returnValue(of(theirs));
+      billing.quotes = jasmine.createSpy('quotes').and.returnValue(new Subject());
+      component.form.patchValue({ notes: 'As opened' });
+      component.reprice(1);
+      expect(component.form.value.notes).toBe('Theirs');
+      expect(component.editorDirty).toBeFalse();
+    });
   });
 });

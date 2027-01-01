@@ -101,16 +101,20 @@
           <p class="ui-small">The new date is checked for a clash again when you approve.</p>
         </section>
       }
+      @if (namesOtherExecutive) {
+        <p class="ui-note cr-move" role="note">This request names <b>{{ changedetails.personName }}</b> as the sales executive. Approving it does not change the executive: the booking stays with <b>{{ viewdails.personName || 'nobody' }}</b>. To give it to someone else, use Change owner on the booking.</p>
+      }
       <div class="cr-compare" [class.cr-only-changes]="!showAllFields">
         <div class="cr-compare-header">
           <span class="cr-compare-field"></span>
           <span class="cr-compare-col-label">Original</span>
           <span class="cr-compare-col-label">Requested</span>
         </div>
-        <div class="cr-compare-row" [class.cr-changed]="fieldChanged(viewdails.personName, changedetails.personName)">
+        <!-- Never marked as changed: approving leaves the executive as it is (CHG-01). A request naming another one says so above. -->
+        <div class="cr-compare-row">
           <span class="cr-compare-field">Sales executive</span>
           <span class="cr-compare-val">{{viewdails.personName}}</span>
-          <span class="cr-compare-val cr-compare-val-new">{{changedetails.personName}}</span>
+          <span class="cr-compare-val cr-compare-val-new">{{viewdails.personName}}</span>
         </div>
         <!-- Never marked as changed: a request cannot change when the enquiry was entered; the request's own date is not an edit. -->
         <div class="cr-compare-row">

@@ -210,6 +210,23 @@ describe('EditeventComponent with a confirmed booking', () => {
     }));
   });
 
+  // CHG-01: an approval leaves the executive out, so it cannot be asked for.
+  it('locks the executive for someone whose edits wait for approval, and leaves it open for a direct edit', () => {
+    const rule = { canEdit: true, needsApproval: true, hasPendingRequest: false, pendingRequestBy: null, pendingSince: null, message: 'Waits for approval.' };
+    open(booking(0));
+    const executive = component.form.controls.personName;
+    executive.setValue('Karan');   // typed before the rule arrived
+    backend.expectOne(ruleUrl).flush(rule);
+    expect(executive.disabled).toBeTrue();
+    expect(component.form.controls.guestName.enabled).toBeTrue();
+    component.save();
+    expect(backend.expectOne(r => r.method === 'POST' && r.url === saveUrl).request.body.personName).toBe('Asha');
+
+    open(booking(0));
+    backend.expectOne(ruleUrl).flush({ ...rule, needsApproval: false });
+    expect(component.form.controls.personName.enabled).toBeTrue();
+  });
+
   // GAP-14: emptying a wrong budget said "Saved" and the old one came back, as a blank alone means "unchanged" to the API.
   it('names the details that were emptied, and only those, for the API to remove', () => {
     open({ ...booking(2), budget: 90000 });   // no lead source on it

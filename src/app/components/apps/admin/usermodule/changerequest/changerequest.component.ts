@@ -94,6 +94,15 @@ export class ChangerequestComponent implements OnInit {
     return value ? String(value).split('T')[0] : null;
   }
 
+  /**
+   * The request carries another executive than the booking has: one filed before CHG-01 (1 Jan 2027), or the booking was given to
+   * someone else since. Approving never changes the executive, so this is said rather than shown as a change.
+   */
+  get namesOtherExecutive(): boolean {
+    const asked = this.changedetails?.personName?.trim();
+    return !!asked && asked !== (this.viewdails?.personName ?? '').trim();
+  }
+
   getspecialdates(){
     this.changerequestFailed = '';
     this.changerequestLoading = true;
@@ -109,12 +118,23 @@ export class ChangerequestComponent implements OnInit {
       // decided again.
       this.changerequestdata = apidata?.pending ?? [];
       this.changerequestLoading = false;
+      this.closeIfDecided();
       },
       error: e => {
         this.changerequestLoading = false;
         this.changerequestFailed = pageError(e);
       },
     })
+  }
+
+  /** The request a refusal was about: once the list is loaded again its dialog closes if it is no longer waiting. */
+  private refusedRequestId: number | null = null;
+
+  private closeIfDecided(): void {
+    const id = this.refusedRequestId;
+    this.refusedRequestId = null;
+    if (id == null || id !== this.openRequestId) return;
+    if (!this.changerequestdata.some(r => r.eventChangeRequestId === id)) this.modalService.dismissAll();
   }
 
   loadRecent(): void {
@@ -302,8 +322,14 @@ else{
         icon: 'error',
         titleText: this.isapproved ? 'Not approved' : 'Not declined',
         text: apiErrorText(error, 'The decision could not be saved. Please try again.'),
+      }).then(() => {
+        // Someone else decided it (or it is gone): it stayed in the list as waiting (CHG-02, 1 Jan 2027). Another refusal, such
+        // as a clash, leaves it waiting, and then the dialog stays open so it can be declined.
+        if (error?.status !== 409 && error?.status !== 404) return;
+        this.refusedRequestId = val.eventChangeRequestId;
+        this.getspecialdates();
+        this.loadRecent();
       });
-    
     })
  }
 }

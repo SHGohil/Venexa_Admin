@@ -52,4 +52,24 @@ describe('PaymentsComponent (what is listed)', () => {
     tick(300);
     expect(written()).toEqual({ tab: 'Overdue', q: 'Asha', page: null });
   }));
+
+  // PAY-05 (1 Jan 2027): the answers stayed on top of the list until the text was removed.
+  it('closes the answers of the search when the person goes elsewhere, and keeps the text', fakeAsync(() => {
+    open({ q: 'Asha' });
+    expect(page.answersOpen).withContext('after Back').toBeTrue();
+    const finder = document.createElement('div'), choice = document.createElement('button'), other = document.createElement('p');
+    finder.className = 'pay-find';
+    finder.append(choice);
+    page.closeAnswers(choice);
+    page.leftFinder({ relatedTarget: choice } as any);
+    page.leftFinder({ relatedTarget: null } as any);   // another window was opened
+    expect(page.answersOpen).toBeTrue();
+    page.leftFinder({ relatedTarget: other } as any);
+    expect(page.answersOpen).toBeFalse();
+    page.onTerm('Ash');
+    tick(300);
+    expect(page.answersOpen).toBeTrue();
+    page.closeAnswers(other);
+    expect([page.answersOpen, page.term, page.choices.length]).toEqual([false, 'Ash', 1]);
+  }));
 });

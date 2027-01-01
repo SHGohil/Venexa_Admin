@@ -22,9 +22,12 @@
         <button type="button" [attr.aria-pressed]="show === 'Part paid'" (click)="setShow('Part paid')">Part paid <span class="pay-n">{{ count('Part paid') }}</span></button>
         <button type="button" [attr.aria-pressed]="show === 'Unpaid'" (click)="setShow('Unpaid')">Unpaid <span class="pay-n">{{ count('Unpaid') }}</span></button>
       </div>
-      <div class="pay-find">
-        <input type="search" class="ui-input pay-search" aria-label="Find any booking" placeholder="Find any booking by guest name or phone" [ngModel]="term" (ngModelChange)="onTerm($event)">
-        @if (choices.length) {
+      <div class="pay-find" (focusout)="leftFinder($event)">
+        <input type="search" class="ui-input pay-search" aria-label="Find any booking" placeholder="Find any booking by guest name or phone" [ngModel]="term" (ngModelChange)="onTerm($event)"
+          (focus)="answersOpen = true" (click)="answersOpen = true" (keydown.escape)="answersOpen = false">
+        @if (!answersOpen) {
+          <!-- closed: the list below can be read and used -->
+        } @else if (choices.length) {
           <ul class="pay-choices" role="list">
             @for (c of choices; track c.eventsId) {
               <li><button type="button" class="pay-choice" (click)="open(c.eventsId)">

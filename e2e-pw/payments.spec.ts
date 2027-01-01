@@ -172,3 +172,36 @@ test.describe('the amount of an entry', () => {
     expect([l.depositHeld, l.balance]).toEqual([5000, 118000]);
   });
 });
+
+// PAY-05: the answers lay over the list until the text was removed.
+test('the answers of "Find any booking" close when the person goes elsewhere, and the text stays', async ({ page }) => {
+  await owing('PAY05 Kapoor');
+  await signInQuick(page);
+  await page.goto('/#/payments');
+  const box = page.getByLabel('Find any booking'), answers = page.locator('.pay-choices'), all = page.getByRole('button', { name: /^All/ });
+  await box.fill('PAY05');
+  await expect(answers).toBeVisible();
+  await page.getByRole('heading', { name: 'Payments', exact: true }).click();
+  await expect(answers).toHaveCount(0);
+  await expect(box).toHaveValue('PAY05');
+  await box.click();
+  await expect(answers).toBeVisible();
+
+  const shown = await answers.getByRole('button').count();
+  for (let i = 0; i < shown; i++) { await page.keyboard.press('Tab'); await expect(answers, 'the answers can be reached with Tab').toBeVisible(); }
+  await page.keyboard.press('Tab');
+  await expect(answers).toHaveCount(0);
+  await box.click();
+  await all.click();
+  await expect(answers).toHaveCount(0);
+  await expect(all).toHaveAttribute('aria-pressed', 'true');
+
+  await box.fill('PAY05 nobody');
+  const none = page.getByText('No booking matches');
+  await expect(none).toBeVisible();
+  await page.getByRole('heading', { name: 'Payments', exact: true }).click();
+  await expect(none).toHaveCount(0);
+  await box.fill('PAY05');
+  await answers.getByRole('button').first().click();
+  await expect(page).toHaveURL(/payments\/event\/\d+$/);
+});

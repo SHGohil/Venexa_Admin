@@ -4,11 +4,11 @@
   <div class="ui-card pl2-filters">
     <div class="ui-field">
       <label for="plFrom">From</label>
-      <input id="plFrom" class="ui-input" type="date" [(ngModel)]="from">
+      <input id="plFrom" class="ui-input" type="date" [(ngModel)]="from" [attr.aria-invalid]="error && !from ? 'true' : null" [attr.aria-describedby]="error && !from ? 'plError' : null">
     </div>
     <div class="ui-field">
       <label for="plTo">To</label>
-      <input id="plTo" class="ui-input" type="date" [(ngModel)]="to">
+      <input id="plTo" class="ui-input" type="date" [(ngModel)]="to" [attr.aria-invalid]="error && !to ? 'true' : null" [attr.aria-describedby]="error && !to ? 'plError' : null">
     </div>
     @if (mode === 'payments') {
       <div class="ui-field">
@@ -29,7 +29,7 @@
   </div>
 
   @if (error) {
-    <div class="ui-note ui-danger" role="alert">{{ error }}</div>
+    <div id="plError" class="ui-note ui-danger" role="alert">{{ error }}</div>
   }
   @if (failed) {
     <div class="ui-card"><app-empty-state tone="error" [title]="mode === 'credits' ? 'The credit notes could not be loaded' : 'The payments could not be loaded'" [text]="failed"><button type="button" class="ui-btn" (click)="load()">Try again</button></app-empty-state></div>

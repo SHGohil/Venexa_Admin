@@ -10,7 +10,7 @@
       <label for="cnTo">To</label>
       <input id="cnTo" class="ui-input" type="date" [(ngModel)]="to">
     </div>
-    <button type="button" class="ui-btn ui-btn-primary" (click)="load()" [disabled]="loading">Show</button>
+    <button type="button" class="ui-btn ui-btn-primary" (click)="show()" [disabled]="loading">Show</button>
   </div>
 
   @if (failed) {
@@ -63,7 +63,7 @@
             </tbody>
           </table>
         </div>
-        <app-pager [page]="pg.page" [total]="report.rows?.length ?? 0" [pageSize]="pg.size" label="cancellations" (pageChange)="pg.page = $event" (pageSizeChange)="pg.setSize($event)"></app-pager>
+        <app-pager [page]="pg.page" [total]="report.rows?.length ?? 0" [pageSize]="pg.size" label="cancellations" (pageChange)="turn($event)" (pageSizeChange)="resize($event)"></app-pager>
       </div>
     }
   }

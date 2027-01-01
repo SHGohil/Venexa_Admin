@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { Subject, of } from 'rxjs';
+import { Subject, of, throwError } from 'rxjs';
 import { MessageTemplate, MessagesService } from 'src/app/shared/services/messages.service';
 import { ModalService } from 'src/app/shared/services/modal.service';
 import { PermissionService } from 'src/app/shared/services/permission.service';
@@ -83,5 +83,24 @@ describe('MessagesComponent', () => {
     page.saveSettings();
     saved.next();
     expect(page.hasUnsavedChanges()).toBeFalse();
+  });
+
+  // MSG-04 (1 Jan 2027): a failed load left an empty table, with no error and no "Try again".
+  it('says that the wording could not be loaded, and Try again asks for everything that failed', () => {
+    const fault = { status: 500 };
+    api.outbox.and.returnValue(throwError(() => fault));
+    api.summary.and.returnValue(of({ pending: 0, sent: 0, failed: 0, skipped: 0 }));
+    api.templates.and.returnValue(throwError(() => fault));
+    api.settings.and.returnValue(new Subject());
+    page.ngOnInit();
+    expect(page.templatesFailed).toContain('Something went wrong on the server.');
+    expect(page.loadingTemplates).toBeFalse();
+    expect(page.templateName('booking_confirmed')).withContext('no code on screen').toBe('Booking confirmed');
+
+    api.outbox.and.returnValue(of({ items: [], total: 0 }));
+    api.templates.and.returnValue(of([message(true)]));
+    page.loadAgain();
+    expect([page.loadFailed, page.templatesFailed, page.templates.length]).toEqual(['', '', 1]);
+    expect(api.settings).withContext('what did not fail is left alone').toHaveBeenCalledTimes(1);
   });
 });

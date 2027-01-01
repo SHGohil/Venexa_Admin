@@ -46,7 +46,7 @@
           }
           @if (!loading && loadFailed) {
             <tbody><tr><td colspan="5">
-              <app-empty-state tone="error" title="The messages could not be loaded" [text]="loadFailed"><button type="button" class="ui-btn" (click)="loadOutbox(page)">Try again</button></app-empty-state>
+              <app-empty-state tone="error" title="The messages could not be loaded" [text]="loadFailed"><button type="button" class="ui-btn" (click)="loadAgain()">Try again</button></app-empty-state>
             </td></tr></tbody>
           }
           @if (!loading && !loadFailed && !rows.length) {
@@ -90,6 +90,13 @@
       <div class="ui-table-wrap">
         <table class="ui-table">
           <thead><tr><th>Message</th><th>To</th><th>Says</th><th>On</th><th><span class="ui-sr-only">Actions</span></th></tr></thead>
+          @if (templatesFailed) {
+            <tbody><tr><td colspan="5">
+              <app-empty-state tone="error" title="What we say could not be loaded" [text]="templatesFailed"><button type="button" class="ui-btn" (click)="loadAgain()">Try again</button></app-empty-state>
+            </td></tr></tbody>
+          } @else if (loadingTemplates && !templates.length) {
+            <tbody><tr><td colspan="5"><div class="ui-skeleton" style="height: 120px;"></div></td></tr></tbody>
+          }
           <tbody>
             @for (t of tpg.rows(templates); track t.messageTemplateId) {
               <tr>
@@ -113,7 +120,7 @@
   }
 
   @if (tab === 'settings' && settingsFailed) {
-    <div class="ui-card"><app-empty-state tone="error" title="The messaging settings could not be loaded" [text]="settingsFailed + ' Nothing is shown, so nothing can be saved over them by mistake.'"><button type="button" class="ui-btn" (click)="loadSettings()">Try again</button></app-empty-state></div>
+    <div class="ui-card"><app-empty-state tone="error" title="The messaging settings could not be loaded" [text]="settingsFailed + ' Nothing is shown, so nothing can be saved over them by mistake.'"><button type="button" class="ui-btn" (click)="loadAgain()">Try again</button></app-empty-state></div>
   }
   @if (tab === 'settings' && settings) {
     <div class="ui-card ms-settings">
@@ -158,13 +165,17 @@
       <div class="ui-card ms-settings ui-form-section">
         <h3>Send a test message</h3>
         <span class="ui-help">Goes out straight away to this number, even while messaging is off, so you can check the connection.</span>
+        @if (templatesFailed) {
+          <app-empty-state tone="error" title="The list of messages could not be loaded" [text]="templatesFailed"><button type="button" class="ui-btn" (click)="loadAgain()">Try again</button></app-empty-state>
+        } @else {
         <div class="ms-test">
           <input class="ui-input" [(ngModel)]="testPhone" placeholder="Phone number" aria-label="Phone number" maxlength="40">
           <select class="ui-select" [(ngModel)]="testKey" aria-label="Which message">
             @for (t of templates; track t.key) { <option [value]="t.key">{{ t.name }}</option> }
           </select>
-          <button type="button" class="ui-btn" (click)="sendTest()" [disabled]="saving">Send test</button>
+          <button type="button" class="ui-btn" (click)="sendTest()" [disabled]="saving || !templates.length">Send test</button>
         </div>
+        }
       </div>
     }
   }

@@ -113,3 +113,48 @@ test.describe('the messaging settings', () => {
     }
   });
 });
+
+test.describe('messages that could not be loaded', () => {
+  const fail = (page: Page, url: RegExp) => page.route(url, r => r.request().method() === 'GET' ? r.fulfill({ status: 500, headers: { 'access-control-allow-origin': '*' }, body: '' }) : r.fallback());
+  const FAULT = 'Something went wrong on the server.';
+
+  // MSG-04: "What we say" was an empty table with no error, and the list of the test message was empty.
+  test('"What we say" and the test message say so, and Try again loads them', async ({ page }) => {
+    await signInQuick(page);
+    await fail(page, /\/Messages\/templates$/);
+    await page.goto('/#/messages');
+    await page.getByRole('tab', { name: 'What we say' }).click();
+    const wording = page.getByRole('alert').filter({ hasText: 'What we say could not be loaded' }), list = page.getByRole('alert').filter({ hasText: 'The list of messages could not be loaded' });
+    await expect(wording).toContainText(FAULT);
+    await page.getByRole('tab', { name: 'Settings' }).click();
+    await expect(list).toContainText(FAULT);
+    await expect(page.getByRole('button', { name: 'Send test' })).toHaveCount(0);
+    await page.waitForTimeout(1000);
+    await expect(page.locator('.swal2-popup'), 'said on the page only').toHaveCount(0);
+
+    await list.getByRole('button', { name: 'Try again' }).click();
+    await expect(list, 'the server still fails').toContainText(FAULT);
+    await page.unrouteAll();
+    await list.getByRole('button', { name: 'Try again' }).click();
+    await expect(list).toHaveCount(0);
+    await expect(page.getByLabel('Which message').locator('option')).toHaveCount((await a.get('/Messages/templates')).length);
+    await page.getByRole('tab', { name: 'What we say' }).click();
+    await expect(page.getByRole('switch', { name: 'Send Booking confirmed' })).toBeVisible();
+  });
+
+  test('one Try again brings the whole page back, and a slow list shows that it is loading', async ({ page }) => {
+    await signInQuick(page);
+    await fail(page, /\/Messages\//);
+    await page.goto('/#/messages');
+    await expect(page.getByRole('alert').filter({ hasText: 'The messages could not be loaded' })).toContainText(FAULT);
+    await page.unrouteAll();
+    await page.route(/\/Messages\/templates$/, async r => { await new Promise(done => setTimeout(done, 1500)); await r.continue(); });
+    await page.getByRole('button', { name: 'Try again' }).click();
+    await page.getByRole('tab', { name: 'What we say' }).click();
+    await expect(page.locator('.ui-table .ui-skeleton')).toBeVisible();
+    await expect(page.getByRole('switch', { name: 'Send Booking confirmed' })).toBeVisible();
+    await expect(page.locator('.ui-table .ui-skeleton')).toHaveCount(0);
+    await page.getByRole('tab', { name: 'Settings' }).click();
+    await expect(page.locator('#msOwner')).toBeVisible();
+  });
+});

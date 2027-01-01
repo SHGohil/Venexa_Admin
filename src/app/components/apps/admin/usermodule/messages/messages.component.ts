@@ -75,8 +75,31 @@ export class MessagesComponent implements OnInit, HasUnsavedChanges {
 
   ngOnInit(): void {
     this.loadOutbox(1);
-    this.api.templates().subscribe({ next: t => { this.templates = t; this.cdr.markForCheck(); } });
+    this.loadTemplates();
     this.loadSettings();
+  }
+
+  /**
+   * What each message says is being loaded, or could not be. "What we say" was then an empty table, and the choice of a test message an
+   * empty list, with no word about it and no way to try again (MSG-04, 1 Jan 2027).
+   */
+  loadingTemplates = true;
+  templatesFailed = '';
+
+  loadTemplates(): void {
+    this.loadingTemplates = true;
+    this.templatesFailed = '';
+    this.api.templates().subscribe({
+      next: t => { this.templates = t; this.loadingTemplates = false; this.cdr.markForCheck(); },
+      error: e => { this.templates = []; this.templatesFailed = pageError(e); this.loadingTemplates = false; this.cdr.markForCheck(); },
+    });
+  }
+
+  /** "Try again", wherever it stands: every part of the page that could not be loaded is asked for again, not only the one on screen. */
+  loadAgain(): void {
+    if (this.loadFailed) { this.loadOutbox(this.page); }
+    if (this.templatesFailed) { this.loadTemplates(); }
+    if (this.settingsFailed) { this.loadSettings(); }
   }
 
   /** The settings could not be loaded: the Settings tab said nothing at all. */
@@ -131,7 +154,8 @@ export class MessagesComponent implements OnInit, HasUnsavedChanges {
   }
 
   templateName(key: string): string {
-    return this.templates.find(t => t.key === key)?.name ?? key;
+    // Without the list of messages: "Booking confirmed" from booking_confirmed, not the code itself.
+    return this.templates.find(t => t.key === key)?.name ?? key.charAt(0).toUpperCase() + key.slice(1).replace(/_/g, ' ');
   }
 
   statusLabel(status: string): string {
@@ -186,7 +210,7 @@ export class MessagesComponent implements OnInit, HasUnsavedChanges {
         this.saving = false;
         this.modal.dismissAll();
         this.toast.success('Saved', 'Message updated.');
-        this.api.templates().subscribe({ next: t => { this.templates = t; this.cdr.markForCheck(); } });
+        this.loadTemplates();
       },
       error: error => { this.saving = false; this.showError(error); },
     });

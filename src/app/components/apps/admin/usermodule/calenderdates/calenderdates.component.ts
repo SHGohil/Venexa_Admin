@@ -620,7 +620,7 @@ private applyLatestMonth(): void {
 
   // ---- views, hall filter and the month summary (Phase 07) ---------------------------------------------------------------------
   // Everything below reads the same Calenderview month answer the grid always used; nothing here decides availability. A blank
-  // cell only means nothing is recorded there: free slots are asked of the server on the enquiry form (EventTimes/available).
+  // cell only means nothing is recorded there: free slots are asked of the server on the enquiry form (EventTimes/booked).
 
   view: 'month' | 'week' | 'agenda' = 'month';
   /** Venues hidden by the hall filter (ids). Empty = every venue. */

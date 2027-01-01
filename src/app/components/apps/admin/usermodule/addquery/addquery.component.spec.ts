@@ -7,7 +7,7 @@ import Swal from 'sweetalert2';
 import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
 import { BookingOwnerService } from 'src/app/shared/services/booking-owner.service';
 import { CustomersService } from 'src/app/shared/services/customers.service';
-import { EventDataService } from 'src/app/shared/services/event-data.service';
+import { BookedSlot, EventDataService } from 'src/app/shared/services/event-data.service';
 import { FollowUpsService } from 'src/app/shared/services/follow-ups.service';
 import { LeadSourcesService } from 'src/app/shared/services/lead-sources.service';
 import { PermissionService } from 'src/app/shared/services/permission.service';
@@ -77,27 +77,6 @@ describe('AddqueryComponent (new enquiry)', () => {
     expect(component.form.controls.guestName.value).toBe('Ravi');
   });
 
-  // Review N-UI-7 (13 Dec 2026): the free-slot answer for an earlier date could arrive last and show its slots under the date chosen after.
-  it('shows the slots for the date chosen last, whichever answer arrives first', () => {
-    const answers: Record<string, Subject<any[]>> = { '2027-01-10': new Subject(), '2027-01-11': new Subject() };
-    TestBed.overrideProvider(EventDataService, { useValue: {
-      geteventtype: () => of([{ eventTimeId: 1, eventTimeName: 'Morning' }, { eventTimeId: 2, eventTimeName: 'Evening' }]),
-      getonTime: (date: string) => answers[date].asObservable(),
-    } });
-    localStorage.setItem('user', JSON.stringify({ token: 't', userdata: { userId: 12 } }));
-    const component = TestBed.createComponent(AddqueryComponent).componentInstance;
-    component.form = new FormGroup({ eventDate: new FormControl(''), eventTimeIds: new FormControl([]) });   // ngOnInit is not run
-    component.venueIdsString = '6';
-
-    component.form.controls.eventDate.setValue('2027-01-10');
-    component.loadSlots();
-    component.form.controls.eventDate.setValue('2027-01-11');
-    component.loadSlots();
-    answers['2027-01-11'].next([{ eventTimeId: 2 }]); answers['2027-01-11'].complete();   // the 11th: only the evening is free
-    answers['2027-01-10'].next([{ eventTimeId: 1 }, { eventTimeId: 2 }]); answers['2027-01-10'].complete();   // the 10th answers late
-
-    expect(component.timedata.map((t: any) => t.eventTimeName)).toEqual(['Morning (booked)', 'Evening']);
-  });
   // Review, UI improvement 2 (14 Dec 2026): saving only cleared the form; the new booking had to be looked up again.
   it('quotes the enquiry just saved and opens the draft, and Add another clears the offer', () => {
     localStorage.setItem('user', JSON.stringify({ token: 't', userdata: { userId: 12 } }));
@@ -174,6 +153,8 @@ describe('AddqueryComponent from a customer record', () => {
 describe('AddqueryComponent, the page', () => {
   let down: Set<string>;      // the lists the server does not answer for
   let asked: string[];
+  let booked: BookedSlot[];   // what the server says is booked, and the days it was asked about
+  let days: string[];
   let saved: string | null;
 
   const list = (name: string, rows: any[]): Observable<any> => defer(() => {
@@ -184,8 +165,10 @@ describe('AddqueryComponent, the page', () => {
   beforeEach(() => {
     saved = localStorage.getItem('user');
     localStorage.setItem('user', JSON.stringify({ token: 't', userdata: { userId: 12, userName: 'Asha' } }));
-    down = new Set(['venues', 'slots', 'types', 'owners', 'sources']);
+    down = new Set(['venues', 'slots', 'types', 'owners', 'sources', 'booked']);
     asked = [];
+    booked = [];
+    days = [];
     TestBed.configureTestingModule({
       declarations: [AddqueryComponent, EmptyStateComponent],
       imports: [FormsModule, ReactiveFormsModule, NgSelectModule, IconStub],
@@ -195,9 +178,9 @@ describe('AddqueryComponent, the page', () => {
         { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap({}) } } },
         { provide: EventDataService, useValue: {
           getvenue: () => list('venues', [{ venueId: 6, venueName: 'Lotus Hall' }, { venueId: 7, venueName: 'Garden' }]),
-          geteventtype: () => list('slots', [{ eventTimeId: 1, eventTimeName: 'Morning' }]),
+          geteventtype: () => list('slots', [{ eventTimeId: 1, eventTimeName: 'Morning' }, { eventTimeId: 2, eventTimeName: 'Evening' }]),
           gettype: () => list('types', [{ eventTypeId: 3, eventTypeName: 'Wedding' }]),
-          getonTime: () => list('free', [{ eventTimeId: 1 }]),
+          bookedSlots: (first: string, last: string) => { days.push(`${first} to ${last}`); return list('booked', booked); },
         } },
         { provide: ToastService, useValue: {} }, { provide: CustomersService, useValue: { byPhone: () => of(null) } },
         { provide: FollowUpsService, useValue: {} }, { provide: BillingService, useValue: {} },
@@ -480,5 +463,96 @@ describe('AddqueryComponent, the page', () => {
       tick(400);
       expect(component.knownCustomer?.eventCount).toBe(2);
     }));
+  });
+
+  // ENQ-02 (1 Jan 2027): only the first day was checked, so a hall booked on the second day was offered, and saved, as free.
+  describe('which halls are free', () => {
+    beforeEach(() => down.clear());
+
+    const pickLastDay = (page: HTMLElement, fixture: { detectChanges(): void }, day: string) => {
+      const box = page.querySelector<HTMLInputElement>('#eventEndDate')!;
+      box.value = day;
+      box.dispatchEvent(new Event('input'));
+      box.dispatchEvent(new Event('change'));
+      fixture.detectChanges();
+    };
+    const chip = (page: HTMLElement, name: string) => [...page.querySelectorAll<HTMLButtonElement>('.aq-slot')].find(b => b.getAttribute('aria-label')!.startsWith(name))!;
+
+    it('checks every day of the event, and names the day a slot is booked', () => {
+      const { fixture, component, page, pickDate } = open();
+      booked = [{ venueId: 6, eventTimeId: 2, days: ['2027-01-21'] }];
+      pickDate('2027-01-20');
+      pickLastDay(page, fixture, '2027-01-21');
+      expect(days).toEqual(['2027-01-20 to 2027-01-20', '2027-01-20 to 2027-01-21']);
+      expect(page.querySelector('.aq-avail-date')!.textContent).toContain('20 Jan 2027 to 21 Jan 2027');
+
+      expect(chip(page, 'Evening at Lotus Hall').getAttribute('aria-label')).toBe('Evening at Lotus Hall, booked on 21 Jan');
+      expect(chip(page, 'Evening at Lotus Hall').disabled).toBeTrue();
+      expect(page.querySelector('.aq-avail-row')!.textContent).toContain('Evening is booked on 21 Jan.');
+      expect(chip(page, 'Evening at Garden').disabled).toBeFalse();
+
+      chip(page, 'Morning at Lotus Hall').click();
+      fixture.detectChanges();
+      expect(component.timedata.map((t: any) => t.eventTimeName)).toEqual(['Morning', 'Evening (booked)']);
+      expect(component.slotsNote).toContain('any of these days');
+
+      booked = [];
+      pickLastDay(page, fixture, '');
+      expect(days[2]).toBe('2027-01-20 to 2027-01-20');
+      expect(chip(page, 'Evening at Lotus Hall').getAttribute('aria-label')).toBe('Evening at Lotus Hall, free');
+      expect(component.slotsNote).toContain('on that date');
+    });
+
+    it('asks nothing while a year is being typed, and only about the first day when the last is before it', () => {
+      const { fixture, component, page, pickDate } = open();
+      pickDate('0202-01-20');
+      expect(days).toEqual([]);
+      expect(component.availState).toBe('idle');
+      pickDate('2027-01-20');
+      pickLastDay(page, fixture, '2027-01-19');
+      expect(days).toEqual(['2027-01-20 to 2027-01-20', '2027-01-20 to 2027-01-20']);
+    });
+
+    it('names several days, and counts the rest', () => {
+      const { component } = open();
+      expect(component.dayList(['2027-01-20', '2027-01-21'])).toBe('20 Jan, 21 Jan');
+      expect(component.dayList(['2027-01-20', '2027-01-21', '2027-01-22', '2027-01-23'])).toBe('20 Jan, 21 Jan, 22 Jan and 1 more day');
+    });
+
+    it('gives the reason of the API when it will not check that many days', () => {
+      const { fixture, component, page, pickDate } = open();
+      pickDate('2027-01-20');
+      (TestBed.inject(EventDataService) as any).bookedSlots = () => throwError(() => ({ status: 400, error: 'A booking can run for 30 days at most. Check the end date.' }));
+      pickLastDay(page, fixture, '2027-05-20');
+      expect(component.availState).toBe('error');
+      expect(page.querySelector('.aq-avail')!.textContent).toContain('A booking can run for 30 days at most.');
+      expect(page.querySelectorAll('.aq-slot').length).withContext('nothing is shown as free').toBe(0);
+    });
+
+    it('says under the slots that it could not check when the list of times fails after the answer', () => {
+      const times = new Subject<any[]>();
+      (TestBed.inject(EventDataService) as any).geteventtype = () => times;
+      const { component, pickDate } = open();
+      component.onSelect([{ venueId: 6 }]);
+      pickDate('2027-01-20');
+      expect(component.availState).toBe('loading');
+      times.error({ status: 500 });
+      expect(component.availState).toBe('error');
+      expect(component.slotsNote).toContain('Could not check which slots are free');
+    });
+
+    // Review N-UI-7 (13 Dec 2026): the answer for an earlier date could arrive last and show its slots under the date chosen after.
+    it('shows the slots for the date chosen last, whichever answer arrives first', () => {
+      const answers: Record<string, Subject<BookedSlot[]>> = { '2027-01-10': new Subject(), '2027-01-11': new Subject() };
+      (TestBed.inject(EventDataService) as any).bookedSlots = (first: string) => answers[first];
+      const { component, pickDate } = open();
+      component.onSelect([{ venueId: 6 }]);
+      pickDate('2027-01-10');
+      pickDate('2027-01-11');
+      expect(component.availState).toBe('loading');
+      answers['2027-01-11'].next([{ venueId: 6, eventTimeId: 1, days: ['2027-01-11'] }]);   // the 11th: only the evening is free
+      answers['2027-01-10'].next([]);                                                        // the 10th answers late
+      expect(component.timedata.map((t: any) => t.eventTimeName)).toEqual(['Morning (booked)', 'Evening']);
+    });
   });
 });

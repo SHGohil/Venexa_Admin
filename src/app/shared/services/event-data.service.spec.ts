@@ -1,21 +1,20 @@
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { EventDataService } from './event-data.service';
+import { BookedSlot, EventDataService } from './event-data.service';
 
-// Review 08 Dec 2026: the legacy services pasted values into the address as they were, so a date carrying an offset
-// ("+05:30") reached the API with the plus turned into a space.
-describe('EventDataService (legacy addresses)', () => {
-  it('encodes the values it puts into the address', () => {
+describe('EventDataService', () => {
+  // ENQ-02 (1 Jan 2027): only the first day of an event was asked about, so a hall booked on the second was offered as free.
+  it('asks what is booked on every day of the event', () => {
     TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
     const http = TestBed.inject(HttpTestingController);
+    let booked: BookedSlot[] = [];
 
-    TestBed.inject(EventDataService).getonTime('2026-12-08T10:00:00+05:30', '1,2').subscribe();
+    TestBed.inject(EventDataService).bookedSlots('2027-01-20', '2027-01-21').subscribe(answer => booked = answer);
 
-    const request = http.expectOne(r => r.url.includes('/EventTimes/available'));
-    expect(request.request.url).toContain('date=2026-12-08T10%3A00%3A00%2B05%3A30');
-    expect(request.request.url).toContain('venueIds=1%2C2');
-    request.flush([]);
+    http.expectOne(r => r.urlWithParams.endsWith('/EventTimes/booked?first=2027-01-20&last=2027-01-21'))
+      .flush([{ venueId: 2, eventTimeId: 4, days: ['2027-01-21'] }]);
+    expect(booked).toEqual([{ venueId: 2, eventTimeId: 4, days: ['2027-01-21'] }]);
     http.verify();
   });
 });

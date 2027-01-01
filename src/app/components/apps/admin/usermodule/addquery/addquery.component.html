@@ -110,7 +110,7 @@
 
         <div class="ui-field">
           <label for="eventEndDate">Last day</label>
-          <input class="ui-input" formControlName="eventEndDate" type="date" id="eventEndDate" [min]="form.controls.eventDate.value">
+          <input class="ui-input" formControlName="eventEndDate" type="date" id="eventEndDate" [min]="form.controls.eventDate.value" (change)="onLastDayChange()">
           <span class="ui-help">Leave empty for a one-day event.</span>
         </div>
 
@@ -141,7 +141,7 @@
           <ng-select id="eventTimeIds" ariaLabel="Time of event" formControlName="eventTimeIds" [items]="timedata"
             bindLabel="eventTimeName" bindValue="eventTimeId"
             [multiple]="true" placeholder="Select" (change)="onSelectTime($event)"></ng-select>
-          @if (slotsNote) { <span class="ui-help" role="status">{{ slotsNote }}</span> }
+          <span class="ui-help" role="status">{{ slotsNote }}</span>
         </div>
 
         <div class="ui-field">
@@ -160,11 +160,11 @@
     <aside class="aq-side" aria-label="Availability and summary">
       <section class="ui-card aq-avail" aria-labelledby="aq-h-avail">
         <p class="aq-kicker" id="aq-h-avail">Availability</p>
-        @if (!form.controls.eventDate.value) {
+        @if (availState === 'idle') {
           <p class="aq-avail-hint">Pick a date to see which halls are free that day.</p>
         } @else {
-          <p class="aq-avail-date">{{ form.controls.eventDate.value | date:'EEEE, dd MMM yyyy' }}
-            @if (form.controls.eventEndDate.value && form.controls.eventEndDate.value !== form.controls.eventDate.value) { <span class="ui-help"> · first day shown</span> }
+          <p class="aq-avail-date">
+            @if (severalDays) { {{ days?.first | date:'dd MMM yyyy' }} to {{ days?.last | date:'dd MMM yyyy' }} } @else { {{ days?.first | date:'EEEE, dd MMM yyyy' }} }
             @if (availState === 'ready' && availability.length) { <span class="ui-help"> · {{ availability.length }} {{ availability.length === 1 ? 'hall' : 'halls, scroll for more' }}</span> }
           </p>
           @if (availState === 'loading') {
@@ -172,7 +172,7 @@
               @for (i of [1,2,3,4]; track i) { <span class="ui-skeleton aq-avail-skel"></span> }
             </div>
           } @else if (availState === 'error') {
-            <p class="ui-err aq-avail-hint" role="alert">Could not check which halls are free. Look at the Calendar before promising this date.</p>
+            <p class="ui-err aq-avail-hint" role="alert">{{ availReason || 'Could not check which halls are free. Look at the Calendar before promising this date.' }}</p>
           } @else {
             <div class="aq-avail-rows">
               @for (row of availability; track row.venueId) {
@@ -180,14 +180,15 @@
                   <span class="aq-avail-venue">{{ row.venueName }}</span>
                   <span class="aq-avail-slots">
                     @for (s of row.slots; track s.id) {
-                      @if (s.free === false) {
-                        <button type="button" class="aq-slot aq-slot-taken" disabled [attr.aria-label]="s.name + ' at ' + row.venueName + ', booked'">{{ s.name }}</button>
+                      @if (s.booked.length) {
+                        <button type="button" class="aq-slot aq-slot-taken" disabled [attr.aria-label]="s.name + ' at ' + row.venueName + ', booked' + (severalDays ? ' on ' + dayList(s.booked) : '')">{{ s.name }}</button>
                       } @else {
                         <button type="button" class="aq-slot" [class.aq-slot-on]="isPicked(row.venueId, s.id)" [attr.aria-pressed]="isPicked(row.venueId, s.id)"
-                          [attr.aria-label]="s.name + ' at ' + row.venueName + (s.free ? ', free' : '')" (click)="pickSlot(row.venueId, s.id)">{{ s.name }}</button>
+                          [attr.aria-label]="s.name + ' at ' + row.venueName + ', free'" (click)="pickSlot(row.venueId, s.id)">{{ s.name }}</button>
                       }
                     }
                   </span>
+                  @if (bookedDays(row); as on) { <span class="ui-help">{{ on }}</span> }
                 </div>
               }
             </div>

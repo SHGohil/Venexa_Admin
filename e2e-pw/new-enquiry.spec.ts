@@ -347,4 +347,33 @@ test.describe('new enquiry page', () => {
     await expect(page.locator('#phonenumber')).toHaveValue(number);
     await expect(page.locator('.aq-known')).toContainText(`Returning customer: ${guest} · 1 earlier event`);
   });
+
+  // ENQ-02: "Ready to save" for a hall that was already booked on the second day of the event.
+  test('every day of a longer event is checked, and the booked day is named', async ({ page }) => {
+    const venues: any[] = await a.get('/Venues');
+    const slots: any[] = await a.get('/EventTimes');
+    const [hall, slot] = [venues[1], slots[1]];
+    const held = await bookFree(a, {
+      eventDate: `${iso(2500 + (Date.now() % 200))}T00:00:00`, personName: 'E2E Exec', guestName: `E2E Second Day ${n}`, phonenumber: phone(),
+      venueIds: String(hall.venueId), eventTypeId: 1, eventTimeIds: String(slot.eventTimeId), eventStatusId: 2, eventFoodtypeId: 1, comment: 'e2e', guestCount: 40,
+    }, { fixedPlace: true });
+    const first = new Date(`${held.day}T12:00:00`);
+    first.setDate(first.getDate() - 1);
+    const firstDay = `${first.getFullYear()}-${String(first.getMonth() + 1).padStart(2, '0')}-${String(first.getDate()).padStart(2, '0')}`;
+    const short = new Date(`${held.day}T12:00:00`).toLocaleDateString('en-US', { day: '2-digit' }) + ' ' + new Date(`${held.day}T12:00:00`).toLocaleDateString('en-US', { month: 'short' });
+
+    await signInQuick(page);
+    const problems = watch(page);
+    await page.goto('/#/daily-query');
+    const set = async (box: string, day: string) => { await page.locator(box).fill(day); await page.locator(box).dispatchEvent('change'); };
+    const chip = (rest: string) => page.getByRole('button', { name: `${slot.eventTimeName} at ${hall.venueName}, ${rest}`, exact: true });
+    await set('#eventDate', firstDay);
+    await expect(chip('free'), 'the first day alone is free').toBeEnabled();
+    await set('#eventEndDate', held.day);
+    await expect(chip(`booked on ${short}`)).toBeDisabled();
+    await expect(page.locator('.aq-avail-row', { hasText: hall.venueName }).first()).toContainText(`${slot.eventTimeName} is booked on ${short}.`);
+    await set('#eventEndDate', '');
+    await expect(chip('free')).toBeEnabled();
+    expect(problems.failed, 'failed API calls').toEqual([]);
+  });
 });

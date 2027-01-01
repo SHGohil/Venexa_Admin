@@ -206,6 +206,16 @@ export const PAGES: FormCase[] = [
     says: ['A PIN code has 6 digits, like 500032.', 'A phone number has 7 to 15 digits and no letters. Put a comma between two numbers.', 'Choose the state.', 'Not the PAN in the GST number (its characters 3 to 12).', 'Letters and digits only, up to 10.', 'Letters and digits only, up to 10.', 'Letters and digits only, up to 10.', 'Enter 1 to 365 days.', 'Enter 1 to 30 days.'],
   },
   {
+    name: 'Cancellation policy', save: 'Save policy', first: page => page.locator('[id^=csDays]').last(),
+    open: async page => { await go(page, '/settings/cancellation'); },
+    spoil: async page => {
+      await page.getByRole('button', { name: '+ Add a step' }).click();
+      await page.locator('[id^=csDays]').last().fill('-5');
+      await page.locator('[id^=csPct]').last().fill('150');
+    },
+    says: ['A whole number from 0 to 730.', 'A percentage from 0 to 100.'],
+  },
+  {
     name: 'Automations', save: 'Save', first: field('auHours'),
     open: async page => { await go(page, '/settings/automations'); },
     spoil: async page => { await page.locator('#auHours').fill('99'); await page.locator('#auDays').fill('20'); },

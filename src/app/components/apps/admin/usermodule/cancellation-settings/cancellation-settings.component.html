@@ -5,17 +5,17 @@
   @if (loading) {
     <div class="ui-skeleton" style="height: 220px; border-radius: var(--r-lg);"></div>
   } @else if (failed) {
-    <div class="ui-card"><app-empty-state icon="search" title="The cancellation policy could not be loaded" text="Nothing is shown, so an empty policy cannot be saved over it by mistake."><button type="button" class="ui-btn" (click)="load()">Try again</button></app-empty-state></div>
+    <div class="ui-card"><app-empty-state tone="error" title="The cancellation policy could not be loaded" [text]="failed"><button type="button" class="ui-btn" (click)="load()">Try again</button></app-empty-state></div>
   } @else {
-    <div class="ui-card ui-set">
+    <div class="ui-card ui-set" [formGroup]="form">
       <div class="ui-set-sec">
         <div class="ui-set-aside">
           <h2>Steps</h2>
           <p>Each step says: cancelled at least this many days before the event, this share is kept. Cancelling later than every step keeps everything.</p>
           <p>The amount is worked out on what the booking is worth (its invoices, or its accepted quote), and whoever cancels can choose a different amount for one booking; both are recorded. With no steps, they say how much to keep each time.</p>
         </div>
-        <div class="ui-set-body">
-          @if (!rows.length) {
+        <div class="ui-set-body" formArrayName="steps">
+          @if (!steps.length) {
             <div class="cs-empty">
               <p><b>No policy yet.</b> Whoever cancels a booking decides how much is kept each time.</p>
               <button type="button" class="ui-btn" (click)="useSuggested()">Start from 90 days: 10%, 30 days: 50%, less: 100%</button>
@@ -24,21 +24,24 @@
             <div class="cs-cols" aria-hidden="true"><span>At least … days before</span><span>Share kept (%)</span><span></span></div>
           }
 
-          @for (row of rows; track $index; let i = $index) {
-            <div class="cs-row">
+          @for (step of steps.controls; track step; let i = $index) {
+            <div class="cs-row" [formGroupName]="i">
               <div class="ui-field">
                 <label class="cs-lbl" [for]="'csDays' + i">At least … days before</label>
-                <input [id]="'csDays' + i" class="ui-input" type="number" min="0" max="730" [(ngModel)]="row.daysBefore">
+                <input [id]="'csDays' + i" class="ui-input" type="number" min="0" max="730" formControlName="daysBefore" aria-required="true">
+                @if (wrong(step.get('daysBefore'))) { <span class="ui-err">{{ daysError(step) }}</span> }
               </div>
               <div class="ui-field">
                 <label class="cs-lbl" [for]="'csPct' + i">Share kept (%)</label>
-                <input [id]="'csPct' + i" class="ui-input" type="number" min="0" max="100" [(ngModel)]="row.chargePercent">
+                <input [id]="'csPct' + i" class="ui-input" type="number" min="0" max="100" step="any" formControlName="chargePercent" aria-required="true">
+                @if (wrong(step.get('chargePercent'))) { <span class="ui-err">{{ step.get('chargePercent')!.hasError('required') ? 'Enter the share kept.' : 'A percentage from 0 to 100.' }}</span> }
               </div>
               <button type="button" class="ui-btn ui-btn-ghost cs-remove" (click)="remove(i)" [attr.aria-label]="'Remove step ' + (i + 1)">Remove</button>
             </div>
           }
 
-          <div><button type="button" class="ui-btn" (click)="add()">+ Add a step</button></div>
+          @if (steps.length < maxSteps) { <div><button type="button" class="ui-btn" (click)="add()">+ Add a step</button></div> }
+          @else { <p class="ui-help">A policy has at most {{ maxSteps }} steps.</p> }
         </div>
       </div>
 

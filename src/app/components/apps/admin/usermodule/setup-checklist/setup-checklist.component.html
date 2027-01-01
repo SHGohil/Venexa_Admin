@@ -80,6 +80,7 @@
               </label>
             }
           </div>
+          @if (changedMeanwhile) { <p class="ui-note sc-line" role="status">{{ changedMeanwhile }}</p> }
           @if (moduleError) { <p class="ui-err sc-err" role="alert">{{ moduleError }}</p> }
         </section>
       </aside>

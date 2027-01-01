@@ -3,7 +3,7 @@
   p { margin: 0; color: var(--text-2); font-size: .875rem; } b { color: var(--text); }
   .ui-btn { white-space: normal; text-align: left; max-width: 100%; height: auto; min-height: var(--control-h, 40px); }
 }
-.cs-cols, .cs-row { display: grid; grid-template-columns: minmax(0, 12rem) minmax(0, 12rem) auto; gap: var(--space-3, .75rem); align-items: center; }
+.cs-cols, .cs-row { display: grid; grid-template-columns: minmax(0, 12rem) minmax(0, 12rem) auto; gap: var(--space-3, .75rem); align-items: start; }
 .cs-cols { font: 600 .75rem/1.2 var(--font-body, inherit); color: var(--text-2); margin-bottom: calc(-1 * var(--space-2, .5rem)); }
 .cs-row .ui-field { margin: 0; }
 .cs-lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }   // the column headings show it
@@ -17,6 +17,6 @@
 @media (max-width: 600px) {
   .cs-cols { display: none; }
   .cs-lbl { position: static; width: auto; height: auto; overflow: visible; clip: auto; }
-  .cs-row { grid-template-columns: 1fr 1fr; align-items: end; padding-bottom: var(--space-3, .75rem); border-bottom: 1px solid var(--border-subtle, var(--border)); }
+  .cs-row { grid-template-columns: 1fr 1fr; padding-bottom: var(--space-3, .75rem); border-bottom: 1px solid var(--border-subtle, var(--border)); }
   .cs-remove { grid-column: 1 / -1; }
 }

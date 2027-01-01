@@ -4,10 +4,11 @@ import * as FileSaver from 'file-saver';
 import { XlsxSheet, xlsxBlob } from 'src/app/shared/utils/xlsx-writer';
 import { InsightFilters, InsightReport, InsightStat, InsightsService } from 'src/app/shared/services/insights.service';
 import { formatValue } from 'src/app/shared/utils/format';
-import { Observable, Subject, catchError, forkJoin, map, of, switchMap } from 'rxjs';
+import { EMPTY, Observable, Subject, catchError, forkJoin, map, of, switchMap } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Change, change, pctText } from '../../dashboard/dashboard.models';
 import { isRefused, pageError } from 'src/app/shared/utils/page-error';
+import { ListAddress } from 'src/app/shared/utils/list-address';
 
 type Tab = 'sources' | 'team' | 'types' | 'lost' | 'venues';
 /** G-39: what the period is compared with. */
@@ -17,7 +18,7 @@ type SortKey = 'name' | 'enquiries' | 'confirmed' | 'lost' | 'conversionPercent'
 
 function iso(date: Date): string {
   const pad = (n: number) => String(n).padStart(2, '0');
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+  return `${String(date.getFullYear()).padStart(4, '0')}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
 /**
@@ -56,6 +57,8 @@ export class InsightsComponent implements OnInit {
   venueId: number | null = null;
   executive = '';
   private readonly defaults = { from: this.from, to: this.to };
+  /** What is shown stays in the address, for Back, a reload and a shared link (INS-02, 1 Jan 2027). */
+  private readonly address = new ListAddress();
 
   filters: InsightFilters = { venues: [], executives: [] };
   report: InsightReport | null = null;
@@ -82,21 +85,51 @@ export class InsightsComponent implements OnInit {
   }
 
   ngOnInit(): void {
-    this.loadFilters();
-    this.load();
+    this.from = this.address.day('from') || this.from;
+    this.to = this.address.day('to') || this.to;
+    this.venueId = Number(this.address.text('venue')) || null;
+    this.executive = this.address.text('executive');
+    this.compare = this.compareChoices.find(c => c.id === this.address.text('compare'))?.id ?? this.compare;
+    this.tab = this.tabs.find(t => t.id === this.address.text('tab'))?.id ?? this.tab;
+    this.start();
   }
 
-  private loadFilters(): void {
-    this.api.filters().subscribe({ next: f => { this.filters = f; this.cdr.markForCheck(); }, error: () => {} });
+  /**
+   * The halls and people to filter by, and the report. A hall or person named in the address waits for these lists: the report's
+   * header needs the hall's name, and one that is not in them (no longer used, or not this person's to see) is left out.
+   */
+  private start(): void {
+    const named = !!this.venueId || !!this.executive;
+    this.api.filters().subscribe({
+      next: f => {
+        this.filters = f;
+        if (named) {
+          if (!f.venues.some(v => v.venueId === this.venueId)) { this.venueId = null; }
+          if (!f.executives.includes(this.executive)) { this.executive = ''; }
+          this.load();
+        }
+        this.cdr.markForCheck();
+      },
+      error: () => { if (named) { this.load(); } },
+    });
+    if (named) { this.loading = true; this.error = null; } else { this.load(); }
   }
 
-  /** The period was refused (over 366 days): only other dates help, so there is no Try again. */
+  /** Everything that says which report this is; the usual choices stay out of the address. */
+  private remember(): void {
+    const usual = this.from === this.defaults.from && this.to === this.defaults.to;
+    this.address.remember({
+      from: usual ? null : this.from, to: usual ? null : this.to, venue: this.venueId, executive: this.executive,
+      compare: this.compare === 'previous' ? null : this.compare, tab: this.tab === 'sources' ? null : this.tab,
+    });
+  }
+
+  /** The dates were refused (one is missing, over 366 days): only other dates help, so there is no Try again. */
   refused = false;
 
   /** Try again after a failed load: the halls and people to filter by too, if they did not arrive either. */
   retry(): void {
-    if (!this.filters.venues.length) { this.loadFilters(); }
-    this.load();
+    if (this.filters.venues.length) { this.load(); } else { this.start(); }
   }
 
   // ---- G-39: the same report for an earlier stretch, to compare with ---------------------------------------------------------
@@ -120,15 +153,33 @@ export class InsightsComponent implements OnInit {
   get compareLabel(): string { return this.compare === 'lastYear' ? 'vs same period last year' : 'vs the period before'; }
 
   /** The change of one figure against the earlier stretch, or null when not comparing. */
-  readonly pctText = pctText;
-
   delta(now: number, pick: (r: InsightReport) => number): Change | null {
     return this.before ? change(now, pick(this.before)) : null;
   }
 
+  /** A change in words. The arrow beside it shows the direction, so there is no sign: "▼ -67.6 pts" read as a mistake (INS-05). */
+  changeText(c: Change, points = false): string {
+    return points && c.dir !== 'flat' ? `${Math.abs(c.diff).toLocaleString('en-IN', { maximumFractionDigits: 1 })} pts` : pctText(c);
+  }
+
+  /** Why these dates cannot be asked for, or null. A date box takes a year of five digits, which the API cannot read. */
+  private get wrongDays(): string | null {
+    if (!this.from || !this.to) { return 'Choose the first and last day.'; }
+    return this.from.length > 10 || this.to.length > 10 ? 'Choose a period of up to 366 days that is not so far ahead.' : null;
+  }
+
   load(): void {
+    this.error = this.wrongDays;
+    if (this.error) {
+      // It asked all the same, and showed the framework's "The value '' is invalid." (INS-03, 1 Jan 2027). An answer on its way is
+      // for the days before, not for these.
+      this.reportRequests$.next(EMPTY);
+      this.refused = true;
+      this.loading = false;
+      return;
+    }
     this.loading = true;
-    this.error = null;
+    this.remember();
     const venue = this.venueId ? Number(this.venueId) : null;
     const earlier = this.comparePeriod;
     const labels = { venue: this.venueId ? this.venueName : 'All venues', executive: this.executive || 'Everyone' };
@@ -185,23 +236,30 @@ export class InsightsComponent implements OnInit {
   /** Quick periods for the date boxes. */
   range(kind: Preset): void {
     const r = this.rangeFor(kind);
+    this.pressed = kind;
     this.from = r.from;
     this.to = r.to;
     this.load();
   }
 
-  /** The quick period the dates match, if any (shown pressed). */
+  private pressed: Preset | null = null;
+
+  /** The quick period the dates match, if any (shown pressed): the one pressed last where two are the same days, as in January. */
   get activePreset(): Preset | null {
-    return this.presets.find(p => { const r = this.rangeFor(p.id); return r.from === this.from && r.to === this.to; })?.id ?? null;
+    const fits = (kind: Preset) => { const r = this.rangeFor(kind); return r.from === this.from && r.to === this.to; };
+    return this.pressed && fits(this.pressed) ? this.pressed : this.presets.find(p => fits(p.id))?.id ?? null;
   }
 
-  get filtered(): boolean { return !!this.venueId || !!this.executive || this.from !== this.defaults.from || this.to !== this.defaults.to; }
+  get filtered(): boolean {
+    return !!this.venueId || !!this.executive || this.compare !== 'previous' || this.from !== this.defaults.from || this.to !== this.defaults.to;
+  }
 
   reset(): void {
     this.from = this.defaults.from;
     this.to = this.defaults.to;
     this.venueId = null;
     this.executive = '';
+    this.compare = 'previous';
     this.load();
   }
 
@@ -242,7 +300,7 @@ export class InsightsComponent implements OnInit {
     return this.sortKey === key ? (this.sortDir === 'asc' ? 'ascending' : 'descending') : null;
   }
 
-  selectTab(tab: Tab): void { this.tab = tab; this.resort(); }
+  selectTab(tab: Tab): void { this.tab = tab; this.resort(); this.remember(); }
 
   private resort(): void {
     const r = this.report;

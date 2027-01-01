@@ -180,6 +180,7 @@ export class EditeventComponent implements OnInit {
       this.calendar.editRule(e.eventsId).pipe(catchError((error: HttpErrorResponse) => of(error?.status === 404 ? EditeventComponent.cannotSee : null))).subscribe(rule => {
         this.rule = rule;
         this.lockIfReadOnly();
+        this.lockExecutive();
         this.cdr.markForCheck();
       });
     }
@@ -241,6 +242,23 @@ export class EditeventComponent implements OnInit {
   /** A booking that cannot be changed here shows its fields locked: they could be typed in, and Save then did nothing. */
   private lockIfReadOnly(): void {
     if (this.readOnly) { this.form.disable({ emitEvent: false }); }
+  }
+
+  /**
+   * An approval never changes the executive (the API leaves it out), so someone whose edits wait for approval cannot ask for it
+   * here: the reviewer approved Priya to Karan and the booking kept Priya (CHG-01, 1 Jan 2027).
+   */
+  private lockExecutive(): void {
+    if (!this.needsApproval) return;
+    const executive = this.form.controls.personName;
+    executive.setValue(this.event?.personName ?? '', { emitEvent: false });   // the rule arrives after the form opens
+    executive.disable({ emitEvent: false });
+  }
+
+  get executiveHelp(): string {
+    return this.perm.has('events.assign')
+      ? 'This cannot be sent for approval. To change it, use Change owner above.'
+      : 'This cannot be sent for approval. To change it, ask someone who can change the owner of a booking.';
   }
 
   /** The save will be filed for approval rather than applied. */

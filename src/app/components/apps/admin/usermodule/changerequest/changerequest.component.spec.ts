@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import Swal, { SweetAlertResult } from 'sweetalert2';
 import { ChangerequestService } from 'src/app/shared/services/changerequest.service';
 import { LeadSourcesService } from 'src/app/shared/services/lead-sources.service';
@@ -14,12 +14,16 @@ import { ChangerequestComponent } from './changerequest.component';
 describe('ChangerequestComponent (approvals)', () => {
   let service: jasmine.SpyObj<ChangerequestService>;
   let component: ChangerequestComponent;
+  let dismissAll: jasmine.Spy;
   const request = { eventChangeRequestId: 7, eventsId: 3, kind: 'Edit', eventType: null };
   const answer = (isConfirmed: boolean, value?: string) => spyOn(Swal, 'fire').and.returnValue(Promise.resolve({ isConfirmed, value } as SweetAlertResult));
   const settle = () => new Promise(resolve => setTimeout(resolve));
+  /** The screen's own first load is done and not counted, so what follows is the reload alone. */
+  const opened = async () => { await settle(); service.getchangerequest.calls.reset(); service.getRecentlyDecided.calls.reset(); };
   const sent = () => service.postChagereq.calls.mostRecent().args[1];
 
   beforeEach(() => {
+    dismissAll = jasmine.createSpy('dismissAll');
     service = jasmine.createSpyObj<ChangerequestService>('ChangerequestService', ['getchangerequest', 'getRecentlyDecided', 'postChagereq']);
     service.getchangerequest.and.returnValue(of({ pending: [] }));
     service.getRecentlyDecided.and.returnValue(of({
@@ -32,8 +36,8 @@ describe('ChangerequestComponent (approvals)', () => {
     TestBed.configureTestingModule({
       providers: [
         { provide: ChangerequestService, useValue: service },
-        { provide: ModalService, useValue: { open: () => null, dismissAll: () => {} } },
-        { provide: ReportsService, useValue: {} },
+        { provide: ModalService, useValue: { open: () => null, dismissAll } },
+        { provide: ReportsService, useValue: { getEventdetails: () => of({ personName: 'Priya Shah' }) } },
         { provide: ToastService, useValue: { success: () => {} } },
         { provide: PermissionService, useValue: { has: () => false } },
         { provide: LeadSourcesService, useValue: {} },
@@ -80,6 +84,54 @@ describe('ChangerequestComponent (approvals)', () => {
     expect(component.removes(removing, 'budget')).toBeTrue();
     expect(component.removes(removing, 'guestCount')).toBeFalse();
     expect(component.removes(request, 'budget')).toBeFalse();
+  });
+
+  // CHG-02: the request someone else had decided stayed in the list as waiting.
+  for (const [decision, what] of [[1, 'approve'], [2, 'decline']] as const) {
+    it(`a refused ${what} loads both lists again, and closes the dialog of a request no longer waiting`, async () => {
+      await opened();
+      answer(true);
+      component.onviewdeails(request, null);
+      service.postChagereq.and.returnValue(throwError(() => ({ status: 409, error: 'This change request has already been decided.' })));
+      component.post(decision, request);
+      await settle();
+      expect(service.getchangerequest).toHaveBeenCalledTimes(1);
+      expect(service.getRecentlyDecided).toHaveBeenCalledTimes(1);
+      expect(dismissAll).toHaveBeenCalledTimes(1);
+      expect(component.deciding).toBeFalse();
+    });
+  }
+
+  it('keeps the dialog open when the refused request is still waiting, such as on a clash', async () => {
+    await opened();
+    answer(true);
+    service.getchangerequest.and.returnValue(of({ pending: [request] }));
+    component.onviewdeails(request, null);
+    service.postChagereq.and.returnValue(throwError(() => ({ status: 409, error: 'The hall is already booked.' })));
+    component.post(1, request);
+    await settle();
+    expect(component.changerequestdata).toEqual([request]);
+    expect(dismissAll).not.toHaveBeenCalled();
+  });
+
+  it('does not load again when the server could not be reached', async () => {
+    await opened();
+    answer(true);
+    service.postChagereq.and.returnValue(throwError(() => ({ status: 0 })));
+    component.post(1, request);
+    await settle();
+    expect(service.getchangerequest).not.toHaveBeenCalled();
+  });
+
+  // CHG-01: approving never changes the executive, so an older request naming another one says so.
+  it('knows a request that names another executive than the booking has', () => {
+    component.viewdails = { personName: 'Priya Shah' };
+    component.changedetails = { ...request, personName: 'Karan Malhotra' };
+    expect(component.namesOtherExecutive).toBeTrue();
+    component.changedetails = { ...request, personName: 'Priya Shah ' };
+    expect(component.namesOtherExecutive).toBeFalse();
+    component.changedetails = { ...request, personName: null };
+    expect(component.namesOtherExecutive).toBeFalse();
   });
 
   it('an approval never carries a decline reason', () => {

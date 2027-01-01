@@ -28,9 +28,12 @@
 
     <div class="ui-field">
       <label for="ee-personName">Attending sales executive <span class="ui-req" aria-hidden="true">*</span></label>
-      <input id="ee-personName" class="ui-input" formControlName="personName" type="text" maxlength="200">
+      <input id="ee-personName" class="ui-input" formControlName="personName" type="text" maxlength="200" [attr.aria-describedby]="needsApproval && !readOnly ? 'ee-personName-help' : null">
       @if (form.controls.personName.invalid && form.controls.personName.touched) {
         <span class="ui-err">Attending sales executive is required.</span>
+      }
+      @if (needsApproval && !readOnly) {
+        <span class="ui-help" id="ee-personName-help">{{ executiveHelp }}</span>
       }
     </div>
 

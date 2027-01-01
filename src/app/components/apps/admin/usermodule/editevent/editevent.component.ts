@@ -16,7 +16,7 @@ import { DIALOG_DATA } from '@angular/cdk/dialog';
 import { ModalRef } from 'src/app/shared/services/modal.service';
 import { apiErrorText, apiRefusalText } from 'src/app/shared/utils/api-error';
 import { goToFirstMistake } from 'src/app/shared/utils/first-mistake';
-import { notBefore, recheck } from 'src/app/shared/validators/related-fields';
+import { notBefore, notBlank, recheck, wholeNumber } from 'src/app/shared/validators/related-fields';
 
 /** How a save ended: applied to the booking, or sent for someone to approve. */
 export type EventSaveResult = 'updated' | 'requested' | 'moved';
@@ -47,8 +47,8 @@ export class EditeventComponent implements OnInit {
   @Output() cancelled = new EventEmitter<void>();
 
   form = new FormGroup({
-    personName: new FormControl('', Validators.required),
-    guestName: new FormControl('', Validators.required),
+    personName: new FormControl('', notBlank),
+    guestName: new FormControl('', notBlank),
     phonenumber: new FormControl('', [Validators.required, Validators.minLength(7), Validators.maxLength(15)]),   // 7: the API's rule, and New Enquiry's
     eventDate: new FormControl('', Validators.required),
     eventEndDate: new FormControl('', notBefore('eventDate')),
@@ -57,7 +57,7 @@ export class EditeventComponent implements OnInit {
     venueIds: new FormControl<number[]>([], Validators.required),
     eventTimeIds: new FormControl<number[]>([], Validators.required),
     eventFoodtypeId: new FormControl<string | null>(null),
-    guestCount: new FormControl(''),
+    guestCount: new FormControl('', wholeNumber),
     budget: new FormControl(''),
     leadSourceId: new FormControl(''),
     lostReasonId: new FormControl(''),

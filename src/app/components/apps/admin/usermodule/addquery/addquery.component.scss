@@ -212,7 +212,8 @@
   border-radius: 0;
   box-shadow: none;
 }
-.aq-missing { margin: 0 auto 0 0; align-self: center; flex: 1 1 16rem; }
+.aq-missing, .aq-removed { margin: 0 auto 0 0; align-self: center; flex: 1 1 16rem; }
+.aq-removed { color: var(--text); font-size: 0.8125rem; }
 
 // ---- narrower screens: one column, the free-halls panel straight after "When and where" ----------------------------------
 @media (max-width: 1100px) {
@@ -248,7 +249,7 @@
     padding: var(--space-3, 0.75rem) var(--space-4, 1rem);
     .ui-btn { flex: 1 1 0; }
     // the message above, Cancel and Save side by side under the thumb
-    .aq-missing { flex-basis: 100%; order: -1; font-size: 0.8125rem; }
+    .aq-missing, .aq-removed { flex-basis: 100%; order: -1; font-size: 0.8125rem; }
   }
 }
 

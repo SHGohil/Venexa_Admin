@@ -117,7 +117,7 @@ test.describe('the calendar views', () => {
     await page.locator('td.cal-cell').nth(day - 1).click();
     const start = page.getByRole('link', { name: /^New enquiry on / });
     await expect(start).toBeVisible();
-    const slotCheck = page.waitForRequest(r => r.url().includes('/EventTimes/available'), { timeout: 20_000 }).catch(() => null);
+    const slotCheck = page.waitForRequest(r => r.url().includes('/EventTimes/booked'), { timeout: 20_000 }).catch(() => null);
     await start.click();
     const want = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
     await expect(page.locator('#eventDate')).toHaveValue(want);

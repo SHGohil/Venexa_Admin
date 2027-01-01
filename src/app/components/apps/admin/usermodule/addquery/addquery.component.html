@@ -50,8 +50,8 @@
 
         <div class="ui-field">
           <label for="guestName">Guest name <span class="ui-req" aria-hidden="true">*</span></label>
-          <input id="guestName" class="ui-input" formControlName="guestName" type="text" autocomplete="off">
-          @if (form.controls.guestName.invalid && form.controls.guestName.touched && form.controls.guestName.errors.required) {
+          <input id="guestName" class="ui-input" formControlName="guestName" type="text" maxlength="200" autocomplete="off">
+          @if (wrong(form.controls.guestName)) {
             <span class="ui-err">Guest name is required.</span>
           }
         </div>
@@ -74,8 +74,8 @@
         <div class="ui-formgrid aq-grid">
           <div class="ui-field">
             <label for="personName">Attending sales executive <span class="ui-req" aria-hidden="true">*</span></label>
-            <input id="personName" class="ui-input" formControlName="personName" type="text">
-            @if (form.controls.personName.invalid && form.controls.personName.touched && form.controls.personName.errors.required) {
+            <input id="personName" class="ui-input" formControlName="personName" type="text" maxlength="200">
+            @if (wrong(form.controls.personName)) {
               <span class="ui-err">Attending sales executive is required.</span>
             }
           </div>
@@ -110,15 +110,15 @@
 
         <div class="ui-field">
           <label for="eventEndDate">Last day</label>
-          <input class="ui-input" formControlName="eventEndDate" type="date" id="eventEndDate" [min]="form.controls.eventDate.value">
+          <input class="ui-input" formControlName="eventEndDate" type="date" id="eventEndDate" [min]="form.controls.eventDate.value" (change)="onLastDayChange()">
           <span class="ui-help">Leave empty for a one-day event.</span>
         </div>
 
         @if (datePassed) {
-          <p class="ui-note ui-warn aq-wide aq-past" role="status">{{ form.controls.eventDate.value | date:'dd MMM yyyy' }} has already passed. Please check the date and the year. If you are entering an old booking, you can still save it.</p>
+          <p class="ui-note ui-warn aq-wide aq-tell aq-past" role="status">{{ form.controls.eventDate.value | date:'dd MMM yyyy' }} has already passed. Please check the date and the year. If you are entering an old booking, you can still save it.</p>
         }
 
-        <!-- Date, then venue, then the slots free there (T38): the slots depend on both. -->
+        <!-- Date, then venue, then the slots free there (T38): the slots depend on both. One list of slots for every hall chosen (ENQ-01). -->
         <div class="ui-field aq-wide">
           <label for="venueIds">Venue <span class="ui-req" aria-hidden="true">*</span></label>
           <div class="aq-venue">
@@ -141,7 +141,7 @@
           <ng-select id="eventTimeIds" ariaLabel="Time of event" formControlName="eventTimeIds" [items]="timedata"
             bindLabel="eventTimeName" bindValue="eventTimeId"
             [multiple]="true" placeholder="Select" (change)="onSelectTime($event)"></ng-select>
-          @if (slotsNote) { <span class="ui-help" role="status">{{ slotsNote }}</span> }
+          <span class="ui-help" role="status">{{ slotsNote }}</span>
         </div>
 
         <div class="ui-field">
@@ -153,6 +153,9 @@
             }
           </select>
         </div>
+
+        @if (removedNote) { <p class="ui-note ui-warn aq-wide aq-tell" role="alert">{{ removedNote }}</p> }
+        <p class="ui-note aq-wide aq-tell" id="aq-same-times"><strong>The chosen times apply to every selected hall.</strong> For different times in different halls, save a separate enquiry for each hall.</p>
       </div>
     </section>
 
@@ -160,11 +163,11 @@
     <aside class="aq-side" aria-label="Availability and summary">
       <section class="ui-card aq-avail" aria-labelledby="aq-h-avail">
         <p class="aq-kicker" id="aq-h-avail">Availability</p>
-        @if (!form.controls.eventDate.value) {
+        @if (availState === 'idle') {
           <p class="aq-avail-hint">Pick a date to see which halls are free that day.</p>
         } @else {
-          <p class="aq-avail-date">{{ form.controls.eventDate.value | date:'EEEE, dd MMM yyyy' }}
-            @if (form.controls.eventEndDate.value && form.controls.eventEndDate.value !== form.controls.eventDate.value) { <span class="ui-help"> · first day shown</span> }
+          <p class="aq-avail-date">
+            @if (severalDays) { {{ days?.first | date:'dd MMM yyyy' }} to {{ days?.last | date:'dd MMM yyyy' }} } @else { {{ days?.first | date:'EEEE, dd MMM yyyy' }} }
             @if (availState === 'ready' && availability.length) { <span class="ui-help"> · {{ availability.length }} {{ availability.length === 1 ? 'hall' : 'halls, scroll for more' }}</span> }
           </p>
           @if (availState === 'loading') {
@@ -172,7 +175,7 @@
               @for (i of [1,2,3,4]; track i) { <span class="ui-skeleton aq-avail-skel"></span> }
             </div>
           } @else if (availState === 'error') {
-            <p class="ui-err aq-avail-hint" role="alert">Could not check which halls are free. Look at the Calendar before promising this date.</p>
+            <p class="ui-err aq-avail-hint" role="alert">{{ availReason || 'Could not check which halls are free. Look at the Calendar before promising this date.' }}</p>
           } @else {
             <div class="aq-avail-rows">
               @for (row of availability; track row.venueId) {
@@ -180,14 +183,15 @@
                   <span class="aq-avail-venue">{{ row.venueName }}</span>
                   <span class="aq-avail-slots">
                     @for (s of row.slots; track s.id) {
-                      @if (s.free === false) {
-                        <button type="button" class="aq-slot aq-slot-taken" disabled [attr.aria-label]="s.name + ' at ' + row.venueName + ', booked'">{{ s.name }}</button>
+                      @if (s.booked.length) {
+                        <button type="button" class="aq-slot aq-slot-taken" disabled [attr.aria-label]="s.name + ' at ' + row.venueName + ', booked' + (severalDays ? ' on ' + dayList(s.booked) : '')">{{ s.name }}</button>
                       } @else {
                         <button type="button" class="aq-slot" [class.aq-slot-on]="isPicked(row.venueId, s.id)" [attr.aria-pressed]="isPicked(row.venueId, s.id)"
-                          [attr.aria-label]="s.name + ' at ' + row.venueName + (s.free ? ', free' : '')" (click)="pickSlot(row.venueId, s.id)">{{ s.name }}</button>
+                          [attr.aria-label]="s.name + ' at ' + row.venueName + ', free'" (click)="pickSlot(row.venueId, s.id)">{{ s.name }}</button>
                       }
                     }
                   </span>
+                  @if (bookedDays(row); as on) { <span class="ui-help">{{ on }}</span> }
                 </div>
               }
             </div>
@@ -199,10 +203,10 @@
       <section class="ui-card aq-summary" aria-labelledby="aq-h-sum">
         <p class="aq-kicker" id="aq-h-sum">This enquiry</p>
         <dl class="aq-sum">
-          <div><dt>Guest</dt><dd>{{ form.controls.guestName.value || '—' }}@if (form.controls.phonenumber.value) { <span class="ui-help"> · {{ form.controls.phonenumber.value }}</span> }</dd></div>
+          <div><dt>Guest</dt><dd>{{ form.controls.guestName.value?.trim() || '—' }}@if (form.controls.phonenumber.value) { <span class="ui-help"> · {{ form.controls.phonenumber.value }}</span> }</dd></div>
           <div><dt>When</dt><dd>{{ form.controls.eventDate.value ? (form.controls.eventDate.value | date:'dd MMM yyyy') : '—' }}@if (form.controls.eventEndDate.value && form.controls.eventEndDate.value !== form.controls.eventDate.value) { to {{ form.controls.eventEndDate.value | date:'dd MMM yyyy' }} }</dd></div>
           <div><dt>Where</dt><dd>{{ pickedVenueNames || '—' }}</dd></div>
-          <div><dt>Slot</dt><dd>{{ pickedSlotNames || '—' }}</dd></div>
+          <div><dt>Slot</dt><dd>{{ pickedSlotNames || '—' }}@if (pickedSlotNames && selectedVenueIds.length > 1) { <span class="ui-help"> · at every hall above</span> }</dd></div>
           <div><dt>Handled by</dt><dd>{{ ownerLabel || '—' }}</dd></div>
         </dl>
         @if (stillNeeded.length) {
@@ -231,8 +235,8 @@
             <div class="ui-field">
               <label for="guestCount">Expected guests</label>
               <input id="guestCount" class="ui-input" formControlName="guestCount" type="number" min="1" max="100000" inputmode="numeric">
-              @if (form.controls.guestCount.invalid && form.controls.guestCount.touched) {
-                <span class="ui-err">Enter a number of guests, 1 or more.</span>
+              @if (wrong(form.controls.guestCount)) {
+                <span class="ui-err">Enter a whole number of guests, 1 or more.</span>
               }
             </div>
 
@@ -258,6 +262,7 @@
               <div class="ui-field">
                 <label for="followUpDate">Follow up on</label>
                 <input id="followUpDate" class="ui-input" formControlName="followUpDate" type="date" [min]="todayIso">
+                @if (wrong(form.controls.followUpDate)) { <span class="ui-err">Choose today or a later day.</span> }
               </div>
 
               <div class="ui-field">
@@ -277,7 +282,8 @@
 
             <div class="ui-field aq-wide">
               <label for="comment">Comment</label>
-              <textarea id="comment" class="ui-textarea" formControlName="comment" rows="3" placeholder="Anything the team should know before calling back"></textarea>
+              <textarea id="comment" class="ui-textarea" formControlName="comment" rows="3" maxlength="4000" placeholder="Anything the team should know before calling back"></textarea>
+              <span class="ui-help">{{ (form.controls.comment.value || '').length | number }} / 4,000 characters@if (form.controls.comment.value?.length >= 4000) {. The comment is full: anything after this is left out.}</span>
             </div>
           </div>
         </div>
@@ -288,7 +294,8 @@
       <button type="button" class="ui-btn" (click)="onclickcancel()">Cancel</button>
       <!-- Locked while saving: a double click used to create the same enquiry twice. -->
       @if (missingNote) { <p class="ui-err aq-missing" role="alert">{{ missingNote }}</p> }
-      <button type="button" class="ui-btn ui-btn-primary" [disabled]="saving" (click)="post(form.value)">{{ saving ? 'Saving…' : 'Save enquiry' }}</button>
+      @else if (removedNote) { <p class="aq-removed">{{ removedNote }}</p> }
+      <button type="button" class="ui-btn ui-btn-primary" [disabled]="saving || saveWaits" (click)="post(form.value)">{{ saving || saveWaits ? 'Saving…' : 'Save enquiry' }}</button>
     </footer>
   </form>
 </div>

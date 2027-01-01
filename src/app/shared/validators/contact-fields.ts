@@ -13,6 +13,18 @@ export function usablePhone(control: AbstractControl): { phone: true } | null {
   return digits.length >= 7 && digits.length <= 15 ? null : { phone: true };
 }
 
+/** The venue's own phone: as above without letters, and two numbers may stand there, with a comma, semicolon or slash between (BUS-01, 1 Jan 2027). */
+export function usablePhones(control: AbstractControl): { phone: true } | null {
+  const text = String(control.value ?? '');
+  return !text.trim() || text.split(/[,;/]/).every(one => /^[\d\s+().-]+$/.test(one) && !usablePhone({ value: one } as AbstractControl)) ? null : { phone: true };
+}
+
+/** An Indian PIN code: 6 digits, not starting with 0; a space between them does not matter (the API takes it out). */
+export function pinCode(control: AbstractControl): { pin: true } | null {
+  const text = String(control.value ?? '').replace(/\s/g, '');
+  return !text || /^[1-9]\d{5}$/.test(text) ? null : { pin: true };
+}
+
 /** An address that can be sent to: Validators.email takes "a@b", which has no dot after the @ (EmailSender.IsValidAddress). */
 export function usableEmail(control: AbstractControl): { email: true } | null {
   const text = String(control.value ?? '').trim();

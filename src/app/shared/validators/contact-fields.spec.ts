@@ -1,5 +1,5 @@
 import { FormControl } from '@angular/forms';
-import { usableEmail, usablePhone } from './contact-fields';
+import { pinCode, usableEmail, usablePhone, usablePhones } from './contact-fields';
 
 describe('contact fields', () => {
   const phone = (value: string | null) => usablePhone(new FormControl(value)) === null;
@@ -13,6 +13,18 @@ describe('contact fields', () => {
 
   it('refuses one with too few or too many digits, or none', () => {
     for (const value of ['55502', 'abc', '123456', '1234567890123456']) { expect(phone(value)).withContext(value).toBeFalse(); }
+  });
+
+  it('takes one or two numbers for the venue, and no letters (BUS-01)', () => {
+    const phones = (value: string) => usablePhones(new FormControl(value)) === null;
+    for (const value of ['', '5550100000', '040-2345678 / +91 98111 11111', '9811111111, 9822222222']) { expect(phones(value)).withContext(value).toBeTrue(); }
+    for (const value of ['abc xyz', '9811111111 Asha', '12345', '9811111111,', '9811111111, 12']) { expect(phones(value)).withContext(value).toBeFalse(); }
+  });
+
+  it('takes a PIN code of 6 digits', () => {
+    const pin = (value: string) => pinCode(new FormControl(value)) === null;
+    for (const value of ['', '500032', '500 032']) { expect(pin(value)).withContext(value).toBeTrue(); }
+    for (const value of ['abc', '12', '050032', '5000321']) { expect(pin(value)).withContext(value).toBeFalse(); }
   });
 
   it('takes an e-mail address that can be sent to, and no other', () => {

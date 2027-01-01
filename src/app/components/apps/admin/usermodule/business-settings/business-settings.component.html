@@ -54,9 +54,10 @@
         <div class="ui-set-body">
           <div class="ui-formgrid">
             <div class="ui-field">
-              <label for="bsLegal">Legal name</label>
+              <label for="bsLegal">Legal name <span class="ui-req" aria-hidden="true">*</span></label>
               <input id="bsLegal" class="ui-input" formControlName="legalName" maxlength="200" autocomplete="organization">
-              <span class="ui-help">As registered for GST.</span>
+              @if (wrong(form.controls.legalName)) { <span class="ui-err">{{ form.value.eInvoice ? 'E-invoicing needs the legal name.' : 'Enter the legal name or the trade name.' }}</span> }
+              <span class="ui-help">As registered for GST. Invoices need it; for quotes a trade name alone is enough.</span>
             </div>
             <div class="ui-field">
               <label for="bsTrade">Trade name</label>
@@ -66,6 +67,7 @@
             <div class="ui-field">
               <label for="bsAddr1">Address</label>
               <input id="bsAddr1" class="ui-input" formControlName="addressLine1" maxlength="200" autocomplete="address-line1">
+              @if (wrong(form.controls.addressLine1)) { <span class="ui-err">E-invoicing needs the address.</span> }
             </div>
             <div class="ui-field">
               <label for="bsAddr2">Address (line 2)</label>
@@ -74,10 +76,12 @@
             <div class="ui-field">
               <label for="bsCity">City</label>
               <input id="bsCity" class="ui-input" formControlName="city" maxlength="100" autocomplete="address-level2">
+              @if (wrong(form.controls.city)) { <span class="ui-err">E-invoicing needs the city.</span> }
             </div>
             <div class="ui-field">
-              <label for="bsPin">Pincode</label>
+              <label for="bsPin">PIN code</label>
               <input id="bsPin" class="ui-input" formControlName="pincode" maxlength="10" inputmode="numeric" autocomplete="postal-code">
+              @if (wrong(form.controls.pincode)) { <span class="ui-err">{{ form.controls.pincode.hasError('pin') ? 'A PIN code has 6 digits, like 500032.' : 'E-invoicing needs the PIN code.' }}</span> }
             </div>
           </div>
         </div>
@@ -93,11 +97,12 @@
             <div class="ui-field">
               <label for="bsPhone">Phone</label>
               <input id="bsPhone" class="ui-input" formControlName="phone" maxlength="40" inputmode="tel" autocomplete="tel">
+              @if (wrong(form.controls.phone)) { <span class="ui-err">A phone number has 7 to 15 digits and no letters. Put a comma between two numbers.</span> }
             </div>
             <div class="ui-field">
               <label for="bsEmail">Email</label>
               <input id="bsEmail" class="ui-input" formControlName="email" type="email" maxlength="200" autocomplete="email">
-              @if (form.controls.email.invalid && form.controls.email.touched) { <span class="ui-err">Enter a valid email address.</span> }
+              @if (wrong(form.controls.email)) { <span class="ui-err">Enter a valid email address.</span> }
             </div>
           </div>
         </div>
@@ -116,17 +121,17 @@
                 <option value="">Choose a state</option>
                 @for (s of states; track s.code) { <option [value]="s.code">{{ s.name }} ({{ s.code }})</option> }
               </select>
-              @if (wrong(form.controls.stateCode)) { <span class="ui-err">Choose the state.</span> }
+              @if (wrong(form.controls.stateCode)) { <span class="ui-err">{{ form.controls.stateCode.hasError('stateOfGstin') ? 'The GST number starts with ' + form.controls.stateCode.getError('stateOfGstin') + ': it is of another state.' : 'Choose the state.' }}</span> }
             </div>
             <div class="ui-field">
               <label for="bsGstin">GST number (GSTIN)</label>
               <input id="bsGstin" class="ui-input bs-upper" formControlName="gstin" maxlength="15" placeholder="36ABCDE1234F1Z5" autocomplete="off">
-              @if (form.controls.gstin.invalid) { <span class="ui-err">15 characters, like 36ABCDE1234F1Z5.</span> }
+              @if (wrong(form.controls.gstin)) { <span class="ui-err">{{ gstinError }}</span> }
             </div>
             <div class="ui-field">
               <label for="bsPan">PAN</label>
               <input id="bsPan" class="ui-input bs-upper" formControlName="pan" maxlength="10" placeholder="ABCDE1234F" autocomplete="off">
-              @if (form.controls.pan.invalid) { <span class="ui-err">10 characters, like ABCDE1234F.</span> }
+              @if (wrong(form.controls.pan)) { <span class="ui-err">{{ form.controls.pan.hasError('panOfGstin') ? 'Not the PAN in the GST number (its characters 3 to 12).' : '10 characters, like ABCDE1234F.' }}</span> }
             </div>
           </div>
         </div>
@@ -156,7 +161,7 @@
               <div class="ui-field">
                 <label for="bsRvPrefix">Refund voucher prefix</label>
                 <input id="bsRvPrefix" class="ui-input bs-upper" formControlName="refundVoucherPrefix" maxlength="10">
-                @if (form.controls.refundVoucherPrefix.invalid) { <span class="ui-err">Letters and digits only, up to 10.</span> }
+                @if (wrong(form.controls.refundVoucherPrefix)) { <span class="ui-err">{{ prefixError('refundVoucherPrefix') }}</span> }
               </div>
             }
           </div>
@@ -199,19 +204,19 @@
             <div class="ui-field">
               <label for="bsQPrefix">Quote number prefix</label>
               <input id="bsQPrefix" class="ui-input bs-upper" formControlName="quotePrefix" maxlength="10" aria-describedby="bsNext-quote">
-              @if (wrong(form.controls.quotePrefix)) { <span class="ui-err">Letters and digits only, up to 10.</span> }
+              @if (wrong(form.controls.quotePrefix)) { <span class="ui-err">{{ prefixError('quotePrefix') }}</span> }
               @if (next) { <span class="ui-help ui-tabular" id="bsNext-quote">Next quote: <b>{{ documentNumber(form.value.quotePrefix || '', next.financialYear, next.quote) }}</b></span> }
             </div>
             <div class="ui-field">
               <label for="bsIPrefix">Invoice number prefix</label>
               <input id="bsIPrefix" class="ui-input bs-upper" formControlName="invoicePrefix" maxlength="10" aria-describedby="bsNext-invoice">
-              @if (wrong(form.controls.invoicePrefix)) { <span class="ui-err">Letters and digits only, up to 10.</span> }
+              @if (wrong(form.controls.invoicePrefix)) { <span class="ui-err">{{ prefixError('invoicePrefix') }}</span> }
               @if (next) { <span class="ui-help ui-tabular" id="bsNext-invoice">Next invoice: <b>{{ documentNumber(form.value.invoicePrefix || '', next.financialYear, next.invoice) }}</b></span> }
             </div>
             <div class="ui-field">
               <label for="bsRPrefix">Receipt number prefix</label>
               <input id="bsRPrefix" class="ui-input bs-upper" formControlName="receiptPrefix" maxlength="10" aria-describedby="bsNext-receipt">
-              @if (wrong(form.controls.receiptPrefix)) { <span class="ui-err">Letters and digits only, up to 10.</span> }
+              @if (wrong(form.controls.receiptPrefix)) { <span class="ui-err">{{ prefixError('receiptPrefix') }}</span> }
               @if (next) { <span class="ui-help ui-tabular" id="bsNext-receipt">Next receipt: <b>{{ documentNumber(form.value.receiptPrefix || '', next.financialYear, next.receipt) }}</b></span> }
             </div>
           </div>

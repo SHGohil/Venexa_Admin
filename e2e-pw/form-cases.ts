@@ -193,15 +193,18 @@ export const PAGES: FormCase[] = [
     says: ['Enter a valid email address.'],
   },
   {
-    name: 'Business profile', save: 'Save', first: field('bsState'),
+    name: 'Business profile', save: 'Save', first: field('bsPin'),
     open: async page => { await go(page, '/settings/business'); },
     spoil: async page => {
       await page.locator('#bsState').selectOption('');
       for (const id of ['bsQPrefix', 'bsIPrefix', 'bsRPrefix']) await page.locator(`#${id}`).fill('A-1');
       await page.locator('#bsValid').fill('0');
       await page.locator('#bsHold').fill('31');
+      await page.locator('#bsPin').fill('abc');
+      await page.locator('#bsPhone').fill('abc xyz');
+      await page.locator('#bsPan').fill('ZZZZZ9999Z');
     },
-    says: ['Choose the state.', 'Letters and digits only, up to 10.', 'Letters and digits only, up to 10.', 'Letters and digits only, up to 10.', 'Enter 1 to 365 days.', 'Enter 1 to 30 days.'],
+    says: ['A PIN code has 6 digits, like 500032.', 'A phone number has 7 to 15 digits and no letters. Put a comma between two numbers.', 'Choose the state.', 'Not the PAN in the GST number (its characters 3 to 12).', 'Letters and digits only, up to 10.', 'Letters and digits only, up to 10.', 'Letters and digits only, up to 10.', 'Enter 1 to 365 days.', 'Enter 1 to 30 days.'],
   },
   {
     name: 'Automations', save: 'Save', first: field('auHours'),

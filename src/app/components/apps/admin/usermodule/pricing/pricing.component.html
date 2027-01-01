@@ -206,7 +206,7 @@
                   @if (wrong(line.get('quantity'))) { <span class="ui-err">Above 0.</span> }</div></td>
                 <td data-label="Per guest"><input type="checkbox" formControlName="perGuest" [attr.aria-label]="'Per guest, line ' + (i + 1)"></td>
                 <td data-label="Price"><div class="pr-cell"><input class="ui-input pr-med" type="number" min="0" step="0.01" formControlName="unitPrice" [attr.aria-label]="'Price of line ' + (i + 1)" aria-required="true">
-                  @if (wrong(line.get('unitPrice'))) { <span class="ui-err">0 or more.</span> }</div></td>
+                  @if (wrong(line.get('unitPrice'))) { <span class="ui-err">{{ line.get('unitPrice').hasError('max') ? 'At most 10,00,00,000.' : '0 or more.' }}</span> }</div></td>
                 <td data-label="Disc %"><div class="pr-cell"><input class="ui-input pr-small" type="number" min="0" max="100" step="any" formControlName="discountPercent" [attr.aria-label]="'Discount of line ' + (i + 1)">
                   @if (wrong(line.get('discountPercent'))) { <span class="ui-err">0 to 100.</span> }</div></td>
                 <td data-label="GST">

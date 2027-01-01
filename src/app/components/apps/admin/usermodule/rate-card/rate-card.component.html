@@ -60,14 +60,14 @@
   <div class="ui-modal-body">
     <form [formGroup]="form" class="ui-formgrid">
       <div class="ui-field rc-wide">
-        <label for="rcName">Name <span class="rc-req">*</span></label>
-        <input id="rcName" class="ui-input" formControlName="name" maxlength="200" placeholder="For example: Main hall rent">
-        @if (form.controls.name.invalid && form.controls.name.touched) { <span class="ui-err">A name is required.</span> }
+        <label for="rcName">Name <span class="ui-req" aria-hidden="true">*</span></label>
+        <input id="rcName" class="ui-input" formControlName="name" maxlength="200" aria-required="true" placeholder="For example: Main hall rent">
+        @if (wrong(form.controls.name)) { <span class="ui-err">A name is required.</span> }
       </div>
       <div class="ui-field">
         <label for="rcCategory">Category</label>
         <input id="rcCategory" class="ui-input" formControlName="category" maxlength="100" list="rcCategories" placeholder="Hall, Food, Decor…">
-        <datalist id="rcCategories"><option value="Hall"></option><option value="Food"></option><option value="Decor"></option><option value="Service"></option></datalist>
+        <datalist id="rcCategories">@for (c of categories; track c) { <option [value]="c"></option> }</datalist>
       </div>
       <div class="ui-field">
         <label for="rcUnit">Price is per</label>
@@ -76,12 +76,12 @@
         </select>
       </div>
       <div class="ui-field">
-        <label for="rcPrice">Price (₹) <span class="rc-req">*</span></label>
-        <input id="rcPrice" class="ui-input" formControlName="unitPrice" type="number" min="0" step="0.01">
-        @if (form.controls.unitPrice.invalid && form.controls.unitPrice.touched) { <span class="ui-err">Enter 0 or more.</span> }
+        <label for="rcPrice">Price (₹) <span class="ui-req" aria-hidden="true">*</span></label>
+        <input id="rcPrice" class="ui-input" formControlName="unitPrice" type="number" min="0" step="0.01" aria-required="true">
+        @if (wrong(form.controls.unitPrice)) { <span class="ui-err">{{ form.controls.unitPrice.hasError('required') ? 'Enter the price. Type 0 if it is free of charge.' : form.controls.unitPrice.hasError('max') ? 'The highest price allowed is 10,00,00,000.' : 'Enter 0 or more.' }}</span> }
       </div>
       <div class="ui-field">
-        <label for="rcGst">GST rate <span class="rc-req">*</span></label>
+        <label for="rcGst">GST rate <span class="ui-req" aria-hidden="true">*</span></label>
         <select id="rcGst" class="ui-select" formControlName="gstRate">
           @for (r of gstRates; track r) { <option [ngValue]="r">{{ r }}%</option> }
         </select>

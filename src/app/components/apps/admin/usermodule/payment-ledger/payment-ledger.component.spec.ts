@@ -10,6 +10,7 @@ import { ModalService } from 'src/app/shared/services/modal.service';
 import { PermissionService } from 'src/app/shared/services/permission.service';
 import { PortalService } from 'src/app/shared/services/portal.service';
 import { ToastService } from 'src/app/shared/services/toast.service';
+import { localDay } from 'src/app/shared/utils/local-day';
 import { newRequestId } from 'src/app/shared/utils/request-id';
 import { PaymentLedgerComponent } from './payment-ledger.component';
 
@@ -106,6 +107,39 @@ describe('PaymentLedgerComponent recording a payment', () => {
     c.tds.setValue(false);
     expect(wrong()).toEqual(['amount']);
     backend.expectNone(r => r.method === 'POST');
+  });
+
+  // PAY-01 (1 Jan 2027): a payment dated 2002 was saved without a question, and a saved payment cannot be edited.
+  it('refuses a day of long ago, and asks once about one that may be wrong', async () => {
+    jasmine.clock().install().mockDate(new Date(2027, 0, 20, 12));
+    try {
+      const asked = (Swal.fire as jasmine.Spy).and.returnValues(Promise.resolve({ isConfirmed: false }), Promise.resolve({ isConfirmed: true }));
+      component.ledger = { balance: 5000, payments: [], plan: [], bookedOn: '2027-01-10T00:00:00' } as any;
+      component.openRecord({});
+      fill();
+      component.form.patchValue({ receivedOn: '2002-12-26' });
+      component.saveRecord();
+      expect(component.wrong(component.form.controls.receivedOn)).toBeTrue();
+      expect(asked).not.toHaveBeenCalled();
+
+      component.form.patchValue({ receivedOn: '2027-01-09' });
+      component.saveRecord();
+      await Promise.resolve();
+      expect(asked).toHaveBeenCalledTimes(1);
+      backend.expectNone(r => r.method === 'POST');   // "Change the date"
+
+      component.saveRecord();
+      await Promise.resolve();
+      const sent = backend.expectOne(r => r.method === 'POST');
+      expect(sent.request.body.receivedOn).toBe('2027-01-09');
+      sent.flush(null, { status: 0, statusText: 'Unknown Error' });
+      asked.calls.reset();
+      save().flush(null, { status: 0, statusText: 'Unknown Error' });   // the same day is not asked about twice
+      expect(asked.calls.allArgs().map(([o]) => o.icon)).toEqual(['error']);
+
+      component.form.patchValue({ receivedOn: '2027-01-10' });   // the day it was made
+      save();
+    } finally { jasmine.clock().uninstall(); }
   });
 
   it('sends the same requestId when Save is pressed again after a failed attempt', () => {

@@ -31,6 +31,9 @@ import { rupees, sumRupees } from 'src/app/shared/utils/format';
 import { pageError } from 'src/app/shared/utils/page-error';
 import { isWrong, notZero, onlyWhen, recheck } from 'src/app/shared/validators/related-fields';
 import { goToFirstMistake } from 'src/app/shared/utils/first-mistake';
+import { localDay } from 'src/app/shared/utils/local-day';
+import { firstMoneyDay, receivedDay, receivedDayDoubt } from 'src/app/shared/utils/payment-day';
+import { putCursor } from 'src/app/shared/utils/put-cursor';
 
 /** TDS applies to a payment received with the box ticked. */
 const takesTds = (v: { kind?: string | null; tds?: boolean | null }): boolean => v.kind === 'Payment' && !!v.tds;
@@ -83,7 +86,7 @@ export class PaymentLedgerComponent implements OnInit {
     kind: ['Payment' as PaymentKind, Validators.required],
     // 0 is allowed only with TDS (a TDS-only entry)
     amount: [null as number | null, [Validators.required, Validators.min(0), onlyWhen(v => !takesTds(v), notZero)]],
-    receivedOn: [''],
+    receivedOn: ['', receivedDay],
     paymentModeId: [null as number | null, Validators.required],
     invoiceId: [null as number | null],
     reference: ['', Validators.maxLength(100)],
@@ -246,8 +249,16 @@ export class PaymentLedgerComponent implements OnInit {
 
   // ---- record -----------------------------------------------------------------------------------
 
+  /** The days the date box offers: two years back, up to today. */
+  get firstDay(): string { return firstMoneyDay(); }
+  get today(): string { return localDay(); }
+
+  /** The early day the person has said is right, so a Save that failed does not ask again. */
+  private sureOf = '';
+
   openRecord(dialog, kind: PaymentKind = 'Payment'): void {
     this.recordRequest.renew();   // a new entry: a new key
+    this.sureOf = '';
     this.form.reset({
       kind, amount: kind === 'Payment' && this.ledger && this.ledger.balance > 0 ? this.ledger.balance : null,
       receivedOn: '', paymentModeId: null, invoiceId: null, reference: '', notes: '',
@@ -318,6 +329,24 @@ export class PaymentLedgerComponent implements OnInit {
       goToFirstMistake();
       return;
     }
+    // An early day is mostly a year typed wrongly, which cannot be edited afterwards (PAY-01).
+    const day = this.form.value.receivedOn ?? '', doubt = receivedDayDoubt(day, this.ledger?.bookedOn);
+    if (doubt && day !== this.sureOf) {
+      Swal.fire({
+        icon: 'question', title: 'Is this the right date?', text: `${doubt} A saved entry cannot be edited, only reversed.`,
+        showCancelButton: true, confirmButtonText: 'Yes, save it', cancelButtonText: 'Change the date', returnFocus: false,
+        didClose: () => { if (!this.saving) { putCursor('#plDate'); } },
+      }).then(answer => {
+        if (!answer.isConfirmed) { return; }
+        this.sureOf = day;
+        this.sendRecord();
+      });
+      return;
+    }
+    this.sendRecord();
+  }
+
+  private sendRecord(): void {
     const v = this.form.getRawValue();
     const section = this.withTds ? this.tdsSections[v.tdsSection ?? -1] : undefined;
     const tds = this.withTds ? Number(v.tdsAmount) || 0 : 0;

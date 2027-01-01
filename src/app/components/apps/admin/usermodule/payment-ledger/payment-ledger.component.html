@@ -225,7 +225,8 @@
       </div>
       <div class="ui-field">
         <label for="plDate">Date received</label>
-        <input id="plDate" class="ui-input" formControlName="receivedOn" type="date">
+        <input id="plDate" class="ui-input" formControlName="receivedOn" type="date" [min]="firstDay" [max]="today">
+        @if (wrong(form.controls.receivedOn)) { <span class="ui-err">{{ form.controls.receivedOn.errors?.['day'] }}</span> }
         <span class="ui-help">Leave empty for today.</span>
       </div>
       <div class="ui-field">

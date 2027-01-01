@@ -98,6 +98,8 @@ export interface EventLedger {
   taxableShare?: number | null;
   /** The booking's version (base64), sent back when the booking is moved from this page so a stale move is refused. */
   rowVersion?: string | null;
+  /** The day the booking was made (India); null for an old booking without one. */
+  bookedOn?: string | null;
 }
 
 export interface OutstandingRow {

@@ -239,17 +239,14 @@ export class OperationsEventComponent implements OnInit, HasUnsavedChanges {
 
   // ---- run of show ----------------------------------------------------------------------------------
 
-  /** It ends before it starts: after midnight (OPS-02). */
+  /** It ends before it starts: that is the next day, whatever the hour (OPS-02, the owner's answer). */
   nextDay(r: RunRow): boolean { return !!r.startTime && !!r.endTime && r.endTime < r.startTime; }
 
   runWrong(r: RunRow, field: 'startTime' | 'endTime' | 'title'): string | null {
     if (!this.checked.has(r)) { return null; }
     if (field === 'startTime') { return r.startTime ? null : 'Enter the start time.'; }
     if (field === 'title') { return r.title.trim() ? null : 'Enter what happens.'; }
-    if (!r.startTime || !r.endTime) { return null; }
-    if (r.endTime === r.startTime) { return 'It must end after it starts.'; }
-    const minutes = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
-    return this.nextDay(r) && minutes(r.endTime) + 24 * 60 - minutes(r.startTime) > 12 * 60 ? 'This ends before it starts.' : null;   // the API's rule
+    return r.startTime && r.endTime === r.startTime ? 'It must end after it starts.' : null;
   }
 
   addRun(): void {

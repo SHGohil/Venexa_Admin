@@ -145,6 +145,31 @@ describe('PaymentLedgerComponent recording a payment', () => {
     refund.flush('Refused for a reason.', { status: 400, statusText: 'Bad Request' });
   });
 
+  // CAN-01 (1 Jan 2027), the owner's answer: a refund above what is left of a cancelled booking's refund is warned about, then allowed.
+  it('asks why more than the refund due is given back, by hand and online', () => {
+    component.ledger = { balance: -200, payments: [], plan: [], cancellationRefund: { due: 18200, refunded: 18000, left: 200 } } as any;
+    component.openRecord({}, 'Refund');
+    component.form.patchValue({ amount: 200, paymentModeId: 1 });
+    expect(component.form.valid).toBeTrue();
+    component.form.patchValue({ amount: 1200 });
+    component.saveRecord();
+    backend.expectNone(r => r.method === 'POST');
+    expect(component.wrong(component.form.controls.aboveDueReason)).toBeTrue();
+    component.form.patchValue({ aboveDueReason: ' Goodwill ' });
+    const sent = save();
+    expect(sent.request.body.aboveDueReason).toBe('Goodwill');
+    sent.flush('Stop here.', { status: 400, statusText: 'Bad Request' });
+
+    component.form.patchValue({ kind: 'Payment' });   // only for a refund
+    expect(component.form.controls.aboveDueReason.valid).toBeTrue();
+
+    component.openGatewayRefund({ paymentId: 7, kind: 'Payment', amount: 20000, status: 'Recorded' } as any, {});
+    component.refundForm.patchValue({ amount: 201 });
+    expect(component.refundForm.valid).toBeFalse();
+    component.refundForm.patchValue({ amount: 200 });
+    expect(component.refundForm.valid).toBeTrue();
+  });
+
   // TDS: the customer deducts the rate on the value before GST and pays the rest, so the suggestion is worked back from what arrived.
   describe('with TDS deducted', () => {
     const sections = [{ code: '194C', label: '194C 2%', rate: 2 }, { code: 'Other', label: 'Other', rate: null }];

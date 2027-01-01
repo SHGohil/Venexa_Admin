@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit, ViewChild, inject } from '@angular/core';
 import { FormArray, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { BillingService, InvoiceRow } from 'src/app/shared/services/billing.service';
@@ -29,7 +29,8 @@ import { ClientPage } from 'src/app/shared/components/pager/pager.component';
 import { apiErrorText } from 'src/app/shared/utils/api-error';
 import { rupees, sumRupees } from 'src/app/shared/utils/format';
 import { pageError } from 'src/app/shared/utils/page-error';
-import { isWrong, notZero, onlyWhen, recheck } from 'src/app/shared/validators/related-fields';
+import { CancelBookingComponent } from '../cancel-booking/cancel-booking.component';
+import { isWrong, notBlank, notZero, onlyWhen, recheck } from 'src/app/shared/validators/related-fields';
 import { goToFirstMistake } from 'src/app/shared/utils/first-mistake';
 
 /** TDS applies to a payment received with the box ticked. */
@@ -93,6 +94,7 @@ export class PaymentLedgerComponent implements OnInit {
     tdsSection: [null as number | null, onlyWhen(takesTds, Validators.required)],
     tdsAmount: [null as number | null, onlyWhen(takesTds, Validators.required, Validators.min(0), notZero)],
     tdsTan: ['', Validators.pattern(/^$|^[A-Za-z]{4}\d{5}[A-Za-z]$/)],
+    aboveDueReason: ['', onlyWhen(v => this.aboveDue(v), notBlank)],
   });
 
   /** The payment whose TDS certificate (Form 16A) is being entered. */
@@ -113,12 +115,15 @@ export class PaymentLedgerComponent implements OnInit {
   readonly refundForm = this.fb.group({
     amount: [null as number | null, [Validators.required, Validators.min(0.01)]],
     notes: ['', Validators.maxLength(500)],
+    aboveDueReason: ['', onlyWhen(v => this.onlineAboveDue(v.amount), notBlank)],
   });
   readonly refundRequest = new RequestId();
 
   ngOnInit(): void {
     this.eventId = Number(this.route.snapshot.paramMap.get('id'));
     recheck(this.form, ['kind', 'tds'], ['amount', 'tdsSection', 'tdsAmount']);
+    recheck(this.form, ['kind', 'amount'], ['aboveDueReason']);
+    recheck(this.refundForm, ['amount'], ['aboveDueReason']);
     this.loadAll();
   }
 
@@ -147,6 +152,26 @@ export class PaymentLedgerComponent implements OnInit {
   onCancelled(): void {
     this.load();
     this.loadLinks();
+  }
+
+  /** The Cancelled card: it says what is left of the refund, so it follows the entries beside it (CAN-01, CAN-02). */
+  @ViewChild(CancelBookingComponent) private cancelCard?: CancelBookingComponent;
+
+  // ---- refund of a cancelled booking (the answer to CAN-01, 1 Jan 2027: warn, then allow with a reason) ---------------------------
+
+  /** A refund of more than is left of a cancelled booking's refund due. */
+  aboveDue(v: { kind?: string | null; amount?: number | null }): boolean {
+    const refund = this.ledger?.cancellationRefund;
+    return !!refund && v.kind === 'Refund' && Number(v.amount) > refund.left;
+  }
+
+  onlineAboveDue(amount: number | null): boolean {
+    return this.refundRow?.kind === 'Payment' && this.aboveDue({ kind: 'Refund', amount });
+  }
+
+  get refundSoFar(): string {
+    const r = this.ledger!.cancellationRefund!;
+    return `This booking was cancelled. Refund due ${rupees(r.due)}, already refunded ${rupees(r.refunded)}, left ${rupees(r.left)}.`;
   }
 
   private loadLinks(): void {
@@ -206,7 +231,7 @@ export class PaymentLedgerComponent implements OnInit {
 
   private load(): void {
     this.payments.ledger(this.eventId, true).subscribe({
-      next: ledger => { this.ledger = ledger; this.failed = ''; this.loading = false; this.cdr.markForCheck(); },
+      next: ledger => { this.ledger = ledger; this.failed = ''; this.loading = false; this.cancelCard?.refresh(); this.cdr.markForCheck(); },
       error: e => {
         this.loading = false;
         // A refresh after a save that failed once replaced the whole page with "could not be opened" (review N-FE-16 to N-FE-29):
@@ -251,7 +276,7 @@ export class PaymentLedgerComponent implements OnInit {
     this.form.reset({
       kind, amount: kind === 'Payment' && this.ledger && this.ledger.balance > 0 ? this.ledger.balance : null,
       receivedOn: '', paymentModeId: null, invoiceId: null, reference: '', notes: '',
-      tds: false, tdsSection: null, tdsAmount: null, tdsTan: '',
+      tds: false, tdsSection: null, tdsAmount: null, tdsTan: '', aboveDueReason: '',
     });
     this.modal.open(dialog, { size: 'md', watchInputs: true });
   }
@@ -331,6 +356,7 @@ export class PaymentLedgerComponent implements OnInit {
       tdsSection: section?.code ?? null,
       tdsRate: section?.rate ?? null,
       tdsDeductorTan: this.withTds ? (v.tdsTan ?? '').trim().toUpperCase() || null : null,
+      aboveDueReason: this.aboveDue(v) ? (v.aboveDueReason ?? '').trim() : null,
     }).subscribe({
       next: row => {
         this.recordRequest.renew();
@@ -365,7 +391,7 @@ export class PaymentLedgerComponent implements OnInit {
   openGatewayRefund(row: PaymentRow, dialog: any): void {
     this.refundRow = row;
     this.refundRequest.renew();
-    this.refundForm.reset({ amount: this.gatewayLeft(row) || null, notes: '' });
+    this.refundForm.reset({ amount: this.gatewayLeft(row) || null, notes: '', aboveDueReason: '' });
     this.modal.open(dialog, { size: 'md', watchInputs: true });
   }
 
@@ -380,6 +406,7 @@ export class PaymentLedgerComponent implements OnInit {
     this.saving = true;
     this.payments.gatewayRefund(this.refundRow.paymentId, {
       amount: Number(v.amount), notes: (v.notes ?? '').trim() || null,
+      aboveDueReason: this.onlineAboveDue(v.amount) ? (v.aboveDueReason ?? '').trim() : null,
       requestId: this.refundRequest.value,   // the same on a retry of this form, so a lost answer never sends the money twice
     }).subscribe({
       next: row => {

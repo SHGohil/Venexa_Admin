@@ -62,7 +62,7 @@ describe('auditSentence', () => {
     'event:11': ['event.deleted', 'event.cancelled', 'event.owner.changed', 'event.date_changed', 'event.move_requested', 'event.phone.updated',
       'changerequest.superseded', 'booking.autoconfirmed', 'booking.autoconfirm.blocked', 'booking.autoconfirm.failed', 'booking.anonymised',
       'assist.suggested', 'assist.decided', 'agreement.created', 'agreement.edited', 'agreement.sent', 'agreement.signed', 'agreement.voided',
-      'functionsheet.issued', 'document.emailed', 'finalcount.recorded', 'payment.payment', 'payment.deposit', 'payment.refund', 'payment.depositrefund',
+      'functionsheet.issued', 'document.emailed', 'finalcount.recorded', 'payment.payment', 'payment.deposit', 'payment.refund', 'payment.refund.above-due', 'payment.depositrefund',
       'payment.reversed', 'payment.plan.changed', 'payment.tds.certificate', 'payment.gateway-refund.requested', 'payment.gateway-refund.pending',
       'payment.gateway-refund.processed', 'payment.gateway-refund.failed', 'gateway.refund.after-reversal', 'portal.link.created', 'portal.link.sent',
       'portal.link.revoked', 'portal.payment.received', 'portal.confirmed', 'portal.confirm.blocked', 'portal.confirm.failed',

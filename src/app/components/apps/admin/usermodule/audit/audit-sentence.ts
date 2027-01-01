@@ -109,6 +109,7 @@ const PHRASES: Record<string, string> = {
   'payment.payment': 'recorded a payment on {}',
   'payment.deposit': 'recorded a security deposit on {}',
   'payment.refund': 'recorded a refund on {}',
+  'payment.refund.above-due': 'gave back more than the refund due on {}',
   'payment.depositrefund': 'recorded the return of the security deposit on {}',
   'payment.reversed': 'reversed a payment on {}',
   'payment.plan.changed': 'changed the payment plan of {}',

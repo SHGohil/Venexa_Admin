@@ -54,10 +54,15 @@ export class CancelBookingComponent implements OnInit {
     this.loadRecord();
   }
 
+  /** The booking's money changed on the page: what is left of the refund with it (CAN-01, CAN-02). */
+  refresh(): void {
+    if (this.record) { this.loadRecord(); }
+  }
+
   private loadRecord(): void {
     this.api.record(this.eventId).subscribe({
       next: r => { this.record = r; this.cdr.markForCheck(); },
-      error: () => { this.record = null; this.cdr.markForCheck(); },   // 404: not cancelled
+      error: () => this.cdr.markForCheck(),   // a card already on screen stays
     });
   }
 
@@ -99,7 +104,8 @@ export class CancelBookingComponent implements OnInit {
 
   /**
    * The share typed is not the one the figures on screen were worked out for. Confirming then cancelled with a refund nobody saw,
-   * and an online refund cannot be taken back (review UI-4, 10 Dec 2026), so the button waits for the new figures.
+   * and an online refund cannot be taken back (review UI-4, 10 Dec 2026), so Cancel asks for the new figures first, and the old
+   * ones are not shown meanwhile, nor for an empty box (CAN-04, 1 Jan 2027).
    */
   get stale(): boolean {
     return !!this.plan && (this.percent == null || Number(this.percent) !== Number(this.plan.chargePercent));
@@ -133,7 +139,7 @@ export class CancelBookingComponent implements OnInit {
           this.toast.success('Booking cancelled', `${rupees(r.refundedOnline)} sent back through the payment gateway; ${rupees(r.chargeAmount)} kept.`);
         } else {
           this.toast.success('Booking cancelled', r.refundDue > 0
-            ? `${rupees(r.refundDue)} ${r.refundPaymentId ? 'refunded' : 'to refund'}; ${rupees(r.chargeAmount)} kept.`
+            ? `${rupees(r.refundDue)} ${r.refundLeft > 0 ? 'to refund' : 'refunded'}; ${rupees(r.chargeAmount)} kept.`
             : `${rupees(r.chargeAmount)} kept.`);
         }
         // The booking is cancelled either way; what the gateway did not send back is still to be refunded.

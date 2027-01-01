@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { FormBuilder, Validators } from '@angular/forms';
-import { BillingService, GST_RATES, RateItem } from 'src/app/shared/services/billing.service';
+import { BillingService, GST_RATES, MAX_PRICE, RateItem, UNITS } from 'src/app/shared/services/billing.service';
 import { ModalService } from 'src/app/shared/services/modal.service';
 import { PermissionService } from 'src/app/shared/services/permission.service';
 import { ToastService } from 'src/app/shared/services/toast.service';
@@ -11,6 +11,7 @@ import { ClientPage } from 'src/app/shared/components/pager/pager.component';
 import { apiErrorText } from 'src/app/shared/utils/api-error';
 import { pageError } from 'src/app/shared/utils/page-error';
 import { goToFirstMistake } from 'src/app/shared/utils/first-mistake';
+import { isWrong, notBlank } from 'src/app/shared/validators/related-fields';
 @Component({
   selector: 'app-rate-card',
   templateUrl: './rate-card.component.html',
@@ -26,7 +27,11 @@ export class RateCardComponent implements OnInit {
   perm = inject(PermissionService);
 
   readonly gstRates = GST_RATES;
-  readonly units = ['event', 'slot', 'plate', 'hour', 'day', 'each'];
+  readonly wrong = isWrong;
+  /** The usual units, and the item's own when it is another one (RATE-06). */
+  units = UNITS;
+  /** The categories in use are suggested, so the same one is not written in other words (RATE-04). */
+  categories: string[] = [];
 
   items: RateItem[] = [];
   loading = true;
@@ -37,10 +42,10 @@ export class RateCardComponent implements OnInit {
 
   private readonly fb = inject(FormBuilder);
   readonly form = this.fb.group({
-    name: ['', [Validators.required, Validators.maxLength(200)]],
+    name: ['', [notBlank, Validators.maxLength(200)]],
     category: ['', Validators.maxLength(100)],
     unit: ['event', Validators.required],
-    unitPrice: [0, [Validators.required, Validators.min(0)]],
+    unitPrice: [null as number | null, [Validators.required, Validators.min(0), Validators.max(MAX_PRICE)]],   // empty at first: a forgotten price was saved as 0 (RATE-03)
     gstRate: [18, Validators.required],
     sacCode: ['', Validators.maxLength(20)],
     isActive: [true],
@@ -60,31 +65,41 @@ export class RateCardComponent implements OnInit {
 
   /** The items grouped by category, in the order they are shown. */
   get groups(): { name: string; items: RateItem[] }[] {
-    const byCategory = new Map<string, RateItem[]>();
+    const byCategory = new Map<string, { name: string; items: RateItem[] }>();
     for (const item of this.items) {
-      const key = item.category || 'Other';
-      byCategory.set(key, [...(byCategory.get(key) ?? []), item]);
+      const name = item.category || 'Other', key = name.toLowerCase();
+      const group = byCategory.get(key) ?? { name, items: [] };
+      group.items.push(item);
+      byCategory.set(key, group);
     }
-    return [...byCategory.entries()].map(([name, items]) => ({ name, items }));
+    return [...byCategory.values()];
   }
 
   load(): void {
     this.loading = true;
     this.loadFailed = '';
     this.billing.rateItems().subscribe({
-      next: items => { this.items = items; this.loading = false; this.cdr.markForCheck(); },
+      next: items => {
+        this.items = items;
+        const used = this.groups.filter(g => g.items.some(i => i.category)).map(g => g.name);
+        this.categories = used.length ? used : ['Hall', 'Food', 'Decor', 'Service'];
+        this.loading = false;
+        this.cdr.markForCheck();
+      },
       error: e => { this.loading = false; this.loadFailed = pageError(e); this.cdr.markForCheck(); },
     });
   }
 
   openNew(dialog): void {
     this.editing = null;
-    this.form.reset({ name: '', category: '', unit: 'event', unitPrice: 0, gstRate: 18, sacCode: '', isActive: true });
+    this.units = UNITS;
+    this.form.reset({ name: '', category: '', unit: 'event', unitPrice: null, gstRate: 18, sacCode: '', isActive: true });
     this.modal.open(dialog, { size: 'md', watchInputs: true });
   }
 
   openEdit(item: RateItem, dialog): void {
     this.editing = item;
+    this.units = UNITS.includes(item.unit) ? UNITS : [...UNITS, item.unit];
     this.form.reset({
       name: item.name, category: item.category ?? '', unit: item.unit, unitPrice: item.unitPrice,
       gstRate: item.gstRate, sacCode: item.sacCode ?? '', isActive: item.isActive,
@@ -119,12 +134,38 @@ export class RateCardComponent implements OnInit {
     });
   }
 
+  /** An item in a package stays (its line would go back to an old price); the seasonal prices that go with it are named (RATE-01). */
   remove(item: RateItem): void {
+    this.billing.rateItemUses(item.rateItemId).subscribe(uses => uses.packages.length ? this.offerToRetire(item, uses.packages) : this.askToDelete(item, uses.seasonalPrices));
+  }
+
+  private offerToRetire(item: RateItem, packages: string[]): void {
+    const used = `It is used in ${packages.length === 1 ? 'the package' : 'the packages'} ${quoted(packages)}.`;
+    Swal.fire({
+      icon: 'info',
+      titleText: `"${item.name}" cannot be deleted`,
+      text: item.isActive
+        ? `${used} You can stop offering it instead: it stays in the package but cannot be added to a quote on its own.`
+        : `${used} It is not offered on its own any more. To delete it, take it out of ${packages.length === 1 ? 'the package' : 'these packages'} first.`,
+      showCancelButton: item.isActive,
+      confirmButtonText: item.isActive ? 'Stop offering it' : 'OK',
+      focusCancel: item.isActive,
+    }).then(answer => {
+      if (!answer.isConfirmed || !item.isActive) { return; }
+      const { name, category, unit, unitPrice, gstRate, sacCode } = item;
+      this.billing.updateRateItem(item.rateItemId, { name, category, unit, unitPrice, gstRate, sacCode, isActive: false })
+        .subscribe({ next: () => { this.toast.success('Saved', 'The item is not offered any more.'); this.load(); } });
+    });
+  }
+
+  private askToDelete(item: RateItem, seasonal: string[]): void {
+    const also = seasonal.length ? `${seasonal.length === 1 ? 'The seasonal price' : 'The seasonal prices'} ${quoted(seasonal)} for this item will be deleted too. ` : '';
     Swal.fire({
       icon: 'warning',
       titleText: `Delete "${item.name}"?`,
-      text: 'Quotes already made keep their own copy. To stop offering it without deleting, untick Offered now instead.',
+      text: `${also}Quotes already made keep their own copy.${item.isActive ? ' To stop offering it without deleting, untick Offered now instead.' : ''}`,
       showCancelButton: true,
+      focusCancel: true,
       confirmButtonText: 'Delete',
       customClass: { confirmButton: 'ui-swal-danger' },   // destructive (Phase 08.1, I9)
     }).then(answer => {
@@ -134,3 +175,5 @@ export class RateCardComponent implements OnInit {
     });
   }
 }
+
+const quoted = (names: string[]): string => names.map(n => `"${n}"`).join(', ');

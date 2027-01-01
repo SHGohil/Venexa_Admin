@@ -6,6 +6,10 @@ import { skipGlobalErrorDialog } from '../interceptors/http-error.context';
 
 /** The GST slabs a line may use. */
 export const GST_RATES = [0, 0.25, 3, 5, 12, 18, 28];
+/** What a price can be for. An item with another unit (from the Excel import) keeps its own. */
+export const UNITS = ['event', 'slot', 'plate', 'guest', 'hour', 'day', 'each'];
+/** The highest price the API takes (Gst.MaxUnitPrice). */
+export const MAX_PRICE = 100000000;
 
 /** What a printed function sheet's or payment receipt's heading shows of the venue (GET Settings/letterhead). */
 export interface Letterhead {
@@ -347,6 +351,11 @@ export class BillingService {
 
   updateRateItem(id: number, body: RateItemWrite): Observable<void> {
     return this.http.post<void>(`${this.api}/RateItems/${id}`, body);
+  }
+
+  /** The packages and seasonal prices that use an item. */
+  rateItemUses(id: number): Observable<{ packages: string[]; seasonalPrices: string[] }> {
+    return this.http.get<{ packages: string[]; seasonalPrices: string[] }>(`${this.api}/RateItems/${id}/uses`);
   }
 
   deleteRateItem(id: number): Observable<void> {

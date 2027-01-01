@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { FormArray, FormBuilder, Validators } from '@angular/forms';
-import { BillingService, GST_RATES, RateItem } from 'src/app/shared/services/billing.service';
+import { BillingService, GST_RATES, MAX_PRICE, RateItem, UNITS } from 'src/app/shared/services/billing.service';
 import { ModalService } from 'src/app/shared/services/modal.service';
 import { PermissionService } from 'src/app/shared/services/permission.service';
 import { PriceRule, PricingService, SalesPackage, WEEKDAYS } from 'src/app/shared/services/pricing.service';
@@ -34,7 +34,7 @@ export class PricingComponent implements OnInit {
   pg = new ClientPage();
   readonly weekdays = WEEKDAYS;
   readonly gstRates = GST_RATES;
-  readonly units = ['event', 'slot', 'plate', 'hour', 'day', 'each'];
+  readonly units = UNITS;
 
   tab: 'seasons' | 'packages' = 'seasons';
   rules: PriceRule[] = [];
@@ -187,7 +187,7 @@ export class PricingComponent implements OnInit {
       unit: [line?.unit ?? 'event'],
       quantity: [line?.quantity ?? 1, [Validators.required, Validators.min(0.001)]],
       perGuest: [line?.perGuest ?? false],
-      unitPrice: [line?.unitPrice ?? 0, [Validators.required, Validators.min(0)]],
+      unitPrice: [line?.unitPrice ?? 0, [Validators.required, Validators.min(0), Validators.max(MAX_PRICE)]],
       discountPercent: [line?.discountPercent ?? 0, [Validators.min(0), Validators.max(100)]],
       gstRate: [line?.gstRate ?? 18, Validators.required],
     });

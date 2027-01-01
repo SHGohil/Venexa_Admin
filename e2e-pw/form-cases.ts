@@ -62,8 +62,7 @@ export const WINDOWS: FormCase[] = [
   {
     name: 'a rate card item', save: 'Save', first: field('rcName'),
     open: async page => { await go(page, '/settings/rate-card'); await press(page, '+ Add item'); },
-    spoil: async page => { await page.locator('#rcPrice').fill(''); },
-    says: ['A name is required.', 'Enter 0 or more.'],
+    says: ['A name is required.', 'Enter the price. Type 0 if it is free of charge.'],
   },
   {
     name: 'a seasonal price', save: 'Save', first: field('prName'),

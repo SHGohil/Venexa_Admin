@@ -26,6 +26,28 @@
   .ui-table.evc-table .evc-row-actions:empty { display: none; }
 }
 .evc-name { overflow-wrap: anywhere; }
+// beside the side menu of a laptop the card has about 570px, and Reverse was cut off (VEN-12, 1 Jan 2027): each row is then two lines,
+// the vendor or the payment first and the amounts with their buttons below. Measured on the card, not the window; a phone has its own rows.
+@media screen and (min-width: 701px) {
+  @container evc (max-width: 680px) {
+    .ui-table.evc-table, .ui-table.evc-table tbody { display: block; }
+    .ui-table.evc-table thead { display: none; }
+    .ui-table.evc-table tr {
+      display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: var(--space-2) var(--space-4); align-items: start;
+      padding: var(--space-3); border-top: 1px solid var(--border-subtle);
+    }
+    .ui-table.evc-table td:is(td, :first-child, :last-child) { display: block; width: auto; padding: 0; border: 0; text-align: left; }
+    .ui-table.evc-table td:first-child, .ui-table.evc-table td[colspan="4"] { grid-column: 1 / -1; }
+    .ui-table.evc-table td[data-label]:not(:first-child)::before {
+      content: attr(data-label); display: block; font: 600 .6875rem/1.3 var(--font-body); letter-spacing: .06em; text-transform: uppercase; color: var(--text-2);
+    }
+    .ui-table.evc-table tr.evc-payment { border-top: 0; padding-top: 0; }
+    .ui-table.evc-table tr.evc-payment td:first-child { grid-column: 1 / 3; }
+    .ui-table.evc-table tr.evc-payment .evc-v { overflow-wrap: anywhere; white-space: normal; }
+    .ui-table.evc-table td.evc-row-actions:last-child { align-self: end; text-align: right; }
+    .ui-table.evc-table td.evc-row-actions:empty { display: none; }
+  }
+}
 .evc-part { white-space: normal; }
 .evc-part > span { white-space: nowrap; }
 .evc-row-actions { white-space: nowrap; text-align: right; }

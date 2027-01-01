@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { map } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
 import { skipGlobalErrorDialog } from '../interceptors/http-error.context';
 
@@ -25,6 +26,8 @@ export interface VendorRow {
   owed: number;
   /** Advances (with their TDS) paid to the vendor and not yet counted against a bill. */
   advances: number;
+  /** Not linked with Aadhaar: TDS is then 20%, as with no PAN. */
+  panInoperative?: boolean;
 }
 
 export interface VendorWrite {
@@ -36,6 +39,7 @@ export interface VendorWrite {
   address?: string | null;
   gstin?: string | null;
   pan?: string | null;
+  panInoperative?: boolean;
   notes?: string | null;
   isActive?: boolean;
 }
@@ -89,13 +93,14 @@ export interface VendorBillRow {
   tds: number;
   due: number;
   payments: VendorPaymentRow[];
+  panInoperative?: boolean;
 }
 
 /** An event's income and vendor cost, both before GST. */
 export interface EventCosts {
   eventsId: number;
   revenue: number;
-  revenueBasis: 'Invoiced' | 'Quoted' | 'Not priced';
+  revenueBasis: 'Invoiced' | 'Quoted' | 'Not priced' | 'Lost';
   cost: number;
   margin: number;
   marginPercent: number | null;
@@ -155,6 +160,7 @@ export interface TdsPayableRow {
   paidOn: string;
   vendorName: string;
   pan: string | null;
+  panInoperative?: boolean;
   /** "Advance" for a payment with no bill yet. */
   billNumber: string;
   billTaxable: number | null;
@@ -184,8 +190,20 @@ export class VendorsService {
     return this.http.get<VendorOptions>(`${this.api}/options`, this.quiet);
   }
 
-  list(search = '', inactive = false): Observable<VendorRow[]> {
-    return this.http.get<VendorRow[]>(this.api, { params: { search, inactive }, ...this.quiet });
+  /** Every vendor in use, to choose from. */
+  list(): Observable<VendorRow[]> {
+    return this.http.get<VendorRow[]>(this.api, this.quiet);
+  }
+
+  /** One page of vendors by name, with the total from the API's X-Total-Count header. */
+  page(search: string, inactive: boolean, page: number, pageSize: number): Observable<{ items: VendorRow[]; total: number }> {
+    return this.http.get<VendorRow[]>(this.api, { params: { search, inactive, page, pageSize }, observe: 'response', ...this.quiet })
+      .pipe(map(res => ({ items: res.body ?? [], total: Number(res.headers.get('X-Total-Count') ?? 0) })));
+  }
+
+  /** The names of the other vendors that already have this GSTIN. */
+  sameGstin(gstin: string, except: number | null): Observable<string[]> {
+    return this.http.get<string[]>(`${this.api}/same-gstin`, { params: except === null ? { gstin } : { gstin, except }, ...this.quiet });
   }
 
   create(body: VendorWrite): Observable<VendorRow> {

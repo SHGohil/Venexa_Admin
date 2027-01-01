@@ -8,7 +8,7 @@ import { ReportsService } from 'src/app/shared/services/reports.service';
 import { TodaysqueryService } from 'src/app/shared/services/todaysquery.service';
 import { ToastService } from 'src/app/shared/services/toast.service';
 import * as FileSaver from 'file-saver';
-import { xlsxBlob } from 'src/app/shared/utils/xlsx-writer';
+import { XlsxCell, xlsxBlob } from 'src/app/shared/utils/xlsx-writer';
 import { PermissionService } from 'src/app/shared/services/permission.service';
 import { LeadSource, LeadSourcesService } from 'src/app/shared/services/lead-sources.service';
 import { LostReason, LostReasonsService } from 'src/app/shared/services/lost-reasons.service';
@@ -17,6 +17,7 @@ import { readStoredUser } from 'src/app/shared/services/auth-token';
 import { ListAddress } from 'src/app/shared/utils/list-address';
 import { pageError } from 'src/app/shared/utils/page-error';
 import { statusWord } from 'src/app/shared/utils/booking-status';
+import { phoneHas } from 'src/app/shared/utils/phone-match';
 @Component({
     selector: 'app-dailyreport',
     templateUrl: './dailyreport.component.html',
@@ -79,14 +80,21 @@ export class DailyreportComponent  implements OnInit {
   eventendtime: any;
   uniqueNames: string[];
   filtered_data: any[]=[];
-  /** True once a date-range search has run on this tab, so the empty message can say so. */
-  searched = false;
+  /** The list is the one of a date search, so the empty message can say so. */
+  get searched(): boolean { return !!this.appliedRange; }
   setActiveTab(tab: string) {
     this.activeTab = tab;
-    this.searched = false;
-    this.appliedRange = null;
     this.pg.reset();
     this.statusid = DailyreportComponent.statusOf(tab);
+    if (this.appliedRange) {
+      // A date search goes along to the new tab, as the other filters do: its dates stayed in the boxes while the list was no longer
+      // the one of those dates (REP-04). "Clear all" ends it.
+      this.startDate = this.appliedRange.from;
+      this.endDate = this.appliedRange.to;
+      this.searching = false;   // one still on its way for the tab left behind is dropped
+      this.filterData();
+      return;
+    }
     if (this.activeTab == "history") {
       this.fullhistory(this.statusid)
     } else {
@@ -101,8 +109,8 @@ export class DailyreportComponent  implements OnInit {
     return ({ all: 0, tentative: 1, confirmed: 2, history: 0 } as Record<string, number>)[tab] ?? 3;
   }
 
-  /** The date range of the search on screen, as it was sent (the date boxes may have been changed since). */
-  private appliedRange: { from: string; to: string } | null = null;
+  /** The date range of the search on screen, as it was sent (the date boxes may have been changed since); null without one. */
+  appliedRange: { from: string; to: string } | null = null;
 
   /**
    * The tab, filters, date search and page are kept in the address, so Back from a booking (or a reload, or a shared link) shows
@@ -137,6 +145,7 @@ export class DailyreportComponent  implements OnInit {
       this.statusid = DailyreportComponent.statusOf(tab);
       this.startDate = from;
       this.endDate = to;
+      this.pg.page = this.address.page;
       this.filterData();
     } else {
       this.setActiveTab(tab);
@@ -354,6 +363,14 @@ noofdays(val: string): number {
     return Array.from(seen.values());
   }
 
+  /** Takes the executives and the names of the halls from the rows just loaded, for the two filter boxes. */
+  private offerFrom(rows: any[]): void {
+    this.uniqueNames = this.uniqueExecutives(rows);
+    for (const row of rows) { for (const v of row.venuelist ?? []) { this.hallNames.set(v.venueId, v.venueName); } }
+  }
+  /** Every hall seen since the page opened: a chosen one keeps its name on a tab that has no booking there. */
+  private readonly hallNames = new Map<number, string>();
+
   /**
    * One list answer at a time. The tabs, History and the date search fill the same list, and a slower answer for the tab left
    * behind landed last and showed under the new one (the F5 race, review N-FE-16 to 29). The year strip likewise.
@@ -372,7 +389,7 @@ noofdays(val: string): number {
         this.filtered_data = apidata;
         this.reportdata = apidata;
         this.dateFilter();
-        this.uniqueNames = this.uniqueExecutives(this.reportdata);
+        this.offerFrom(this.reportdata);
       },
       error: e => { this.reportdata = []; this.filtered_data = []; this.listFailed = pageError(e); },
     });
@@ -399,7 +416,7 @@ noofdays(val: string): number {
         this.reportdata = apidata
           .filter(item => item.eventDate && new Date(item.eventDate).getTime() < today.getTime())
           .sort((a, b) => new Date(b.eventDate).getTime() - new Date(a.eventDate).getTime());
-        this.uniqueNames = this.uniqueExecutives(this.reportdata);
+        this.offerFrom(this.reportdata);
       },
       error: e => { this.reportdata = []; this.filtered_data = []; this.listFailed = pageError(e); },
     });
@@ -429,18 +446,16 @@ noofdays(val: string): number {
     this.listFailed = '';
     this.reportdata = null;
     this.searching = true;
+    this.appliedRange = { from: day(this.startDate), to: day(this.endDate) };   // also when it fails: Try again asks for the same dates
+    this.remember();
     this.listCall.run(this.service.getDailyquery(this.statusid ?? 0, {
-      from: day(this.startDate),
-      to: day(this.endDate),
+      ...this.appliedRange,
       when: this.activeTab == 'history' ? 'past' : undefined,
     }), {
       next: (apidata: any[]) => {
         this.searching = false;
         this.filtered_data = apidata;
-        this.searched = true;
-        this.appliedRange = { from: day(this.startDate), to: day(this.endDate) };
-        this.remember();
-        this.uniqueNames = this.uniqueExecutives(apidata);
+        this.offerFrom(apidata);
         this.reportdata = [...apidata].sort((a, b) => {
           const dateA = new Date(a.eventDate);
           const dateB = new Date(b.eventDate);
@@ -461,6 +476,7 @@ noofdays(val: string): number {
   clearFilter() {
     this.startDate = '';
     this.endDate = '';
+    this.appliedRange = null;
     this.seleted_value = '';
     this.rangeError = null;
     this.search = '';
@@ -515,10 +531,13 @@ geteventdetails(id: number) {
     error: () => { if (this.editing?.eventsId === id) this.viewdails = this.editing; },
   });
 }
-  async exportToExcel(): Promise<void> {
-    // What is on the screen: this tab, the executive, hall and search filters (every matching row, not only the first page).
+  /** The lines of the Excel file: this tab, the executive, hall and search filters (every matching row, not only the first page). */
+  exportRows(): Record<string, XlsxCell>[] {
     const exportData = this.filteredRows.map(event => ({
       Date: event?.eventDate ? new Date(event.eventDate) : '',   // an enquiry with no date yet was exported as 01 Jan 1970
+      // The same day for a booking of one day, so the column can be sorted and counted with. A booking of several days had only its
+      // first day in the file, and the guests and owner on the screen were missing (REP-05).
+      'Last day': event?.eventDate ? new Date(event.eventEndDate ?? event.eventDate) : '',
       Name: event?.personName,
       Guest: event?.guestName,
       Venue: Array.isArray(event?.venuelist)
@@ -532,7 +551,9 @@ geteventdetails(id: number) {
       // the whole column empty.
       // trim(): the stored names end in a line break, which would sit inside the cell.
       EventType: (event?.eventType?.eventTypeName ?? event?.eventTypeName)?.trim(),
+      Guests: event?.guestCount,
       Status: statusWord(event?.eventStatusName),
+      Owner: event?.ownerName?.trim(),
       FoodType: event?.eventFoodTypeName,
     }));
     // The API keeps no bump-in/bump-out times (G-41), so these columns are added only when a row actually has one: otherwise
@@ -541,9 +562,12 @@ geteventdetails(id: number) {
     const rows = this.filteredRows;
     if (rows.some(e => e?.bumpIN)) { exportData.forEach((r: any, i) => r.BumpIn = rows[i]?.bumpIN ? new Date(rows[i].bumpIN) : ''); }
     if (rows.some(e => e?.bumpOUT)) { exportData.forEach((r: any, i) => r.BumpOut = rows[i]?.bumpOUT ? new Date(rows[i].bumpOUT) : ''); }
+    return exportData;
+  }
 
+  async exportToExcel(): Promise<void> {
     // Written by the app's own small .xlsx writer (F9: the `xlsx` package carried advisories); the same sheet as before.
-    FileSaver.saveAs(xlsxBlob([{ name: 'Events', rows: exportData }]), 'Event_Report.xlsx');
+    FileSaver.saveAs(xlsxBlob([{ name: 'Events', rows: this.exportRows() }]), 'Event_Report.xlsx');
   }
   /**
    * The upcoming list: whatever is on today (a booking of several days that began earlier included) first, then the days ahead in
@@ -578,18 +602,18 @@ geteventdetails(id: number) {
   /** The tab's rows after the executive, hall and search filters, in the chosen order. */
   get filteredRows(): any[] {
     const src = this.reportdata ?? [];
-    const key = [this.search.trim().toLowerCase(), this.hallId, this.seleted_value, this.sort, this.activeTab, this.searched].join('|');
+    const key = [this.search.trim().toLowerCase(), this.hallId, this.seleted_value, this.sort, this.activeTab].join('|');
     if (this.cache && this.cache.src === src && this.cache.key === key) return this.cache.rows;
     const term = this.search.trim().toLowerCase();
-    const digits = term.replace(/\D/g, '');
+    const executive = this.seleted_value.toLowerCase();
     let rows = src.filter((e: any) =>
-      (!this.seleted_value || e.personName === this.seleted_value) &&
+      (!executive || (e.personName ?? '').toLowerCase() === executive) &&
       (!this.hallId || (e.venuelist ?? []).some((v: any) => v.venueId === this.hallId)) &&
-      (!term || (e.guestName ?? '').toLowerCase().includes(term) || (digits.length >= 3 && String(e.phonenumber ?? '').includes(digits))));
+      (!term || (e.guestName ?? '').toLowerCase().includes(term) || phoneHas(e.phonenumber, term)));
     // The order is always applied here: the server's order is not the one shown, and clearing the executive filter used to
-    // bring the server's order back. "Soonest first" for upcoming tabs and searches, most recent first on History.
+    // bring the server's order back. "Most recent first" on History, also after a date search (REP-03), "Soonest first" elsewhere.
     const t = (v: any) => (v ? new Date(v).getTime() : 0);
-    const newestFirst = this.sort === 'date-desc' || (this.sort === 'date' && this.activeTab === 'history' && !this.searched);
+    const newestFirst = this.sort === 'date-desc' || (this.sort === 'date' && this.activeTab === 'history');
     rows = [...rows].sort((a: any, b: any) =>
       this.sort === 'created' ? t(b.createdDate) - t(a.createdDate)
         : newestFirst ? t(b.eventDate) - t(a.eventDate) : t(a.eventDate) - t(b.eventDate));
@@ -602,10 +626,22 @@ geteventdetails(id: number) {
   /** The list holds enquiries with no date yet, so its count says so (GAP-12). */
   get hasUndated(): boolean { return (this.reportdata ?? []).some((e: any) => !e.eventDate); }
 
-  /** The halls in the loaded rows, for the hall filter. */
+  /**
+   * The executives of the loaded rows, and the chosen one also when no row is theirs: their box went blank on such a tab while it still
+   * filtered, so the list looked empty for no reason (REP-02). The halls likewise.
+   */
+  get executives(): string[] {
+    const names = this.uniqueNames ?? [], chosen = this.seleted_value;
+    if (!chosen) { return names; }
+    const at = names.findIndex(n => n.toLowerCase() === chosen.toLowerCase());
+    return at < 0 ? [...names, chosen] : names.map((n, i) => (i === at ? chosen : n));
+  }
+
+  /** The halls in the loaded rows and the chosen one, for the hall filter. */
   get halls(): { venueId: number; venueName: string }[] {
     const seen = new Map<number, string>();
     for (const e of this.reportdata ?? []) for (const v of e.venuelist ?? []) if (!seen.has(v.venueId)) seen.set(v.venueId, v.venueName);
+    if (this.hallId && !seen.has(this.hallId)) { seen.set(this.hallId, this.hallNames.get(this.hallId) ?? 'Chosen hall'); }
     return [...seen].map(([venueId, venueName]) => ({ venueId, venueName })).sort((a, b) => a.venueName.localeCompare(b.venueName));
   }
 

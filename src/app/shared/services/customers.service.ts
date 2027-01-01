@@ -17,6 +17,8 @@ export interface CustomerRow {
 export interface CustomerEvent {
   eventsId: number;
   eventDate: string | null;
+  /** The last day of a booking of several days; null for one day. */
+  eventEndDate: string | null;
   eventStatusId: number | null;
   eventStatusName: string | null;
   guestCount: number | null;
@@ -52,6 +54,7 @@ export interface CustomerWrite {
 export interface BookingPhoneRow {
   eventsId: number;
   eventDate: string | null;
+  eventEndDate: string | null;
   eventStatusId: number | null;
   eventStatusName: string | null;
   venues: string;

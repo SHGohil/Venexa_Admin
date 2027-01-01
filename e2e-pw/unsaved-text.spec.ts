@@ -136,4 +136,40 @@ test.describe('typed text is not lost', () => {
     await expect(page).toHaveURL(/dashboard/);
     await expect(question(page)).toHaveCount(0);
   });
+
+  // CUST-03: both closed the window at once and the note was gone; only Cancel asked.
+  test('a customer: New enquiry and a booking in the list ask too; with nothing typed they just open', async ({ page }) => {
+    const stamp = Date.now().toString().slice(-7);
+    const guest = `E2E Note ${stamp}`, day = `${iso(648)}T00:00:00`;
+    const { eventsId } = await a.post('/Events', { eventDate: day, eventEndDate: day, personName: 'E2E Exec', guestName: guest, phonenumber: `985${stamp}`,
+      venueIds: '2', eventTypeId: 1, eventTimeIds: '1', eventStatusId: 0, eventFoodtypeId: 1, comment: 'e2e', guestCount: 40 });
+    await signInQuick(page);
+    const open = async () => {
+      await page.goto('/#/dashboard');
+      await page.goto(`/#/customers?q=${encodeURIComponent(guest)}`);
+      await page.locator('tr.cu-row', { hasText: guest }).click();
+      await expect(box(page)).toBeVisible();
+    };
+    const booking = box(page).locator('tr.ui-clickable'), enquiry = page.getByRole('button', { name: 'New enquiry for this customer' });
+    const notes = page.locator('#cuNotes');
+
+    await open();
+    await notes.fill('Likes the lawn');
+    for (const way of [enquiry, booking]) {
+      await way.click();
+      await stay(page);
+      await expect(notes).toHaveValue('Likes the lawn');
+    }
+    await booking.click();
+    await page.getByRole('button', { name: 'Leave without saving' }).click();
+    await expect(page).toHaveURL(new RegExp(`bookings/${eventsId}$`));
+    await expect(box(page)).toHaveCount(0);
+
+    await open();
+    await expect(notes, 'left without saving').toHaveValue('');
+    await enquiry.click();
+    await expect(page).toHaveURL(/daily-query\?name=/);
+    await expect(question(page)).toHaveCount(0);
+    await expect(box(page)).toHaveCount(0);
+  });
 });

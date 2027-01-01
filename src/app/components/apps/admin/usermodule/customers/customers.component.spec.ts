@@ -24,8 +24,8 @@ describe('CustomersComponent bookings with the old number', () => {
     canUpdate: true,
     problem: null,
     bookings: [
-      { eventsId: 11, eventDate: '2027-01-10T00:00:00', eventStatusId: 0, eventStatusName: 'Open', venues: 'Main hall', phone: '9811111111' },
-      { eventsId: 12, eventDate: '2027-02-10T00:00:00', eventStatusId: 2, eventStatusName: 'Confirm', venues: 'Square', phone: '9811111111' },
+      { eventsId: 11, eventDate: '2027-01-10T00:00:00', eventEndDate: null, eventStatusId: 0, eventStatusName: 'Open', venues: 'Main hall', phone: '9811111111' },
+      { eventsId: 12, eventDate: '2027-02-10T00:00:00', eventEndDate: '2027-02-12T00:00:00', eventStatusId: 2, eventStatusName: 'Confirm', venues: 'Square', phone: '9811111111' },
     ],
   };
 
@@ -161,5 +161,71 @@ describe('CustomersComponent (search)', () => {
     expect(page.rows.length).toBe(1);
     expect(page.page).toBe(2);
     expect(router.navigate.calls.mostRecent().args[1]!.queryParams).toEqual({ q: 'Asha', page: '2' });
+  });
+});
+
+describe('CustomersComponent window', () => {
+  let component: CustomersComponent;
+  let router: jasmine.SpyObj<Router>;
+  let modal: jasmine.SpyObj<ModalService>;
+  const person = (more: Partial<CustomerDetail> = {}): CustomerDetail =>
+    ({ customerId: 7, name: 'Asha', phone: '9811111111', email: null, company: null, notes: null, createdDate: null, events: [], messageOptIn: false, anonymisedAt: null, ...more });
+
+  beforeEach(() => {
+    router = jasmine.createSpyObj<Router>('Router', ['navigate']);
+    modal = jasmine.createSpyObj<ModalService>('ModalService', ['open', 'dismissAll', 'dismissAllAsking']);
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(), provideHttpClientTesting(), CustomersComponent,
+        { provide: Router, useValue: router },
+        { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap({}) } } },
+        { provide: ModalService, useValue: modal }, { provide: ToastService, useValue: {} },
+        { provide: PermissionService, useValue: { has: () => true } },
+        { provide: ChangeDetectorRef, useValue: { markForCheck: () => {} } },
+      ],
+    });
+    component = TestBed.inject(CustomersComponent);
+    component.detail = person();
+  });
+
+  // CUST-03: a note typed in the window was lost without a question.
+  it('stays when the person does not want to lose what was typed', async () => {
+    modal.dismissAllAsking.and.resolveTo(false);
+    await component.newEnquiry();
+    await component.openBooking(12);
+    expect(modal.dismissAllAsking).toHaveBeenCalledTimes(2);
+    expect(modal.dismissAll).not.toHaveBeenCalled();
+    expect(router.navigate).not.toHaveBeenCalled();
+  });
+
+  it('opens the new enquiry or the booking once the window is closed', async () => {
+    modal.dismissAllAsking.and.resolveTo(true);
+    await component.newEnquiry();
+    expect(router.navigate).toHaveBeenCalledOnceWith(['/daily-query'], { queryParams: { name: 'Asha', phone: '9811111111' } });
+    await component.openBooking(12);
+    expect(router.navigate.calls.mostRecent().args).toEqual([['/bookings', 12]]);
+  });
+
+  // CUST-04: these were refused by the API in a pop-up, with no field marked.
+  it('refuses a name of only spaces, and a phone number or e-mail the API would refuse', () => {
+    const { name, phone, email } = component.form.controls;
+    component.form.reset({ name: 'Asha', phone: '', email: '' });
+    expect(component.form.valid).withContext('phone and e-mail may be empty').toBeTrue();
+    name.setValue('   ');
+    phone.setValue('55502');
+    email.setValue('a@b');
+    expect([name.valid, phone.valid, email.valid]).toEqual([false, false, false]);
+    name.setValue(' Asha ');
+    phone.setValue('+91 98111-11111');
+    email.setValue('asha@example.com');
+    expect([name.valid, phone.valid, email.valid]).toEqual([true, true, true]);
+  });
+
+  it('lets the rest of a customer be saved whose e-mail was stored before it was checked, as the API does', () => {
+    component.detail = person({ email: 'asha@office' });
+    component.form.reset({ name: 'Asha', phone: '', email: 'asha@office' });
+    expect(component.form.controls.email.valid).toBeTrue();
+    component.form.controls.email.setValue('asha@home');
+    expect(component.form.controls.email.valid).toBeFalse();
   });
 });

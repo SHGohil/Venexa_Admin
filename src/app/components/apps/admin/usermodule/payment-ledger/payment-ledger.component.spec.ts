@@ -226,6 +226,55 @@ describe('PaymentLedgerComponent recording a payment', () => {
       sent.flush('Stop here.', { status: 400, statusText: 'Bad Request' });
     });
 
+    // PAY-02 (1 Jan 2027): the TDS came on top of the filled-in balance, and Save was refused as more than is owed.
+    it('takes the TDS out of the balance that was filled in, and leaves an amount that was typed', () => {
+      const figures = () => [component.form.value.amount, component.form.value.tdsAmount, component.credited];
+      component.tdsSections = [...sections, { code: '194I', label: '194I(b) 10%', rate: 10 }];
+      expect(component.form.value.amount).toBe(118000);
+      component.form.patchValue({ tds: true });
+      component.suggestTds();
+      component.form.patchValue({ tdsSection: 2 });
+      component.suggestTds();
+      expect(figures()).toEqual([108000, 10000, 118000]);
+      expect(component.splitOf).toBe(118000);
+      component.form.patchValue({ tdsSection: 0 });
+      component.suggestTds();
+      expect(figures()).toEqual([116000, 2000, 118000]);
+      component.form.patchValue({ tdsAmount: 1999.5 });   // what the customer really deducted
+      component.takeTdsOff();
+      expect(figures()).toEqual([116000.5, 1999.5, 118000]);
+      component.form.patchValue({ tds: false });
+      component.suggestTds();
+      expect(component.form.value.amount).toBe(118000);
+
+      component.form.patchValue({ tds: true, amount: 58000 });
+      component.amountTyped();
+      expect(figures()).toEqual([58000, 1000, 59000]);
+      component.form.patchValue({ tdsSection: 2 });
+      component.suggestTds();
+      expect(component.form.value.amount).withContext('typed: it stays').toBe(58000);
+      component.form.patchValue({ tdsAmount: 5000 });
+      component.takeTdsOff();
+      expect(component.form.value.amount).toBe(58000);
+      expect(component.splitOf).toBe(0);
+
+      component.form.patchValue({ amount: 118000 });   // the whole balance typed by hand is still the whole balance
+      component.amountTyped();
+      component.suggestTds();
+      expect(figures()).toEqual([108000, 10000, 118000]);
+    });
+
+    it('works the TDS back from what arrived when nothing is billed yet', () => {
+      component.ledger = { balance: 0, payments: [], plan: [], taxableShare: null } as any;
+      component.openRecord({});
+      component.form.patchValue({ tds: true, tdsSection: 0 });
+      component.suggestTds();
+      expect([component.form.value.amount, component.form.value.tdsAmount]).toEqual([null, null]);
+      component.form.patchValue({ amount: 9800 });
+      component.amountTyped();
+      expect(component.form.value.tdsAmount).toBe(200);
+    });
+
     it('suggests nothing for a section with no usual rate, and will not save TDS without an amount', () => {
       component.form.patchValue({ amount: 5000, tds: true, tdsSection: 1, tdsAmount: null, paymentModeId: 1 });
       component.suggestTds();

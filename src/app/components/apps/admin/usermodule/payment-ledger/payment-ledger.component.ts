@@ -259,8 +259,9 @@ export class PaymentLedgerComponent implements OnInit {
   openRecord(dialog, kind: PaymentKind = 'Payment'): void {
     this.recordRequest.renew();   // a new entry: a new key
     this.sureOf = '';
+    this.typed = false;
     this.form.reset({
-      kind, amount: kind === 'Payment' && this.ledger && this.ledger.balance > 0 ? this.ledger.balance : null,
+      kind, amount: kind === 'Payment' && this.owed > 0 ? this.owed : null,
       receivedOn: '', paymentModeId: null, invoiceId: null, reference: '', notes: '',
       tds: false, tdsSection: null, tdsAmount: null, tdsTan: '',
     });
@@ -278,17 +279,44 @@ export class PaymentLedgerComponent implements OnInit {
     return (Number(this.form.value.amount) || 0) + (this.withTds ? Number(this.form.value.tdsAmount) || 0 : 0);
   }
 
+  /** The person typed the amount. Until then it is what the page fills in: what is still owed, less the TDS. */
+  private typed = false;
+
+  private get owed(): number { return Math.max(this.ledger?.balance ?? 0, 0); }
+
+  /** The part of a payment that is deducted: the rate on its value before GST (CBDT circular 23/2017); 0 when there is nothing to suggest. */
+  private get tdsShare(): number {
+    const rate = this.withTds ? this.tdsSections[this.form.value.tdsSection ?? -1]?.rate : 0;
+    return ((rate ?? 0) / 100) * (this.ledger?.taxableShare ?? 1);
+  }
+
+  /** The amount that arrived was typed, so it stays; the TDS is worked back from it. Rounded to the rupee, as deductors do. */
+  amountTyped(): void {
+    this.typed = true;
+    const net = Number(this.form.value.amount) || 0, share = this.tdsShare;
+    if (share > 0 && net > 0) { this.form.patchValue({ tdsAmount: Math.round((share * net) / (1 - share)) }); }
+  }
+
   /**
-   * Suggests the TDS from what arrived: the customer deducts the rate on the value before GST (CBDT circular 23/2017), so on
-   * the gross that `taxableShare` of it is, and pays the rest. Rounded to the rupee, as deductors do. Staff can change it.
+   * The TDS box was ticked or a section was chosen. The balance that was filled in is not what arrived: the money and the TDS together are
+   * what is owed. The TDS came on top of it, and Save was refused as more than is owed (PAY-02). Staff can change both figures.
    */
   suggestTds(): void {
-    const section = this.tdsSections[this.form.value.tdsSection ?? -1];
-    const net = Number(this.form.value.amount) || 0;
-    if (!this.withTds || !section?.rate || net <= 0) { return; }
-    const share = (section.rate / 100) * (this.ledger?.taxableShare ?? 1);
-    this.form.patchValue({ tdsAmount: Math.round((share * net) / (1 - share)) });
+    if (this.owed > 0 && Number(this.form.value.amount) === this.owed) { this.typed = false; }   // the whole balance, typed by hand
+    if (this.typed || !this.owed) { this.amountTyped(); return; }
+    if (this.tdsShare > 0) { this.form.patchValue({ tdsAmount: Math.round(this.tdsShare * this.owed) }); }
+    this.takeTdsOff();
   }
+
+  /** While the page fills the amount in, it is the rest of what is owed: also when the TDS is changed, or unticked. */
+  takeTdsOff(): void {
+    if (this.typed || !this.owed || this.form.value.kind !== 'Payment') { return; }
+    const tds = this.withTds ? Number(this.form.value.tdsAmount) || 0 : 0;
+    this.form.patchValue({ amount: Math.max(Math.round((this.owed - tds) * 100) / 100, 0) });
+  }
+
+  /** What is owed, to say beside the amount why it is less than that; 0 when it was typed, or nothing is taken off. */
+  get splitOf(): number { return this.withTds && !this.typed && Number(this.form.value.tdsAmount) > 0 ? this.owed : 0; }
 
   openCertificate(row: PaymentRow, dialog: any): void {
     this.certRow = row;

@@ -104,3 +104,42 @@ test.describe('the due dates of an instalment plan', () => {
     await expect(warning(0), 'paid: nothing left to check').toHaveCount(0);
   });
 });
+
+test.describe('the amount of an entry', () => {
+  const amount = (page: Page) => page.locator('#plAmount'), tds = (page: Page) => page.locator('#plTdsAmount');
+
+  // PAY-02: the TDS came on top of the balance that was filled in, and Save was refused as more than is owed.
+  test('with TDS is the rest of what is owed, and can be saved as it is', async ({ page }) => {
+    const id = await owing('PAY02 Kapoor');
+    await open(page, id, '+ Record payment');
+    const section = page.locator('#plTdsSection'), credited = page.locator('.ui-field', { hasText: 'Credited to the customer' });
+    await expect(amount(page)).toHaveValue('118000');
+    await page.locator('#plTds').check();
+    await section.selectOption({ index: 1 });   // 194C, 2%
+    await expect(amount(page)).toHaveValue('116000');
+    await expect(tds(page)).toHaveValue('2000');
+    await section.selectOption({ index: 3 });   // 194I(b), 10%
+    await expect(amount(page)).toHaveValue('108000');
+    await expect(tds(page)).toHaveValue('10000');
+    await expect(credited).toContainText('₹1,18,000.00');
+    await expect(page.getByText('₹1,18,000.00 still owed, less the TDS.')).toBeVisible();
+    await tds(page).fill('9000');
+    await expect(amount(page)).toHaveValue('109000');
+    await page.locator('#plTds').uncheck();
+    await expect(amount(page)).toHaveValue('118000');
+
+    await amount(page).fill('58000');   // typed: what arrived
+    await page.locator('#plTds').check();
+    await section.selectOption({ index: 1 });
+    await expect(amount(page)).toHaveValue('58000');
+    await expect(tds(page)).toHaveValue('1000');
+    await amount(page).fill('118000');
+    await section.selectOption({ index: 3 });
+    await expect(amount(page)).toHaveValue('108000');
+    await page.locator('#plMode').selectOption({ index: 1 });
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(page.locator('.toast-item')).toContainText('Receipt');
+    const l = await ledger(id);
+    expect([l.payments[0].amount, l.payments[0].tdsAmount, l.balance]).toEqual([108000, 10000, 0]);
+  });
+});

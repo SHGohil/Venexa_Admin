@@ -81,6 +81,11 @@ export class MessagesService {
     return this.http.post<void>(`${this.api}/templates/${id}`, body, { context: skipGlobalErrorDialog() });
   }
 
+  /** Only on or off. The wording is not sent along: it would put back what a colleague has changed since the page was opened (MSG-01). */
+  switchTemplate(id: number, isEnabled: boolean): Observable<void> {
+    return this.http.post<void>(`${this.api}/templates/${id}`, { isEnabled }, { context: skipGlobalErrorDialog() });
+  }
+
   settings(): Observable<MessageSettings> {
     return this.http.get<MessageSettings>(`${this.api}/settings`);
   }

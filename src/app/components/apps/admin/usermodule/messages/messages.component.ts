@@ -1,5 +1,6 @@
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, HostListener, OnInit, inject } from '@angular/core';
 import { FormBuilder, Validators } from '@angular/forms';
+import { HasUnsavedChanges, warnOnUnload } from 'src/app/shared/guard/unsaved-changes.guard';
 import { MessageRow, MessageSettings, MessageSummary, MessageTemplate, MessagesService } from 'src/app/shared/services/messages.service';
 import { ModalService } from 'src/app/shared/services/modal.service';
 import { PermissionService } from 'src/app/shared/services/permission.service';
@@ -22,7 +23,7 @@ import { goToFirstMistake } from 'src/app/shared/utils/first-mistake';
   standalone: false,
   changeDetection: ChangeDetectionStrategy.Eager,
 })
-export class MessagesComponent implements OnInit {
+export class MessagesComponent implements OnInit, HasUnsavedChanges {
   private api = inject(MessagesService);
   private modal = inject(ModalService);
   private toast = inject(ToastService);
@@ -74,8 +75,31 @@ export class MessagesComponent implements OnInit {
 
   ngOnInit(): void {
     this.loadOutbox(1);
-    this.api.templates().subscribe({ next: t => { this.templates = t; this.cdr.markForCheck(); } });
+    this.loadTemplates();
     this.loadSettings();
+  }
+
+  /**
+   * What each message says is being loaded, or could not be. "What we say" was then an empty table, and the choice of a test message an
+   * empty list, with no word about it and no way to try again (MSG-04, 1 Jan 2027).
+   */
+  loadingTemplates = true;
+  templatesFailed = '';
+
+  loadTemplates(): void {
+    this.loadingTemplates = true;
+    this.templatesFailed = '';
+    this.api.templates().subscribe({
+      next: t => { this.templates = t; this.loadingTemplates = false; this.cdr.markForCheck(); },
+      error: e => { this.templates = []; this.templatesFailed = pageError(e); this.loadingTemplates = false; this.cdr.markForCheck(); },
+    });
+  }
+
+  /** "Try again", wherever it stands: every part of the page that could not be loaded is asked for again, not only the one on screen. */
+  loadAgain(): void {
+    if (this.loadFailed) { this.loadOutbox(this.page); }
+    if (this.templatesFailed) { this.loadTemplates(); }
+    if (this.settingsFailed) { this.loadSettings(); }
   }
 
   /** The settings could not be loaded: the Settings tab said nothing at all. */
@@ -130,7 +154,8 @@ export class MessagesComponent implements OnInit {
   }
 
   templateName(key: string): string {
-    return this.templates.find(t => t.key === key)?.name ?? key;
+    // Without the list of messages: "Booking confirmed" from booking_confirmed, not the code itself.
+    return this.templates.find(t => t.key === key)?.name ?? key.charAt(0).toUpperCase() + key.slice(1).replace(/_/g, ' ');
   }
 
   statusLabel(status: string): string {
@@ -185,21 +210,44 @@ export class MessagesComponent implements OnInit {
         this.saving = false;
         this.modal.dismissAll();
         this.toast.success('Saved', 'Message updated.');
-        this.api.templates().subscribe({ next: t => { this.templates = t; this.cdr.markForCheck(); } });
+        this.loadTemplates();
       },
       error: error => { this.saving = false; this.showError(error); },
     });
   }
 
+  /**
+   * Messages whose switch is being saved. A quick double click sent "on" twice, then turned the switch over twice: it showed Off while the
+   * message was on, and customers would have got it (MSG-01, 1 Jan 2027).
+   */
+  switching = new Set<number>();
+
+  /** A click while the switch is being saved does nothing. It is not disabled, as that would take the keyboard focus away from it. */
+  holdSwitch(event: Event, template: MessageTemplate): void {
+    if (this.switching.has(template.messageTemplateId)) { event.preventDefault(); }
+  }
+
   toggleTemplate(template: MessageTemplate, box?: HTMLInputElement): void {
-    this.api.saveTemplate(template.messageTemplateId, { body: template.body, providerTemplateName: template.providerTemplateName, isEnabled: !template.isEnabled }).subscribe({
-      next: () => { template.isEnabled = !template.isEnabled; this.cdr.markForCheck(); },
+    const id = template.messageTemplateId, on = !template.isEnabled;
+    if (this.switching.has(id)) { return; }
+    this.switching.add(id);
+    this.api.switchTemplate(id, on).subscribe({
+      next: () => { this.switching.delete(id); template.isEnabled = on; this.cdr.markForCheck(); },
       // Not saved: the switch goes back. The model did not change, so Angular would leave the switch showing the wrong state.
-      error: error => { if (box) { box.checked = template.isEnabled; } this.showError(error); },
+      error: error => { this.switching.delete(id); if (box) { box.checked = template.isEnabled; } this.showError(error); },
     });
   }
 
   // ---- settings and test ------------------------------------------------------------------------
+
+  /** Its own flag: `saving` is also on while a test message goes out, and then changed settings must still be asked about. */
+  private savingSettings = false;
+
+  /** Changed settings were lost without a word when another page was opened (MSG-03). The other tabs of this page keep them. */
+  hasUnsavedChanges(): boolean { return this.settingsForm.dirty && !this.savingSettings; }
+
+  @HostListener('window:beforeunload', ['$event'])
+  onBeforeUnload(event: BeforeUnloadEvent): void { warnOnUnload(event, this.hasUnsavedChanges()); }
 
   saveSettings(): void {
     if (this.settingsForm.invalid) {
@@ -208,13 +256,14 @@ export class MessagesComponent implements OnInit {
       return;
     }
     const v = this.settingsForm.getRawValue();
-    this.saving = true;
+    this.saving = this.savingSettings = true;
     this.api.saveSettings({
       messagesEnabled: !!v.messagesEnabled, ownerPhone: v.ownerPhone || null,
       quietStartHour: Number(v.quietStartHour), quietEndHour: Number(v.quietEndHour), functionSheetPhones: v.functionSheetPhones || null,
     }).subscribe({
       next: () => {
-        this.saving = false;
+        this.saving = this.savingSettings = false;
+        this.settingsForm.markAsPristine();
         // The banner at the top reads these: it said "switched off" after switching messaging on, until the page was reloaded.
         if (this.settings) {
           this.settings = { ...this.settings, messagesEnabled: !!v.messagesEnabled, ownerPhone: v.ownerPhone || null,
@@ -223,7 +272,7 @@ export class MessagesComponent implements OnInit {
         this.toast.success('Saved', 'Messaging settings updated.');
         this.cdr.markForCheck();
       },
-      error: error => { this.saving = false; this.showError(error); },
+      error: error => { this.saving = this.savingSettings = false; this.showError(error); },
     });
   }
 
@@ -248,7 +297,8 @@ export class MessagesComponent implements OnInit {
   }
 
   private showError(error: any): void {
-    const text = apiErrorText(error, 'Please check the details.');
+    // A refused wording names what is wrong and every detail there is, so a longer message is allowed (MSG-02).
+    const text = apiErrorText(error, 'Please check the details.', 1000);
     Swal.fire({ icon: 'error', title: 'Could not save', text });
     this.cdr.markForCheck();
   }

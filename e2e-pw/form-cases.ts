@@ -216,6 +216,12 @@ export const PAGES: FormCase[] = [
     says: ['A whole number from 0 to 730.', 'A percentage from 0 to 100.'],
   },
   {
+    name: 'Privacy', save: 'Save', first: field('psEnquiry'),
+    open: async page => { await go(page, '/settings/privacy'); },
+    spoil: async page => { await page.locator('#psEnquiry').fill(''); await page.locator('#psBooked').fill('7'); },
+    says: ['Enter 6 to 120 months, a whole number.', 'Enter 8 to 20 years, a whole number.'],
+  },
+  {
     name: 'Automations', save: 'Save', first: field('auHours'),
     open: async page => { await go(page, '/settings/automations'); },
     spoil: async page => { await page.locator('#auHours').fill('99'); await page.locator('#auDays').fill('20'); },

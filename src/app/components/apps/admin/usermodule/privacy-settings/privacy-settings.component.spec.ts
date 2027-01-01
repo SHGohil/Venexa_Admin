@@ -33,12 +33,11 @@ describe('PrivacySettingsComponent: unsaved changes', () => {
 
   it('counts the two periods and the standard wording taken over', () => {
     page.ngOnInit();
-    page.bookedYears = 9;
+    page.periods.patchValue({ years: 9 });
     expect(page.hasUnsavedChanges()).toBeTrue();
-    page.bookedYears = 8;
-    page.enquiryMonths = 12;
+    page.periods.patchValue({ years: 8, months: 12 });
     expect(page.hasUnsavedChanges()).toBeTrue();
-    page.enquiryMonths = 24;
+    page.periods.patchValue({ months: 24 });
     page.useDefault();
     expect(page.hasUnsavedChanges()).toBeTrue();
   });
@@ -53,6 +52,18 @@ describe('PrivacySettingsComponent: unsaved changes', () => {
     api.settings.and.returnValue(new Subject<PrivacySettings>());   // the page has not been read again yet
     page.save();
     expect(page.hasUnsavedChanges()).toBeFalse();
+  });
+
+  it('marks both periods at once and sends nothing (PRIV-03)', () => {
+    page.ngOnInit();
+    page.periods.setValue({ months: null, years: 7 });
+    page.save();
+    expect([page.wrong(page.periods.controls.months), page.wrong(page.periods.controls.years)]).toEqual([true, true]);
+    expect(api.saveSettings).not.toHaveBeenCalled();
+    page.periods.setValue({ months: 12, years: 10 });
+    api.saveSettings.and.returnValue(of({} as never));
+    page.save();
+    expect(api.saveSettings).toHaveBeenCalledOnceWith({ noticeText: 'We keep your details.', enquiryRetentionMonths: 12, bookedRetentionYears: 10 });
   });
 
   it('makes the browser ask before the tab is closed', () => {

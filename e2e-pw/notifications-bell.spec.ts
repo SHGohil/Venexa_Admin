@@ -101,6 +101,7 @@ test('the Notifications page says what changed, marks a notice read when it is o
 
   await fresh.first().locator('app-event-card-compact').click();
   await expect(page.getByRole('dialog')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Open booking' })).toHaveAttribute('href', new RegExp(`/bookings/${eventId}$`));   // NOT-02
   await page.keyboard.press('Escape');
   await expect(fresh).toHaveCount(1);
   await expect(page.locator('app-page-header')).toContainText('1 unread');

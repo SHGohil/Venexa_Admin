@@ -1,7 +1,7 @@
 import { readAuthToken } from './auth-token';
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
-import { Subject, tap } from 'rxjs';
+import { Subject, map, tap } from 'rxjs';
 import { skipGlobalErrorDialog } from '../interceptors/http-error.context';
 import { environment } from '../../../environments/environment';
 
@@ -18,12 +18,11 @@ export class NotificationService {
  private readonly changed = new Subject<void>();
  readonly changed$ = this.changed.asObservable();
 
- getnotification() {
-    const headers = new HttpHeaders({
-      'Authorization': `Bearer ${this.token}`
-    });
-    const url = environment.backendAPIURL + `/EventNotifications`;
-    return this.http.get(url, { headers, responseType: 'json' });
+ /** One page of the person's notices, newest first, with the total: the last seven days, and older ones until they are read. */
+ getnotification(page: number, pageSize: number) {
+    const headers = new HttpHeaders().set('Authorization', `Bearer ${this.token}`);
+    return this.http.get<any[]>(environment.backendAPIURL + '/EventNotifications', { headers, params: { page, pageSize }, observe: 'response' })
+      .pipe(map(res => ({ items: res.body ?? [], total: Number(res.headers.get('X-Total-Count') ?? 0) })));
  }
 
  /** R-48: what the bell needs (unread count and the newest few), instead of the whole week's list on every poll. */

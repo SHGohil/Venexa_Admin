@@ -2,8 +2,8 @@ import { formatDate } from '@angular/common';
 import { AbstractControl } from '@angular/forms';
 import { localDay } from './local-day';
 
-// The days of money: when an entry was received. The API has the same limits; here they are said beside the box. A wrong
-// year was saved without a word, and a saved entry cannot be edited, only reversed (PAY-01, 1 Jan 2027).
+// The days of money: when an entry was received and when an instalment is due. The API has the same limits for an entry; here they are said
+// beside the box. A wrong year was saved without a word, and a saved entry cannot be edited, only reversed (PAY-01, 1 Jan 2027).
 
 const YEARS_BACK = 2;
 
@@ -48,4 +48,19 @@ export function receivedDayProblem(day: string | null | undefined): string | nul
 export function receivedDay(control: AbstractControl): { day: string } | null {
   const problem = receivedDayProblem(control.value);
   return problem ? { day: problem } : null;
+}
+
+/**
+ * What to look at again in the day an instalment is due, or null (PAY-04). Never a refusal: a booking typed in late has instalments from
+ * before today, and some customers pay after the event. `year` is given for more than 3 years ago or more than a year after the event, where
+ * a typing slip is likely, to be written out in front.
+ */
+export function dueDayWarning(day: string | null | undefined, eventDate: string | null | undefined): { year: string; text: string } | null {
+  if (!day) { return null; }
+  const today = localDay(), event = String(eventDate ?? '').slice(0, 10), year = day.slice(0, 4);
+  if (day < today) {
+    return { year: day < plusYears(today, -3) ? year : '', text: 'This day has passed, so the instalment is overdue at once unless the money received covers it. Please check the date.' };
+  }
+  if (!event || day <= event) { return null; }
+  return { year: day > plusYears(event, 1) ? year : '', text: `This is after the event date (${say(event)}). Please check the date.` };
 }

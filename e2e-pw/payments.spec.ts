@@ -72,3 +72,34 @@ test.describe('the day of a payment', () => {
     await expect(question).toHaveCount(0);
   });
 });
+
+test.describe('the due dates of an instalment plan', () => {
+  // PAY-04: due dates in 2016 and 2036 were saved without a word. They are pointed out, and can still be saved.
+  test('in the past or after the event are warned about, with the year when it is far off', async ({ page }) => {
+    const id = await owing('PAY04 Kapoor');
+    await open(page, id, 'Plan instalments');
+    const step = (i: number) => page.locator('.pl-step').nth(i), due = (i: number) => step(i).getByLabel('Due date'), warning = (i: number) => step(i).locator('.ui-warn');
+    const save = page.getByRole('button', { name: 'Save plan' });
+    for (const i of [0, 1]) { await step(i).getByLabel('Amount', { exact: true }).fill('5000'); }
+    await due(0).fill(iso(-5));
+    await due(1).fill(iso(EVENT_IN));
+    await expect(warning(0)).toHaveText(/^\s*This day has passed, so the instalment is overdue at once/);
+    await expect(warning(1)).toHaveCount(0);
+    await due(1).fill(iso(EVENT_IN + 7));
+    await expect(warning(1)).toHaveText(/^\s*This is after the event date \(/);
+
+    await due(0).fill('2016-01-05');
+    await due(1).fill('2099-01-05');
+    await expect(warning(0)).toHaveText(/^Year 2016\. This day has passed/);
+    await expect(warning(1)).toHaveText(/^Year 2099\. This is after the event date/);
+    await save.click();
+    await expect(page.locator('.toast-item')).toContainText('Instalment plan updated');
+    expect((await ledger(id)).plan.map((p: any) => p.dueDate.slice(0, 10))).toEqual(['2016-01-05', '2099-01-05']);
+
+    await a.post('/Payments', { eventsId: id, amount: 5000, paymentModeId: 2 });   // pays the first one
+    await page.reload();
+    await page.getByRole('button', { name: 'Edit plan' }).click();
+    await expect(warning(1)).toContainText('Year 2099.');
+    await expect(warning(0), 'paid: nothing left to check').toHaveCount(0);
+  });
+});

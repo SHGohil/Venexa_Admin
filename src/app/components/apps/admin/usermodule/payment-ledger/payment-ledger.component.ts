@@ -32,7 +32,7 @@ import { pageError } from 'src/app/shared/utils/page-error';
 import { isWrong, notZero, onlyWhen, recheck } from 'src/app/shared/validators/related-fields';
 import { goToFirstMistake } from 'src/app/shared/utils/first-mistake';
 import { localDay } from 'src/app/shared/utils/local-day';
-import { firstMoneyDay, receivedDay, receivedDayDoubt } from 'src/app/shared/utils/payment-day';
+import { dueDayWarning, firstMoneyDay, receivedDay, receivedDayDoubt } from 'src/app/shared/utils/payment-day';
 import { putCursor } from 'src/app/shared/utils/put-cursor';
 
 /** TDS applies to a payment received with the box ticked. */
@@ -473,12 +473,19 @@ export class PaymentLedgerComponent implements OnInit {
 
   // ---- instalment plan --------------------------------------------------------------------------
 
-  newStep(label = '', amount: number | null = null, dueDate = ''): FormGroup {
+  newStep(label = '', amount: number | null = null, dueDate = '', paid = false): FormGroup {
     return this.fb.group({
       label: [label, [Validators.required, Validators.maxLength(100)]],
       amount: [amount, [Validators.required, Validators.min(0.01)]],
       dueDate: [dueDate, Validators.required],
+      paid: [paid],   // covered by the money received when the window opened; not sent
     });
+  }
+
+  /** The yellow warning under a due date in the past or after the event (PAY-04). Not for a saved day of an instalment that is paid: every advance is one. */
+  dueWarning(step: FormGroup): { year: string; text: string } | null {
+    const due = step.get('dueDate')!;
+    return step.value.paid && due.pristine ? null : dueDayWarning(due.value, this.ledger?.eventDate);
   }
 
   get plannedTotal(): number {
@@ -488,7 +495,7 @@ export class PaymentLedgerComponent implements OnInit {
   openPlan(dialog): void {
     this.steps.clear();
     for (const step of this.ledger?.plan ?? []) {
-      this.steps.push(this.newStep(step.label, step.amount, step.dueDate.slice(0, 10)));
+      this.steps.push(this.newStep(step.label, step.amount, step.dueDate.slice(0, 10), step.state === 'Paid'));
     }
     if (!this.steps.length) {
       this.steps.push(this.newStep('Advance'));

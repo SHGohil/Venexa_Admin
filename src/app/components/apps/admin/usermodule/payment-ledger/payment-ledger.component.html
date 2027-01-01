@@ -373,10 +373,13 @@
             @if (wrong(step.get('amount'))) { <span class="ui-err">Enter an amount above zero.</span> }
           </div>
           <div class="ui-field">
-            <input class="ui-input" formControlName="dueDate" type="date" aria-label="Due date" aria-required="true">
+            <input class="ui-input" formControlName="dueDate" type="date" max="9999-12-31" aria-label="Due date" aria-required="true">
             @if (wrong(step.get('dueDate'))) { <span class="ui-err">Choose the due date.</span> }
           </div>
           <button type="button" class="ui-btn ui-btn-sm ui-btn-ghost" (click)="removeStep(i)" aria-label="Remove instalment">Remove</button>
+          @if (dueWarning(step); as warning) {
+            <p class="ui-note ui-warn pl-wide pl-due-note" role="status">@if (warning.year) { <b>Year {{ warning.year }}.</b> } {{ warning.text }}</p>
+          }
         </div>
       }
     </div>

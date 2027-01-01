@@ -142,6 +142,26 @@ describe('PaymentLedgerComponent recording a payment', () => {
     } finally { jasmine.clock().uninstall(); }
   });
 
+  // PAY-04 (1 Jan 2027): an instalment due in 2016 or in 2036 was saved without a word. It is only pointed out, never refused.
+  it('warns about a due date in the past or after the event, and still saves it', () => {
+    const day = (ahead: number) => { const d = new Date(); d.setDate(d.getDate() + ahead); return localDay(d); };
+    component.ledger = { billed: 9000, payments: [], eventDate: `${day(60)}T00:00:00`, plan: [
+      { label: 'Advance', amount: 5000, dueDate: `${day(-9)}T00:00:00`, state: 'Paid' }, { label: 'Second', amount: 1000, dueDate: `${day(-5)}T00:00:00`, state: 'Overdue' }] } as any;
+    component.openPlan({});
+    component.addStep();
+    const [paid, late, last] = component.steps.controls;
+    const said = (step: typeof paid) => component.dueWarning(step)?.text.slice(0, 20);
+    expect([said(paid), said(late), said(last)]).toEqual([undefined, 'This day has passed,', undefined]);
+    paid.get('dueDate')!.setValue('2016-01-05');
+    paid.get('dueDate')!.markAsDirty();
+    last.patchValue({ label: 'Final', amount: 1000, dueDate: '2099-01-05' });
+    expect([component.dueWarning(paid)?.year, component.dueWarning(late)?.year, component.dueWarning(last)?.year]).toEqual(['2016', '', '2099']);
+
+    component.savePlan();
+    expect(backend.expectOne(r => r.method === 'PUT').request.body.instalments).toEqual([
+      { label: 'Advance', amount: 5000, dueDate: '2016-01-05' }, { label: 'Second', amount: 1000, dueDate: day(-5) }, { label: 'Final', amount: 1000, dueDate: '2099-01-05' }]);
+  });
+
   it('sends the same requestId when Save is pressed again after a failed attempt', () => {
     component.openRecord({});
     fill();

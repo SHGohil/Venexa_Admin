@@ -20,6 +20,8 @@ import { ListAddress } from 'src/app/shared/utils/list-address';
 import { pageError } from 'src/app/shared/utils/page-error';
 import { isWrong } from 'src/app/shared/validators/related-fields';
 import { goToFirstMistake } from 'src/app/shared/utils/first-mistake';
+import { followUpDayProblem, lastFollowUpDay } from 'src/app/shared/utils/follow-up-day';
+import { localDay } from 'src/app/shared/utils/local-day';
 @Component({
   selector: 'app-quotes',
   templateUrl: './quotes.component.html',
@@ -399,19 +401,24 @@ export class QuotesComponent implements OnInit {
     this.save(() => this.move('send', 'Quote marked as sent.'));
   }
 
-  /** Turns this accepted quote into a numbered tax invoice and opens it. */
+  /** Turns this accepted quote into a numbered tax invoice and opens it. The due date is asked here, as an invoice is never edited (INV-01, 1 Jan 2027). */
   issueInvoice(): void {
     if (!this.quote) { return; }
     Swal.fire({
       icon: 'question',
       titleText: `Issue an invoice for ${this.quote.number}?`,
       text: 'The invoice is numbered and cannot be edited afterwards. It can only be cancelled.',
+      input: 'date',
+      inputLabel: 'Due date (optional)',
+      inputAttributes: { min: localDay(), max: lastFollowUpDay() },
+      // A date typed by half reads as empty: the invoice would go out without the due date that was meant.
+      inputValidator: value => Swal.getInput()?.validity.badInput ? 'Enter the whole date, or leave it empty.' : followUpDayProblem(value),
       showCancelButton: true,
       confirmButtonText: 'Issue invoice',
     }).then(answer => {
       if (!answer.isConfirmed) { return; }
       this.working = true;
-      this.billing.issueInvoice(this.quote!.quoteId).subscribe({
+      this.billing.issueInvoice(this.quote!.quoteId, answer.value).subscribe({
         next: invoice => {
           this.working = false;
           this.modal.dismissAll();

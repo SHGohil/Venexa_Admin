@@ -113,7 +113,11 @@ export class ModalService {
     const view = inject(DOCUMENT).defaultView;
     const unload = (event: BeforeUnloadEvent) => warnOnUnload(event, this.hasUnsavedChanges());
     view?.addEventListener('beforeunload', unload);
-    inject(DestroyRef).onDestroy(() => { back.unsubscribe(); view?.removeEventListener('beforeunload', unload); });
+    // A window closed while a question on top of it is still fading out: SweetAlert then puts back the "hidden" it found behind itself,
+    // and the whole app stayed hidden from screen readers (after Issue invoice, 1 Jan 2027). With no window open there is nothing to put back.
+    const shown = this.dialog.afterAllClosed.subscribe(() =>
+      document.querySelectorAll('body > [data-previous-aria-hidden]').forEach(el => el.removeAttribute('data-previous-aria-hidden')));
+    inject(DestroyRef).onDestroy(() => { back.unsubscribe(); shown.unsubscribe(); view?.removeEventListener('beforeunload', unload); });
   }
 
   open(template: TemplateRef<unknown>, options: ModalOptions = {}): ModalRef {

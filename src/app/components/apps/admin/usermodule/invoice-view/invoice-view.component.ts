@@ -91,11 +91,19 @@ export class InvoiceViewComponent implements OnInit, OnDestroy {
     return line.taxable + line.cgst + line.sgst + line.igst;
   }
 
+  /** What to do next, as it really works: an accepted quote is locked, so wrong figures need a new one (INV-02, 1 Jan 2027). */
+  private get afterCancelling(): string {
+    return this.invoice!.quoteId
+      ? 'If the figures are wrong, make a new quote with the right ones, have it accepted and invoice that one: an accepted quote cannot be changed. '
+        + 'If only the due date is wrong, issue the invoice again from the same quote.'
+      : 'To bill the extra plates again, record the final guest count again on the booking.';
+  }
+
   cancel(): void {
     Swal.fire({
       icon: 'warning',
       titleText: `Cancel ${this.invoice!.number}?`,
-      text: 'The number stays on record as cancelled. Tell us why, then issue a corrected invoice from the quote.'
+      text: 'The number stays on record as cancelled. ' + this.afterCancelling
         + (this.invoice!.irn ? ' Cancel its IRN on the IRP too: the IRP allows it only within 24 hours of registering.' : ''),
       input: 'text',
       inputLabel: 'Reason for cancelling',

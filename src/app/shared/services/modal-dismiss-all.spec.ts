@@ -10,13 +10,15 @@ import { ModalService } from './modal.service';
 describe('ModalService.dismissAllAsking', () => {
   let modals: ModalService;
   let closeAll: jasmine.Spy;
+  let allClosed: Subject<void>;
   let refs: { closed: Subject<unknown> }[];
 
   beforeEach(() => {
     refs = [];
     closeAll = jasmine.createSpy('closeAll');
+    allClosed = new Subject<void>();
     const dialog = {
-      closeAll,
+      closeAll, afterAllClosed: allClosed,
       open: () => {
         const ref = {
           id: `d${refs.length}`, close: jasmine.createSpy('close'), closed: new Subject<unknown>(), disableClose: false,
@@ -70,12 +72,21 @@ describe('ModalService.dismissAllAsking', () => {
     expect(await modals.dismissAllAsking()).toBeTrue();
     expect(fire).not.toHaveBeenCalled();
   });
+
+  // 1 Jan 2027: after Issue invoice the whole app stayed hidden from screen readers.
+  it('leaves nothing for a fading question to hide again once every window is closed', () => {
+    const page = document.body.appendChild(document.createElement('div'));
+    page.setAttribute('data-previous-aria-hidden', 'true');
+    allClosed.next();
+    expect(page.hasAttribute('data-previous-aria-hidden')).toBeFalse();
+    page.remove();
+  });
 });
 
 // UI-07 (23 Dec 2026): Back, a typed address and closing the tab lost a half-filled form without a question.
 describe('ModalService: leaving by the browser', () => {
   let modals: ModalService;
-  let dialog: { closeAll: jasmine.Spy; open: jasmine.Spy };
+  let dialog: { closeAll: jasmine.Spy; afterAllClosed: Subject<void>; open: jasmine.Spy };
   let dirty: boolean;
   let unload: (event: Event) => void;
 
@@ -83,7 +94,7 @@ describe('ModalService: leaving by the browser', () => {
     dirty = true;
     const listens = spyOn(window, 'addEventListener');
     const ref = () => ({ id: 'd', close: () => undefined, closed: new Subject<unknown>(), disableClose: false, backdropClick: new Subject<MouseEvent>(), keydownEvents: new Subject<KeyboardEvent>() });
-    dialog = { closeAll: jasmine.createSpy('closeAll'), open: jasmine.createSpy('open').and.callFake(ref) };
+    dialog = { closeAll: jasmine.createSpy('closeAll'), afterAllClosed: new Subject<void>(), open: jasmine.createSpy('open').and.callFake(ref) };
     TestBed.configureTestingModule({ providers: [{ provide: Dialog, useValue: dialog }, { provide: Location, useClass: SpyLocation }] });
     modals = TestBed.inject(ModalService);
     modals.open({} as any, { isDirty: () => dirty });

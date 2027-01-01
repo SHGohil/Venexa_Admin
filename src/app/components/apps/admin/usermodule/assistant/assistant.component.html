@@ -109,9 +109,14 @@
                     <select class="ui-select" [(ngModel)]="s.type" [disabled]="s.made" [attr.aria-label]="'Type of step ' + (i + 1)">
                       @for (t of stepTypes; track t) { <option [value]="t">{{ typeLabel(t) }}</option> }
                     </select>
-                    <input class="ui-input as-date" type="date" [(ngModel)]="s.dueDate" [disabled]="s.made" [attr.aria-label]="'Due day for step ' + (i + 1)">
+                    <input class="ui-input as-date" type="date" [(ngModel)]="s.dueDate" [max]="lastDay" [disabled]="s.made" [attr.aria-label]="'Due day for step ' + (i + 1)"
+                      [attr.aria-invalid]="dayProblem(s.dueDate) ? true : null" [attr.aria-describedby]="dayProblem(s.dueDate) ? 'as-day-' + i : null">
                     @if (perm.has('followups.manage')) {
-                      <button type="button" class="ui-btn ui-btn-sm" (click)="makeFollowUp(s)" [disabled]="s.made || s.busy">{{ s.made ? 'Added' : 'Add as follow-up' }}</button>
+                      <button type="button" class="ui-btn ui-btn-sm" (click)="makeFollowUp(s)" [disabled]="s.made || s.busy || !!dayProblem(s.dueDate)">{{ s.made ? 'Added' : 'Add as follow-up' }}</button>
+                    }
+                    @if (!s.made) {
+                      @if (dayProblem(s.dueDate); as problem) { <p class="ui-err as-day-note" role="alert" [id]="'as-day-' + i">{{ problem }}</p> }
+                      @else if (afterEvent(s.dueDate, selected.eventDate); as note) { <p class="ui-note ui-warn as-day-note" role="status">{{ note }}</p> }
                     }
                   </div>
                 }

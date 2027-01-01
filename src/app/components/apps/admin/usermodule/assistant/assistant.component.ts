@@ -8,6 +8,7 @@ import { FollowUpsService, FollowUpType } from 'src/app/shared/services/follow-u
 import { PermissionService } from 'src/app/shared/services/permission.service';
 import { ToastService } from 'src/app/shared/services/toast.service';
 import { apiErrorText } from 'src/app/shared/utils/api-error';
+import { afterEventNote, followUpDayProblem, lastFollowUpDay } from 'src/app/shared/utils/follow-up-day';
 
 function pad(n: number): string { return String(n).padStart(2, '0'); }
 function dayIn(days: number): string {
@@ -52,7 +53,7 @@ export class AssistantComponent implements OnInit {
 
   term = '';
   choices: AssistFindRow[] = [];
-  selected: { eventsId: number; guestName: string | null } | null = null;
+  selected: { eventsId: number; guestName: string | null; eventDate?: string | null } | null = null;
   tab: Tab = 'summary';
 
   busy = false;
@@ -113,7 +114,7 @@ export class AssistantComponent implements OnInit {
     this.api.find(term.trim()).subscribe({ next: c => { this.choices = c; this.cdr.markForCheck(); }, error: () => { this.choices = []; this.cdr.markForCheck(); } });
   }
 
-  choose(row: { eventsId: number; guestName: string | null }): void {
+  choose(row: { eventsId: number; guestName: string | null; eventDate?: string | null }): void {
     this.selected = row;
     this.choices = [];
     this.term = '';
@@ -186,8 +187,12 @@ export class AssistantComponent implements OnInit {
 
   // ---- using what it said ----------------------------------------------------------------------------------------------------
 
+  get lastDay(): string { return lastFollowUpDay(); }
+  readonly dayProblem = followUpDayProblem;
+  readonly afterEvent = afterEventNote;
+
   makeFollowUp(step: StepRow): void {
-    if (!this.selected || step.busy || step.made) { return; }
+    if (!this.selected || step.busy || step.made || followUpDayProblem(step.dueDate)) { return; }
     step.busy = true;
     this.followUps.create({ eventsId: this.selected.eventsId, dueDate: step.dueDate, type: step.type as FollowUpType, note: step.action }).subscribe({
       next: () => { step.busy = false; step.made = true; this.toast.success('Follow-up added', 'It is on the follow-up list.'); this.cdr.markForCheck(); },

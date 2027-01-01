@@ -115,8 +115,8 @@
         <div class="ui-formgrid" animate.enter="ui-enter">
           <div class="ui-field">
             <label for="fuNextDate">Next day <span class="ui-req" aria-hidden="true">*</span></label>
-            <input id="fuNextDate" class="ui-input" type="date" formControlName="nextDueDate" [min]="todayIso" aria-required="true">
-            @if (wrong(doneForm.controls.nextDueDate)) { <span class="ui-err">{{ doneForm.controls.nextDueDate.errors?.['past'] ? 'Choose today or a later day.' : 'Choose the day of the next follow-up.' }}</span> }
+            <input id="fuNextDate" class="ui-input" type="date" formControlName="nextDueDate" [min]="todayIso" [max]="lastDay" aria-required="true">
+            @if (wrong(doneForm.controls.nextDueDate)) { <span class="ui-err">{{ doneForm.controls.nextDueDate.errors?.['day'] ?? 'Choose the day of the next follow-up.' }}</span> }
           </div>
           <div class="ui-field">
             <label for="fuNextType">Contact by</label>
@@ -124,6 +124,7 @@
               @for (t of types; track t.value) { <option [value]="t.value">{{ t.label }}</option> }
             </select>
           </div>
+          @if (afterEvent(doneForm.value.nextDueDate, current?.eventDate); as note) { <p class="ui-note ui-warn fu-wide fu-after" role="status">{{ note }}</p> }
           <div class="ui-field fu-wide">
             <label for="fuNextNote">What to do</label>
             <input id="fuNextNote" class="ui-input" formControlName="nextNote" maxlength="500">
@@ -147,8 +148,8 @@
     <form [formGroup]="rescheduleForm" class="ui-formgrid">
       <div class="ui-field">
         <label for="fuDueDate">Due day <span class="ui-req" aria-hidden="true">*</span></label>
-        <input id="fuDueDate" class="ui-input" type="date" formControlName="dueDate" [min]="todayIso">
-        @if (wrong(rescheduleForm.controls.dueDate)) { <span class="ui-err">{{ rescheduleForm.controls.dueDate.errors?.['past'] ? 'Choose today or a later day.' : 'Choose the day it is due.' }}</span> }
+        <input id="fuDueDate" class="ui-input" type="date" formControlName="dueDate" [min]="todayIso" [max]="lastDay">
+        @if (wrong(rescheduleForm.controls.dueDate)) { <span class="ui-err">{{ rescheduleForm.controls.dueDate.errors?.['day'] ?? 'Choose the day it is due.' }}</span> }
       </div>
       <div class="ui-field">
         <label for="fuType">Contact by</label>
@@ -156,6 +157,7 @@
           @for (t of types; track t.value) { <option [value]="t.value">{{ t.label }}</option> }
         </select>
       </div>
+      @if (afterEvent(rescheduleForm.value.dueDate, current?.eventDate); as note) { <p class="ui-note ui-warn fu-wide fu-after" role="status">{{ note }}</p> }
       <div class="ui-field fu-wide">
         <label for="fuNote">What to do</label>
         <input id="fuNote" class="ui-input" formControlName="note" maxlength="500">

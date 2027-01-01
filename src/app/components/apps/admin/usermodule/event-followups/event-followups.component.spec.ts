@@ -3,6 +3,7 @@ import { of } from 'rxjs';
 import { FollowUpsService } from 'src/app/shared/services/follow-ups.service';
 import { PermissionService } from 'src/app/shared/services/permission.service';
 import { ToastService } from 'src/app/shared/services/toast.service';
+import { lastFollowUpDay } from 'src/app/shared/utils/follow-up-day';
 import { EventFollowupsComponent } from './event-followups.component';
 
 // Review, UI improvement 7 (14 Dec 2026): on the booking page a follow-up was marked done, then the next one added separately.
@@ -28,9 +29,18 @@ describe('EventFollowupsComponent done and plan next', () => {
     panel.saveDoneAndNext(row);
     expect(followUps.done).not.toHaveBeenCalled();   // no day yet
 
-    panel.nextForm.patchValue({ dueDate: '2099-01-10', note: 'Send the menu' });
+    // FU-01 (1 Jan 2027): a wrong year is refused beside the box, here and in the form that adds one
+    panel.nextForm.patchValue({ dueDate: '2207-01-10', note: 'Send the menu' });
     panel.saveDoneAndNext(row);
-    expect(followUps.done).toHaveBeenCalledOnceWith(3, { nextDueDate: '2099-01-10', nextType: 'whatsapp', nextNote: 'Send the menu' });
+    expect(followUps.done).not.toHaveBeenCalled();
+    expect(panel.nextForm.controls.dueDate.errors).toEqual({ day: 'Choose a day within the next 2 years. Please check the year.' });
+    panel.form.patchValue({ dueDate: '2207-01-10' });
+    expect(panel.form.valid).toBeFalse();
+
+    const day = lastFollowUpDay();
+    panel.nextForm.patchValue({ dueDate: day });
+    panel.saveDoneAndNext(row);
+    expect(followUps.done).toHaveBeenCalledOnceWith(3, { nextDueDate: day, nextType: 'whatsapp', nextNote: 'Send the menu' });
     expect(panel.planning).toBeNull();
   });
 });

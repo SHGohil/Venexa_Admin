@@ -58,4 +58,25 @@ describe('FollowupsComponent (which list is open)', () => {
     expect(page.rows.length).toBe(1);
     expect(written()).toEqual({ tab: null, page: '2' });
   });
+
+  // FU-01 (1 Jan 2027): 2207 and 2062 were saved without a word, and the follow-up sat at the end of Upcoming.
+  it('refuses a day more than two years ahead in both dialogs, and sends nothing', () => {
+    open({}, 1);
+    const sent = Object.assign(service, { update: jasmine.createSpy('update'), done: jasmine.createSpy('done') });
+    page.current = { followUpId: 4 } as any;
+    const words = 'Choose a day within the next 2 years. Please check the year.';
+
+    page.rescheduleForm.patchValue({ dueDate: '2207-01-05' });
+    page.saveReschedule();
+    expect(page.rescheduleForm.controls.dueDate.errors).toEqual({ day: words });
+
+    page.doneForm.patchValue({ planNext: true, nextDueDate: '2062-01-05' });
+    page.saveDone();
+    expect(page.doneForm.controls.nextDueDate.errors).toEqual({ day: words });
+    expect(sent.update).not.toHaveBeenCalled();
+    expect(sent.done).not.toHaveBeenCalled();
+
+    page.doneForm.patchValue({ planNext: false });
+    expect(page.doneForm.valid).withContext('no next one is planned').toBeTrue();
+  });
 });

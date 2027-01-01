@@ -33,6 +33,21 @@ test('a payment and a credit note recorded today show on Money received and Cred
   await page.locator('#plKind').selectOption({ label: 'Refunds' });
   await expect(page.locator('tbody tr', { hasText: guest })).toHaveCount(0);
 
+
+  // MON-01: Back from a booking shows the same days and the same choice
+  await page.locator('#plKind').selectOption({ label: 'Payments' });
+  await row.getByRole('link', { name: 'Money' }).click();
+  await expect(page).toHaveURL(/payments\/event\//);
+  await page.goBack();
+  await expect(page.locator('#plKind')).toHaveValue(/Payment$/);
+  await expect(page.locator('#plFrom')).toHaveValue(await page.locator('#plTo').inputValue());   // today only
+  await expect(row).toHaveCount(1);
+  // MON-02: with a day missing, no figures of the days before
+  await page.locator('#plFrom').fill('');
+  await page.getByRole('button', { name: 'Show', exact: true }).click();
+  await expect(page.getByRole('alert')).toHaveText('Choose the first and last day.');
+  await expect(page.locator('.pl2-summary, tbody tr')).toHaveCount(0);
+
   await page.goto('/#/credit-notes');
   await page.getByRole('button', { name: 'Today' }).click();
   const credit = page.locator('tbody tr', { hasText: guest });

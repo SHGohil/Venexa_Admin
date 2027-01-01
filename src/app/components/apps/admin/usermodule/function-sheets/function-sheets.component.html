@@ -60,10 +60,8 @@
                 <td data-label="Venue">{{ row.venues || '—' }}</td>
                 <td data-label="Guests" class="fs-num">{{ row.guestCount ?? '—' }}</td>
                 <td data-label="Sheet">
-                  <span class="ui-td-stack">
-                    <span [class]="tagClass(row.state)">{{ row.state }}</span>
-                    @if (row.issuedVersion) { <span class="fs-ver">version {{ row.issuedVersion }} issued</span> }
-                  </span>
+                  <span [class]="tagClass(row.state)">{{ row.state }}</span>
+                  @if (row.issuedVersion) { <div class="fs-ver">version {{ row.issuedVersion }} issued</div> }
                 </td>
                 <td data-label="Open" class="fs-go"><span class="ui-btn ui-btn-sm ui-btn-ghost" aria-hidden="true">{{ row.state === 'Not started' ? 'Start' : 'Open' }} ›</span></td>
               </tr>

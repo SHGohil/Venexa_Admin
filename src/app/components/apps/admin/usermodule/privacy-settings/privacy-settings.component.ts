@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, HostListener, OnInit, inject } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
+import { FormControl, FormGroup, Validators } from '@angular/forms';
 import Swal from 'sweetalert2';
 import { concatMap, from, reduce, tap } from 'rxjs';
 import { PrivacyService, PrivacySettings, RetentionDue } from 'src/app/shared/services/privacy.service';
@@ -15,6 +16,8 @@ import { ToastService } from 'src/app/shared/services/toast.service';
 import { ClientPage } from 'src/app/shared/components/pager/pager.component';
 import { apiErrorText } from 'src/app/shared/utils/api-error';
 import { pageError } from 'src/app/shared/utils/page-error';
+import { goToFirstMistake } from 'src/app/shared/utils/first-mistake';
+import { isWrong, wholeNumber } from 'src/app/shared/validators/related-fields';
 @Component({
   selector: 'app-privacy-settings',
   templateUrl: './privacy-settings.component.html',
@@ -33,8 +36,12 @@ export class PrivacySettingsComponent implements OnInit, HasUnsavedChanges {
   settings: PrivacySettings | null = null;
   /** The venue's own notice; empty means the default wording is used. */
   noticeText = '';
-  enquiryMonths = 24;
-  bookedYears = 8;
+  /** The API's limits, said at each box: it named only the first mistake, at the bottom of the page (PRIV-03, 1 Jan 2027). */
+  readonly periods = new FormGroup({
+    months: new FormControl<number | null>(24, [Validators.required, wholeNumber, Validators.min(6), Validators.max(120)]),
+    years: new FormControl<number | null>(8, [Validators.required, wholeNumber, Validators.min(8), Validators.max(20)]),
+  });
+  readonly wrong = isWrong;
   saving = false;
   error: string | null = null;
 
@@ -46,7 +53,7 @@ export class PrivacySettingsComponent implements OnInit, HasUnsavedChanges {
 
   /** What was last loaded or saved: leaving with another notice or other periods asks first (UI-07), as the other settings screens do. */
   private savedForm = '';
-  private get typedForm(): string { return JSON.stringify([this.noticeText.trim(), Number(this.enquiryMonths), Number(this.bookedYears)]); }
+  private get typedForm(): string { return JSON.stringify([this.noticeText.trim(), this.periods.value.months, this.periods.value.years]); }
   hasUnsavedChanges(): boolean { return !!this.settings && !this.saving && this.typedForm !== this.savedForm; }
   @HostListener('window:beforeunload', ['$event'])
   onBeforeUnload(event: BeforeUnloadEvent): void { warnOnUnload(event, this.hasUnsavedChanges()); }
@@ -62,8 +69,7 @@ export class PrivacySettingsComponent implements OnInit, HasUnsavedChanges {
       next: s => {
         this.settings = s;
         this.noticeText = s.noticeText ?? '';
-        this.enquiryMonths = s.enquiryRetentionMonths;
-        this.bookedYears = s.bookedRetentionYears;
+        this.periods.reset({ months: s.enquiryRetentionMonths, years: s.bookedRetentionYears });
         this.savedForm = this.typedForm;
         this.cdr.markForCheck();
       },
@@ -98,9 +104,14 @@ export class PrivacySettingsComponent implements OnInit, HasUnsavedChanges {
 
   save(): void {
     this.error = null;
+    if (this.periods.invalid) {
+      this.periods.markAllAsTouched();
+      goToFirstMistake();
+      return;
+    }
     this.saving = true;
     const sent = this.typedForm;
-    this.api.saveSettings({ noticeText: this.noticeText.trim() || null, enquiryRetentionMonths: Number(this.enquiryMonths), bookedRetentionYears: Number(this.bookedYears) }).subscribe({
+    this.api.saveSettings({ noticeText: this.noticeText.trim() || null, enquiryRetentionMonths: this.periods.value.months!, bookedRetentionYears: this.periods.value.years! }).subscribe({
       next: () => {
         this.saving = false;
         this.savedForm = sent;

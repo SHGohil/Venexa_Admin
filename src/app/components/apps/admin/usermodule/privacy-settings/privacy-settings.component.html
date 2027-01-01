@@ -39,15 +39,17 @@
           <p>After these periods a customer or enquiry is listed below, to be cleared by a person. Nothing is removed by itself.</p>
         </div>
         <div class="ui-set-body">
-          <div class="ps-grid">
+          <div class="ps-grid" [formGroup]="periods">
             <div class="ui-field">
-              <label for="psEnquiry">Enquiries that never became a booking (months)</label>
-              <input id="psEnquiry" class="ui-input ps-num" type="number" min="6" max="120" [(ngModel)]="enquiryMonths">
-              <span class="ui-help">Counted from the last activity: the enquiry, the event date or a change. 6 to 120 months.</span>
+              <label for="psEnquiry">Enquiries that never became a booking (months) <span class="ui-req" aria-hidden="true">*</span></label>
+              <input id="psEnquiry" class="ui-input ps-num" type="number" min="6" max="120" formControlName="months" aria-required="true">
+              @if (wrong(periods.controls.months)) { <span class="ui-err">Enter 6 to 120 months, a whole number.</span> }
+              <span class="ui-help">Counted from the last activity: the enquiry, the event date, a change, a follow-up or a quote. 6 to 120 months.</span>
             </div>
             <div class="ui-field">
-              <label for="psBooked">Customers who booked (years)</label>
-              <input id="psBooked" class="ui-input ps-num" type="number" min="8" max="20" [(ngModel)]="bookedYears">
+              <label for="psBooked">Customers who booked (years) <span class="ui-req" aria-hidden="true">*</span></label>
+              <input id="psBooked" class="ui-input ps-num" type="number" min="8" max="20" formControlName="years" aria-required="true">
+              @if (wrong(periods.controls.years)) { <span class="ui-err">Enter 8 to 20 years, a whole number.</span> }
               <span class="ui-help">At least 8: tax law needs invoices and receipts kept that long.</span>
             </div>
           </div>
@@ -70,7 +72,7 @@
       <div class="ui-card-head ps-head">
         <div>
           <h2 class="ps-title" id="psDueTitle">Past the time they are kept</h2>
-          <p class="ui-help ps-line">Nothing is removed by itself: look through the list and remove what you choose. A customer with a booking still to come is never listed.</p>
+          <p class="ui-help ps-line">Nothing is removed by itself: look through the list and remove what you choose. A customer with a booking still to come, an open follow-up or a quote that still stands is never listed.</p>
         </div>
         @if (due?.length) {
           <button type="button" class="ui-btn ui-btn-danger" (click)="clearChosen()" [disabled]="clearing || !chosen.size">
@@ -93,7 +95,7 @@
               @for (row of pg.rows(due); track key(row)) {
                 <tr [class.ps-chosen]="chosen.has(key(row))">
                   <td><input type="checkbox" class="ui-check-input" [checked]="chosen.has(key(row))" (change)="toggle(row, $any($event.target).checked)" [attr.aria-label]="'Remove the details of ' + row.name"></td>
-                  <td data-label="Who"><span class="ui-td-stack"><b>{{ row.name }}</b><span class="ui-help">{{ row.kind === 'customer' ? 'Customer' : 'Booking without a customer record' }}</span></span></td>
+                  <td data-label="Who" class="ui-td-name"><b>{{ row.name }}</b><div class="ui-help">{{ row.kind === 'customer' ? 'Customer' : 'Booking without a customer record' }}</div></td>
                   <td data-label="Why">{{ row.reason }}</td>
                   <td data-label="Last activity">{{ row.lastActivity | date:'dd MMM yyyy' }}</td>
                   <td data-label="Bookings" class="ps-n">{{ row.bookings }}</td>

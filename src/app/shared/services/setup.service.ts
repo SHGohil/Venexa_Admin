@@ -26,8 +26,8 @@ export class SetupService {
     return this.http.get<ModuleState[]>(`${this.api}/modules`);
   }
 
-  /** The whole list of modules switched off; takes effect on everyone's next request. */
-  saveModules(off: string[]): Observable<void> {
-    return this.http.post<void>(`${this.api}/modules`, { off }, { context: skipGlobalErrorDialog() });
+  /** Switches one part and leaves the others as they are now (SETUP-01); answers with all of them. Counts from everyone's next request. */
+  switchModule(key: string, on: boolean): Observable<ModuleState[]> {
+    return this.http.post<ModuleState[]>(`${this.api}/modules/${key}`, { on }, { context: skipGlobalErrorDialog() });
   }
 }

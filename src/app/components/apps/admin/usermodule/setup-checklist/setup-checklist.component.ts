@@ -76,6 +76,8 @@ export class SetupChecklistComponent implements OnInit {
 
   /** The module whose switch was just saved, for the "Saved" word beside it. */
   savedModule: string | null = null;
+  /** Said when the answer shows that a colleague switched other parts since this page was opened (SETUP-01, 1 Jan 2027). */
+  changedMeanwhile = '';
 
   /**
    * A switch applies when it is flipped (review, UI improvement 14): it waited for a Save button at the foot of the card, and a
@@ -87,8 +89,12 @@ export class SetupChecklistComponent implements OnInit {
     this.savingModules = true;
     this.moduleError = null;
     this.savedModule = null;
-    this.api.saveModules(this.modules.filter(x => !x.on).map(x => x.key)).subscribe({
-      next: () => {
+    this.changedMeanwhile = '';
+    this.api.switchModule(m.key, on).subscribe({
+      next: now => {
+        const others = now.filter(x => x.key !== m.key && this.modules.some(was => was.key === x.key && was.on !== x.on));
+        this.changedMeanwhile = others.length ? `Changed by someone else meanwhile: ${others.map(x => `${x.name} is ${x.on ? 'on' : 'off'}`).join(', ')}.` : '';
+        this.modules = now;
         this.savingModules = false;
         this.savedModule = m.key;
         this.permissions.load();   // the signed-in person's menu changes straight away

@@ -21,7 +21,7 @@ describe('SetupChecklistComponent', () => {
 
   beforeEach(() => {
     sessionStorage.clear();
-    api = jasmine.createSpyObj<SetupService>('SetupService', ['checklist', 'modules', 'saveModules']);
+    api = jasmine.createSpyObj<SetupService>('SetupService', ['checklist', 'modules', 'switchModule']);
     api.modules.and.returnValue(of([{ key: 'assistant', name: 'Assistant', description: '', on: true }]));
   });
   afterEach(() => sessionStorage.clear());
@@ -44,15 +44,20 @@ describe('SetupChecklistComponent', () => {
 
   it('saves a switch when it is flipped, and puts it back when that fails', () => {
     api.checklist.and.returnValue(of({ requiredDone: 0, requiredTotal: 0, steps: [] }));
-    api.saveModules.and.returnValue(of(undefined));
+    const part = (key: string, name: string, on: boolean) => ({ key, name, description: '', on });
+    api.modules.and.returnValue(of([part('assistant', 'Assistant', true), part('vendors', 'Vendors and costs', true)]));
+    api.switchModule.and.returnValue(of([part('assistant', 'Assistant', false), part('vendors', 'Vendors and costs', false)]));
     const c = create();
     c.toggleModule(c.modules[0], false);
-    expect(api.saveModules).toHaveBeenCalledWith(['assistant']);
+    expect(api.switchModule).toHaveBeenCalledOnceWith('assistant', false);
+    expect(c.modules.map(m => m.on)).withContext('the colleague\'s switch shows too (SETUP-01)').toEqual([false, false]);
+    expect(c.changedMeanwhile).toBe('Changed by someone else meanwhile: Vendors and costs is off.');
     expect(c.savedModule).toBe('assistant');
 
-    api.saveModules.and.returnValue(throwError(() => ({ status: 500 })));
+    api.switchModule.and.returnValue(throwError(() => ({ status: 500 })));
     c.toggleModule(c.modules[0], true);
     expect(c.modules[0].on).toBeFalse();
     expect(c.moduleError).toBeTruthy();
+    expect(c.changedMeanwhile).toBe('');
   });
 });

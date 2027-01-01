@@ -35,10 +35,14 @@ test.describe('getting set up', () => {
       await signInQuick(page);
       const problems = watch(page);
       await page.goto('/#/settings/setup');
-      for (const name of ['Day operations', 'Function sheets', 'Booking agreements', 'Assistant', 'Accounts export'])
-        await page.locator('.sc-module', { hasText: name }).locator('input').uncheck();
-      await page.getByRole('button', { name: 'Save', exact: true }).click();
-      await expect(page.locator('.toast-item', { hasText: 'Saved' })).toBeVisible();
+      await expect(page.locator('.sc-module').first()).toBeVisible({ timeout: 15_000 });
+      await a.post('/Setup/modules/vendors', { on: false });   // a colleague, after this page was opened (SETUP-01)
+      for (const name of ['Day operations', 'Function sheets', 'Booking agreements', 'Assistant', 'Accounts export']) {
+        const part = page.locator('.sc-module', { has: page.getByText(name, { exact: true }) });
+        await part.locator('input').uncheck();
+        await expect(part.locator('.sc-saved')).toBeVisible();   // a switch saves itself
+      }
+      await expect(page.locator('.sc-module', { hasText: 'Vendors and costs' }).locator('input'), 'the colleague\'s switch stays').not.toBeChecked();
 
       const menu = (await page.locator('.ui-nav').innerText()).replace(/\s+/g, ' ');
       for (const gone of ['Day operations', 'Function sheets', 'Accounts export']) expect(menu, `${gone} left the menu`).not.toContain(gone);

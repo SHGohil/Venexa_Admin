@@ -70,7 +70,7 @@
         <label for="salesExecutiveFilter">Sales executive</label>
         <select id="salesExecutiveFilter" class="ui-select" #seletedValue [(ngModel)]="seleted_value" (change)="pg.reset(); onNameChange($event.target.value); remember()">
           <option value="">All sales executives</option>
-          @for (item of uniqueNames; track item) { <option [value]="item">{{ item }}</option> }
+          @for (item of executives; track item) { <option [value]="item">{{ item }}</option> }
         </select>
       </div>
       <div class="ui-field">
@@ -105,7 +105,7 @@
     <div class="dr-count" aria-live="polite">
       @if (reportdata && !listFailed) {
         <b>{{ filteredRows.length }}</b> {{ filteredRows.length === 1 ? 'booking' : 'bookings' }}
-        @if (searched) { <span class="ui-faint">from {{ startDate | date:'dd MMM yyyy' }} to {{ endDate | date:'dd MMM yyyy' }}</span> }
+        @if (appliedRange; as range) { <span class="ui-faint">from {{ range.from | date:'dd MMM yyyy' }} to {{ range.to | date:'dd MMM yyyy' }}</span> }
         @else { <span class="ui-faint">{{ activeTab === 'history' ? 'before today' : hasUndated ? 'from today on, or with no date yet' : 'from today on' }}</span> }
         @if (narrowed) { <span class="ui-faint">&nbsp;· filtered from {{ reportdata.length }}</span> }
       }

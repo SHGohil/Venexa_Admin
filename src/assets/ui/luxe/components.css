@@ -492,6 +492,11 @@ html.vx-luxe [data-tooltip]::after {
 html.vx-luxe [data-tooltip]:hover::after, html.vx-luxe [data-tooltip]:focus-visible::after { opacity: 1; visibility: visible; transform: translate(-50%, 0); transition: opacity var(--dur-tooltip) var(--ease-enter), transform var(--dur-tooltip) var(--ease-enter), visibility 0s; transition-delay: var(--motion-delay-tooltip), var(--motion-delay-tooltip), var(--motion-delay-tooltip); }
 html.vx-luxe [data-tooltip-pos="left"]::after { left: auto; right: 0; transform: translateY(-2px); }
 html.vx-luxe [data-tooltip-pos="left"]:hover::after, html.vx-luxe [data-tooltip-pos="left"]:focus-visible::after { transform: none; }
+/* In a table it stands beside its button. The frame of a table scrolls, and below the button of the last row it gave that frame a scroll
+   bar of a few pixels, also while it was not shown (REP-07). */
+html.vx-luxe .ui-table-wrap [data-tooltip]::after { left: auto; right: calc(100% + 8px); top: 50%; transform: translate(var(--motion-shift-xs), -50%); }
+html.vx-luxe .ui-table-wrap [data-tooltip]:hover::after, html.vx-luxe .ui-table-wrap [data-tooltip]:focus-visible::after { transform: translate(0, -50%); }
+@media (max-width: 700px) { html.vx-luxe .ui-table-wrap [data-tooltip]::after { left: calc(100% + 8px); right: auto; } }   /* the buttons of a card are at its left */
 @media (hover: none) { html.vx-luxe [data-tooltip]::after { display: none; } }
 
 /* ================================================================================== Dialogs and drawers (CDK through ModalService) */

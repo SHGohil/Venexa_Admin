@@ -315,6 +315,18 @@ export class PaymentLedgerComponent implements OnInit {
     this.form.patchValue({ amount: Math.max(Math.round((this.owed - tds) * 100) / 100, 0) });
   }
 
+  /**
+   * Another kind of entry. The balance belongs to a payment only: left in the box for a deposit, one press on Save took the whole balance as
+   * a deposit, which does not count as paid (PAY-03). An amount the person typed stays.
+   */
+  kindChanged(): void {
+    const amount = this.form.controls.amount;
+    if (this.typed && amount.value !== null) { return; }
+    this.typed = false;
+    amount.reset(this.form.value.kind === 'Payment' && this.owed > 0 ? this.owed : null);   // no "Enter an amount." for a box just emptied
+    if (this.withTds) { this.suggestTds(); }
+  }
+
   /** What is owed, to say beside the amount why it is less than that; 0 when it was typed, or nothing is taken off. */
   get splitOf(): number { return this.withTds && !this.typed && Number(this.form.value.tdsAmount) > 0 ? this.owed : 0; }
 

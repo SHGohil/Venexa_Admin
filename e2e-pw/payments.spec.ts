@@ -142,4 +142,33 @@ test.describe('the amount of an entry', () => {
     const l = await ledger(id);
     expect([l.payments[0].amount, l.payments[0].tdsAmount, l.balance]).toEqual([108000, 10000, 0]);
   });
+
+  // PAY-03: the balance stayed in the box for a deposit, and one press on Save recorded it as one.
+  test('is empty for a deposit, and the balance again for a payment', async ({ page }) => {
+    const id = await owing('PAY03 Kapoor');
+    await open(page, id, '+ Record payment');
+    const kind = page.locator('#plKind'), save = page.getByRole('button', { name: 'Save', exact: true });
+    await expect(amount(page)).toHaveValue('118000');
+    for (const k of ['Deposit', 'Refund', 'DepositRefund']) {
+      await kind.selectOption(k);
+      await expect(amount(page)).toHaveValue('');
+    }
+    await expect(page.getByText('Enter an amount.')).toHaveCount(0);
+    await kind.selectOption('Payment');
+    await expect(amount(page)).toHaveValue('118000');
+
+    await kind.selectOption('Deposit');
+    await page.locator('#plMode').selectOption({ index: 1 });
+    await save.click();
+    await expect(page.getByText('Enter an amount.')).toBeVisible();
+    expect((await ledger(id)).payments).toHaveLength(0);
+    await amount(page).fill('5000');
+    await kind.selectOption('Payment');
+    await kind.selectOption('Deposit');
+    await expect(amount(page), 'typed: it stays').toHaveValue('5000');
+    await save.click();
+    await expect(page.locator('.toast-item')).toContainText('Receipt');
+    const l = await ledger(id);
+    expect([l.depositHeld, l.balance]).toEqual([5000, 118000]);
+  });
 });

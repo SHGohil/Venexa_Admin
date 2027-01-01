@@ -213,7 +213,7 @@
     <form [formGroup]="form" class="ui-formgrid">
       <div class="ui-field pl-wide">
         <label for="plKind">What happened</label>
-        <select id="plKind" class="ui-select" formControlName="kind">
+        <select id="plKind" class="ui-select" formControlName="kind" (change)="kindChanged()">
           @for (k of kinds; track k.value) { <option [value]="k.value">{{ k.label }}</option> }
         </select>
         @if (form.value.kind === 'Deposit') { <span class="ui-help">A deposit is held for the customer and is not counted as paid.</span> }

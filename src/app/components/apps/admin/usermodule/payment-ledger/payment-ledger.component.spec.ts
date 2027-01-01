@@ -204,6 +204,31 @@ describe('PaymentLedgerComponent recording a payment', () => {
     refund.flush('Refused for a reason.', { status: 400, statusText: 'Bad Request' });
   });
 
+  // PAY-03 (1 Jan 2027): the balance stayed in the box for a deposit, and one press on Save recorded it as one.
+  it('fills the balance in for a payment only, and keeps an amount that was typed', () => {
+    const c = component.form.controls;
+    const as = (kind: 'Payment' | 'Deposit' | 'Refund' | 'DepositRefund') => { c.kind.setValue(kind); component.kindChanged(); return c.amount.value; };
+    component.ledger = { balance: 118000, payments: [], plan: [] } as any;
+    component.openRecord({});
+    c.amount.markAsTouched();
+    for (const kind of ['Deposit', 'Refund', 'DepositRefund'] as const) { expect(as(kind)).withContext(kind).toBeNull(); }
+    expect(component.wrong(c.amount)).withContext('nothing is wrong yet').toBeFalse();
+    expect(as('Payment')).toBe(118000);
+
+    component.tdsSections = [{ code: '194C', label: '194C 2%', rate: 2 }];
+    component.form.patchValue({ tds: true, tdsSection: 0 });
+    component.suggestTds();
+    expect(as('Deposit')).toBeNull();
+    expect(as('Payment')).withContext('less the TDS that is still ticked').toBe(115640);
+
+    c.amount.setValue(5000);
+    component.amountTyped();
+    expect([as('Deposit'), as('Payment')]).toEqual([5000, 5000]);
+    c.amount.setValue(null);
+    component.amountTyped();
+    expect([as('Deposit'), as('Payment')]).withContext('emptied by hand').toEqual([null, 115640]);
+  });
+
   // TDS: the customer deducts the rate on the value before GST and pays the rest, so the suggestion is worked back from what arrived.
   describe('with TDS deducted', () => {
     const sections = [{ code: '194C', label: '194C 2%', rate: 2 }, { code: 'Other', label: 'Other', rate: null }];

@@ -191,11 +191,25 @@ export class MessagesComponent implements OnInit {
     });
   }
 
+  /**
+   * Messages whose switch is being saved. A quick double click sent "on" twice, then turned the switch over twice: it showed Off while the
+   * message was on, and customers would have got it (MSG-01, 1 Jan 2027).
+   */
+  switching = new Set<number>();
+
+  /** A click while the switch is being saved does nothing. It is not disabled, as that would take the keyboard focus away from it. */
+  holdSwitch(event: Event, template: MessageTemplate): void {
+    if (this.switching.has(template.messageTemplateId)) { event.preventDefault(); }
+  }
+
   toggleTemplate(template: MessageTemplate, box?: HTMLInputElement): void {
-    this.api.saveTemplate(template.messageTemplateId, { body: template.body, providerTemplateName: template.providerTemplateName, isEnabled: !template.isEnabled }).subscribe({
-      next: () => { template.isEnabled = !template.isEnabled; this.cdr.markForCheck(); },
+    const id = template.messageTemplateId, on = !template.isEnabled;
+    if (this.switching.has(id)) { return; }
+    this.switching.add(id);
+    this.api.switchTemplate(id, on).subscribe({
+      next: () => { this.switching.delete(id); template.isEnabled = on; this.cdr.markForCheck(); },
       // Not saved: the switch goes back. The model did not change, so Angular would leave the switch showing the wrong state.
-      error: error => { if (box) { box.checked = template.isEnabled; } this.showError(error); },
+      error: error => { this.switching.delete(id); if (box) { box.checked = template.isEnabled; } this.showError(error); },
     });
   }
 

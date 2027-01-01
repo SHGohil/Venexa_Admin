@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
-import { of } from 'rxjs';
+import { Subject, of } from 'rxjs';
 import { EventDataService } from 'src/app/shared/services/event-data.service';
 import { ModalService } from 'src/app/shared/services/modal.service';
 import { PermissionService } from 'src/app/shared/services/permission.service';
@@ -50,6 +50,30 @@ describe('ConfirmedeventsComponent', () => {
     page.clearFilters();
     expect(page.narrowed).toBeFalse();
     expect(reports.getEventsPage.calls.mostRecent().args[3]).toEqual({ when: 'past', order: 'newest', search: '', venueId: null, from: '', to: '' });
+  });
+
+  it('asks nothing while To is before From, and loads again once they are right (CONF-03)', () => {
+    open({ from: '2027-01-10', to: '2027-01-01' });
+    page.ngOnInit();
+    expect(page.datesWrong).toBeTrue();
+    expect(reports.getEventsPage).not.toHaveBeenCalled();
+    page.to = '2027-01-10';   // one day is a range
+    page.load(1);
+    expect(page.datesWrong).toBeFalse();
+    expect(reports.getEventsPage).toHaveBeenCalledTimes(1);
+    expect(page.reportLoading).toBeFalse();
+  });
+
+  it('drops an answer on its way when the dates are then put the wrong way round (CONF-03)', () => {
+    const late = new Subject<any>();
+    page.ngOnInit();
+    reports.getEventsPage.and.returnValue(late);
+    page.from = '2027-01-10';
+    page.load(1);
+    page.to = '2027-01-01';
+    page.load(1);
+    late.next({ items: [{}], total: 1 });
+    expect(page.reportdata).toEqual([]);
   });
 
   it('opens on what the address names, and writes every filter to it (UI-08)', () => {

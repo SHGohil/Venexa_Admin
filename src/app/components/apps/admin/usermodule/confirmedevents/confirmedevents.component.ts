@@ -40,6 +40,9 @@ export class ConfirmedeventsComponent implements OnInit {
 
   get narrowed(): boolean { return !!this.search.trim() || !!this.hallId || !!this.from || !!this.to; }
 
+  /** The dates are the wrong way round: it is said at the dates and nothing is asked. The list said "nothing matches" instead (CONF-03, 1 Jan 2027). */
+  get datesWrong(): boolean { return !!this.from && !!this.to && this.to < this.from; }
+
   setWhen(when: 'upcoming' | 'past'): void { this.when = when; this.load(1); }
   onSearch(value: string): void { this.search = value; this.typed$.next(); }
   clearFilters(): void { this.search = ''; this.hallId = null; this.from = ''; this.to = ''; this.load(1); }
@@ -93,6 +96,12 @@ geteventdetails(id: number, row?: any) {
     this.loadingMore = true;
     this.page = page;
     this.address.remember({ tab: this.when === 'past' ? 'past' : null, q: this.search.trim(), hall: this.hallId, from: this.from, to: this.to, page });
+    if (this.datesWrong) {
+      this.list.stop();
+      this.loadingMore = false;
+      this.reportLoading = true;   // the rows on screen were for other dates: once these are put right the list loads afresh
+      return;
+    }
     this.list.run(this.service.getEventsPage(2, page, this.pageSize, {
       when: this.when, order: this.when === 'upcoming' ? 'soonest' : 'newest',
       search: this.search.trim(), venueId: this.hallId, from: this.from, to: this.to,

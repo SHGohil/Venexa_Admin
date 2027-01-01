@@ -1,5 +1,5 @@
 <div class="ui-stack-lg">
-  <app-page-header title="Notifications" subtitle="{{ unreadCount ? unreadCount + ' unread · ' : '' }}Recent activity on your events">
+  <app-page-header title="Notifications" subtitle="{{ unreadCount ? unreadCount + ' unread · ' : '' }}The last 7 days, and older ones until you read them">
     @if (unreadCount > 0) { <button type="button" class="ui-btn" (click)="markAllRead()">Mark all as read</button> }
   </app-page-header>
 
@@ -17,18 +17,20 @@
   }
   @if (!notificationLoading && !notificationFailed && !usernotificationData?.length) {
     <div class="ui-card">
-      <app-empty-state icon="bell" title="Nothing new" text="You're all caught up. Changes to your events will show here."></app-empty-state>
+      <app-empty-state icon="bell" title="Nothing new" text="You're all caught up. Changes to bookings will show here."></app-empty-state>
     </div>
   }
   <div class="ui-grid ui-cols">
-    @for (item of pg.rows(usernotificationData); track item.eventNotificationsId) {
+    @for (item of usernotificationData; track item.eventNotificationsId) {
       <div class="un-item" [class.un-new]="!item.isRead">
-        <p class="un-action">{{ item.action }}@if (!item.isRead) { <span class="un-new-tag">New</span> }</p>
+        <p class="un-action">{{ item.action }}@if (!item.isRead) { <span class="un-new-tag">New</span> }
+          @if (item.createdDate) { <time class="un-when" [attr.datetime]="item.createdDate" [attr.title]="item.createdDate | date:'dd MMM yyyy, h:mm a'">{{ when(item.createdDate) }}</time> }
+        </p>
         <app-event-card-compact [item]="item.eventdetails" (cardClick)="onviewdeails(item, content)"></app-event-card-compact>
       </div>
     }
   </div>
-  <app-pager [page]="pg.page" [total]="usernotificationData?.length ?? 0" [pageSize]="pg.size" label="notifications" (pageChange)="pg.page = $event" (pageSizeChange)="pg.setSize($event)"></app-pager>
+  <app-pager [page]="pg.page" [total]="total" [pageSize]="pg.size" label="notifications" (pageChange)="turn($event)" (pageSizeChange)="size($event)"></app-pager>
 </div>
 
 <ng-template #content let-modal>
@@ -46,5 +48,9 @@
     } @else {
       <app-event-detail [details]="viewdetails" [showStatus]="true"></app-event-detail>
     }
+  </div>
+  <div class="ui-modal-foot">
+    <button type="button" class="ui-btn" (click)="modal.dismiss('cancel')">Close</button>
+    @if (viewdetails && openEventId) { <a class="ui-btn ui-btn-primary" [routerLink]="['/bookings', openEventId]" (click)="modal.close()">Open booking</a> }
   </div>
 </ng-template>

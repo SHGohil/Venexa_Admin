@@ -4,6 +4,7 @@
 .nt-item { text-decoration: none; color: inherit; }
 .nt-item:not(.nt-new) .nt-action { font-weight: 400; color: var(--text-2); }
 .nt-new .nt-action { font-weight: 600; }
+.nt-when { display: block; }
 .nt-new-tag {
   margin-left: 0.4rem;
   padding: 0.05rem 0.4rem;

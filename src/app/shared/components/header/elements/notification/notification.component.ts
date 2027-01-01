@@ -3,6 +3,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router } from '@angular/router';
 import { filter, fromEvent, timer } from 'rxjs';
 import { PermissionService } from 'src/app/shared/services/permission.service';
+import { noticeTime } from 'src/app/shared/utils/notice-time';
 import { NotificationService } from '../../../../../shared/services/notification.service';
 
 /** How many notices the bell's panel lists (the Notifications page has them all). */
@@ -20,12 +21,14 @@ export class NotificationComponent implements OnInit {
   private notification = inject(NotificationService);
   perm = inject(PermissionService);
 
-  /** How many of the last week's notices the person has not read: the number on the bell. */
+  /** How many notices the person has not read: the number on the bell. */
   unreadCount = 0;
   /** The newest few, listed in the panel. */
   recent: any[] = [];
   /** A notice links to its booking only for someone who may open bookings. */
   canOpenBookings = false;
+
+  readonly when = noticeTime;
 
   private readonly destroyRef = inject(DestroyRef);
   private readonly router = inject(Router);

@@ -37,6 +37,7 @@
     [class.ui-lost]="item.eventdetails?.eventStatusId === 3"></span>
   <div>
     <div class="nt-action">{{ item.action }}@if (!item.isRead) { <span class="nt-new-tag">New</span> }</div>
+    @if (item.createdDate) { <time class="ui-small ui-faint nt-when" [attr.datetime]="item.createdDate" [attr.title]="item.createdDate | date:'dd MMM yyyy, h:mm a'">{{ when(item.createdDate) }}</time> }
     @if (item.eventdetails?.eventDate || item.eventdetails?.guestName) {
       <div class="ui-small ui-faint">@if (item.eventdetails?.eventDate) { Event date {{ item.eventdetails.eventDate | date:'dd MMM yyyy' }} }@if (item.eventdetails?.guestName) { · {{ item.eventdetails.guestName }} }</div>
     }

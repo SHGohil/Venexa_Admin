@@ -47,4 +47,23 @@ test.describe('what each message says', () => {
     await expect.poll(async () => (await saved('payment_received')).isEnabled).toBe(true);
     expect((await saved('payment_received')).body).toBe('Thank you {name}, from a colleague.');
   });
+
+  // MSG-02: {Name} and { business } were saved, and the customer read them as they were typed.
+  test('a detail that is not written exactly right is refused, and the window stays open', async ({ page }) => {
+    await whatWeSay(page);
+    const was = (await saved('payment_reminder')).body, row = page.locator('tr', { hasText: 'Payment reminder' }).first();
+    await row.getByRole('button', { name: 'Edit' }).click();
+    const text = page.locator('#tplBody'), save = page.getByRole('dialog').getByRole('button', { name: 'Save', exact: true }), refusal = page.locator('.swal2-popup');
+    await text.fill('Hello {Name}, thank you from { business } and {event-date} {name');
+    await save.click();
+    await expect(refusal).toContainText('This message cannot use {Name}, { business }, {event-date}. There is a { or } on its own, which would be sent as it is. You can use: {name}, {business}, {amount}, {due_date}, {event_date}, {balance}, written exactly like this.');
+    await refusal.getByRole('button', { name: 'OK' }).click();
+    await expect(text, 'what was typed is still there').toHaveValue(/^Hello \{Name\}/);
+    expect((await saved('payment_reminder')).body).toBe(was);
+
+    await text.fill('Hello {name}, thank you from {business}. {event_date}');
+    await save.click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    expect((await saved('payment_reminder')).body).toBe('Hello {name}, thank you from {business}. {event_date}');
+  });
 });

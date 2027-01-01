@@ -262,7 +262,8 @@ export class MessagesComponent implements OnInit {
   }
 
   private showError(error: any): void {
-    const text = apiErrorText(error, 'Please check the details.');
+    // A refused wording names what is wrong and every detail there is, so a longer message is allowed (MSG-02).
+    const text = apiErrorText(error, 'Please check the details.', 1000);
     Swal.fire({ icon: 'error', title: 'Could not save', text });
     this.cdr.markForCheck();
   }

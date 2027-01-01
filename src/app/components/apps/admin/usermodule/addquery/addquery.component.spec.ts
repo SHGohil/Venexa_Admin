@@ -555,4 +555,106 @@ describe('AddqueryComponent, the page', () => {
       expect(component.timedata.map((t: any) => t.eventTimeName)).toEqual(['Morning (booked)', 'Evening']);
     });
   });
+
+
+  // ENQ-01 (1 Jan 2027): a time that was booked at a second hall was dropped without a word, and the enquiry was saved without it.
+  describe('one list of times for every hall', () => {
+    const DINNER = 2, LUNCH = 1, LOTUS = 6, GARDEN = 7;
+    beforeEach(() => down.clear());
+
+    const note = (page: HTMLElement) => page.querySelector('.aq-tell[role="alert"]')?.textContent?.trim() ?? '';
+    const at = (day: string, venueId = LOTUS, eventTimeId = DINNER): BookedSlot => ({ venueId, eventTimeId, days: [day] });
+    function onDay(day = '2027-01-21') {
+      const opened = open();
+      opened.pickDate(day);
+      return { ...opened, redraw: () => opened.fixture.detectChanges() };
+    }
+
+    it('says that the times apply to every hall, and what to do for different ones', () => {
+      const { component, page, redraw } = onDay();
+      const text = page.querySelector('#aq-same-times')!.textContent;
+      expect(text).toContain('The chosen times apply to every selected hall.');
+      expect(text).toContain('For different times in different halls, save a separate enquiry for each hall.');
+      component.pickSlot(GARDEN, DINNER); redraw();
+      expect(page.querySelector('.aq-sum')!.textContent).not.toContain('at every hall above');
+      component.pickSlot(LOTUS, LUNCH); redraw();
+      expect(page.querySelector('.aq-sum')!.textContent).toContain('at every hall above');
+    });
+
+    it('names the time it removed, the hall and the reason, and takes it back when that hall is taken off', () => {
+      booked = [at('2027-01-21')];
+      const { component, page, redraw } = onDay();
+      component.pickSlot(GARDEN, DINNER); redraw();
+      expect(note(page)).toBe('');
+
+      component.pickSlot(LOTUS, LUNCH); redraw();
+      expect(note(page)).toBe('Evening removed: Lotus Hall is already booked on this date. Change the hall or the time, or save without it.');
+      expect(page.querySelector('.aq-removed')!.textContent).withContext('also beside Save').toContain('Evening removed: Lotus Hall');
+      expect(component.timeIdesString).toBe('1');
+      expect(component.form.controls.eventTimeIds.value).toEqual([LUNCH]);
+
+      component.onSelect([{ venueId: GARDEN }]); redraw();
+      expect(note(page)).toBe('');
+      expect(component.timeIdesString).toBe('2,1');
+    });
+
+    it('does not bring a removed time back once the times were chosen again', () => {
+      booked = [at('2027-01-21')];
+      const { component, page, redraw } = onDay();
+      component.pickSlot(GARDEN, DINNER);
+      component.pickSlot(LOTUS, LUNCH);
+      component.onSelectTime([{ eventTimeId: LUNCH }]); redraw();
+      expect(note(page)).withContext('read, and a choice made').toBe('');
+      component.onSelect([{ venueId: GARDEN }]);
+      expect(component.timeIdesString).toBe('1');
+    });
+
+    it('says it too when another day or "All venues" takes the time away, and names every hall', () => {
+      const { component, page, pickDate, redraw } = onDay('2027-01-20');
+      component.pickSlot(GARDEN, DINNER);
+      booked = [at('2027-01-21'), at('2027-01-21', GARDEN)];
+      pickDate('2027-01-21');
+      expect(note(page)).toContain('Evening removed: Garden is already booked on this date.');
+      component.getValue(true); redraw();
+      expect(note(page)).toContain('Evening removed: Garden and Lotus Hall are already booked on this date.');
+    });
+
+    it('names the day for an event of several days', () => {
+      const { component, page, redraw } = onDay('2027-01-20');
+      component.pickSlot(LOTUS, DINNER);
+      component.pickSlot(GARDEN, LUNCH);
+      component.form.controls.eventEndDate.setValue('2027-01-22');
+      booked = [at('2027-01-21'), { venueId: GARDEN, eventTimeId: DINNER, days: ['2027-01-20', '2027-01-22'] }, at('2027-01-22', GARDEN, LUNCH)];
+      component.onLastDayChange(); redraw();
+      expect(note(page)).toBe('Evening removed: Lotus Hall is already booked on 21 Jan; Garden on 20 Jan, 22 Jan. '
+        + 'Morning removed: Garden is already booked on 22 Jan. Change the hall or the time, or save without them.');
+      expect(component.timeIdesString).toBe('');
+    });
+
+    it('waits with a save until the new day is checked, and does not save when a time was removed', () => {
+      const { component, page, pickDate } = onDay('2027-01-20');
+      const service = TestBed.inject(EventDataService) as any;
+      const sent: any[] = [];
+      service.postevents = (body: any) => { sent.push(body); return new Subject(); };
+      component.form.patchValue({ guestName: 'Ravi', phonenumber: '9876543210' });
+      component.pickSlot(LOTUS, DINNER);
+      const save = () => [...page.querySelectorAll<HTMLButtonElement>('.aq-actions button')].pop()!;
+
+      let answer = new Subject<BookedSlot[]>();
+      service.bookedSlots = () => answer;
+      pickDate('2027-01-21');
+      save().click();
+      expect(sent.length).toBe(0);
+      answer.next([at('2027-01-21')]);
+      expect(sent.length).withContext('the message is read first').toBe(0);
+      expect(component.removedNote).toContain('Evening removed: Lotus Hall');
+
+      answer = new Subject<BookedSlot[]>();
+      pickDate('2027-01-22');
+      save().click();
+      expect(sent.length).toBe(0);
+      answer.next([]);
+      expect(sent.map(b => b.eventTimeIds)).withContext('free: it goes on by itself').toEqual(['2']);
+    });
+  });
 });

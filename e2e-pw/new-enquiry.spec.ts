@@ -376,4 +376,66 @@ test.describe('new enquiry page', () => {
     await expect(chip('free')).toBeEnabled();
     expect(problems.failed, 'failed API calls').toEqual([]);
   });
+
+
+  // ENQ-01: Dinner at the first hall vanished without a word when a slot at a second hall was clicked, and the enquiry was saved like that.
+  test('a time booked at a second hall is removed with a message, before the enquiry is saved', async ({ page }) => {
+    const venues: any[] = await a.get('/Venues');
+    const slots: any[] = await a.get('/EventTimes');
+    const [first, second, taken, other] = [venues[1], venues[2], slots[1], slots[2]];
+    const held = await bookFree(a, {
+      eventDate: `${iso(2800 + (Date.now() % 200))}T00:00:00`, personName: 'E2E Exec', guestName: `E2E Second Hall ${n}`, phonenumber: phone(),
+      venueIds: String(second.venueId), eventTypeId: 1, eventTimeIds: String(taken.eventTimeId), eventStatusId: 2, eventFoodtypeId: 1, comment: 'e2e', guestCount: 40,
+    }, { fixedPlace: true });
+
+    await signInQuick(page);
+    await page.goto('/#/daily-query');
+    const day = async (d: string) => { await page.locator('#eventDate').fill(d); await page.locator('#eventDate').dispatchEvent('change'); };
+    const chip = (slot: any, venue: any) => page.getByRole('button', { name: `${slot.eventTimeName} at ${venue.venueName}, free`, exact: true });
+    const chosen = page.locator('#eventTimeIds .ng-value');
+    const alert = page.locator('.aq-tell[role="alert"]');
+    const words = `${taken.eventTimeName} removed: ${second.venueName} is already booked on this date.`;
+    await page.locator('#phonenumber').fill(phone());
+    const guest = `E2E Two Halls ${n}`;
+    await page.locator('#guestName').fill(guest);
+    await expect(page.locator('#aq-same-times')).toContainText('The chosen times apply to every selected hall.');
+
+    await day(held.day);
+    await chip(taken, first).click();
+    await expect(chosen).toHaveCount(1);
+    await chip(other, second).click();
+    await expect(alert).toContainText(words);
+    await expect(page.locator('.aq-removed')).toContainText(words);
+    await expect(chosen).toHaveCount(1);
+    await expect(chosen).toContainText(other.eventTimeName);
+
+    // the second hall taken off again: the first choice is back, and the message is gone
+    await page.locator('#venueIds .ng-value', { hasText: second.venueName }).locator('.ng-value-icon').click();
+    await expect(alert).toHaveCount(0);
+    await expect(chosen).toHaveCount(2);
+    await expect(chosen.filter({ hasText: '(booked)' })).toHaveCount(0);
+
+    // Save pressed while the check for a new day is still on its way: it waits, and stops at the message
+    await chip(other, first).count();
+    await day('2031-01-01');
+    await expect(page.locator('.aq-avail-rows:not([aria-busy])')).toBeVisible();
+    await page.locator('#venueIds').click();
+    await page.locator('.ng-option', { hasText: second.venueName }).first().click();
+    await page.keyboard.press('Escape');
+    await expect(alert).toHaveCount(0);
+    const posts: string[] = [];
+    page.on('request', r => { if (r.method() === 'POST' && /\/Events$/.test(r.url())) { posts.push(r.postData() ?? ''); } });
+    await page.route('**/EventTimes/booked**', async route => { await new Promise(done => setTimeout(done, 1200)); await route.continue(); });
+    await day(held.day);
+    await page.getByRole('button', { name: 'Save enquiry' }).click();
+    await expect(page.getByRole('button', { name: 'Saving…' })).toBeDisabled();
+    await expect(alert).toContainText(words);
+    await expect(page.getByRole('button', { name: 'Save enquiry' })).toBeEnabled();
+    expect(posts, 'nothing is saved before the message is read').toEqual([]);
+
+    await page.getByRole('button', { name: 'Save enquiry' }).click();
+    await expect(page.locator('.aq-saved')).toContainText(guest);
+    expect(posts.length).toBe(1);
+    expect(JSON.parse(posts[0]).eventTimeIds).toBe(String(other.eventTimeId));
+  });
 });

@@ -284,6 +284,11 @@ listsReason = '';
 /** The missing lists in words ("venues and types of event"), or empty when every list has loaded. */
 get missingLists(): string {
   const names = (Object.keys(PICK_LISTS) as PickList[]).filter(l => this.failedLists.has(l)).map(l => PICK_LISTS[l]);
+  return this.inWords(names);
+}
+
+/** "A", "A and B", "A, B and C". */
+private inWords(names: string[]): string {
   return names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : names[0] ?? '';
 }
 
@@ -347,6 +352,14 @@ get missingNote(): string | null {
 slotsNote = 'Choose the date and the venue to see which slots are free.';
 
 /**
+ * The times the person chose. An enquiry holds the same times for all its halls, so one that is booked at any chosen hall is left out of
+ * `selectedTimeIds`, and `removedNote` says so; it is back as soon as the hall or the day is changed to one where it is free (ENQ-01).
+ */
+private wantedTimeIds: number[] = [];
+/** "Dinner removed: Grand Ballroom is already booked on this date. …", or empty while every chosen time is kept. */
+removedNote = '';
+
+/**
  * The first and the last day to check, or null without a date. A last day before the first is a mistake still to be put right, and while
  * "2027" is being typed the year reads 0002, 0020 and 0202: neither is asked about.
  */
@@ -363,6 +376,8 @@ get availState(): 'idle' | 'loading' | 'ready' | 'error' {
   if (this.checkFailed || this.failedLists.has('venues') || this.failedLists.has('slots')) { return 'error'; }
   return this.booked && this.venueData$ && this.slots ? 'ready' : 'loading';
 }
+/** What is booked on the chosen days is being asked. */
+private get checking(): boolean { return !!this.days && !this.booked && !this.checkFailed; }
 
 /**
  * Asks what is booked each time the first or the last day changes: one answer for every hall and every day of the event, used by the
@@ -375,6 +390,7 @@ private watchDays(): void {
       this.booked = null;
       this.checkFailed = false;
       this.availReason = '';
+      this.showBooked();   // what was booked on the earlier day says nothing about this one
       return this.days ? this.askBooked(this.days) : of(null);
     }),
     takeUntilDestroyed(this.destroyRef),
@@ -382,6 +398,10 @@ private watchDays(): void {
     this.booked = booked;
     this.checkFailed = !booked && !!this.days;
     this.showBooked();
+    if (this.saveWaits) {
+      this.saveWaits = false;
+      if (!this.removedNote) { this.post(this.form.value); }   // else the message is read first, and Save pressed again
+    }
   });
 }
 
@@ -412,7 +432,8 @@ bookedDays(row: { slots: { name: string; booked: string[] }[] }): string {
 
 /**
  * Puts what is booked into the panel and into the slot list (T38): every slot is listed, and one that is booked at a chosen hall on any of
- * the days is marked "(booked)" and cannot be picked. A slot picked earlier that is booked there is taken off the selection.
+ * the days is marked "(booked)" and cannot be picked. A slot picked earlier that is booked there is taken off the selection, and the page
+ * says which one, for which hall: it was dropped without a word (ENQ-01).
  */
 private showBooked(): void {
   const halls = ((this.venueData$ ?? []) as any[]).filter(v => v.isActive !== false);
@@ -425,23 +446,44 @@ private showBooked(): void {
 
   const taken = new Set(slots.map(t => t.eventTimeId).filter(id => this.daysBooked(id, this.selectedVenueIds).length));
   this.timedata = slots.map(t => taken.has(t.eventTimeId) ? { ...t, eventTimeName: `${t.eventTimeName} (booked)`, disabled: true } : t);
-  if (this.selectedTimeIds.some(id => taken.has(id))) { this.chooseTimes(this.selectedTimeIds.filter(id => !taken.has(id))); }
+  this.selectedTimeIds = this.wantedTimeIds.filter(id => !taken.has(id));
+  this.timeIdesString = this.selectedTimeIds.join(',');
+  const times = this.form.controls.eventTimeIds;
+  if (String(times.value ?? '') !== this.timeIdesString) { times.setValue(this.selectedTimeIds); }
+  this.removedNote = this.removedText(this.wantedTimeIds.filter(id => taken.has(id)));
 
   if (!this.days || !this.selectedVenueIds.length) {
     this.slotsNote = 'Choose the date and the venue to see which slots are free.';
   } else if (this.availState === 'error') {
     this.slotsNote = this.availReason || 'Could not check which slots are free on that date. Check the Calendar before promising one.';
-  } else if (this.availState === 'ready' && taken.size === slots.length) {
+  } else if (this.availState === 'loading') {
+    this.slotsNote = 'Checking which slots are free…';
+  } else if (taken.size === slots.length) {
     this.slotsNote = `Nothing is free on ${this.severalDays ? 'all of these days' : 'that date'} at the chosen venues. Choose another date or venue.`;
-  } else if (this.availState === 'ready') {
+  } else {
     this.slotsNote = `Slots already booked on ${this.severalDays ? 'any of these days' : 'that date'} at these venues are marked and cannot be picked.`;
   }
 }
 
+/** Which times were taken off, and at which hall (and on which day) each is booked. */
+private removedText(slotIds: number[]): string {
+  if (!slotIds.length) { return ''; }
+  const named = (list: any[] | null, key: string, id: number) => (list ?? []).find(x => x[key] === id);
+  const removed = slotIds.map(slotId => {
+    const halls = this.selectedVenueIds
+      .map(id => ({ name: named(this.venueData$, 'venueId', id)?.venueName ?? 'A chosen hall', days: this.daysBooked(slotId, [id]) }))
+      .filter(hall => hall.days.length);
+    const why = this.severalDays
+      ? halls.map((hall, i) => `${hall.name} ${i ? '' : 'is already booked '}on ${this.dayList(hall.days)}`).join('; ')
+      : `${this.inWords(halls.map(hall => hall.name))} ${halls.length > 1 ? 'are' : 'is'} already booked on this date`;
+    return `${named(this.slots, 'eventTimeId', slotId).eventTimeName} removed: ${why}.`;
+  });
+  return `${removed.join(' ')} Change the hall or the time, or save without ${slotIds.length > 1 ? 'them' : 'it'}.`;
+}
+
 private chooseTimes(ids: number[]): void {
-  this.selectedTimeIds = ids;
-  this.timeIdesString = ids.join(',');
-  this.form.controls.eventTimeIds.setValue(ids);
+  this.wantedTimeIds = ids;
+  this.showBooked();
 }
 
 /** The cursor is in the date box. */
@@ -483,7 +525,7 @@ isPicked(venueId: number, slotId: number): boolean {
 
 /**
  * A free slot clicked in the availability panel: the hall is added to the venue list and the slot toggled, exactly as if they had
- * been picked in the two lists. A slot that is not free at every chosen hall is then dropped (showBooked).
+ * been picked in the two lists. A slot that is not free at every chosen hall is then dropped, with a message (showBooked).
  */
 pickSlot(venueId: number, slotId: number): void {
   if (!this.selectedVenueIds.includes(venueId)) {
@@ -495,7 +537,6 @@ pickSlot(venueId: number, slotId: number): void {
   this.chooseTimes(this.selectedTimeIds.includes(slotId)
     ? this.selectedTimeIds.filter(id => id !== slotId)
     : [...this.selectedTimeIds, slotId]);
-  this.showBooked();
 }
 
 /** Names of the chosen halls and slots, for the summary beside the form. */
@@ -561,19 +602,8 @@ private matchAllVenues(): void {
   if (all.length) { this.isAllVenueSelected = all.every(v => this.selectedVenueIds.includes(v.venueId)); }
 }
 
-onSelectTime(event: any) {
-  const selectedIds = event.map((item: any) => item.eventTimeId); 
+onSelectTime(event: any) { this.chooseTimes(event.map((item: any) => item.eventTimeId)); }
 
-  this.selectedTimeIds = this.selectedTimeIds.filter(id => selectedIds.includes(id));
-
-  selectedIds.forEach(id => {
-    if (!this.selectedTimeIds.includes(id)) {
-      this.selectedTimeIds.push(id);
-    }
-  });
-
-  this.timeIdesString = this.selectedTimeIds.join(',');
-}
   /**
    * An enquiry being typed: something entered by hand, or a customer's name, phone or note. Leaving the page or pressing Cancel
    * threw it away without a word (review N-UI-9, 13 Dec 2026). A date or venue brought over from the Calendar alone is not counted.
@@ -604,8 +634,8 @@ onSelectTime(event: any) {
     this.phoneTyped$.next('');   // and a look-up still on its way is dropped
     this.selectedVenueIds = [];
     this.venueIdsString = '';
-    this.selectedTimeIds = [];
-    this.timeIdesString = '';
+    this.wantedTimeIds = [];
+    this.saveWaits = false;
     this.isAllVenueSelected = false;
     this.days$.next();
   }
@@ -625,9 +655,11 @@ onSelectTime(event: any) {
 
   /** True while a save is on its way: the button is locked so a double click cannot make two enquiries. */
   saving = false;
+  /** Save was pressed while the free slots of a new day were being checked: it goes on once the answer is in, unless a time was removed. */
+  saveWaits = false;
 
   post(val){
-    if (this.saving) {
+    if (this.saving || this.saveWaits) {
       return;
     }
     // The same rules the API enforces: the guest, a phone number, who follows it up and a venue (see `missing`).
@@ -644,6 +676,7 @@ onSelectTime(event: any) {
       return;
     }
     this.saveRefused = false;
+    if (this.checking && this.selectedTimeIds.length) { this.saveWaits = true; return; }
 
     const obj = {
       "eventDate": val.eventDate ? new Date(val.eventDate) : null,

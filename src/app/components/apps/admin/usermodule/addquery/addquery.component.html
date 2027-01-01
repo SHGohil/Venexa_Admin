@@ -115,10 +115,10 @@
         </div>
 
         @if (datePassed) {
-          <p class="ui-note ui-warn aq-wide aq-past" role="status">{{ form.controls.eventDate.value | date:'dd MMM yyyy' }} has already passed. Please check the date and the year. If you are entering an old booking, you can still save it.</p>
+          <p class="ui-note ui-warn aq-wide aq-tell aq-past" role="status">{{ form.controls.eventDate.value | date:'dd MMM yyyy' }} has already passed. Please check the date and the year. If you are entering an old booking, you can still save it.</p>
         }
 
-        <!-- Date, then venue, then the slots free there (T38): the slots depend on both. -->
+        <!-- Date, then venue, then the slots free there (T38): the slots depend on both. One list of slots for every hall chosen (ENQ-01). -->
         <div class="ui-field aq-wide">
           <label for="venueIds">Venue <span class="ui-req" aria-hidden="true">*</span></label>
           <div class="aq-venue">
@@ -153,6 +153,9 @@
             }
           </select>
         </div>
+
+        @if (removedNote) { <p class="ui-note ui-warn aq-wide aq-tell" role="alert">{{ removedNote }}</p> }
+        <p class="ui-note aq-wide aq-tell" id="aq-same-times"><strong>The chosen times apply to every selected hall.</strong> For different times in different halls, save a separate enquiry for each hall.</p>
       </div>
     </section>
 
@@ -203,7 +206,7 @@
           <div><dt>Guest</dt><dd>{{ form.controls.guestName.value?.trim() || '—' }}@if (form.controls.phonenumber.value) { <span class="ui-help"> · {{ form.controls.phonenumber.value }}</span> }</dd></div>
           <div><dt>When</dt><dd>{{ form.controls.eventDate.value ? (form.controls.eventDate.value | date:'dd MMM yyyy') : '—' }}@if (form.controls.eventEndDate.value && form.controls.eventEndDate.value !== form.controls.eventDate.value) { to {{ form.controls.eventEndDate.value | date:'dd MMM yyyy' }} }</dd></div>
           <div><dt>Where</dt><dd>{{ pickedVenueNames || '—' }}</dd></div>
-          <div><dt>Slot</dt><dd>{{ pickedSlotNames || '—' }}</dd></div>
+          <div><dt>Slot</dt><dd>{{ pickedSlotNames || '—' }}@if (pickedSlotNames && selectedVenueIds.length > 1) { <span class="ui-help"> · at every hall above</span> }</dd></div>
           <div><dt>Handled by</dt><dd>{{ ownerLabel || '—' }}</dd></div>
         </dl>
         @if (stillNeeded.length) {
@@ -291,7 +294,8 @@
       <button type="button" class="ui-btn" (click)="onclickcancel()">Cancel</button>
       <!-- Locked while saving: a double click used to create the same enquiry twice. -->
       @if (missingNote) { <p class="ui-err aq-missing" role="alert">{{ missingNote }}</p> }
-      <button type="button" class="ui-btn ui-btn-primary" [disabled]="saving" (click)="post(form.value)">{{ saving ? 'Saving…' : 'Save enquiry' }}</button>
+      @else if (removedNote) { <p class="aq-removed">{{ removedNote }}</p> }
+      <button type="button" class="ui-btn ui-btn-primary" [disabled]="saving || saveWaits" (click)="post(form.value)">{{ saving || saveWaits ? 'Saving…' : 'Save enquiry' }}</button>
     </footer>
   </form>
 </div>

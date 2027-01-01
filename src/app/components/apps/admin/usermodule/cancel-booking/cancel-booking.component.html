@@ -5,8 +5,16 @@
     </div>
     <div class="ui-small ui-faint">
       {{ record.chargePercent | number:'1.0-2' }}% kept (₹{{ record.chargeAmount | number:'1.2-2' }})@if (record.policyPercent != null && record.policyPercent !== record.chargePercent) {, the policy said {{ record.policyPercent | number:'1.0-2' }}%}.
-      @if (record.refundDue > 0) {
-        Refund ₹{{ record.refundDue | number:'1.2-2' }} {{ record.refundPaymentId ? 'recorded' : 'still to be paid' }}.
+      @if (record.refundDue > 0 || record.refundLeft > 0) {
+        @if (record.refundLeft > 0 && record.refunded > 0) {
+          ₹{{ record.refunded | number:'1.2-2' }} refund recorded, <b>₹{{ record.refundLeft | number:'1.2-2' }} still to be paid</b>.
+        } @else if (record.refundLeft > 0) {
+          Refund ₹{{ record.refundLeft | number:'1.2-2' }} still to be paid.
+        } @else if (record.refunded > 0) {
+          Refund ₹{{ record.refunded | number:'1.2-2' }} recorded@if (record.refunded > record.refundDue) { (₹{{ record.refundDue | number:'1.2-2' }} was due)}.
+        } @else {
+          Nothing is left to refund.
+        }
       }
       @if (record.documents) { <span>{{ record.documents }}.</span> }
     </div>
@@ -37,7 +45,7 @@
 
         <div class="cb-grid">
           <div class="ui-field">
-            <label for="cbPercent">Share kept (%)</label>
+            <label for="cbPercent">Share kept (%) <span class="ui-req" aria-hidden="true">*</span></label>
             <input id="cbPercent" class="ui-input" type="number" min="0" max="100" [(ngModel)]="percent" (change)="repreview()" (keyup.enter)="repreview()" aria-required="true" [attr.aria-invalid]="percentWrong || null" [attr.aria-describedby]="percentWrong ? 'cbPercentErr' : null">
             @if (percentWrong) { <span id="cbPercentErr" class="ui-err">Enter a percentage from 0 to 100.</span> }
             @if (plan.policyPercent != null) {
@@ -48,12 +56,12 @@
           </div>
           <dl class="cb-figures">
             <div><dt>Booking worth</dt><dd>₹{{ plan.valueBefore | number:'1.2-2' }}</dd></div>
-            <div><dt>Kept</dt><dd>₹{{ (plan.chargeEstimate ?? 0) | number:'1.2-2' }}</dd></div>
+            <div><dt>Kept</dt><dd>{{ stale ? '—' : '₹' + ((plan.chargeEstimate ?? 0) | number:'1.2-2') }}</dd></div>
             <div><dt>Received so far</dt><dd>₹{{ plan.received | number:'1.2-2' }}</dd></div>
-            <div><dt>To refund</dt><dd>₹{{ (plan.refundEstimate ?? 0) | number:'1.2-2' }}</dd></div>
+            <div><dt>To refund</dt><dd>{{ stale ? '—' : '₹' + ((plan.refundEstimate ?? 0) | number:'1.2-2') }}</dd></div>
           </dl>
         </div>
-        <p class="ui-small cb-settle">{{ plan.settledBy }}@if (plan.depositHeld > 0) { The security deposit (₹{{ plan.depositHeld | number:'1.2-2' }}) is returned separately.}</p>
+        <p class="ui-small cb-settle">@if (!stale) { {{ plan.settledBy }} }@if (plan.depositHeld > 0) { The security deposit (₹{{ plan.depositHeld | number:'1.2-2' }}) is returned separately.}</p>
 
         @if ((plan.refundEstimate ?? 0) > 0 && perm.has('payments.refund')) {
           <div class="ui-field">
@@ -86,6 +94,6 @@
   </div>
   <div class="ui-modal-foot">
     <button type="button" class="ui-btn" (click)="modal.dismiss('cancel')">Keep the booking</button>
-    <button type="button" class="ui-btn ui-btn-danger" (click)="confirm()" [disabled]="saving || previewing || stale || !plan || !!plan.cannotCancel">{{ saving ? 'Cancelling…' : 'Cancel the booking' }}</button>
+    <button type="button" class="ui-btn ui-btn-danger" (click)="confirm()" [disabled]="saving || previewing || !plan || !!plan.cannotCancel">{{ saving ? 'Cancelling…' : 'Cancel the booking' }}</button>
   </div>
 </ng-template>

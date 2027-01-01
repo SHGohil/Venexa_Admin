@@ -43,6 +43,9 @@ export interface BookingCancellation {
   receivedBefore: number;
   refundDue: number;
   refundPaymentId: number | null;
+  /** Refunded since the cancellation (reversed refunds do not count), and what is still to go back (CAN-01, CAN-02). */
+  refunded: number;
+  refundLeft: number;
   documents: string | null;
   /** Only in the answer to cancel() with refundOnline: what went back through the gateway, and why the rest did not. */
   refundedOnline?: number;
@@ -65,10 +68,12 @@ export interface CancellationRow {
   receivedBefore: number;
   refundDue: number;
   refundRecorded: boolean;
+  refunded: number;
+  refundLeft: number;
   documents: string | null;
 }
 
-export interface CancellationReport { count: number; valueLost: number; chargesKept: number; refundsDue: number; rows: CancellationRow[]; }
+export interface CancellationReport { count: number; valueLost: number; chargesKept: number; refundsDue: number; refundsLeft: number; rows: CancellationRow[]; }
 
 /**
  * Cancelling a held or confirmed booking (API: api/Cancellations). The API settles the money with ordinary documents (a credit

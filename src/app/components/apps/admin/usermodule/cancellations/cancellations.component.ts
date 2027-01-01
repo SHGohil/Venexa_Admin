@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { ListAddress } from 'src/app/shared/utils/list-address';
 import { Latest } from 'src/app/shared/utils/latest';
-import { CancellationReport, CancellationsService } from 'src/app/shared/services/cancellations.service';
+import { CancellationReport, CancellationRow, CancellationsService } from 'src/app/shared/services/cancellations.service';
 
 /** Cancellations made in a period: what each booking was worth, what was kept, and what is to be (or was) refunded. */
 import { ClientPage } from 'src/app/shared/components/pager/pager.component';
@@ -27,6 +27,8 @@ export class CancellationsComponent implements OnInit {
   private readonly address = new ListAddress();
   report: CancellationReport | null = null;
   loading = false;
+  /** A day is missing: it must be chosen first. */
+  error = '';
   /** Why the report could not be loaded, or '' (UI-19: the page offers to try again). */
   failed = '';
   /** The dates were refused: only other dates help, so there is no Try again. */
@@ -59,11 +61,27 @@ export class CancellationsComponent implements OnInit {
 
   resize(size: number): void { this.pg.setSize(size); this.remember(); }
 
+  /** Where the refund stands, from the refunds that still count (CAN-01, CAN-02). */
+  refundWord(row: CancellationRow): string {
+    if (row.refundLeft > 0) { return row.refunded > 0 ? 'Partly paid' : 'Still to pay'; }
+    return row.refunded > 0 ? 'Recorded' : 'Nothing to pay';
+  }
+
   private readonly latest = new Latest();
 
   load(): void {
-    this.loading = true;
     this.failed = '';
+    this.error = '';
+    if (!this.from || !this.to) {
+      // It asked all the same, and showed the framework's "The value '' is invalid." (CAN-06, 1 Jan 2027). The report of the days
+      // before, or one on its way, is not for these days either.
+      this.error = 'Choose the first and last day.';
+      this.latest.stop();
+      this.loading = false;
+      this.report = null;
+      return;
+    }
+    this.loading = true;
     this.remember();
     // One answer at a time, and none kept from earlier dates under an error (review N-FE-54 to N-FE-62).
     this.latest.run(this.api.report(this.from, this.to), {

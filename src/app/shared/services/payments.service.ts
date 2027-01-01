@@ -98,6 +98,9 @@ export interface EventLedger {
   taxableShare?: number | null;
   /** The booking's version (base64), sent back when the booking is moved from this page so a stale move is refused. */
   rowVersion?: string | null;
+  eventStatusId?: number | null;
+  /** For a cancelled booking: the refund due, what was refunded since, and what is left of it. */
+  cancellationRefund?: { due: number; refunded: number; left: number } | null;
 }
 
 export interface OutstandingRow {
@@ -172,6 +175,8 @@ export interface PaymentWrite {
   tdsSection?: string | null;
   tdsRate?: number | null;
   tdsDeductorTan?: string | null;
+  /** Why more is given back than is left of a cancelled booking's refund; the API asks for it only then. */
+  aboveDueReason?: string | null;
 }
 
 export interface InstalmentWrite {
@@ -232,7 +237,7 @@ export class PaymentsService {
 
   /** Sends money from an online payment (or deposit) back through the payment gateway and records the refund. 409 with the reason
    *  when it cannot go back or the gateway refused; 200 with the same refund when `requestId` was already used. */
-  gatewayRefund(id: number, body: { amount: number; notes: string | null; requestId: string }): Observable<PaymentRow> {
+  gatewayRefund(id: number, body: { amount: number; notes: string | null; requestId: string; aboveDueReason?: string | null }): Observable<PaymentRow> {
     return this.http.post<PaymentRow>(`${this.api}/Payments/${id}/gateway-refund`, body, { context: skipGlobalErrorDialog() });
   }
 

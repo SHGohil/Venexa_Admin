@@ -88,6 +88,30 @@ describe('CancelBookingComponent refunding through the payment gateway', () => {
     backend.expectOne(r => r.method === 'POST' && r.url === url).flush({ ...record, refundedOnline: 12000, onlineRefundProblem: null });
   });
 
+  // CAN-04 (1 Jan 2027): an empty share switched the button off, so its message could never show, and the old figures stayed.
+  it('takes the figures away while the share is empty, and says so when the button is pressed', () => {
+    component.plan = { eventsId: 12, chargePercent: 50, refundEstimate: 100, cannotCancel: null } as any;
+    component.reason = 'Changed venue';
+    component.percent = null;
+    expect([component.stale, component.percentWrong]).toEqual([true, false]);
+    component.confirm();
+    expect(component.percentWrong).toBeTrue();
+    backend.expectNone(() => true);
+  });
+
+  // CAN-01, CAN-02: a refund recorded or reversed on the page shows on the card; a failed refresh keeps it.
+  it('reads the card again when the money changes, only for a cancelled booking', () => {
+    component.refresh();
+    backend.expectNone(url);
+    component.record = { ...record, refundLeft: 10000 } as any;
+    component.refresh();
+    backend.expectOne(url).flush({ ...record, refundLeft: 0 });
+    expect(component.record!.refundLeft).toBe(0);
+    component.refresh();
+    backend.expectOne(url).flush(null, { status: 500, statusText: 'Error' });
+    expect(component.record).not.toBeNull();
+  });
+
   it('names the reason and the share kept when they are wrong, once the button was pressed, and sends nothing', () => {
     component.percent = 120;
     expect([component.reasonWrong, component.percentWrong]).toEqual([false, true]);

@@ -101,6 +101,8 @@ export interface EventLedger {
   eventStatusId?: number | null;
   /** For a cancelled booking: the refund due, what was refunded since, and what is left of it. */
   cancellationRefund?: { due: number; refunded: number; left: number } | null;
+  /** The day the booking was made (India); null for an old booking without one. */
+  bookedOn?: string | null;
 }
 
 export interface OutstandingRow {

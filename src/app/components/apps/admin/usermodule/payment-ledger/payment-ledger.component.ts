@@ -32,6 +32,9 @@ import { pageError } from 'src/app/shared/utils/page-error';
 import { CancelBookingComponent } from '../cancel-booking/cancel-booking.component';
 import { isWrong, notBlank, notZero, onlyWhen, recheck } from 'src/app/shared/validators/related-fields';
 import { goToFirstMistake } from 'src/app/shared/utils/first-mistake';
+import { localDay } from 'src/app/shared/utils/local-day';
+import { dueDayWarning, firstMoneyDay, receivedDay, receivedDayDoubt } from 'src/app/shared/utils/payment-day';
+import { putCursor } from 'src/app/shared/utils/put-cursor';
 
 /** TDS applies to a payment received with the box ticked. */
 const takesTds = (v: { kind?: string | null; tds?: boolean | null }): boolean => v.kind === 'Payment' && !!v.tds;
@@ -84,7 +87,7 @@ export class PaymentLedgerComponent implements OnInit {
     kind: ['Payment' as PaymentKind, Validators.required],
     // 0 is allowed only with TDS (a TDS-only entry)
     amount: [null as number | null, [Validators.required, Validators.min(0), onlyWhen(v => !takesTds(v), notZero)]],
-    receivedOn: [''],
+    receivedOn: ['', receivedDay],
     paymentModeId: [null as number | null, Validators.required],
     invoiceId: [null as number | null],
     reference: ['', Validators.maxLength(100)],
@@ -271,10 +274,19 @@ export class PaymentLedgerComponent implements OnInit {
 
   // ---- record -----------------------------------------------------------------------------------
 
+  /** The days the date box offers: two years back, up to today. */
+  get firstDay(): string { return firstMoneyDay(); }
+  get today(): string { return localDay(); }
+
+  /** The early day the person has said is right, so a Save that failed does not ask again. */
+  private sureOf = '';
+
   openRecord(dialog, kind: PaymentKind = 'Payment'): void {
     this.recordRequest.renew();   // a new entry: a new key
+    this.sureOf = '';
+    this.typed = false;
     this.form.reset({
-      kind, amount: kind === 'Payment' && this.ledger && this.ledger.balance > 0 ? this.ledger.balance : null,
+      kind, amount: kind === 'Payment' && this.owed > 0 ? this.owed : null,
       receivedOn: '', paymentModeId: null, invoiceId: null, reference: '', notes: '',
       tds: false, tdsSection: null, tdsAmount: null, tdsTan: '', aboveDueReason: '',
     });
@@ -292,17 +304,56 @@ export class PaymentLedgerComponent implements OnInit {
     return (Number(this.form.value.amount) || 0) + (this.withTds ? Number(this.form.value.tdsAmount) || 0 : 0);
   }
 
+  /** The person typed the amount. Until then it is what the page fills in: what is still owed, less the TDS. */
+  private typed = false;
+
+  private get owed(): number { return Math.max(this.ledger?.balance ?? 0, 0); }
+
+  /** The part of a payment that is deducted: the rate on its value before GST (CBDT circular 23/2017); 0 when there is nothing to suggest. */
+  private get tdsShare(): number {
+    const rate = this.withTds ? this.tdsSections[this.form.value.tdsSection ?? -1]?.rate : 0;
+    return ((rate ?? 0) / 100) * (this.ledger?.taxableShare ?? 1);
+  }
+
+  /** The amount that arrived was typed, so it stays; the TDS is worked back from it. Rounded to the rupee, as deductors do. */
+  amountTyped(): void {
+    this.typed = true;
+    const net = Number(this.form.value.amount) || 0, share = this.tdsShare;
+    if (share > 0 && net > 0) { this.form.patchValue({ tdsAmount: Math.round((share * net) / (1 - share)) }); }
+  }
+
   /**
-   * Suggests the TDS from what arrived: the customer deducts the rate on the value before GST (CBDT circular 23/2017), so on
-   * the gross that `taxableShare` of it is, and pays the rest. Rounded to the rupee, as deductors do. Staff can change it.
+   * The TDS box was ticked or a section was chosen. The balance that was filled in is not what arrived: the money and the TDS together are
+   * what is owed. The TDS came on top of it, and Save was refused as more than is owed (PAY-02). Staff can change both figures.
    */
   suggestTds(): void {
-    const section = this.tdsSections[this.form.value.tdsSection ?? -1];
-    const net = Number(this.form.value.amount) || 0;
-    if (!this.withTds || !section?.rate || net <= 0) { return; }
-    const share = (section.rate / 100) * (this.ledger?.taxableShare ?? 1);
-    this.form.patchValue({ tdsAmount: Math.round((share * net) / (1 - share)) });
+    if (this.owed > 0 && Number(this.form.value.amount) === this.owed) { this.typed = false; }   // the whole balance, typed by hand
+    if (this.typed || !this.owed) { this.amountTyped(); return; }
+    if (this.tdsShare > 0) { this.form.patchValue({ tdsAmount: Math.round(this.tdsShare * this.owed) }); }
+    this.takeTdsOff();
   }
+
+  /** While the page fills the amount in, it is the rest of what is owed: also when the TDS is changed, or unticked. */
+  takeTdsOff(): void {
+    if (this.typed || !this.owed || this.form.value.kind !== 'Payment') { return; }
+    const tds = this.withTds ? Number(this.form.value.tdsAmount) || 0 : 0;
+    this.form.patchValue({ amount: Math.max(Math.round((this.owed - tds) * 100) / 100, 0) });
+  }
+
+  /**
+   * Another kind of entry. The balance belongs to a payment only: left in the box for a deposit, one press on Save took the whole balance as
+   * a deposit, which does not count as paid (PAY-03). An amount the person typed stays.
+   */
+  kindChanged(): void {
+    const amount = this.form.controls.amount;
+    if (this.typed && amount.value !== null) { return; }
+    this.typed = false;
+    amount.reset(this.form.value.kind === 'Payment' && this.owed > 0 ? this.owed : null);   // no "Enter an amount." for a box just emptied
+    if (this.withTds) { this.suggestTds(); }
+  }
+
+  /** What is owed, to say beside the amount why it is less than that; 0 when it was typed, or nothing is taken off. */
+  get splitOf(): number { return this.withTds && !this.typed && Number(this.form.value.tdsAmount) > 0 ? this.owed : 0; }
 
   openCertificate(row: PaymentRow, dialog: any): void {
     this.certRow = row;
@@ -343,6 +394,27 @@ export class PaymentLedgerComponent implements OnInit {
       goToFirstMistake();
       return;
     }
+    // An early day is mostly a year typed wrongly, which cannot be edited afterwards (PAY-01).
+    const day = this.form.value.receivedOn ?? '', doubt = receivedDayDoubt(day, this.ledger?.bookedOn);
+    if (doubt && day !== this.sureOf) {
+      let sure = false;
+      Swal.fire({
+        icon: 'question', title: 'Is this the right date?', text: `${doubt} A saved entry cannot be edited, only reversed.`,
+        showCancelButton: true, confirmButtonText: 'Yes, save it', cancelButtonText: 'Change the date', returnFocus: false,
+        // Saved only once the question has fully closed: a quick save closed the window under it first, and the page stayed hidden from
+        // screen readers (as in unsaved-changes.guard).
+        didClose: () => {
+          if (!sure) { putCursor('#plDate'); return; }
+          this.sureOf = day;
+          this.sendRecord();
+        },
+      }).then(answer => { sure = answer.isConfirmed; });
+      return;
+    }
+    this.sendRecord();
+  }
+
+  private sendRecord(): void {
     const v = this.form.getRawValue();
     const section = this.withTds ? this.tdsSections[v.tdsSection ?? -1] : undefined;
     const tds = this.withTds ? Number(v.tdsAmount) || 0 : 0;
@@ -471,12 +543,19 @@ export class PaymentLedgerComponent implements OnInit {
 
   // ---- instalment plan --------------------------------------------------------------------------
 
-  newStep(label = '', amount: number | null = null, dueDate = ''): FormGroup {
+  newStep(label = '', amount: number | null = null, dueDate = '', paid = false): FormGroup {
     return this.fb.group({
       label: [label, [Validators.required, Validators.maxLength(100)]],
       amount: [amount, [Validators.required, Validators.min(0.01)]],
       dueDate: [dueDate, Validators.required],
+      paid: [paid],   // covered by the money received when the window opened; not sent
     });
+  }
+
+  /** The yellow warning under a due date in the past or after the event (PAY-04). Not for a saved day of an instalment that is paid: every advance is one. */
+  dueWarning(step: FormGroup): { year: string; text: string } | null {
+    const due = step.get('dueDate')!;
+    return step.value.paid && due.pristine ? null : dueDayWarning(due.value, this.ledger?.eventDate);
   }
 
   get plannedTotal(): number {
@@ -486,7 +565,7 @@ export class PaymentLedgerComponent implements OnInit {
   openPlan(dialog): void {
     this.steps.clear();
     for (const step of this.ledger?.plan ?? []) {
-      this.steps.push(this.newStep(step.label, step.amount, step.dueDate.slice(0, 10)));
+      this.steps.push(this.newStep(step.label, step.amount, step.dueDate.slice(0, 10), step.state === 'Paid'));
     }
     if (!this.steps.length) {
       this.steps.push(this.newStep('Advance'));

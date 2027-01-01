@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, DestroyRef, OnInit, inject } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, DestroyRef, HostListener, OnInit, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { Subject, debounceTime, distinctUntilChanged } from 'rxjs';
@@ -47,7 +47,7 @@ export class PaymentsComponent implements OnInit {
     this.term = this.address.text('q');
     this.typed$.pipe(debounceTime(300), distinctUntilChanged(), takeUntilDestroyed(this.destroyRef)).subscribe(term => this.find(term));
     this.load();
-    if (this.term) { this.find(this.term); }
+    if (this.term) { this.answersOpen = true; this.find(this.term); }   // after Back: the next match can be opened (UI-08)
   }
 
   /** Which bookings are listed, and on which page; the search above them finds any booking. */
@@ -76,8 +76,23 @@ export class PaymentsComponent implements OnInit {
     return this.rows.reduce((sum, r) => sum + r.overdue, 0);
   }
 
+  /** Whether the answers of the finder show. They lie over the list, and went away only when the text was removed (PAY-05). */
+  answersOpen = false;
+
+  /** A press anywhere else closes them; the text stays, and a click in the box shows them again. */
+  @HostListener('document:pointerdown', ['$event.target'])
+  closeAnswers(target: EventTarget | null): void {
+    if (this.answersOpen && !(target instanceof Element && target.closest('.pay-find'))) { this.answersOpen = false; }
+  }
+
+  /** The same for the keyboard: Tab went on to something outside the finder. Not when the window itself lost the cursor. */
+  leftFinder(event: FocusEvent): void {
+    if (event.relatedTarget) { this.closeAnswers(event.relatedTarget); }
+  }
+
   onTerm(term: string): void {
     this.term = term;
+    this.answersOpen = true;
     this.typed$.next(term);
   }
 

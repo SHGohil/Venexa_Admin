@@ -10,6 +10,7 @@ import { ModalService } from 'src/app/shared/services/modal.service';
 import { PermissionService } from 'src/app/shared/services/permission.service';
 import { PortalService } from 'src/app/shared/services/portal.service';
 import { ToastService } from 'src/app/shared/services/toast.service';
+import { localDay } from 'src/app/shared/utils/local-day';
 import { newRequestId } from 'src/app/shared/utils/request-id';
 import { PaymentLedgerComponent } from './payment-ledger.component';
 
@@ -108,6 +109,64 @@ describe('PaymentLedgerComponent recording a payment', () => {
     backend.expectNone(r => r.method === 'POST');
   });
 
+  // PAY-01 (1 Jan 2027): a payment dated 2002 was saved without a question, and a saved payment cannot be edited.
+  it('refuses a day of long ago, and asks once about one that may be wrong', async () => {
+    jasmine.clock().install().mockDate(new Date(2027, 0, 20, 12));
+    try {
+      const answers = [false, true];
+      const closed: (() => void)[] = [];
+      const asked = (Swal.fire as jasmine.Spy).and.callFake((o: any) => { if (o.didClose) { closed.push(o.didClose); } return Promise.resolve({ isConfirmed: answers.shift() }); });
+      component.ledger = { balance: 5000, payments: [], plan: [], bookedOn: '2027-01-10T00:00:00' } as any;
+      component.openRecord({});
+      fill();
+      component.form.patchValue({ receivedOn: '2002-12-26' });
+      component.saveRecord();
+      expect(component.wrong(component.form.controls.receivedOn)).toBeTrue();
+      expect(asked).not.toHaveBeenCalled();
+
+      component.form.patchValue({ receivedOn: '2027-01-09' });
+      component.saveRecord();
+      await Promise.resolve();
+      closed.pop()!();
+      expect(asked).toHaveBeenCalledTimes(1);
+      backend.expectNone(r => r.method === 'POST');   // "Change the date"
+
+      component.saveRecord();
+      await Promise.resolve();
+      backend.expectNone(r => r.method === 'POST');   // not before the question has closed
+      closed.pop()!();
+      const sent = backend.expectOne(r => r.method === 'POST');
+      expect(sent.request.body.receivedOn).toBe('2027-01-09');
+      sent.flush(null, { status: 0, statusText: 'Unknown Error' });
+      asked.calls.reset();
+      save().flush(null, { status: 0, statusText: 'Unknown Error' });   // the same day is not asked about twice
+      expect(asked.calls.allArgs().map(([o]) => o.icon)).toEqual(['error']);
+
+      component.form.patchValue({ receivedOn: '2027-01-10' });   // the day it was made
+      save();
+    } finally { jasmine.clock().uninstall(); }
+  });
+
+  // PAY-04 (1 Jan 2027): an instalment due in 2016 or in 2036 was saved without a word. It is only pointed out, never refused.
+  it('warns about a due date in the past or after the event, and still saves it', () => {
+    const day = (ahead: number) => { const d = new Date(); d.setDate(d.getDate() + ahead); return localDay(d); };
+    component.ledger = { billed: 9000, payments: [], eventDate: `${day(60)}T00:00:00`, plan: [
+      { label: 'Advance', amount: 5000, dueDate: `${day(-9)}T00:00:00`, state: 'Paid' }, { label: 'Second', amount: 1000, dueDate: `${day(-5)}T00:00:00`, state: 'Overdue' }] } as any;
+    component.openPlan({});
+    component.addStep();
+    const [paid, late, last] = component.steps.controls;
+    const said = (step: typeof paid) => component.dueWarning(step)?.text.slice(0, 20);
+    expect([said(paid), said(late), said(last)]).toEqual([undefined, 'This day has passed,', undefined]);
+    paid.get('dueDate')!.setValue('2016-01-05');
+    paid.get('dueDate')!.markAsDirty();
+    last.patchValue({ label: 'Final', amount: 1000, dueDate: '2099-01-05' });
+    expect([component.dueWarning(paid)?.year, component.dueWarning(late)?.year, component.dueWarning(last)?.year]).toEqual(['2016', '', '2099']);
+
+    component.savePlan();
+    expect(backend.expectOne(r => r.method === 'PUT').request.body.instalments).toEqual([
+      { label: 'Advance', amount: 5000, dueDate: '2016-01-05' }, { label: 'Second', amount: 1000, dueDate: day(-5) }, { label: 'Final', amount: 1000, dueDate: '2099-01-05' }]);
+  });
+
   it('sends the same requestId when Save is pressed again after a failed attempt', () => {
     component.openRecord({});
     fill();
@@ -170,6 +229,31 @@ describe('PaymentLedgerComponent recording a payment', () => {
     expect(component.refundForm.valid).toBeTrue();
   });
 
+  // PAY-03 (1 Jan 2027): the balance stayed in the box for a deposit, and one press on Save recorded it as one.
+  it('fills the balance in for a payment only, and keeps an amount that was typed', () => {
+    const c = component.form.controls;
+    const as = (kind: 'Payment' | 'Deposit' | 'Refund' | 'DepositRefund') => { c.kind.setValue(kind); component.kindChanged(); return c.amount.value; };
+    component.ledger = { balance: 118000, payments: [], plan: [] } as any;
+    component.openRecord({});
+    c.amount.markAsTouched();
+    for (const kind of ['Deposit', 'Refund', 'DepositRefund'] as const) { expect(as(kind)).withContext(kind).toBeNull(); }
+    expect(component.wrong(c.amount)).withContext('nothing is wrong yet').toBeFalse();
+    expect(as('Payment')).toBe(118000);
+
+    component.tdsSections = [{ code: '194C', label: '194C 2%', rate: 2 }];
+    component.form.patchValue({ tds: true, tdsSection: 0 });
+    component.suggestTds();
+    expect(as('Deposit')).toBeNull();
+    expect(as('Payment')).withContext('less the TDS that is still ticked').toBe(115640);
+
+    c.amount.setValue(5000);
+    component.amountTyped();
+    expect([as('Deposit'), as('Payment')]).toEqual([5000, 5000]);
+    c.amount.setValue(null);
+    component.amountTyped();
+    expect([as('Deposit'), as('Payment')]).withContext('emptied by hand').toEqual([null, 115640]);
+  });
+
   // TDS: the customer deducts the rate on the value before GST and pays the rest, so the suggestion is worked back from what arrived.
   describe('with TDS deducted', () => {
     const sections = [{ code: '194C', label: '194C 2%', rate: 2 }, { code: 'Other', label: 'Other', rate: null }];
@@ -190,6 +274,55 @@ describe('PaymentLedgerComponent recording a payment', () => {
       const sent = save();
       expect(sent.request.body).toEqual(jasmine.objectContaining({ amount: 116000, tdsAmount: 2000, tdsSection: '194C', tdsRate: 2 }));
       sent.flush('Stop here.', { status: 400, statusText: 'Bad Request' });
+    });
+
+    // PAY-02 (1 Jan 2027): the TDS came on top of the filled-in balance, and Save was refused as more than is owed.
+    it('takes the TDS out of the balance that was filled in, and leaves an amount that was typed', () => {
+      const figures = () => [component.form.value.amount, component.form.value.tdsAmount, component.credited];
+      component.tdsSections = [...sections, { code: '194I', label: '194I(b) 10%', rate: 10 }];
+      expect(component.form.value.amount).toBe(118000);
+      component.form.patchValue({ tds: true });
+      component.suggestTds();
+      component.form.patchValue({ tdsSection: 2 });
+      component.suggestTds();
+      expect(figures()).toEqual([108000, 10000, 118000]);
+      expect(component.splitOf).toBe(118000);
+      component.form.patchValue({ tdsSection: 0 });
+      component.suggestTds();
+      expect(figures()).toEqual([116000, 2000, 118000]);
+      component.form.patchValue({ tdsAmount: 1999.5 });   // what the customer really deducted
+      component.takeTdsOff();
+      expect(figures()).toEqual([116000.5, 1999.5, 118000]);
+      component.form.patchValue({ tds: false });
+      component.suggestTds();
+      expect(component.form.value.amount).toBe(118000);
+
+      component.form.patchValue({ tds: true, amount: 58000 });
+      component.amountTyped();
+      expect(figures()).toEqual([58000, 1000, 59000]);
+      component.form.patchValue({ tdsSection: 2 });
+      component.suggestTds();
+      expect(component.form.value.amount).withContext('typed: it stays').toBe(58000);
+      component.form.patchValue({ tdsAmount: 5000 });
+      component.takeTdsOff();
+      expect(component.form.value.amount).toBe(58000);
+      expect(component.splitOf).toBe(0);
+
+      component.form.patchValue({ amount: 118000 });   // the whole balance typed by hand is still the whole balance
+      component.amountTyped();
+      component.suggestTds();
+      expect(figures()).toEqual([108000, 10000, 118000]);
+    });
+
+    it('works the TDS back from what arrived when nothing is billed yet', () => {
+      component.ledger = { balance: 0, payments: [], plan: [], taxableShare: null } as any;
+      component.openRecord({});
+      component.form.patchValue({ tds: true, tdsSection: 0 });
+      component.suggestTds();
+      expect([component.form.value.amount, component.form.value.tdsAmount]).toEqual([null, null]);
+      component.form.patchValue({ amount: 9800 });
+      component.amountTyped();
+      expect(component.form.value.tdsAmount).toBe(200);
     });
 
     it('suggests nothing for a section with no usual rate, and will not save TDS without an amount', () => {

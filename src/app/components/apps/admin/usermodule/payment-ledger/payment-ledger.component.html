@@ -215,7 +215,7 @@
     <form [formGroup]="form" class="ui-formgrid">
       <div class="ui-field pl-wide">
         <label for="plKind">What happened</label>
-        <select id="plKind" class="ui-select" formControlName="kind">
+        <select id="plKind" class="ui-select" formControlName="kind" (change)="kindChanged()">
           @for (k of kinds; track k.value) { <option [value]="k.value">{{ k.label }}</option> }
         </select>
         @if (form.value.kind === 'Refund' && ledger?.cancellationRefund) { <span class="ui-help" role="status">{{ refundSoFar }}</span> }
@@ -223,12 +223,14 @@
       </div>
       <div class="ui-field">
         <label for="plAmount">{{ withTds ? 'Amount that arrived' : 'Amount' }} (₹) <span class="ui-req" aria-hidden="true">*</span></label>
-        <input id="plAmount" class="ui-input" formControlName="amount" type="number" min="0" step="0.01" (input)="suggestTds()">
+        <input id="plAmount" class="ui-input" formControlName="amount" type="number" min="0" step="0.01" (input)="amountTyped()">
         @if (form.controls.amount.invalid && form.controls.amount.touched) { <span class="ui-err">Enter an amount.</span> }
+        @if (splitOf) { <span class="ui-help">₹{{ splitOf | number:'1.2-2' }} still owed, less the TDS.</span> }
       </div>
       <div class="ui-field">
         <label for="plDate">Date received</label>
-        <input id="plDate" class="ui-input" formControlName="receivedOn" type="date">
+        <input id="plDate" class="ui-input" formControlName="receivedOn" type="date" [min]="firstDay" [max]="today">
+        @if (wrong(form.controls.receivedOn)) { <span class="ui-err">{{ form.controls.receivedOn.errors?.['day'] }}</span> }
         <span class="ui-help">Leave empty for today.</span>
       </div>
       <div class="ui-field">
@@ -263,7 +265,7 @@
           </div>
           <div class="ui-field">
             <label for="plTdsAmount">TDS deducted (₹) <span class="ui-req" aria-hidden="true">*</span></label>
-            <input id="plTdsAmount" class="ui-input" formControlName="tdsAmount" type="number" min="0" step="0.01" aria-required="true">
+            <input id="plTdsAmount" class="ui-input" formControlName="tdsAmount" type="number" min="0" step="0.01" aria-required="true" (input)="takeTdsOff()">
             @if (wrong(form.controls.tdsAmount)) { <span class="ui-err">Enter the TDS the customer deducted.</span> }
             <span class="ui-help">Suggested on the value before GST; enter what the customer actually deducted.</span>
           </div>
@@ -394,10 +396,13 @@
             @if (wrong(step.get('amount'))) { <span class="ui-err">Enter an amount above zero.</span> }
           </div>
           <div class="ui-field">
-            <input class="ui-input" formControlName="dueDate" type="date" aria-label="Due date" aria-required="true">
+            <input class="ui-input" formControlName="dueDate" type="date" max="9999-12-31" aria-label="Due date" aria-required="true">
             @if (wrong(step.get('dueDate'))) { <span class="ui-err">Choose the due date.</span> }
           </div>
           <button type="button" class="ui-btn ui-btn-sm ui-btn-ghost" (click)="removeStep(i)" aria-label="Remove instalment">Remove</button>
+          @if (dueWarning(step); as warning) {
+            <p class="ui-note ui-warn pl-wide pl-due-note" role="status">@if (warning.year) { <b>Year {{ warning.year }}.</b> } {{ warning.text }}</p>
+          }
         </div>
       }
     </div>

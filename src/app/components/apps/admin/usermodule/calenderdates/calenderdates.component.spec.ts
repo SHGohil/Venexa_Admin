@@ -179,3 +179,63 @@ describe('CalenderdatesComponent choosing a day', () => {
     expect(scroll.calls.mostRecent().object).toBe(cell(1));
   });
 });
+
+// The Calendar bugs of the bug list (CAL-01, 03, 04 and 05; 1 Jan 2027).
+describe('CalenderdatesComponent month, week and saved bookings', () => {
+  let page: CalenderdatesComponent;
+  let calendar: jasmine.SpyObj<CalenderService>;
+
+  const booking = (eventsId: number, eventStatusId: number, venueId = 1) => ({ eventsId, eventStatusId, venuelist: [{ venueId }] });
+  const show = (year: number, monthIndex: number) => { page.currentYear = year; page.currentMonthIndex = monthIndex; page.view = 'month'; };
+
+  beforeEach(() => {
+    calendar = jasmine.createSpyObj<CalenderService>('CalenderService', ['onecalenderdates', 'specialdates', 'currentdateevents', 'daySlots']);
+    calendar.onecalenderdates.and.returnValue(NEVER);
+    calendar.currentdateevents.and.returnValue(NEVER);
+    calendar.daySlots.and.returnValue(NEVER);
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting(), { provide: CalenderService, useValue: calendar },
+        { provide: ModalService, useValue: jasmine.createSpyObj<ModalService>('ModalService', ['open', 'dismissAll']) }],
+    });
+    TestBed.overrideComponent(CalenderdatesComponent, { set: { template: '', styleUrls: [] } });
+    page = TestBed.createComponent(CalenderdatesComponent).componentInstance;
+  });
+  afterEach(() => localStorage.removeItem('vx.calendar'));
+
+  it('counts a booking of several days once (CAL-01)', () => {
+    page.onecalendarData = { venuedata: [], days: [
+      { events: [booking(1, 2), booking(2, 0)] }, { events: [booking(1, 2), booking(3, 2, 9)] }, { events: [booking(1, 2), booking(2, 0), booking(4, 3)] },
+    ] };
+    expect(page.monthSummary).toEqual({ confirmed: 2, held: 0, lapsed: 0, open: 1, lost: 1 });
+    page.hiddenVenues = new Set([9]);
+    expect(page.monthSummary!.confirmed).toBe(1);
+  });
+
+  it('opens Week in the month on screen, on the chosen day only when it is there (CAL-03)', () => {
+    page.selectedDay = '2030-12-10';
+    show(2031, 1);
+    page.setView('week');
+    expect(page.dayKey(page.weekStart)).toBe('2031-01-27');   // the week of 1 February
+    show(2030, 11);
+    page.setView('week');
+    expect(page.dayKey(page.weekStart)).toBe('2030-12-09');
+    page.selectedDay = '2031-02-01';   // its week is mostly January, which is what the month shows after choosing it in the week
+    show(2031, 0);
+    page.setView('week');
+    expect(page.dayKey(page.weekStart)).toBe('2031-01-27');
+  });
+
+  it('asks again which slots are free after a booking is saved (CAL-04)', () => {
+    page.onEventSaved();
+    expect(calendar.daySlots).not.toHaveBeenCalled();   // no day is open
+    page.selectedDay = '2031-02-10';
+    page.onEventSaved();
+    expect(calendar.daySlots).toHaveBeenCalledOnceWith('2031-02-10');
+  });
+
+  it('marks special dates of every year, for a week across New Year (CAL-05)', () => {
+    calendar.specialdates.and.returnValue(of([{ date: '2030-12-31', year: 2030 }, { date: '2031-01-01', year: 2031 }, { date: null, year: 2031 }]) as never);
+    page.getSpecialDates();
+    expect(['2030-12-31T00:00:00', '2031-01-01T00:00:00', '2031-01-02T00:00:00'].map(d => page.isSpecialDate(d))).toEqual([true, true, false]);
+  });
+});

@@ -48,9 +48,8 @@
 
     <div class="ui-field">
       <label for="cnReason">Why is this being credited? <span class="ui-req" aria-hidden="true">*</span></label>
-      <input id="cnReason" class="ui-input" [(ngModel)]="reason" maxlength="300" placeholder="For example: Discount agreed after the booking" aria-required="true" aria-describedby="cnReasonHelp">
-      <!-- Issue credit note waits for a reason: said here, or the button looked broken. -->
-      @if (preview && !reason.trim()) { <span id="cnReasonHelp" class="ui-err">Give a reason to issue the credit note: it is printed on it.</span> }
+      <input id="cnReason" class="ui-input" [(ngModel)]="reason" maxlength="300" placeholder="For example: Discount agreed after the booking" aria-required="true" [attr.aria-invalid]="tried && !reason.trim() ? 'true' : null" aria-describedby="cnReasonHelp">
+      @if ((preview || tried) && !reason.trim()) { <span id="cnReasonHelp" class="ui-err">Give a reason to issue the credit note: it is printed on it.</span> }
     </div>
 
     <div class="ui-table-wrap">
@@ -58,21 +57,38 @@
         <thead><tr><th>Item</th><th class="cn-num">Credit qty</th><th class="cn-num">Rate (₹)</th><th class="cn-num">Disc. %</th><th class="cn-num">GST %</th><th></th></tr></thead>
         <tbody>
           @for (r of rows; track $index; let i = $index) {
-            <tr>
+            <tr [class.cn-own]="!r.fromInvoice">
               <td data-label="Item">
-                @if (r.fromInvoice) { {{ r.description }} <span class="ui-small ui-faint">(invoice had {{ r.maxQuantity }})</span> }
-                @else { <input class="ui-input" [(ngModel)]="r.description" (ngModelChange)="touch()" maxlength="300" placeholder="What is being credited" [attr.aria-label]="'Description of line ' + (i + 1)"> }
+                @if (r.fromInvoice) { {{ r.description }} <span class="ui-small ui-faint">(invoice had {{ r.invoiced }}@if (r.left < r.invoiced) {, {{ r.left }} left to credit})</span> }
+                @else {
+                  <input class="ui-input" [(ngModel)]="r.description" (ngModelChange)="touch()" maxlength="300" placeholder="What is being credited" aria-required="true" [attr.aria-label]="'Description of line ' + (i + 1)" [attr.aria-invalid]="wrong(r, 'description') ? 'true' : null" [attr.aria-describedby]="wrong(r, 'description') ? 'cn-description-' + i : null">
+                @if (wrong(r, 'description'); as message) { <span class="ui-err" [id]="'cn-description-' + i">{{ message }}</span> }
+                  @if (sacCodes(r.gstRate); as codes) {
+                    @if (codes.length > 1) {
+                      <label class="cn-sac ui-small">SAC code <select class="ui-select" [(ngModel)]="r.sacCode" (ngModelChange)="touch()" [attr.aria-label]="'SAC code of line ' + (i + 1)">@for (code of codes; track code) { <option [ngValue]="code">{{ code }}</option> }</select></label>
+                    } @else if (codes.length) { <span class="cn-sac ui-small ui-faint">SAC code {{ codes[0] }}</span> }
+                  }
+                }
               </td>
-              <td data-label="Credit qty" class="cn-num"><input class="ui-input cn-small" type="number" min="0" [max]="r.maxQuantity" step="0.01" [(ngModel)]="r.quantity" (ngModelChange)="touch()" [attr.aria-label]="'Quantity to credit for line ' + (i + 1)"></td>
+              <td data-label="Credit qty" class="cn-num">
+                <input class="ui-input cn-small" type="number" min="0" [max]="r.left" step="0.01" [(ngModel)]="r.quantity" (ngModelChange)="touch()" [attr.aria-label]="'Quantity to credit for line ' + (i + 1)" [attr.aria-invalid]="wrong(r, 'quantity') ? 'true' : null" [attr.aria-describedby]="wrong(r, 'quantity') ? 'cn-quantity-' + i : null">
+                @if (wrong(r, 'quantity'); as message) { <span class="ui-err" [id]="'cn-quantity-' + i">{{ message }}</span> }
+              </td>
               <td data-label="Rate" class="cn-num">
-                @if (r.fromInvoice) { {{ r.unitPrice | number:'1.2-2' }} } @else { <input class="ui-input cn-small" type="number" min="0" step="0.01" [(ngModel)]="r.unitPrice" (ngModelChange)="touch()" [attr.aria-label]="'Rate for line ' + (i + 1)"> }
+                @if (r.fromInvoice) { {{ r.unitPrice | number:'1.2-2' }} } @else {
+                <input class="ui-input cn-small cn-rate" type="number" min="0" step="0.01" aria-required="true" [(ngModel)]="r.unitPrice" (ngModelChange)="touch()" [attr.aria-label]="'Rate for line ' + (i + 1)" [attr.aria-invalid]="wrong(r, 'unitPrice') ? 'true' : null" [attr.aria-describedby]="wrong(r, 'unitPrice') ? 'cn-unitPrice-' + i : null">
+                @if (wrong(r, 'unitPrice'); as message) { <span class="ui-err" [id]="'cn-unitPrice-' + i">{{ message }}</span> }
+                }
               </td>
               <td data-label="Disc." class="cn-num">
-                @if (r.fromInvoice) { {{ r.discountPercent }} } @else { <input class="ui-input cn-small" type="number" min="0" max="100" step="0.01" [(ngModel)]="r.discountPercent" (ngModelChange)="touch()" [attr.aria-label]="'Discount for line ' + (i + 1)"> }
+                @if (r.fromInvoice) { {{ r.discountPercent }} } @else {
+                <input class="ui-input cn-small" type="number" min="0" max="100" step="0.01" [(ngModel)]="r.discountPercent" (ngModelChange)="touch()" [attr.aria-label]="'Discount for line ' + (i + 1)" [attr.aria-invalid]="wrong(r, 'discountPercent') ? 'true' : null" [attr.aria-describedby]="wrong(r, 'discountPercent') ? 'cn-discountPercent-' + i : null">
+                @if (wrong(r, 'discountPercent'); as message) { <span class="ui-err" [id]="'cn-discountPercent-' + i">{{ message }}</span> }
+                }
               </td>
               <td data-label="GST" class="cn-num">
                 @if (r.fromInvoice) { {{ r.gstRate }} } @else {
-                  <select class="ui-select cn-small" [(ngModel)]="r.gstRate" (ngModelChange)="touch()" [attr.aria-label]="'GST rate for line ' + (i + 1)">
+                  <select class="ui-select cn-small" [(ngModel)]="r.gstRate" (ngModelChange)="rateChosen(r)" [attr.aria-label]="'GST rate for line ' + (i + 1)">
                     @for (g of gstRates; track g) { <option [ngValue]="g">{{ g }}</option> }
                   </select>
                 }
@@ -100,14 +116,18 @@
         @else if (!preview.fits) { <div class="ui-note ui-danger cn-error" role="alert">That is more than the ₹{{ preview.remaining | number:'1.2-2' }} still left to credit on this invoice.</div> }
       } @else if (previewError) {
         <div class="ui-note ui-danger cn-error" role="alert">{{ previewError }}</div>
+      } @else if (!unfinished && anyQuantity) {
+        <span class="ui-small ui-faint">Working out the figures…</span>
+      } @else if (unfinished) {
+        <span class="ui-small ui-faint">The figures show once every line is filled in and right.</span>
       } @else {
-        <span class="ui-small ui-faint">Enter a credit quantity on at least one line to see the figures.</span>
+        <span class="ui-small" [class.ui-faint]="!tried" [class.ui-err]="tried">Enter a credit quantity on at least one line to see the figures.</span>
       }
     </div>
     @if (error) { <div class="ui-note ui-danger cn-error" role="alert">{{ error }}</div> }
   </div>
   <div class="ui-modal-foot">
     <button type="button" class="ui-btn" (click)="modal.dismiss('cancel')">Cancel</button>
-    <button type="button" class="ui-btn ui-btn-primary" (click)="save()" [disabled]="!canSave">{{ saving ? 'Issuing…' : 'Issue credit note' }}</button>
+    <button type="button" class="ui-btn ui-btn-primary" (click)="save()" [disabled]="waits">{{ saving ? 'Issuing…' : 'Issue credit note' }}</button>
   </div>
 </ng-template>

@@ -35,10 +35,59 @@ describe('CreditNotesComponent', () => {
     backend = TestBed.inject(HttpTestingController);
   });
 
+  const open = (left = [1]) => { component.open(); backend.expectOne(r => r.url === `${api}/CreditNotes/left`).flush(left); };
+
   afterEach(() => backend.verify());
 
+  // CN-02, CN-03 (1 Jan 2027): too many and a minus quantity went through without a word.
+  it('refuses more than is left and a minus quantity at once, without asking for figures', fakeAsync(() => {
+    open([0.5]);
+    component.reason = 'Goodwill';
+    for (const [quantity, message] of [[1, 'Only 0.5 left to credit.'], [-10, 'The quantity cannot be less than 0.']] as const) {
+      component.rows[0].quantity = quantity;
+      component.touch();
+      tick(300);
+      expect(component.wrong(component.rows[0], 'quantity')).toBe(message);
+      expect(component.canSave).toBeFalse();
+    }
+    component.rows[0].left = 1;
+    component.rows[0].quantity = 2;
+    expect(component.wrong(component.rows[0], 'quantity')).toBe('The invoice had only 1.');
+  }));
+
+  // CN-04: an added line was called "Line 1" and refused before anything could be typed.
+  it('marks what is missing in an added line once Issue is pressed, and numbers lines as on the screen', fakeAsync(() => {
+    open();
+    component.reason = 'Goodwill';
+    component.addLine();
+    tick(300);                                     // nothing asked: the line is not filled in yet
+    expect(component.wrong(component.rows[1], 'description')).toBe('');
+    component.save();
+    tick(300);
+    expect(component.wrong(component.rows[1], 'description')).toContain('Say what is being credited');
+    expect(component.wrong(component.rows[1], 'unitPrice')).toBe('Enter the rate.');
+
+    Object.assign(component.rows[1], { description: 'Discount', unitPrice: 500 });
+    component.touch();
+    tick(300);
+    backend.expectOne(`${api}/CreditNotes/preview`).flush('Line 1: the description is too long.', { status: 400, statusText: 'Bad Request' });
+    expect(component.previewError).toContain('Line 2:');
+  }));
+
+  // CN-01: a line of your own had no SAC code.
+  it('gives an added line the SAC code the invoice charged at its GST rate', fakeAsync(() => {
+    component.invoice.lines.push({ ...component.invoice.lines[0], description: 'Plate', sacCode: '996334', gstRate: 5 });
+    open([1, 1]);
+    component.addLine();
+    expect(component.rows[2].sacCode).toBe('997212');
+    component.rows[2].gstRate = 5;
+    component.rateChosen(component.rows[2]);
+    expect(component.rows[2].sacCode).toBe('996334');
+    tick(300);
+  }));
+
   it('ignores a slow older preview and issues only once the figures on screen are the previewed ones', fakeAsync(() => {
-    component.open();
+    open();
     component.reason = 'Goodwill';
     component.rows[0].quantity = 1;
     component.touch();
@@ -70,7 +119,7 @@ describe('CreditNotesComponent', () => {
       component.save();
       return backend.expectOne(r => r.method === 'POST' && r.url === `${api}/CreditNotes`);
     };
-    component.open();
+    open();
     component.reason = 'Goodwill';
     component.rows[0].quantity = 1;
     component.touch();
@@ -85,7 +134,7 @@ describe('CreditNotesComponent', () => {
     expect(retry.request.body.requestId).toBe(id);
     retry.flush('timeout', { status: 504, statusText: 'Gateway Timeout' });
 
-    component.open();
+    open();
     component.reason = 'Another';
     component.rows[0].quantity = 1;
     component.touch();
@@ -100,7 +149,7 @@ describe('CreditNotesComponent', () => {
   it('tells the page around it once a credit note is issued, so it reloads its figures', fakeAsync(() => {
     const issued: any[] = [];
     component.issued.subscribe(n => issued.push(n));
-    component.open();
+    open();
     component.reason = 'Goodwill';
     component.rows[0].quantity = 1;
     component.touch();

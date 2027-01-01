@@ -7,7 +7,16 @@
 .cn-cap { display: block; margin-top: 3px; font-size: 0.75rem; color: var(--text-2); }
 .cn-num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .cn-sum { margin: 0; padding: 0 var(--card-pad, 1.25rem); border-bottom: 0; }
-.cn-small { width: 6.5rem; text-align: right; }
+.cn-small { width: 5.5rem; text-align: right; }
+.cn-rate { width: 7.5rem; }
+// a message under a box of figures wraps in the width of the box instead of widening the column
+.cn-num .ui-err { width: 0; min-width: 100%; margin-top: 4px; white-space: normal; text-align: right; justify-content: flex-end; }
+.cn-lines td:has(> .ui-input) { vertical-align: top; }
+.cn-own td { vertical-align: top; }
+// on a phone a cell is a label beside its value: a message and the SAC code go under both
+.cn-lines td { flex-wrap: wrap; }
+.cn-lines td > .ui-err, .cn-lines .cn-sac { flex-basis: 100%; margin-top: 4px; }
+.cn-sac { display: flex; align-items: center; gap: 0.5rem; margin-top: 4px; .ui-select { width: auto; } }
 .cn-lines td, .cn-lines th { padding: 0.5rem 0.6rem; }
 .cn-totals { margin-top: var(--space-4, 1rem); padding: var(--space-3, 0.8rem) var(--space-4, 1rem); background: var(--surface-2); border: 1px solid var(--border-subtle, var(--border)); border-radius: var(--radius-md, var(--r-md)); font-variant-numeric: tabular-nums; display: flex; flex-direction: column; gap: 0.25rem; max-width: 22rem; margin-left: auto;
   div { display: flex; justify-content: space-between; gap: 1rem; } }

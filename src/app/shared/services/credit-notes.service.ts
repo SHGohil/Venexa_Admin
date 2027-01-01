@@ -61,6 +61,9 @@ export class CreditNotesService {
 
   forInvoice(invoiceId: number): Observable<CreditNoteRow[]> { return this.http.get<CreditNoteRow[]>(this.api, { params: { invoiceId }, ...this.own }); }
 
+  /** How much of each invoice line, in its order, can still be credited (CN-02). */
+  left(invoiceId: number): Observable<number[]> { return this.http.get<number[]>(`${this.api}/left`, { params: { invoiceId }, ...this.own }); }
+
   preview(invoiceId: number, lines: CreditLineWrite[]): Observable<CreditNotePreview> {
     return this.http.post<CreditNotePreview>(`${this.api}/preview`, { invoiceId, lines }, this.own);
   }

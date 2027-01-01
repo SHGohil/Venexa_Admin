@@ -140,5 +140,11 @@
 // G-20: roster clashes with other bookings
 .oe-clashes { margin-bottom: var(--space-3, .75rem); ul { margin: .35rem 0 0; padding-left: 1.1rem; } li + li { margin-top: .2rem; } }
 
+// OPS-12: a message under a box; the boxes of that line stay level
+.oe-f .ui-err, .oe-nextday { font-size: .78rem; }
+.oe-f .ui-err { color: var(--lost-ink, var(--lost)); }
+.oe-nextday { color: var(--text-2); }
+.oe-grid .oe-row:has(.ui-err, .oe-nextday) { align-items: start; }
+
 // G-20: task priority
 .oe-prio { font-size: .6875rem; }

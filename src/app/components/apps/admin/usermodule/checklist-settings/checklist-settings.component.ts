@@ -4,7 +4,7 @@ import { PermissionService } from 'src/app/shared/services/permission.service';
 import { ToastService } from 'src/app/shared/services/toast.service';
 import Swal from 'sweetalert2';
 
-/** The standard checklist that "Add the standard checklist" puts on an event; due days count from the event's first day. */
+/** The standard checklist that "Add the standard checklist" puts on an event; days before count from the event's first day, days after from its last (OPS-10). */
 import { HasUnsavedChanges, warnOnUnload } from 'src/app/shared/guard/unsaved-changes.guard';
 import { apiErrorText } from 'src/app/shared/utils/api-error';
 @Component({

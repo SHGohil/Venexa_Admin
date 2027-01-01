@@ -49,7 +49,10 @@ export interface OpsTask {
   priority?: TaskPriority;
 }
 
-export interface OpsPack { event: OpsHeader; runOfShow: OpsRunItem[]; tasks: OpsTask[]; staff: OpsStaff[]; layout: OpsLayout | null; }
+export interface OpsPack { event: OpsHeader; runOfShow: OpsRunItem[]; tasks: OpsTask[]; staff: OpsStaff[]; layout: OpsLayout | null;
+  /** What each list held when it was read: sent back on a save, so a list someone else changed is not saved over (OPS-03). */
+  runVersion?: string; staffVersion?: string; layoutVersion?: string;
+}
 export interface OpsDayEvent { event: OpsHeader; runOfShow: OpsRunItem[]; staff: OpsStaff[]; layout: OpsLayout | null; openTasks: number; }
 export interface OpsDay { date: string; events: OpsDayEvent[]; tasks: OpsTask[]; }
 export interface OpsTemplateItem { title: string; dueOffsetDays: number; }
@@ -82,8 +85,10 @@ export class OperationsService {
 
   pack(eventId: number): Observable<OpsPack> { return this.http.get<OpsPack>(`${this.api}/event/${eventId}`, this.own); }
 
-  saveRunOfShow(eventId: number, items: Partial<OpsRunItem>[]): Observable<OpsRunItem[]> {
-    return this.http.put<OpsRunItem[]>(`${this.api}/event/${eventId}/run-of-show`, items, this.own);
+  private openedAs(version?: string) { return { ...this.own, params: version ? { version } : undefined }; }
+
+  saveRunOfShow(eventId: number, items: Partial<OpsRunItem>[], version?: string): Observable<OpsRunItem[]> {
+    return this.http.put<OpsRunItem[]>(`${this.api}/event/${eventId}/run-of-show`, items, this.openedAs(version));
   }
 
   /** G-20: people on this roster who are also rostered on another booking at the same time (a warning only). */
@@ -91,12 +96,12 @@ export class OperationsService {
     return this.http.get<OpsStaffClash[]>(`${this.api}/event/${eventId}/staff/clashes`, this.own);
   }
 
-  saveStaff(eventId: number, people: Partial<OpsStaff>[]): Observable<OpsStaff[]> {
-    return this.http.put<OpsStaff[]>(`${this.api}/event/${eventId}/staff`, people, this.own);
+  saveStaff(eventId: number, people: Partial<OpsStaff>[], version?: string): Observable<OpsStaff[]> {
+    return this.http.put<OpsStaff[]>(`${this.api}/event/${eventId}/staff`, people, this.openedAs(version));
   }
 
-  saveLayout(eventId: number, layout: OpsLayout): Observable<OpsLayout> {
-    return this.http.put<OpsLayout>(`${this.api}/event/${eventId}/layout`, layout, this.own);
+  saveLayout(eventId: number, layout: OpsLayout, version?: string): Observable<OpsLayout> {
+    return this.http.put<OpsLayout>(`${this.api}/event/${eventId}/layout`, layout, this.openedAs(version));
   }
 
   addTask(eventId: number, task: OpsTaskWrite): Observable<OpsTask> { return this.http.post<OpsTask>(`${this.api}/event/${eventId}/tasks`, task, this.own); }

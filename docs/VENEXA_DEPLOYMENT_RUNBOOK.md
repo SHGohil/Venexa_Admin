@@ -155,6 +155,8 @@ It writes `release\venexa-<version>-<commit>.zip` with `api\` and `web\` (sectio
    ```
    It should say `up to date`. (On a workstation: `dotnet ef migrations list --connection "<conn>"`; no line should end in `(Pending)`.)
 
+**Read Committed Snapshot:** the migration `SnapshotReads` (1 Jan 2027) switches it on for an older database, so that people can read while someone saves. It ends every other connection to the database, so the API must be stopped first, and the login needs ALTER on the database. If it is refused, an administrator runs `ALTER DATABASE [<DB>] SET READ_COMMITTED_SNAPSHOT ON WITH ROLLBACK IMMEDIATE`, then run the migration again. To check: `SELECT is_read_committed_snapshot_on FROM sys.databases WHERE name = '<DB>'` gives 1.
+
 **Brand-new database (a new venue, no data):** use the published API itself, not the migration script (migrations cannot build a database from nothing: the first one starts from the original venue's tables). On the server, after publishing (section 5, steps 1–2):
 ```powershell
 $env:ConnectionStrings__DefaultConnection = 'Server=<SQL>;Database=<DB>;...'   # the new venue's database; it may not exist yet

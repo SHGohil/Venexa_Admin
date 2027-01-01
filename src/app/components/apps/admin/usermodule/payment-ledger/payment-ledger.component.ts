@@ -332,15 +332,18 @@ export class PaymentLedgerComponent implements OnInit {
     // An early day is mostly a year typed wrongly, which cannot be edited afterwards (PAY-01).
     const day = this.form.value.receivedOn ?? '', doubt = receivedDayDoubt(day, this.ledger?.bookedOn);
     if (doubt && day !== this.sureOf) {
+      let sure = false;
       Swal.fire({
         icon: 'question', title: 'Is this the right date?', text: `${doubt} A saved entry cannot be edited, only reversed.`,
         showCancelButton: true, confirmButtonText: 'Yes, save it', cancelButtonText: 'Change the date', returnFocus: false,
-        didClose: () => { if (!this.saving) { putCursor('#plDate'); } },
-      }).then(answer => {
-        if (!answer.isConfirmed) { return; }
-        this.sureOf = day;
-        this.sendRecord();
-      });
+        // Saved only once the question has fully closed: a quick save closed the window under it first, and the page stayed hidden from
+        // screen readers (as in unsaved-changes.guard).
+        didClose: () => {
+          if (!sure) { putCursor('#plDate'); return; }
+          this.sureOf = day;
+          this.sendRecord();
+        },
+      }).then(answer => { sure = answer.isConfirmed; });
       return;
     }
     this.sendRecord();

@@ -63,6 +63,7 @@ test.describe('the day of a payment', () => {
     const [saved] = (await ledger(id)).payments;
     expect([saved.amount, saved.receivedOn.slice(0, 10)]).toEqual([500, lastYear]);
 
+    await expect(page.locator('app-root'), 'the page is there for a screen reader again').not.toHaveAttribute('aria-hidden', 'true');
     await page.getByRole('button', { name: '+ Record payment' }).click();   // today needs no question
     await page.locator('#plAmount').fill('700');
     await page.locator('#plMode').selectOption({ index: 1 });

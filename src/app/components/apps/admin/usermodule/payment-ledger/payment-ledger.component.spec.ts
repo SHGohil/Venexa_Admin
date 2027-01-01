@@ -113,7 +113,9 @@ describe('PaymentLedgerComponent recording a payment', () => {
   it('refuses a day of long ago, and asks once about one that may be wrong', async () => {
     jasmine.clock().install().mockDate(new Date(2027, 0, 20, 12));
     try {
-      const asked = (Swal.fire as jasmine.Spy).and.returnValues(Promise.resolve({ isConfirmed: false }), Promise.resolve({ isConfirmed: true }));
+      const answers = [false, true];
+      const closed: (() => void)[] = [];
+      const asked = (Swal.fire as jasmine.Spy).and.callFake((o: any) => { if (o.didClose) { closed.push(o.didClose); } return Promise.resolve({ isConfirmed: answers.shift() }); });
       component.ledger = { balance: 5000, payments: [], plan: [], bookedOn: '2027-01-10T00:00:00' } as any;
       component.openRecord({});
       fill();
@@ -125,11 +127,14 @@ describe('PaymentLedgerComponent recording a payment', () => {
       component.form.patchValue({ receivedOn: '2027-01-09' });
       component.saveRecord();
       await Promise.resolve();
+      closed.pop()!();
       expect(asked).toHaveBeenCalledTimes(1);
       backend.expectNone(r => r.method === 'POST');   // "Change the date"
 
       component.saveRecord();
       await Promise.resolve();
+      backend.expectNone(r => r.method === 'POST');   // not before the question has closed
+      closed.pop()!();
       const sent = backend.expectOne(r => r.method === 'POST');
       expect(sent.request.body.receivedOn).toBe('2027-01-09');
       sent.flush(null, { status: 0, statusText: 'Unknown Error' });

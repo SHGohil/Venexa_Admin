@@ -85,8 +85,8 @@
     <ul class="qt-choices">
       @for (choice of eventChoices; track choice.eventsId) {
         <li>
-          <button type="button" class="qt-choice" (click)="startFor(choice, editor)" [disabled]="working">
-            <b>{{ choice.guestName || 'Guest' }}</b>
+          <button type="button" class="qt-choice" (click)="startFor(choice, editor)" [disabled]="working || !!choice.closed">
+            <span class="qt-choice-name" [class.ui-faint]="choice.closed"><b>{{ choice.guestName || 'Guest' }}</b> @if (choice.closed) { <span class="ui-badge ui-lost">{{ choice.closed }}</span> }</span>
             <span class="ui-small ui-faint">{{ choice.phonenumber }} · {{ choice.eventDate ? (choice.eventDate | date:'dd MMM yyyy') : 'no date' }}</span>
           </button>
         </li>
@@ -138,11 +138,11 @@
         <div class="ui-field">
           <label for="qtValid">Valid until</label>
           <input id="qtValid" class="ui-input" formControlName="validUntil" type="date" [readonly]="!editable" aria-required="true">
-          @if (wrong(form.controls.validUntil)) { <span class="ui-err">Choose the last day the quote is valid.</span> }
+          @if (wrong(form.controls.validUntil)) { <span class="ui-err">{{ form.controls.validUntil.hasError('past') ? 'Choose today or a later day.' : 'Choose the last day the quote is valid.' }}</span> }
         </div>
         <div class="ui-field">
           <label for="qtPlace">Place of supply</label>
-          <select id="qtPlace" class="ui-select" formControlName="placeOfSupplyState" [attr.disabled]="editable ? null : true">
+          <select id="qtPlace" class="ui-select" formControlName="placeOfSupplyState">
             @for (s of states; track s.code) { <option [value]="s.code">{{ s.name }}</option> }
           </select>
           <span class="ui-help">{{ totals ? (totals.intra ? 'Same state: CGST + SGST' : 'Another state: IGST') : 'CGST + SGST or IGST is decided with the totals' }}</span>
@@ -160,23 +160,35 @@
             <tr><th>Description</th><th class="qt-num">Qty</th><th class="qt-num">Price (₹)</th><th class="qt-num">Disc %</th><th class="qt-num">GST %</th><th class="qt-num">Amount (₹)</th>@if (editable) { <th><span class="ui-sr-only">Remove</span></th> }</tr>
           </thead>
           <tbody>
-            @for (line of lines; track $index; let i = $index) {
+            @for (line of lines; track line; let i = $index) {
               <tr>
                 @if (editable) {
+                  @let noText = mistake(line, 'description', text.touched);
+                  @let noCode = mistake(line, 'sacCode', code.touched);
+                  @let noQty = mistake(line, 'quantity', qty.touched);
+                  @let noPrice = mistake(line, 'unitPrice', price.touched);
+                  @let noDisc = mistake(line, 'discountPercent', disc.touched);
                   <td data-label="Description" class="ui-td-stack">
-                    <input class="ui-input" [(ngModel)]="line.description" (ngModelChange)="linesChanged()" maxlength="300" aria-label="Description">
+                    <input class="ui-input" [(ngModel)]="line.description" (ngModelChange)="linesChanged()" maxlength="300" aria-label="Description"
+                      aria-required="true" #text="ngModel" [attr.aria-invalid]="noText ? 'true' : null" [attr.aria-describedby]="noText ? 'qtTextErr' + i : null">
+                    @if (noText) { <span class="ui-err" [id]="'qtTextErr' + i">{{ noText }}</span> }
                     <!-- The HSN/SAC code and unit print on the invoice and the e-invoice needs the code; a custom line had no way to give
                          them (review N-UI-5, 13 Dec 2026). Lines from the rate card arrive with both filled in. -->
                     <div class="qt-codes">
                       <input class="ui-input qt-sac" [(ngModel)]="line.sacCode" (ngModelChange)="linesChanged()" maxlength="20" inputmode="numeric"
-                        placeholder="HSN/SAC" [attr.aria-label]="'HSN or SAC code, line ' + (i + 1)">
+                        placeholder="HSN/SAC" [attr.aria-label]="'HSN or SAC code, line ' + (i + 1)"
+                        #code="ngModel" [attr.aria-invalid]="noCode ? 'true' : null" [attr.aria-describedby]="noCode ? 'qtCodeErr' + i : null">
                       <input class="ui-input qt-unit" [(ngModel)]="line.unit" (ngModelChange)="linesChanged()" maxlength="30"
                         placeholder="Unit" [attr.aria-label]="'Unit, line ' + (i + 1)">
                     </div>
+                    @if (noCode) { <span class="ui-err" [id]="'qtCodeErr' + i">{{ noCode }}</span> }
                   </td>
-                  <td data-label="Qty" class="qt-num"><input class="ui-input qt-small" type="number" min="0" step="any" [(ngModel)]="line.quantity" (ngModelChange)="linesChanged()" aria-label="Quantity"></td>
-                  <td data-label="Price (₹)" class="qt-num"><input class="ui-input qt-med" type="number" min="0" step="0.01" [(ngModel)]="line.unitPrice" (ngModelChange)="linesChanged()" aria-label="Price"></td>
-                  <td data-label="Disc %" class="qt-num"><input class="ui-input qt-small" type="number" min="0" max="100" step="any" [(ngModel)]="line.discountPercent" (ngModelChange)="linesChanged()" aria-label="Discount percent"></td>
+                  <td data-label="Qty" class="qt-num"><div class="qt-cell"><input class="ui-input qt-small" type="number" min="0" step="any" [(ngModel)]="line.quantity" (ngModelChange)="linesChanged()" aria-label="Quantity"
+                    aria-required="true" #qty="ngModel" [attr.aria-invalid]="noQty ? 'true' : null" [attr.aria-describedby]="noQty ? 'qtQtyErr' + i : null">@if (noQty) { <span class="ui-err" [id]="'qtQtyErr' + i">{{ noQty }}</span> }</div></td>
+                  <td data-label="Price (₹)" class="qt-num"><div class="qt-cell"><input class="ui-input qt-med" type="number" min="0" step="0.01" [(ngModel)]="line.unitPrice" (ngModelChange)="linesChanged()" aria-label="Price"
+                    aria-required="true" #price="ngModel" [attr.aria-invalid]="noPrice ? 'true' : null" [attr.aria-describedby]="noPrice ? 'qtPriceErr' + i : null">@if (noPrice) { <span class="ui-err" [id]="'qtPriceErr' + i">{{ noPrice }}</span> }</div></td>
+                  <td data-label="Disc %" class="qt-num"><div class="qt-cell"><input class="ui-input qt-small" type="number" min="0" max="100" step="any" [(ngModel)]="line.discountPercent" (ngModelChange)="linesChanged()" aria-label="Discount percent"
+                    #disc="ngModel" [attr.aria-invalid]="noDisc ? 'true' : null" [attr.aria-describedby]="noDisc ? 'qtDiscErr' + i : null">@if (noDisc) { <span class="ui-err" [id]="'qtDiscErr' + i">{{ noDisc }}</span> }</div></td>
                   <td data-label="GST %" class="qt-num">
                     <select class="ui-select qt-small" [(ngModel)]="line.gstRate" (ngModelChange)="linesChanged()" aria-label="GST rate">
                       @for (r of gstRates; track r) { <option [ngValue]="r">{{ r }}</option> }
@@ -281,6 +293,13 @@
     <div class="ui-modal-foot">
       <a class="ui-btn qt-print" [routerLink]="['/quotes', quote.quoteId, 'print']" target="_blank">Print / PDF</a>
       <span class="qt-spacer"></span>
+      @if (quote.invoice; as invoice) {
+        @if (invoice.canOpen) {
+          <a class="ui-btn ui-btn-primary" [routerLink]="['/invoices', invoice.invoiceId]" (click)="modal.close()">Open invoice {{ invoice.number }}</a>
+        } @else {
+          <span class="ui-small">Invoice {{ invoice.number }} was issued.</span>
+        }
+      }
       @if (canManage) {
         @switch (quote.status) {
           @case ('Draft') {
@@ -294,7 +313,7 @@
             <button type="button" class="ui-btn ui-btn-primary" (click)="accept()" [disabled]="working">Customer accepted</button>
           }
           @case ('Accepted') {
-            @if (perm.has('invoices.issue')) {
+            @if (!quote.invoice && perm.has('invoices.issue')) {
               <button type="button" class="ui-btn ui-btn-primary" (click)="issueInvoice()" [disabled]="working">Issue invoice</button>
             }
           }

@@ -1,3 +1,4 @@
+import { formatDate } from '@angular/common';
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, DestroyRef, OnInit, TemplateRef, ViewChild, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, Validators } from '@angular/forms';
@@ -10,6 +11,7 @@ import { ModalService } from 'src/app/shared/services/modal.service';
 import { PermissionService } from 'src/app/shared/services/permission.service';
 import { PricingService, SalesPackage } from 'src/app/shared/services/pricing.service';
 import { ToastService } from 'src/app/shared/services/toast.service';
+import { LineBox, lineMistakes } from './line-mistakes';
 import Swal from 'sweetalert2';
 
 /** Quotes: build an offer from the rate card with GST, send it, and record the customer's answer. */
@@ -18,7 +20,7 @@ import { apiErrorText, apiRefusalText } from 'src/app/shared/utils/api-error';
 import { Latest } from 'src/app/shared/utils/latest';
 import { ListAddress } from 'src/app/shared/utils/list-address';
 import { pageError } from 'src/app/shared/utils/page-error';
-import { isWrong } from 'src/app/shared/validators/related-fields';
+import { isWrong, notPast } from 'src/app/shared/validators/related-fields';
 import { goToFirstMistake } from 'src/app/shared/utils/first-mistake';
 import { followUpDayProblem, lastFollowUpDay } from 'src/app/shared/utils/follow-up-day';
 import { localDay } from 'src/app/shared/utils/local-day';
@@ -65,6 +67,8 @@ export class QuotesComponent implements OnInit {
   /** The quote open in the editor. */
   quote: QuoteDetail | null = null;
   lines: QuoteLineWrite[] = [];
+  /** The lines there were when a save was refused: everything wrong in them is said. In a line added since, a box speaks once it was left. */
+  private readonly refused = new WeakSet<QuoteLineWrite>();
   preview: QuotePreview | null = null;
   /**
    * Where the draft's totals stand (Phase 08.1, review I2). Totals are shown only when 'ok': the newest request for the lines on the
@@ -88,9 +92,9 @@ export class QuotesComponent implements OnInit {
   readonly wrong = isWrong;
   readonly form = this.fb.group({
     customerName: ['', Validators.maxLength(200)],
-    customerGstin: ['', Validators.pattern(/^$|^\d{2}[A-Za-z]{5}\d{4}[A-Za-z][1-9A-Za-z]Z[0-9A-Za-z]$/)],
+    customerGstin: ['', Validators.pattern(/^$|^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/i)],
     customerAddress: ['', Validators.maxLength(500)],
-    validUntil: ['', Validators.required],
+    validUntil: ['', [Validators.required, c => this.editable ? notPast(c) : null]],   // a quote that has run out is only shown
     placeOfSupplyState: [''],
     notes: ['', Validators.maxLength(2000)],
     terms: ['', Validators.maxLength(4000)],
@@ -207,10 +211,7 @@ export class QuotesComponent implements OnInit {
         this.repricing.delete(quoteId);
         this.stale = this.stale.filter(s => s.quoteId !== quoteId);
         if (this.quote?.quoteId === quoteId) {
-          this.quote = detail;
-          this.lines = detail.lines.map(l => ({ description: l.description, sacCode: l.sacCode, unit: l.unit, quantity: l.quantity, unitPrice: l.unitPrice, discountPercent: l.discountPercent, gstRate: l.gstRate }));
-          this.editSnap = this.editKey();
-          this.refreshPreview();
+          this.fill(detail);
         }
         this.toast.success('Re-priced', `${detail.number} now uses today's rate card.`);
         this.load(this.page);
@@ -277,6 +278,13 @@ export class QuotesComponent implements OnInit {
   }
 
   private openDetail(detail: QuoteDetail, editor): void {
+    this.fill(detail);
+    this.modal.open(editor, { size: 'xl', isDirty: () => this.editorDirty });
+    this.cdr.markForCheck();
+  }
+
+  /** Puts a quote in the window, all of it: a detail left as it was would be saved over a colleague's. */
+  private fill(detail: QuoteDetail): void {
     this.quote = detail;
     this.lines = detail.lines.map(l => ({
       description: l.description, sacCode: l.sacCode, unit: l.unit, quantity: l.quantity,
@@ -286,13 +294,13 @@ export class QuotesComponent implements OnInit {
       customerName: detail.customerName ?? '', customerGstin: detail.customerGstin ?? '', customerAddress: detail.customerAddress ?? '',
       validUntil: detail.validUntil.slice(0, 10), placeOfSupplyState: detail.placeOfSupplyState, notes: detail.notes ?? '', terms: detail.terms ?? '',
     }, { emitEvent: false });
+    // a list cannot be read-only like the other boxes (QUO-04)
+    this.form.controls.placeOfSupplyState[this.editable ? 'enable' : 'disable']({ emitEvent: false });
     this.preview = null;
     this.previewState = 'pending';
     this.previewError = null;
     this.refreshPreview();
     this.editSnap = this.editKey();
-    this.modal.open(editor, { size: 'xl', isDirty: () => this.editorDirty });
-    this.cdr.markForCheck();
   }
 
   /** The server prices what is added: the rate card on the booking's day with any seasonal change, and per-guest quantities for a package. */
@@ -328,6 +336,11 @@ export class QuotesComponent implements OnInit {
 
   linesChanged(): void {
     this.previewNeeded$.next();
+  }
+
+  /** What to say at a box of a line: nothing while it is being filled in for the first time. */
+  mistake(line: QuoteLineWrite, box: LineBox, left: boolean | null): string | undefined {
+    return left || this.refused.has(line) ? lineMistakes(line)[box] : undefined;
   }
 
   private body() {
@@ -377,13 +390,14 @@ export class QuotesComponent implements OnInit {
   }
 
   save(andThen?: () => void): void {
-    if (!this.quote || this.form.invalid) {
+    if (!this.quote || this.form.invalid || this.lines.some(l => Object.keys(lineMistakes(l)).length)) {
       this.form.markAllAsTouched();
+      this.lines.forEach(l => this.refused.add(l));
       goToFirstMistake();
       return;
     }
     this.working = true;
-    this.billing.updateQuote(this.quote.quoteId, this.body()).subscribe({
+    this.billing.updateQuote(this.quote.quoteId, { ...this.body(), draftVersion: this.quote.draftVersion }).subscribe({
       next: detail => {
         this.working = false;
         this.quote = detail;
@@ -393,12 +407,46 @@ export class QuotesComponent implements OnInit {
         andThen?.();
         this.cdr.markForCheck();
       },
-      error: () => this.failed(),
+      error: e => {
+        this.failed();
+        if (e?.status === 409 && String(e.error).startsWith('Someone else')) { this.changedMeanwhile(e.error); }
+      },
     });
   }
 
+  /** A colleague saved this draft meanwhile: what is typed here stays until the person chooses theirs (QUO-02). Takes the place of the general pop-up. */
+  private changedMeanwhile(why: string): void {
+    const id = this.quote!.quoteId;
+    Swal.fire({
+      icon: 'warning', title: 'Changed by someone else',
+      text: why + ' You can load the latest one and make your change again, or stay here to copy what you typed first.',
+      showCancelButton: true, confirmButtonText: 'Load the latest', cancelButtonText: 'Stay here', focusCancel: true,
+    }).then(r => {
+      if (r.isConfirmed) { this.billing.quote(id).subscribe(latest => { this.fill(latest); this.cdr.markForCheck(); }); }
+    });
+  }
+
+  /** Saved first, so that what is asked about is what the server worked out and kept. */
   send(): void {
-    this.save(() => this.move('send', 'Quote marked as sent.'));
+    this.save(() => {
+      const doubts = this.doubts(this.quote!);
+      if (!doubts.length) { this.move('send', 'Quote marked as sent.'); return; }
+      Swal.fire({
+        icon: 'question', titleText: 'Send this quote anyway?', text: doubts.join(' '),
+        showCancelButton: true, confirmButtonText: 'Send anyway', cancelButtonText: 'Not yet', focusCancel: true,
+      }).then(a => { if (a.isConfirmed) { this.move('send', 'Quote marked as sent.'); } });
+    });
+  }
+
+  /** What may be a slip, a price left at 0 (QUO-08) or a wrong year (QUO-07), but can also be meant: asked before the customer gets the quote. */
+  private doubts(quote: QuoteDetail): string[] {
+    const day = (value: string) => formatDate(value, 'dd MMM yyyy', 'en-IN');
+    const found: string[] = [];
+    if (quote.lines.length && Number(quote.total) === 0) { found.push('The total of this quote is 0.'); }   // without lines the API refuses it
+    if (quote.eventDate && quote.validUntil.slice(0, 10) > quote.eventDate.slice(0, 10)) {
+      found.push(`It stays valid until ${day(quote.validUntil)}, after the event on ${day(quote.eventDate)}.`);
+    }
+    return found;
   }
 
   /** Turns this accepted quote into a numbered tax invoice and opens it. The due date is asked here, as an invoice is never edited (INV-01, 1 Jan 2027). */

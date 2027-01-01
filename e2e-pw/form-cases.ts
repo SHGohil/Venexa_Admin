@@ -156,8 +156,8 @@ export const WINDOWS: FormCase[] = [
   {
     name: 'a quote', save: 'Save', first: field('qtGstin'),
     open: async (page, at) => { await go(page, '/quotes'); await page.getByLabel('Search quotes').fill(at.quote); await page.locator('.qt-row', { hasText: at.quote }).first().click(); },
-    spoil: async page => { await page.locator('#qtGstin').fill('123'); await page.locator('#qtValid').fill(''); },
-    says: ['15 characters, like 27ABCDE1234F1Z5.', 'Choose the last day the quote is valid.'],
+    spoil: async page => { await page.locator('#qtGstin').fill('123'); await page.locator('#qtValid').fill(''); await page.getByLabel('Description').first().fill(''); },
+    says: ['15 characters, like 27ABCDE1234F1Z5.', 'Choose the last day the quote is valid.', 'Describe the line.'],
   },
   {
     name: 'a cancellation', save: 'Cancel the booking', first: field('cbReason'),

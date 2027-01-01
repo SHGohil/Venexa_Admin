@@ -156,6 +156,10 @@ export interface QuoteDetail {
   history?: QuoteHistoryItem[];
   /** G-14: the customer's own last answer on their page. */
   customerAnswer?: CustomerQuoteAnswer | null;
+  /** A draft only: goes back with a save, which is refused when someone else changed the draft since (QUO-02). */
+  draftVersion?: string | null;
+  /** The live invoice made from an accepted quote: no second one until it is cancelled (QUO-03). */
+  invoice?: { invoiceId: number; number: string; canOpen: boolean } | null;
 }
 
 export interface RepriceLine { quoteLineId: number; description: string; was: number; now: number; rule: string | null; }
@@ -177,6 +181,7 @@ export interface QuoteWrite {
   notes?: string | null;
   terms?: string | null;
   lines?: QuoteLineWrite[];
+  draftVersion?: string | null;
 }
 
 export interface QuotePreview {
@@ -191,7 +196,8 @@ export interface EventChoice {
   guestName: string | null;
   phonenumber: string | null;
   eventDate: string | null;
-  eventStatusId: number | null;
+  /** A booking that cannot be quoted, so not chosen either (QUO-05). */
+  closed: 'Lost' | 'Cancelled' | null;
 }
 
 export type InvoiceStatus = 'Issued' | 'Cancelled';

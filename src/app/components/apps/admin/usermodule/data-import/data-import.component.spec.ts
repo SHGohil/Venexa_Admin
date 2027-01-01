@@ -1,4 +1,4 @@
-import { TestBed } from '@angular/core/testing';
+import { TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { Subject, of, throwError } from 'rxjs';
 import { ImportReport } from 'src/app/shared/services/import.service';
 import { ImportService } from 'src/app/shared/services/import.service';
@@ -15,7 +15,7 @@ describe('DataImportComponent file limits', () => {
   const choose = (file: File) => page.onFile({ files: [file], value: 'x' } as unknown as HTMLInputElement);
 
   beforeEach(() => {
-    api = jasmine.createSpyObj<ImportService>('ImportService', ['columns', 'last', 'run', 'template']);
+    api = jasmine.createSpyObj<ImportService>('ImportService', ['columns', 'last', 'run', 'template', 'progress']);
     TestBed.configureTestingModule({
       declarations: [DataImportComponent],
       providers: [{ provide: ImportService, useValue: api }, { provide: ToastService, useValue: jasmine.createSpyObj('ToastService', ['success']) }],
@@ -48,6 +48,23 @@ describe('DataImportComponent file limits', () => {
     page.run(false);
     expect(api.run).not.toHaveBeenCalled();
   });
+
+  it('says how far it is while it runs, and stops asking when it is done (IMP-01)', fakeAsync(() => {
+    const answer = new Subject<ImportReport>();
+    api.run.and.returnValue(answer);
+    api.progress.and.returnValue(of({ done: 1200, total: 5000, saving: true }));
+    choose(new File(['a'], 'big.csv'));
+    page.run(true);
+    tick(1000);
+    expect(api.progress.calls.mostRecent().args[0]).toBe(api.run.calls.mostRecent().args[3]);   // the id of this press
+    expect(page.progressText).toBe('Saved 1,200 of 5,000 rows');
+    page.notesPg.page = 7;
+    answer.next({ saved: false, errors: [], warnings: [], created: 0, skipped: 0 } as unknown as ImportReport);
+    expect(page.progressText).toBe('');
+    expect(page.notesPg.page).toBe(1);   // a new answer starts at its first note (IMP-13)
+    tick(5000);
+    expect(api.progress).toHaveBeenCalledTimes(1);
+  }));
 
   it('explains a file the server refused as too large', () => {
     choose(new File(['Name,Phone\n'], 'bookings.csv'));

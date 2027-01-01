@@ -16,7 +16,7 @@
         </div>
         <p class="im-hint">{{ hint }}</p>
         @if (lastImport; as l) {
-          <p class="ui-help im-last">Last imported {{ l.at | date:'dd MMM yyyy, h:mm a' }}@if (l.by) { by {{ l.by }} }@if (l.details) {: {{ l.details }} }.</p>
+          <p class="ui-help im-last">Last imported {{ l.at | date:'dd MMM yyyy, h:mm a' }}{{ l.by ? ' by ' + l.by : '' }}{{ l.details ? ': ' + l.details : '' }}.</p>
         } @else if (lastLoaded) {
           <p class="ui-help im-last">Nothing of this kind imported yet.</p>
         }
@@ -30,6 +30,7 @@
       </div>
       <div class="ui-set-body">
         <div><button type="button" class="ui-btn" (click)="downloadTemplate()">Download the template</button></div>
+        <p class="ui-help im-example">The row under the headings in the template is only an example: delete it, or type your own over it. Left as it is, it is skipped.</p>
         @if (columnsFailed) {
           <div class="ui-note ui-danger" role="alert">The list of columns could not be loaded. {{ columnsFailed }} <button type="button" class="ui-btn ui-btn-sm" (click)="loadLists()">Try again</button></div>
         } @else if (columns[kind]) {
@@ -70,7 +71,8 @@
           <input id="imFile" #fileInput class="im-file" type="file" [disabled]="busy" accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" (change)="onFile(fileInput)">
         </div>
         <div class="im-actions">
-          <button type="button" class="ui-btn ui-btn-primary" (click)="run(false)" [disabled]="!file || busy">{{ busy ? 'Checking…' : 'Check the file' }}</button>
+          <button type="button" class="ui-btn ui-btn-primary" (click)="run(false)" [disabled]="!file || busy">{{ busy && !saving ? 'Checking…' : 'Check the file' }}</button>
+          <span class="ui-help im-progress" role="status">{{ progressText }}</span>
         </div>
         @if (error) { <p class="ui-err" role="alert">{{ error }}</p> }
       </div>
@@ -89,7 +91,7 @@
         } @else {
           <span class="ui-badge ui-open">Checked</span>
           <h3 class="im-title">The file is ready: {{ report.created }} to add@if (report.skipped) {, {{ report.skipped }} to skip} from {{ report.rows }} {{ report.rows === 1 ? 'row' : 'rows' }}.</h3>
-          <button type="button" class="ui-btn ui-btn-primary im-go" (click)="run(true)" [disabled]="!canImport || busy">{{ busy ? 'Importing…' : 'Import ' + report.created + ' ' + (report.created === 1 ? 'row' : 'rows') }}</button>
+          @if (report.created) { <button type="button" class="ui-btn ui-btn-primary im-go" (click)="run(true)" [disabled]="!canImport || busy">{{ busy && saving ? 'Importing…' : 'Import ' + report.created + ' ' + (report.created === 1 ? 'row' : 'rows') }}</button> }
         }
       </div>
 
@@ -113,10 +115,11 @@
         <details class="im-warnings" [open]="!report.errors.length">
           <summary>{{ report.warnings.length }} {{ report.warnings.length === 1 ? 'note' : 'notes' }} (not problems)</summary>
           <ul>
-            @for (w of report.warnings; track $index) {
+            @for (w of notesPg.rows(report.warnings); track $index) {
               <li>Row {{ w.row }}@if (w.column) { · {{ w.column }}}: {{ w.message }}</li>
             }
           </ul>
+          <app-pager [page]="notesPg.page" [total]="report.warnings.length" [pageSize]="notesPg.size" label="notes" (pageChange)="notesPg.page = $event" (pageSizeChange)="notesPg.setSize($event)"></app-pager>
         </details>
       }
     </section>

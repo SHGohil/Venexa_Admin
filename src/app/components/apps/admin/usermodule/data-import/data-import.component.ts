@@ -1,7 +1,8 @@
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnDestroy, OnInit, inject } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import * as FileSaver from 'file-saver';
-import { ImportColumn, ImportKind, ImportReport, ImportService, LastImport } from 'src/app/shared/services/import.service';
+import { EMPTY, catchError, exhaustMap, timer } from 'rxjs';
+import { ImportColumn, ImportKind, ImportProgress, ImportReport, ImportService, LastImport } from 'src/app/shared/services/import.service';
 import { ToastService } from 'src/app/shared/services/toast.service';
 
 /**
@@ -12,6 +13,7 @@ import { ClientPage } from 'src/app/shared/components/pager/pager.component';
 import { apiErrorText } from 'src/app/shared/utils/api-error';
 import { Latest } from 'src/app/shared/utils/latest';
 import { pageError } from 'src/app/shared/utils/page-error';
+import { newRequestId } from 'src/app/shared/utils/request-id';
 /** A check's problems, then its notes, as CSV rows (Row, Column, Problem, Kind) for Excel (review, UI improvement 16). */
 export function problemsCsv(r: Pick<ImportReport, 'errors' | 'warnings'>): string {
   const cell = (v: unknown) => { const t = String(v ?? ''); return /[",\r\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t; };
@@ -28,9 +30,11 @@ export function problemsCsv(r: Pick<ImportReport, 'errors' | 'warnings'>): strin
   standalone: false,
   changeDetection: ChangeDetectionStrategy.Eager,
 })
-export class DataImportComponent implements OnInit {
+export class DataImportComponent implements OnInit, OnDestroy {
   /** Page of the problems on screen (rows per page is chosen under the list). */
   pg = new ClientPage();
+  /** Page of the notes: a file imported twice has as many as it has rows (IMP-13). */
+  notesPg = new ClientPage();
   private api = inject(ImportService);
   private toast = inject(ToastService);
   private cdr = inject(ChangeDetectorRef);
@@ -53,11 +57,22 @@ export class DataImportComponent implements OnInit {
    * nobody had checked showed as clean and could be imported (review A6): a new choice drops it.
    */
   private readonly running = new Latest();
+  /** What is being done, said on its button: an import also made the check's button read "Checking…". */
+  saving = false;
+  /** How far it is, asked every second while it runs (IMP-01, 1 Jan 2027: the page only said "Checking…"). */
+  progress: ImportProgress | null = null;
+  private readonly asking = new Latest();
+  get progressText(): string {
+    const p = this.progress;
+    return p ? `${p.saving ? 'Saved' : 'Checked'} ${p.done.toLocaleString('en-IN')} of ${p.total.toLocaleString('en-IN')} rows` : '';
+  }
 
   /** The last import of each kind, said under the choice so the same file is not brought in twice (review, UI improvement 16). */
   lastImports: LastImport[] = [];
   lastLoaded = false;
   get lastImport(): LastImport | null { return this.lastImports.find(l => l.kind === this.kind) ?? null; }
+
+  ngOnDestroy(): void { this.stopAsking(); }
 
   ngOnInit(): void {
     this.loadLists();
@@ -121,7 +136,19 @@ export class DataImportComponent implements OnInit {
 
   private stopRunning(): void {
     this.running.stop();
+    this.stopAsking();
     this.busy = false;
+  }
+
+  private stopAsking(): void {
+    this.asking.stop();
+    this.progress = null;
+  }
+
+  private askProgress(run: string): void {
+    this.progress = null;
+    this.asking.run(timer(1000, 1000).pipe(exhaustMap(() => this.api.progress(run).pipe(catchError(() => EMPTY)))),
+      { next: p => { if (p) { this.progress = p; this.cdr.markForCheck(); } } });
   }
 
   private reset(): void {
@@ -139,18 +166,24 @@ export class DataImportComponent implements OnInit {
   run(save: boolean): void {
     if (!this.file || this.busy) return;
     this.busy = true;
+    this.saving = save;
     this.error = null;
-    const file = this.file, kind = this.kind;
-    this.running.run(this.api.run(kind, file, save), {
+    const file = this.file, kind = this.kind, run = newRequestId();
+    this.askProgress(run);
+    this.running.run(this.api.run(kind, file, save, run), {
       next: r => {
         if (file !== this.file || kind !== this.kind) return;
         this.busy = false;
+        this.stopAsking();
+        this.pg.reset();
+        this.notesPg.reset();
         this.report = r;
         if (r.saved) { this.toast.success('Imported', `${r.created} added${r.skipped ? `, ${r.skipped} skipped` : ''}.`); this.loadLast(); }
         this.cdr.markForCheck();
       },
       error: (e: HttpErrorResponse) => {
         this.busy = false;
+        this.stopAsking();
         this.error = e.status === 413
           ? 'The file is too large: a file can be at most 5 MB. Split it into smaller files.'
           : apiErrorText(e, 'The file could not be checked. Please try again.');

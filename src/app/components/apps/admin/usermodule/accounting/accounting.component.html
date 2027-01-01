@@ -9,11 +9,11 @@
     <div class="acc-range">
       <div class="ui-field">
         <label for="accFrom">From</label>
-        <input id="accFrom" class="ui-input" type="date" [(ngModel)]="from" (ngModelChange)="check()">
+        <input id="accFrom" class="ui-input" type="date" [(ngModel)]="from" (ngModelChange)="check()" [attr.aria-invalid]="error && !from ? 'true' : null" [attr.aria-describedby]="error && !from ? 'accError' : null">
       </div>
       <div class="ui-field">
         <label for="accTo">To</label>
-        <input id="accTo" class="ui-input" type="date" [(ngModel)]="to" (ngModelChange)="check()">
+        <input id="accTo" class="ui-input" type="date" [(ngModel)]="to" (ngModelChange)="check()" [attr.aria-invalid]="error && !to ? 'true' : null" [attr.aria-describedby]="error && !to ? 'accError' : null">
       </div>
       <div class="acc-quick">
         <button type="button" class="ui-btn ui-btn-sm" (click)="lastMonth()">Last month</button>
@@ -21,7 +21,7 @@
         <button type="button" class="ui-btn ui-btn-sm" (click)="thisYear()">This financial year</button>
       </div>
     </div>
-    @if (error) { <div class="ui-note ui-danger acc-error" role="alert">{{ error }}</div> }
+    @if (error) { <div id="accError" class="ui-note ui-danger acc-error" role="alert">{{ error }}</div> }
     @if (failed) { <div class="ui-note ui-danger acc-error" role="alert">These days could not be checked. {{ failed }} <button type="button" class="ui-btn ui-btn-sm" (click)="check()">Try again</button></div> }
   </div>
 
@@ -44,8 +44,21 @@
       </dl>
     </section>
 
-    @for (w of preview.warnings; track $index) {
-      <div class="ui-note ui-warn acc-warn" role="alert">{{ w }}</div>
+    @for (g of problems; track g.title) {
+      <div class="ui-note acc-warn" role="alert">
+        <b>{{ g.title }}</b>
+        <ul class="acc-list">@for (w of g.items; track $index) { <li>{{ w }}</li> }</ul>
+      </div>
+    }
+    @if (included.length) {
+      <div class="ui-note acc-included">
+        @for (g of included; track g.title) {
+          <details>
+            <summary>{{ g.title }}</summary>
+            <ul class="acc-list">@for (w of g.items; track $index) { <li>{{ w }}</li> }</ul>
+          </details>
+        }
+      </div>
     }
 
     @if (preview.alreadyExported.length) {

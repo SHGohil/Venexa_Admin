@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import * as FileSaver from 'file-saver';
-import { AccountingHistoryRow, AccountingPreview, AccountingService } from 'src/app/shared/services/accounting.service';
+import { AccountingHistoryRow, AccountingPreview, AccountingService, AccountingWarningGroup } from 'src/app/shared/services/accounting.service';
 import { PermissionService } from 'src/app/shared/services/permission.service';
 import { ToastService } from 'src/app/shared/services/toast.service';
 
@@ -82,11 +82,23 @@ export class AccountingComponent implements OnInit {
     return !!p && p.invoices + p.cancelledInvoices + p.receipts + p.payouts + (p.creditNotes ?? 0) + (p.vendorBills ?? 0) + (p.vendorPayments ?? 0) === 0;
   }
 
+  /** What must be looked at before the import, each in full; the rest was included on purpose and is a line to open (ACC-03). */
+  get problems(): AccountingWarningGroup[] { return (this.preview?.warningGroups ?? []).filter(g => g.problem); }
+  get included(): AccountingWarningGroup[] { return (this.preview?.warningGroups ?? []).filter(g => !g.problem); }
+
   // ---- loading -------------------------------------------------------------------------------------
 
   check(): void {
     this.failed = '';
-    if (!this.rangeValid) { this.check$.stop(); this.preview = null; this.error = this.from && this.to ? 'The end date is before the start date.' : null; this.cdr.markForCheck(); return; }
+    if (!this.rangeValid) {
+      // An empty date emptied the page without a word, and a check on its way was stopped but left its grey box for ever (ACC-02, 1 Jan 2027).
+      this.check$.stop();
+      this.loading = false;
+      this.preview = null;
+      this.error = this.from && this.to ? 'The end date is before the start date.' : 'Choose the first and last day.';
+      this.cdr.markForCheck();
+      return;
+    }
     this.loading = true;
     this.error = null;
     this.check$.run(this.api.preview(this.from, this.to), {   // the answer for the dates chosen last (review UI-9)

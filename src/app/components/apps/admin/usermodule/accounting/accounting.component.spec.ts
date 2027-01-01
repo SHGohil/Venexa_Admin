@@ -12,7 +12,7 @@ describe('AccountingComponent deciding there is nothing to export', () => {
   let component: AccountingComponent;
   const preview = (counts: Partial<AccountingPreview>): AccountingPreview => ({
     from: '2026-11-01', to: '2026-11-30', invoices: 0, cancelledInvoices: 0, receipts: 0, payouts: 0, invoiced: 0, received: 0, paidOut: 0,
-    ledgersNeeded: [], customers: 0, warnings: [], alreadyExported: [], creditNotes: 0, credited: 0, vendorBills: 0, purchased: 0,
+    ledgersNeeded: [], customers: 0, warnings: [], warningGroups: [], alreadyExported: [], creditNotes: 0, credited: 0, vendorBills: 0, purchased: 0,
     vendorPayments: 0, paidToVendors: 0, vendors: 0, ...counts,
   });
 
@@ -72,6 +72,32 @@ describe('AccountingComponent deciding there is nothing to export', () => {
     TestBed.inject(HttpTestingController).expectOne(r => r.url.endsWith('/preview')).flush('Export at most 366 days at a time.', { status: 400, statusText: 'x' });
     expect(component.error).toBe('Export at most 366 days at a time.');
     expect(component.failed).toBe('');
+  });
+
+  // ACC-02 (1 Jan 2027): it said nothing, and a check on its way left its loading box on the page for ever.
+  it('asks for both days when one is emptied, also while the days before are being checked', () => {
+    for (const empty of ['from', 'to'] as const) {
+      component.from = '2026-12-01'; component.to = '2026-12-31';
+      component.check();
+      expect(component.loading).toBeTrue();
+      component[empty] = '';
+      component.check();
+      expect(component.error).toBe('Choose the first and last day.');
+      expect(component.loading).withContext(empty).toBeFalse();
+      expect(component.preview).toBeNull();
+    }
+    component.to = '2026-12-31'; component.from = '2026-12-01';
+    component.check();
+    expect(component.error).toBeNull();
+  });
+
+  // ACC-03 (1 Jan 2027): every late receipt had its own alert box, and a real problem was lost among them.
+  it('keeps problems apart from what is only included', () => {
+    const problem = { problem: true, title: '1 thing to check before you import', items: ['Invoice X does not add up'] };
+    const late = { problem: false, title: '9 receipts of earlier days were entered in this period and are included', items: ['a'] };
+    component.preview = preview({ warningGroups: [problem, late] });
+    expect(component.problems).toEqual([problem]);
+    expect(component.included).toEqual([late]);
   });
 
   it('does not call days in the wrong order a failed load', () => {

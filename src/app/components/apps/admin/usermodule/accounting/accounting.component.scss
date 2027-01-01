@@ -12,6 +12,9 @@
 .acc-chips { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 0.6rem; }
 .acc-chip { padding: 0.2rem 0.6rem; border: 1px solid var(--border); border-radius: var(--radius-pill); background: var(--surface); font-size: 0.875rem; }
 
+.acc-included { margin: 0; display: grid; gap: 0.5rem; summary { cursor: pointer; color: var(--primary-ink); font-weight: var(--fw-semibold, 600); } }
+.acc-list { margin: 0.5rem 0 0; padding-left: 1.2rem; font-size: 0.875rem; overflow-wrap: anywhere; }
+
 // Phase 08: stats strip and notes on the design system
 .acc-summary { padding: var(--space-2, 0.5rem) var(--card-pad, 1.25rem); }
 .acc-summary .acc-stats { border: 0; }

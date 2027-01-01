@@ -16,6 +16,9 @@ export interface AccountingHistoryRow {
   exportedAt: string;
 }
 
+/** Warnings of one kind under one line that counts them; only a problem needs something done before the import (ACC-03). */
+export interface AccountingWarningGroup { problem: boolean; title: string; items: string[]; }
+
 export interface AccountingPreview {
   from: string;
   to: string;
@@ -29,6 +32,7 @@ export interface AccountingPreview {
   ledgersNeeded: string[];
   customers: number;
   warnings: string[];
+  warningGroups: AccountingWarningGroup[];
   alreadyExported: AccountingHistoryRow[];
   creditNotes: number;
   credited: number;

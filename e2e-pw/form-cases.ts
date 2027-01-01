@@ -99,6 +99,16 @@ export const WINDOWS: FormCase[] = [
     says: ['Name is required.', 'Enter a valid email address.'],
   },
   {
+    name: 'a customer the API would refuse', save: 'Save', first: field('cuName'),
+    open: async page => { await go(page, '/customers'); await press(page, '+ Add customer'); },
+    spoil: async page => {
+      await page.locator('#cuName').fill('   ');
+      await page.locator('#cuPhone').fill('55502');
+      await page.locator('#cuEmail').fill('a@b');
+    },
+    says: ['Name is required.', 'Enter a phone number of 7 to 15 digits.', 'Enter a valid email address.'],
+  },
+  {
     name: 'a payment', save: 'Save', first: field('plAmount'),
     open: async (page, at) => { await go(page, `/payments/event/${at.eventsId}`); await press(page, '+ Record payment'); },
     spoil: async () => undefined,

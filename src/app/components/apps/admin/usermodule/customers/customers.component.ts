@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, DestroyRef, OnInit, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormBuilder, Validators } from '@angular/forms';
+import { AbstractControl, FormBuilder, Validators } from '@angular/forms';
 import { Subject, catchError, debounceTime, distinctUntilChanged, of, switchMap } from 'rxjs';
 import { BookingPhones, CustomerDetail, CustomerRow, CustomersService } from 'src/app/shared/services/customers.service';
 import { ConsentRow, PrivacyService } from 'src/app/shared/services/privacy.service';
@@ -18,6 +18,8 @@ import { apiErrorText, apiErrorTextAsync } from 'src/app/shared/utils/api-error'
 import { ListAddress } from 'src/app/shared/utils/list-address';
 import { pageError } from 'src/app/shared/utils/page-error';
 import { goToFirstMistake } from 'src/app/shared/utils/first-mistake';
+import { usableEmail, usablePhone } from 'src/app/shared/validators/contact-fields';
+import { isWrong } from 'src/app/shared/validators/related-fields';
 
 /** The digits of a phone number, to tell whether a save changed it (the API decides what the number really is). */
 function digitsOf(phone: string | null | undefined): string {
@@ -40,17 +42,17 @@ export class CustomersComponent implements OnInit {
   private readonly router = inject(Router);
 
   /** A booking of this customer, on its own page (the drawer listed them with no way in: review, UI improvement 8). */
-  openBooking(eventsId: number): void {
+  async openBooking(eventsId: number): Promise<void> {
     if (!this.perm.has('events.view')) { return; }
-    this.modal.dismissAll();
+    if (!(await this.modal.dismissAllAsking())) { return; }   // a note typed here was lost without a question (CUST-03)
     this.router.navigate(['/bookings', eventsId]);
   }
 
   /** New Enquiry with this customer's name and number filled in. */
-  newEnquiry(): void {
-    if (!this.detail) { return; }
-    this.modal.dismissAll();
-    this.router.navigate(['/daily-query'], { queryParams: { name: this.detail.name || null, phone: this.detail.phone || null } });
+  async newEnquiry(): Promise<void> {
+    const customer = this.detail;
+    if (!customer || !(await this.modal.dismissAllAsking())) { return; }
+    this.router.navigate(['/daily-query'], { queryParams: { name: customer.name || null, phone: customer.phone || null } });
   }
 
   /** Page of the bookings of this customer on screen (rows per page is chosen under the list). */
@@ -87,13 +89,16 @@ export class CustomersComponent implements OnInit {
   oldNumbersError = '';
 
   readonly form = inject(FormBuilder).group({
-    name: ['', [Validators.required, Validators.maxLength(200)]],
-    phone: ['', [Validators.maxLength(40)]],
-    email: ['', [Validators.maxLength(200), Validators.email]],
+    name: ['', [Validators.required, Validators.pattern(/\S/), Validators.maxLength(200)]],   // only spaces is no name
+    phone: ['', [Validators.maxLength(40), usablePhone]],
+    // One stored before it was checked does not stop the rest of the customer being corrected (GAP-16, as in the API).
+    email: ['', [Validators.maxLength(200), (c: AbstractControl) => c.value && c.value === this.detail?.email ? null : usableEmail(c)]],
     company: ['', [Validators.maxLength(200)]],
     notes: ['', [Validators.maxLength(2000)]],
     messageOptIn: [false],
   });
+  /** The field is red: its message shows exactly then. */
+  readonly wrong = isWrong;
 
   private readonly searchTyped$ = new Subject<string>();
   private readonly pageRequests$ = new Subject<number>();

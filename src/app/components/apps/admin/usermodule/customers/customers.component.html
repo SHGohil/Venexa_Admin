@@ -74,7 +74,7 @@
               @for (b of found.bookings; track b.eventsId) {
                 <tr>
                   <td data-label="Date">{{ b.eventDate ? (b.eventDate | date:'dd MMM yyyy') : '—' }}</td>
-                  <td data-label="Status"><app-status-badge [eventStatusId]="b.eventStatusId" [lastDay]="b.eventDate"></app-status-badge></td>
+                  <td data-label="Status"><app-status-badge [eventStatusId]="b.eventStatusId" [lastDay]="b.eventEndDate ?? b.eventDate"></app-status-badge></td>
                   <td data-label="Venue">{{ b.venues || '—' }}</td>
                   <td data-label="Number" class="ui-tabular">{{ b.phone || 'none' }}</td>
                 </tr>
@@ -100,16 +100,17 @@
       <div class="ui-field">
         <label for="cuName">Name <span class="cu-req">*</span></label>
         <input id="cuName" class="ui-input" formControlName="name" maxlength="200" autocomplete="off" [readonly]="!perm.has('customers.manage')">
-        @if (form.controls.name.invalid && form.controls.name.touched) { <span class="ui-err">Name is required.</span> }
+        @if (wrong(form.controls.name)) { <span class="ui-err">Name is required.</span> }
       </div>
       <div class="ui-field">
         <label for="cuPhone">Phone</label>
         <input id="cuPhone" class="ui-input" formControlName="phone" maxlength="40" inputmode="tel" autocomplete="off" [readonly]="!perm.has('customers.manage')">
+        @if (wrong(form.controls.phone)) { <span class="ui-err">Enter a phone number of 7 to 15 digits.</span> }
       </div>
       <div class="ui-field">
         <label for="cuEmail">Email</label>
         <input id="cuEmail" class="ui-input" formControlName="email" type="email" maxlength="200" autocomplete="off" [readonly]="!perm.has('customers.manage')">
-        @if (form.controls.email.invalid && form.controls.email.touched) { <span class="ui-err">Enter a valid email address.</span> }
+        @if (wrong(form.controls.email)) { <span class="ui-err">Enter a valid email address.</span> }
       </div>
       <div class="ui-field">
         <label for="cuCompany">Company</label>
@@ -162,7 +163,7 @@
                 <tr [class.ui-clickable]="perm.has('events.view')" [attr.tabindex]="perm.has('events.view') ? 0 : null" (click)="openBooking(event.eventsId)" (keydown.enter)="openBooking(event.eventsId)"
                     [attr.aria-label]="perm.has('events.view') ? 'Open the booking of ' + (event.eventDate ? (event.eventDate | date:'dd MMM yyyy') : 'no date') : null">
                   <td data-label="Date">{{ event.eventDate ? (event.eventDate | date:'dd MMM yyyy') : '—' }}</td>
-                  <td data-label="Status"><app-status-badge [eventStatusId]="event.eventStatusId" [lastDay]="event.eventDate"></app-status-badge></td>
+                  <td data-label="Status"><app-status-badge [eventStatusId]="event.eventStatusId" [lastDay]="event.eventEndDate ?? event.eventDate"></app-status-badge></td>
                   <td data-label="Venue">{{ event.venues || '—' }}</td>
                   <td data-label="Guests">{{ event.guestCount ?? '—' }}</td>
                   <td data-label="Budget">{{ event.budget != null ? ('₹' + (event.budget | number:'1.0-0')) : '—' }}</td>

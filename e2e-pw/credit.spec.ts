@@ -24,7 +24,11 @@ test('a goodwill credit is issued from the invoice page and lowers what is owed'
   await expect(page.locator('app-credit-notes')).toContainText('No credit notes');
 
   await page.getByRole('button', { name: 'Issue a credit note' }).click();
-  await expect(page.getByRole('button', { name: 'Issue credit note' })).toBeDisabled();       // nothing entered yet
+  await page.getByRole('button', { name: 'Issue credit note' }).click();                      // nothing entered yet: it says what is missing
+  await expect(page.locator('#cnReason')).toBeFocused();
+  await page.locator('input[aria-label="Quantity to credit for line 1"]').fill('2');
+  await expect(page.locator('#cn-quantity-0')).toHaveText('The invoice had only 1.');
+  await page.locator('input[aria-label="Quantity to credit for line 1"]').fill('0');
 
   await page.locator('#cnReason').fill('Discount agreed after the booking');
   await page.getByRole('button', { name: '+ Add a line of your own' }).click();

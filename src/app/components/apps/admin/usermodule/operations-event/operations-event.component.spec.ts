@@ -218,13 +218,14 @@ describe('OperationsEventComponent (lists, tasks and layout)', () => {
     expect(api.saveRunOfShow).not.toHaveBeenCalled();
     expect(api.saveStaff).not.toHaveBeenCalled();
 
-    // OPS-02: past midnight is fine, most of a day is a slip
+    // OPS-02: any end before the start is the next day
     Object.assign(line, { startTime: '23:30', endTime: '00:30', title: 'Guests leave' });
     expect(page.nextDay(line)).toBeTrue();
     expect(page.runWrong(line, 'endTime')).toBeNull();
-    line.startTime = '01:30';
-    expect(page.runWrong(line, 'endTime')).toBe('This ends before it starts.');
-    line.endTime = '01:30';
+    Object.assign(line, { startTime: '18:30', endTime: '17:00' });
+    expect(page.nextDay(line)).toBeTrue();
+    expect(page.runWrong(line, 'endTime')).toBeNull();
+    line.startTime = line.endTime = '01:30';
     expect(page.runWrong(line, 'endTime')).toBe('It must end after it starts.');
   });
 

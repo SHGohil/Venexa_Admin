@@ -15,3 +15,10 @@ describe('phone links', () => {
     expect(waHref('12345')).toBeNull();
   });
 });
+
+describe('a venue with two numbers', () => {
+  it('is called on the first', () => {
+    expect(telHref('040-2345678 / +91 98111 11111')).toBe('tel:0402345678');
+    expect(waHref('9811111111, 9822222222')).toBe('https://wa.me/919811111111');
+  });
+});

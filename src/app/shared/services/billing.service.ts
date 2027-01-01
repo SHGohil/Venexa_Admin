@@ -36,6 +36,7 @@ export interface BusinessProfile {
   email: string | null;
   bankDetails: string | null;
   defaultTerms: string | null;
+  creditNotePrefix?: string;
   quoteValidDays: number;
   holdDays: number;
   quotePrefix: string;

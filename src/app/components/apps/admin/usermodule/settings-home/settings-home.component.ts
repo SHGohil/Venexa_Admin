@@ -1,10 +1,11 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { PermissionService } from 'src/app/shared/services/permission.service';
-import { SETTINGS_GROUPS, SettingsGroup } from '../settings-nav/settings-groups';
+import { ListAddress } from 'src/app/shared/utils/list-address';
+import { SETTINGS_GROUPS, SettingsGroup, settingMatches } from '../settings-nav/settings-groups';
 
 /**
- * All settings on one page (`/settings`): the screens in their groups, each with what it changes, and a filter over titles and
- * descriptions. Only screens the person may open are listed; a group with none is left out.
+ * All settings on one page (`/settings`): the screens in their groups, each with what it changes, and a filter over titles,
+ * descriptions and everyday words, kept in the address for Back (SET-02). Only screens the person may open are listed; a group with none is left out.
  */
 @Component({
   selector: 'app-settings-home',
@@ -32,13 +33,17 @@ export class SettingsHomeComponent {
   })();
   shown: SettingsGroup[] = this.allowed;
   private term = '';
+  private readonly address = new ListAddress();
+
+  constructor() { this.search = this.address.text('q'); }
 
   get search(): string { return this.term; }
   set search(value: string) {
     this.term = value;
-    const t = value.trim().toLowerCase();
+    const t = value.trim();
+    this.address.remember({ q: t });
     this.shown = !t ? this.allowed : this.allowed
-      .map(g => ({ ...g, links: g.links.filter(l => `${l.title} ${l.text} ${g.name}`.toLowerCase().includes(t)) }))
+      .map(g => ({ ...g, links: g.links.filter(l => settingMatches(l, g.name, t)) }))
       .filter(g => g.links.length);
   }
 

@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, HostListener, OnInit, inject } from '@angular/core';
 import { FormArray, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
+import { merge } from 'rxjs';
 import { FunctionSheetsService, MenuItem, SheetContent, SheetDetail } from 'src/app/shared/services/function-sheets.service';
 import { PermissionService } from 'src/app/shared/services/permission.service';
 import { ToastService } from 'src/app/shared/services/toast.service';
@@ -10,7 +11,8 @@ import Swal from 'sweetalert2';
 import { HasUnsavedChanges, warnOnUnload } from 'src/app/shared/guard/unsaved-changes.guard';
 import { apiErrorText } from 'src/app/shared/utils/api-error';
 import { pageError } from 'src/app/shared/utils/page-error';
-import { isWrong } from 'src/app/shared/validators/related-fields';
+import { mealTotals } from 'src/app/shared/utils/meal-totals';
+import { isWrong, notBlank, onlyWhen, phoneDigits, recheck } from 'src/app/shared/validators/related-fields';
 import { goToFirstMistake } from 'src/app/shared/utils/first-mistake';
 @Component({
   selector: 'app-function-sheet-editor',
@@ -54,14 +56,15 @@ export class FunctionSheetEditorComponent implements OnInit, HasUnsavedChanges {
     decorNotes: ['', Validators.maxLength(2000)],
     specialRequests: ['', Validators.maxLength(2000)],
     onDayContactName: ['', Validators.maxLength(100)],
-    onDayContactPhone: ['', Validators.maxLength(40)],
+    onDayContactPhone: ['', [Validators.maxLength(40), phoneDigits]],
   });
 
   ngOnInit(): void {
     this.eventId = Number(this.route.snapshot.paramMap.get('id'));
     this.loadDishes();
     this.load();
-    this.form.valueChanges.subscribe(() => { this.dirty = true; });
+    // The rows too: a dish changed in a row already there was no change, so it could be left without a question, and Issue sent the old one.
+    merge(this.form.valueChanges, this.timings.valueChanges, this.menu.valueChanges, this.counts.valueChanges).subscribe(() => { this.dirty = true; });
   }
 
   /** Try again when the sheet could not be opened: the dishes to choose from too, if they did not arrive either. */
@@ -84,8 +87,15 @@ export class FunctionSheetEditorComponent implements OnInit, HasUnsavedChanges {
     return [...new Set(this.dishes.map(d => d.category).filter((c): c is string => !!c))];
   }
 
-  get totalGuests(): number {
-    return this.counts.controls.reduce((sum, c) => sum + (Number(c.value.guests) || 0), 0);
+  /** The guests of each meal, and how each differs from the booking (FS-05). */
+  get meals(): { name: string; guests: number; warning: string }[] {
+    const booked = this.detail?.booking?.guestCount;
+    const meals = mealTotals(this.counts.controls.map(c => c.value));
+    return meals.map(m => {
+      const name = m.meal || (meals.length > 1 ? 'No meal named' : 'Total on this sheet');
+      const said = meals.length > 1 ? `${m.meal || 'The rows with no meal'}: the counts add up to` : 'The counts add up to';
+      return { name, guests: m.guests, warning: booked && m.guests !== booked ? `${said} ${m.guests}; the booking says ${booked}.` : '' };
+    });
   }
 
   private load(): void {
@@ -110,7 +120,17 @@ export class FunctionSheetEditorComponent implements OnInit, HasUnsavedChanges {
   }
 
   timingRow(label = '', time = ''): FormGroup { return this.fb.group({ label: [label, Validators.maxLength(100)], time: [time, Validators.maxLength(50)] }); }
-  menuRow(section = '', item = '', notes = ''): FormGroup { return this.fb.group({ section: [section, Validators.maxLength(100)], item: [item, Validators.maxLength(200)], notes: [notes, Validators.maxLength(300)] }); }
+  /** A course or a note needs its dish: such a row was thrown away by Save, note and all (FS-04). A row left empty is simply not kept. */
+  menuRow(section = '', item = '', notes = ''): FormGroup {
+    const row = this.fb.group({
+      section: [section, Validators.maxLength(100)],
+      item: [item, [Validators.maxLength(200), onlyWhen(v => !!(v.section?.trim() || v.notes?.trim()), notBlank)]],
+      notes: [notes, Validators.maxLength(300)],
+    });
+    recheck(row, ['section', 'notes'], ['item']);
+    return row;
+  }
+
   countRow(meal = '', foodType = '', guests = 0): FormGroup { return this.fb.group({ meal: [meal, Validators.maxLength(100)], foodType: [foodType, Validators.maxLength(100)], guests: [guests, [Validators.min(0), Validators.max(100000)]] }); }
 
   add(list: FormArray<FormGroup>, row: FormGroup): void {
@@ -134,15 +154,19 @@ export class FunctionSheetEditorComponent implements OnInit, HasUnsavedChanges {
     };
   }
 
-  save(after?: () => void): void {
+  /** True when nothing on the sheet is wrong; else each field left wrong says why. */
+  private allRight(): boolean {
     const parts = [this.form, this.timings, this.menu, this.counts];
-    if (parts.some(p => p.invalid)) {
-      parts.forEach(p => p.markAllAsTouched());   // each field left wrong says why
-      goToFirstMistake();
-      return;
-    }
+    if (!parts.some(p => p.invalid)) { return true; }
+    parts.forEach(p => p.markAllAsTouched());
+    goToFirstMistake();
+    return false;
+  }
+
+  save(after?: () => void): void {
+    if (!this.allRight()) { return; }
     this.saving = true;
-    this.sheets.save(this.eventId, this.content()).subscribe({
+    this.sheets.save(this.eventId, this.content(), this.detail?.draftVersion).subscribe({
       next: detail => {
         this.saving = false;
         this.show(detail);
@@ -176,7 +200,7 @@ export class FunctionSheetEditorComponent implements OnInit, HasUnsavedChanges {
   }
 
   issue(): void {
-    if (!this.detail) { return; }
+    if (!this.detail || !this.allRight()) { return; }
     const first = this.detail.issuedVersion === 0;
     const run = () => Swal.fire({
       icon: 'question',
@@ -193,7 +217,7 @@ export class FunctionSheetEditorComponent implements OnInit, HasUnsavedChanges {
     }).then(answer => {
       if (!answer.isConfirmed) { return; }
       this.saving = true;
-      this.sheets.issue(this.eventId, first ? null : String(answer.value).trim()).subscribe({
+      this.sheets.issue(this.eventId, first ? null : String(answer.value).trim(), this.detail?.draftVersion).subscribe({
         next: detail => { this.saving = false; this.show(detail); this.toast.success('Issued', `Version ${detail.issuedVersion} is out.`); this.cdr.markForCheck(); },
         error: error => { this.saving = false; this.showError(error); },
       });
@@ -203,9 +227,20 @@ export class FunctionSheetEditorComponent implements OnInit, HasUnsavedChanges {
   }
 
   private showError(error: any): void {
+    if (error?.status === 409 && String(error.error).startsWith('Someone else')) { this.changedMeanwhile(error.error); return; }
     const text = apiErrorText(error, 'Please check the details.');
     Swal.fire({ icon: 'error', title: 'Could not do that', text });
     this.cdr.markForCheck();
+  }
+
+  /** A colleague saved this sheet meanwhile: what is typed here stays until the person chooses theirs (FS-06, 1 Jan 2027). */
+  private changedMeanwhile(why: string): void {
+    this.cdr.markForCheck();
+    Swal.fire({
+      icon: 'warning', title: 'Changed by someone else',
+      text: why + ' You can load the latest one and make your change again, or stay here to copy what you typed first.',
+      showCancelButton: true, confirmButtonText: 'Load the latest', cancelButtonText: 'Stay here', focusCancel: true,
+    }).then(r => { if (r.isConfirmed) { this.load(); } });
   }
 
   stateClass(state: string): string {

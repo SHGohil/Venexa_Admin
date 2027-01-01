@@ -202,7 +202,11 @@ export const PAGES: FormCase[] = [
   {
     name: 'the function sheet', save: 'Save draft', first: page => page.getByLabel('Guests', { exact: true }).last(),
     open: async (page, at) => { await go(page, `/function-sheets/event/${at.eventsId}`); },
-    spoil: async page => { await page.locator('section', { hasText: 'Guest counts' }).last().getByRole('button', { name: '+ Add row' }).click(); await page.getByLabel('Guests', { exact: true }).last().fill('-1'); },
-    says: ['0 to 1,00,000 guests.'],
+    spoil: async page => {
+      await page.getByRole('button', { name: '+ Add row' }).click();
+      await page.getByLabel('Guests', { exact: true }).last().fill('-1');
+      await page.locator('#fePhone').fill('abc');
+    },
+    says: ['0 to 1,00,000 guests.', 'Enter a phone number of 7 to 15 digits.'],
   },
 ];

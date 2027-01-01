@@ -32,7 +32,7 @@
         <div><dt>Venue</dt><dd>{{ detail.booking.venues.join(', ') || '—' }}</dd></div>
         <div><dt>Time</dt><dd>{{ detail.booking.slots.join(', ') || '—' }}</dd></div>
         <div><dt>Guests expected</dt><dd class="ui-tabular">{{ detail.booking.guestCount ?? '—' }}</dd></div>
-        <div><dt>Booking</dt><dd>{{ detail.booking.status | statusWord }}{{ detail.booking.eventType ? ' · ' + detail.booking.eventType : '' }}</dd></div>
+        <div><dt>Booking</dt><dd>{{ detail.booking.status | statusWord }}{{ detail.booking.eventType ? ' · ' + detail.booking.eventType : '' }}{{ detail.booking.foodType ? ' · ' + detail.booking.foodType : '' }}</dd></div>
       </dl>
     </section>
 
@@ -80,11 +80,14 @@
         <div class="fe-head"><h3><span class="fe-num">3</span>Menu</h3>@if (canEdit) { <button type="button" class="ui-btn ui-btn-sm" (click)="add(menu, menuRow())">+ Add dish</button> }</div>
         <datalist id="feDishes">@for (d of dishes; track d.menuItemId) { <option [value]="d.name"></option> }</datalist>
         <datalist id="feSections">@for (s of sections; track s) { <option [value]="s"></option> }</datalist>
-        @if (menu.length) { <div class="fe-cols fe-row-3" aria-hidden="true"><span>Course</span><span>Dish</span><span>Notes</span></div> }
+        @if (menu.length) { <div class="fe-cols fe-row-3" aria-hidden="true"><span>Course</span><span>Dish <span class="ui-req">*</span></span><span>Notes</span></div> }
         @for (row of menu.controls; track row; let i = $index) {
           <div class="fe-row fe-row-3 fe-menu" [formGroup]="row">
             <input class="ui-input" formControlName="section" maxlength="100" list="feSections" placeholder="Course (Starter, Main…)" aria-label="Course" [readonly]="!canEdit">
-            <input class="ui-input" formControlName="item" maxlength="200" list="feDishes" placeholder="Dish" aria-label="Dish" [readonly]="!canEdit">
+            <div class="ui-field">
+              <input class="ui-input" formControlName="item" maxlength="200" list="feDishes" placeholder="Dish" aria-label="Dish" aria-required="true" [readonly]="!canEdit">
+              @if (wrong(row.get('item'))) { <span class="ui-err">Enter the dish, or remove this row.</span> }
+            </div>
             <input class="ui-input" formControlName="notes" maxlength="300" placeholder="Notes (no onion…)" aria-label="Notes" [readonly]="!canEdit">
             @if (canEdit) { <button type="button" class="ui-btn ui-btn-sm ui-btn-ghost" (click)="remove(menu, i)" aria-label="Remove dish">Remove</button> }
           </div>
@@ -107,10 +110,10 @@
         } @empty { <p class="fe-empty">No guest counts yet.</p> }
         @if (counts.length) {
           <dl class="fe-total">
-            <div><dt>Total on this sheet</dt><dd>{{ totalGuests }}</dd></div>
+            @for (m of meals; track m.name) { <div><dt>{{ m.name }}</dt><dd>{{ m.guests }}</dd></div> }
             <div><dt>On the booking</dt><dd>{{ detail.booking.guestCount ?? '—' }}</dd></div>
           </dl>
-          @if (detail.booking.guestCount && totalGuests !== detail.booking.guestCount) { <p class="ui-note ui-warn fe-bad" role="status">The counts add up to {{ totalGuests }}; the booking says {{ detail.booking.guestCount }}.</p> }
+          @for (m of meals; track m.name) { @if (m.warning) { <p class="ui-note ui-warn fe-bad" role="status">{{ m.warning }}</p> } }
         }
       </section>
 
@@ -122,7 +125,7 @@
           <div class="ui-field fe-wide"><label for="feDecor">Decor and set-up</label><textarea id="feDecor" class="ui-textarea" formControlName="decorNotes" rows="2" maxlength="2000" [readonly]="!canEdit"></textarea></div>
           <div class="ui-field fe-wide"><label for="feSpecial">Special requests</label><textarea id="feSpecial" class="ui-textarea" formControlName="specialRequests" rows="2" maxlength="2000" [readonly]="!canEdit"></textarea></div>
           <div class="ui-field"><label for="feContact">On the day, contact</label><input id="feContact" class="ui-input" formControlName="onDayContactName" maxlength="100" [readonly]="!canEdit"><span class="ui-help">Who the floor staff call on the day. They do not see the guest's own number.</span></div>
-          <div class="ui-field"><label for="fePhone">Their phone</label><input id="fePhone" class="ui-input" formControlName="onDayContactPhone" maxlength="40" [readonly]="!canEdit"></div>
+          <div class="ui-field"><label for="fePhone">Their phone</label><input id="fePhone" class="ui-input" formControlName="onDayContactPhone" maxlength="40" inputmode="tel" [readonly]="!canEdit">@if (wrong(form.controls.onDayContactPhone)) { <span class="ui-err">Enter a phone number of 7 to 15 digits.</span> }</div>
         </div>
       </section>
 

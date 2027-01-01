@@ -15,7 +15,8 @@ import { apiErrorText } from 'src/app/shared/utils/api-error';
 import { Latest } from 'src/app/shared/utils/latest';
 import { ListAddress } from 'src/app/shared/utils/list-address';
 import { pageError } from 'src/app/shared/utils/page-error';
-import { isWrong, notPast, onlyWhen, recheck } from 'src/app/shared/validators/related-fields';
+import { isWrong, onlyWhen, recheck } from 'src/app/shared/validators/related-fields';
+import { afterEventNote, followUpDay, lastFollowUpDay } from 'src/app/shared/utils/follow-up-day';
 import { goToFirstMistake } from 'src/app/shared/utils/first-mistake';
 @Component({
   selector: 'app-followups',
@@ -58,13 +59,13 @@ export class FollowupsComponent implements OnInit {
   readonly doneForm = this.fb.group({
     note: ['', [Validators.maxLength(500)]],
     planNext: [false],
-    nextDueDate: ['', onlyWhen(v => !!v.planNext, Validators.required, notPast)],
+    nextDueDate: ['', onlyWhen(v => !!v.planNext, Validators.required, followUpDay)],
     nextType: ['call'],
     nextNote: ['', [Validators.maxLength(500)]],
   });
 
   readonly rescheduleForm = this.fb.group({
-    dueDate: ['', [Validators.required, notPast]],
+    dueDate: ['', [Validators.required, followUpDay]],
     type: ['call', Validators.required],
     note: ['', [Validators.maxLength(500)]],
   });
@@ -86,6 +87,9 @@ export class FollowupsComponent implements OnInit {
     const day = String(now.getDate()).padStart(2, '0');
     return `${now.getFullYear()}-${month}-${day}`;
   }
+
+  get lastDay(): string { return lastFollowUpDay(); }
+  readonly afterEvent = afterEventNote;
 
   setView(view: FollowUpView): void {
     this.view = view;

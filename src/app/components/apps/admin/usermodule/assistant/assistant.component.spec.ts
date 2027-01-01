@@ -145,3 +145,31 @@ describe('AssistantComponent', () => {
     expect(scrolled).toHaveBeenCalledTimes(2);
   }));
 });
+
+describe('AssistantComponent, a next step as a follow-up', () => {
+  // FU-01 (1 Jan 2027): a wrong year in the step's day box was saved without a word.
+  it('is not sent for a day more than two years ahead', () => {
+    const followUps = jasmine.createSpyObj<FollowUpsService>('FollowUpsService', ['create']);
+    followUps.create.and.returnValue(of({ followUpId: 1 }));
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: AssistService, useValue: {} }, { provide: BillingService, useValue: {} },
+        { provide: FollowUpsService, useValue: followUps },
+        { provide: ToastService, useValue: jasmine.createSpyObj('ToastService', ['success']) },
+        { provide: PermissionService, useValue: { has: () => true } },
+        { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({}) } } },
+      ],
+    });
+    TestBed.overrideComponent(AssistantComponent, { set: { template: '', styleUrls: [] } });
+    const page = TestBed.createComponent(AssistantComponent).componentInstance;
+    page.selected = { eventsId: 5, guestName: 'Ravi' };
+    const step = { type: 'call', action: 'Ask about the menu', inDays: 1, dueDate: '2207-01-05', made: false, busy: false } as any;
+
+    page.makeFollowUp(step);
+    expect(followUps.create).not.toHaveBeenCalled();
+    step.dueDate = localDay();
+    page.makeFollowUp(step);
+    expect(followUps.create).toHaveBeenCalledTimes(1);
+    expect(step.made).toBeTrue();
+  });
+});

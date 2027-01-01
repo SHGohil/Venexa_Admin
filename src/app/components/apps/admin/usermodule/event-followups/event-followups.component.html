@@ -25,8 +25,8 @@
               <!-- (submit) stops here for the same reason as the Add form below -->
               <form class="ef-form ef-next" [formGroup]="nextForm" (ngSubmit)="saveDoneAndNext(row)" (submit)="$event.stopPropagation()">
                 <div class="ui-field ef-day">
-                  <input class="ui-input" type="date" formControlName="dueDate" [min]="todayIso" aria-label="Next follow-up day" aria-required="true">
-                  @if (wrong(nextForm.controls.dueDate)) { <span class="ui-err">Choose the day.</span> }
+                  <input class="ui-input" type="date" formControlName="dueDate" [min]="todayIso" [max]="lastDay" aria-label="Next follow-up day" aria-required="true">
+                  @if (wrong(nextForm.controls.dueDate)) { <span class="ui-err">{{ nextForm.controls.dueDate.errors?.['day'] ?? 'Choose the day.' }}</span> }
                 </div>
                 <select class="ui-select" formControlName="type" aria-label="Contact by">
                   @for (t of types; track t.value) { <option [value]="t.value">{{ t.label }}</option> }
@@ -34,6 +34,7 @@
                 <input class="ui-input ef-note-input" formControlName="note" maxlength="500" placeholder="What to do next (optional)" aria-label="What to do next">
                 <button type="submit" class="ui-btn ui-btn-primary ui-btn-sm" [disabled]="finishing.has(row.followUpId) || nextForm.invalid">{{ finishing.has(row.followUpId) ? 'Saving…' : 'Save' }}</button>
                 <button type="button" class="ui-btn ui-btn-sm ui-btn-ghost" (click)="planning = null">Cancel</button>
+                @if (afterEvent(nextForm.value.dueDate, eventDate); as note) { <p class="ui-note ui-warn ef-after" role="status">{{ note }}</p> }
               </form>
             }
           </li>
@@ -45,14 +46,15 @@
       <!-- (submit) stops here: this form sits inside the booking edit form, and a submit reaching that one saved the whole booking. -->
       <form class="ef-form" [formGroup]="form" (ngSubmit)="add()" (submit)="$event.stopPropagation()">
         <div class="ui-field ef-day">
-          <input class="ui-input" type="date" formControlName="dueDate" [min]="todayIso" aria-label="Follow-up day" aria-required="true">
-          @if (wrong(form.controls.dueDate)) { <span class="ui-err">Choose the day.</span> }
+          <input class="ui-input" type="date" formControlName="dueDate" [min]="todayIso" [max]="lastDay" aria-label="Follow-up day" aria-required="true">
+          @if (wrong(form.controls.dueDate)) { <span class="ui-err">{{ form.controls.dueDate.errors?.['day'] ?? 'Choose the day.' }}</span> }
         </div>
         <select class="ui-select" formControlName="type" aria-label="Contact by">
           @for (t of types; track t.value) { <option [value]="t.value">{{ t.label }}</option> }
         </select>
         <input class="ui-input ef-note-input" formControlName="note" maxlength="500" placeholder="What to do (optional)" aria-label="What to do">
         <button type="submit" class="ui-btn ui-btn-primary ui-btn-sm" [disabled]="saving || form.invalid">Add</button>
+        @if (afterEvent(form.value.dueDate, eventDate); as note) { <p class="ui-note ui-warn ef-after" role="status">{{ note }}</p> }
       </form>
     }
   </section>

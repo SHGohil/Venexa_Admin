@@ -142,7 +142,7 @@
         <!-- ===== follow-ups ===== -->
         @if (perm.has('followups.view')) {
           <section class="ui-card ui-card-pad bd-fu" aria-label="Follow-ups panel">
-            <app-event-followups [eventId]="id" [canAdd]="statusId !== 2 && statusId !== 3"></app-event-followups>
+            <app-event-followups [eventId]="id" [eventDate]="event.eventDate" [canAdd]="statusId !== 2 && statusId !== 3"></app-event-followups>
           </section>
         }
       </div>

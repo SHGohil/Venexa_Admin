@@ -111,13 +111,14 @@
                     <select class="ui-select" [(ngModel)]="s.type" [disabled]="s.made" [attr.aria-label]="'Type of step ' + (i + 1)">
                       @for (t of stepTypes; track t) { <option [value]="t">{{ typeLabel(t) }}</option> }
                     </select>
-                    <div class="as-date">
-                      <input class="ui-input" type="date" [(ngModel)]="s.dueDate" (ngModelChange)="s.dateError = undefined" [disabled]="s.made" [attr.aria-label]="'Due day for step ' + (i + 1)"
-                        [class.ui-invalid]="s.dateError" [attr.aria-invalid]="s.dateError ? true : null" [attr.aria-describedby]="s.dateError ? 'as-date-err-' + i : null">
-                      @if (s.dateError) { <span class="ui-err" [id]="'as-date-err-' + i">{{ s.dateError }}</span> }
-                    </div>
+                    <input class="ui-input as-date" type="date" [(ngModel)]="s.dueDate" (ngModelChange)="s.dateError = undefined" [max]="lastDay" [disabled]="s.made" [attr.aria-label]="'Due day for step ' + (i + 1)"
+                      [class.ui-invalid]="stepProblem(s)" [attr.aria-invalid]="stepProblem(s) ? true : null" [attr.aria-describedby]="stepProblem(s) ? 'as-day-' + i : null">
                     @if (perm.has('followups.manage')) {
-                      <button type="button" class="ui-btn ui-btn-sm" (click)="makeFollowUp(s)" [disabled]="s.made || s.busy">{{ s.made ? 'Added' : 'Add as follow-up' }}</button>
+                      <button type="button" class="ui-btn ui-btn-sm" (click)="makeFollowUp(s)" [disabled]="s.made || s.busy || !!dayProblem(s.dueDate)">{{ s.made ? 'Added' : 'Add as follow-up' }}</button>
+                    }
+                    @if (!s.made) {
+                      @if (stepProblem(s); as problem) { <p class="ui-err as-day-note" role="alert" [id]="'as-day-' + i">{{ problem }}</p> }
+                      @else if (afterEvent(s.dueDate, selected.eventDate); as note) { <p class="ui-note ui-warn as-day-note" role="status">{{ note }}</p> }
                     }
                   </div>
                 }

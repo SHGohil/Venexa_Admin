@@ -10,6 +10,7 @@ import { ToastService } from 'src/app/shared/services/toast.service';
 import { apiErrorText } from 'src/app/shared/utils/api-error';
 import { Latest } from 'src/app/shared/utils/latest';
 import { localDay } from 'src/app/shared/utils/local-day';
+import { afterEventNote, followUpDayProblem, lastFollowUpDay } from 'src/app/shared/utils/follow-up-day';
 
 function dayIn(days: number): string {
   const d = new Date();
@@ -54,7 +55,7 @@ export class AssistantComponent implements OnInit {
 
   term = '';
   choices: AssistFindRow[] = [];
-  selected: { eventsId: number; guestName: string | null } | null = null;
+  selected: { eventsId: number; guestName: string | null; eventDate?: string | null } | null = null;
   tab: Tab = 'summary';
 
   busy = false;
@@ -130,7 +131,7 @@ export class AssistantComponent implements OnInit {
     this.search.run(this.api.find(asked), { next: c => answered(c), error: e => answered([], errorText(e, 'Please try again.')) });
   }
 
-  choose(row: { eventsId: number; guestName: string | null }): void {
+  choose(row: { eventsId: number; guestName: string | null; eventDate?: string | null }): void {
     this.selected = row;
     this.choices = [];
     this.term = '';
@@ -222,12 +223,18 @@ export class AssistantComponent implements OnInit {
 
   // ---- using what it said ----------------------------------------------------------------------------------------------------
 
+  get lastDay(): string { return lastFollowUpDay(); }
+  readonly dayProblem = followUpDayProblem;
+  readonly afterEvent = afterEventNote;
+  /** What is wrong with the day of a step: an empty box is only named once the button is pressed. */
+  stepProblem(step: StepRow): string | null { return step.dateError ?? followUpDayProblem(step.dueDate); }
+
   makeFollowUp(step: StepRow): void {
     if (!this.selected || step.busy || step.made) { return; }
     // An earlier mistake is over once something else is done: its message stayed beside "Follow-up added" (AST-04).
     this.error = null;
     this.steps.forEach(s => s.dateError = undefined);
-    step.dateError = !step.dueDate ? 'Choose a due date.' : step.dueDate < localDay() ? 'Choose today or a later day.' : undefined;   // AST-03
+    step.dateError = !step.dueDate ? 'Choose a due date.' : followUpDayProblem(step.dueDate) ?? undefined;   // AST-03, FU-01
     if (step.dateError) { this.goTo('.as-step .ui-invalid'); return; }
     step.busy = true;
     this.followUps.create({ eventsId: this.selected.eventsId, dueDate: step.dueDate, type: step.type as FollowUpType, note: step.action }, true).subscribe({

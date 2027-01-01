@@ -9,6 +9,7 @@ import Swal from 'sweetalert2';
 import { apiErrorText } from 'src/app/shared/utils/api-error';
 import { pageError } from 'src/app/shared/utils/page-error';
 import { isWrong } from 'src/app/shared/validators/related-fields';
+import { afterEventNote, followUpDay, lastFollowUpDay } from 'src/app/shared/utils/follow-up-day';
 
 /** The follow-ups of one event, with a small form to plan another. Shown inside the event edit dialogs. */
 @Component({
@@ -28,6 +29,8 @@ export class EventFollowupsComponent implements OnChanges {
   @Input() eventId: number | string | null = null;
   /** False for Confirmed and Lost events, which no longer need chasing. */
   @Input() canAdd = true;
+  /** The day of the event, for the warning about a follow-up after it. */
+  @Input() eventDate: string | null = null;
 
   readonly types = FOLLOW_UP_TYPES;
   readonly typeLabel = followUpTypeLabel;
@@ -41,7 +44,7 @@ export class EventFollowupsComponent implements OnChanges {
   private readonly fb = inject(FormBuilder);
   readonly wrong = isWrong;
   readonly form = this.fb.group({
-    dueDate: ['', Validators.required],
+    dueDate: ['', [Validators.required, followUpDay]],
     type: ['call', Validators.required],
     note: ['', [Validators.maxLength(500)]],
   });
@@ -61,6 +64,9 @@ export class EventFollowupsComponent implements OnChanges {
     const now = new Date();
     return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
   }
+
+  get lastDay(): string { return lastFollowUpDay(); }
+  readonly afterEvent = afterEventNote;
 
   load(): void {
     const id = this.id;
@@ -113,7 +119,7 @@ export class EventFollowupsComponent implements OnChanges {
    */
   planning: number | null = null;
   readonly nextForm = this.fb.group({
-    dueDate: ['', Validators.required],
+    dueDate: ['', [Validators.required, followUpDay]],
     type: ['call', Validators.required],
     note: ['', [Validators.maxLength(500)]],
   });

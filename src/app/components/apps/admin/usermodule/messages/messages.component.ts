@@ -1,5 +1,6 @@
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, HostListener, OnInit, inject } from '@angular/core';
 import { FormBuilder, Validators } from '@angular/forms';
+import { HasUnsavedChanges, warnOnUnload } from 'src/app/shared/guard/unsaved-changes.guard';
 import { MessageRow, MessageSettings, MessageSummary, MessageTemplate, MessagesService } from 'src/app/shared/services/messages.service';
 import { ModalService } from 'src/app/shared/services/modal.service';
 import { PermissionService } from 'src/app/shared/services/permission.service';
@@ -22,7 +23,7 @@ import { goToFirstMistake } from 'src/app/shared/utils/first-mistake';
   standalone: false,
   changeDetection: ChangeDetectionStrategy.Eager,
 })
-export class MessagesComponent implements OnInit {
+export class MessagesComponent implements OnInit, HasUnsavedChanges {
   private api = inject(MessagesService);
   private modal = inject(ModalService);
   private toast = inject(ToastService);
@@ -215,6 +216,15 @@ export class MessagesComponent implements OnInit {
 
   // ---- settings and test ------------------------------------------------------------------------
 
+  /** Its own flag: `saving` is also on while a test message goes out, and then changed settings must still be asked about. */
+  private savingSettings = false;
+
+  /** Changed settings were lost without a word when another page was opened (MSG-03). The other tabs of this page keep them. */
+  hasUnsavedChanges(): boolean { return this.settingsForm.dirty && !this.savingSettings; }
+
+  @HostListener('window:beforeunload', ['$event'])
+  onBeforeUnload(event: BeforeUnloadEvent): void { warnOnUnload(event, this.hasUnsavedChanges()); }
+
   saveSettings(): void {
     if (this.settingsForm.invalid) {
       this.settingsForm.markAllAsTouched();
@@ -222,13 +232,14 @@ export class MessagesComponent implements OnInit {
       return;
     }
     const v = this.settingsForm.getRawValue();
-    this.saving = true;
+    this.saving = this.savingSettings = true;
     this.api.saveSettings({
       messagesEnabled: !!v.messagesEnabled, ownerPhone: v.ownerPhone || null,
       quietStartHour: Number(v.quietStartHour), quietEndHour: Number(v.quietEndHour), functionSheetPhones: v.functionSheetPhones || null,
     }).subscribe({
       next: () => {
-        this.saving = false;
+        this.saving = this.savingSettings = false;
+        this.settingsForm.markAsPristine();
         // The banner at the top reads these: it said "switched off" after switching messaging on, until the page was reloaded.
         if (this.settings) {
           this.settings = { ...this.settings, messagesEnabled: !!v.messagesEnabled, ownerPhone: v.ownerPhone || null,
@@ -237,7 +248,7 @@ export class MessagesComponent implements OnInit {
         this.toast.success('Saved', 'Messaging settings updated.');
         this.cdr.markForCheck();
       },
-      error: error => { this.saving = false; this.showError(error); },
+      error: error => { this.saving = this.savingSettings = false; this.showError(error); },
     });
   }
 

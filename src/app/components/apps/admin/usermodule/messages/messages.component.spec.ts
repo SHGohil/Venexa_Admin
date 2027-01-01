@@ -13,7 +13,7 @@ describe('MessagesComponent', () => {
   const message = (isEnabled: boolean) => ({ messageTemplateId: 3, key: 'booking_confirmed', name: 'Booking confirmed', body: 'Hello {name}', isEnabled }) as MessageTemplate;
 
   beforeEach(() => {
-    api = jasmine.createSpyObj<MessagesService>('MessagesService', ['outbox', 'summary', 'templates', 'settings', 'switchTemplate', 'saveTemplate']);
+    api = jasmine.createSpyObj<MessagesService>('MessagesService', ['outbox', 'summary', 'templates', 'settings', 'switchTemplate', 'saveTemplate', 'saveSettings', 'test']);
     TestBed.configureTestingModule({
       providers: [
         { provide: MessagesService, useValue: api }, { provide: ModalService, useValue: jasmine.createSpyObj('ModalService', ['open', 'dismissAll']) },
@@ -55,5 +55,33 @@ describe('MessagesComponent', () => {
     answer.error({ status: 400, error: 'This message cannot use {Name}.' });
     expect([box.checked, row.isEnabled, page.switching.size]).toEqual([false, false, 0]);
     expect(Swal.fire).toHaveBeenCalledWith(jasmine.objectContaining({ text: 'This message cannot use {Name}.' }));
+  });
+
+  // MSG-03 (1 Jan 2027): a changed owner's phone was lost without a question when another page was opened.
+  it('has unsaved changes from the first change of a setting until it is saved', () => {
+    spyOn(Swal, 'fire');
+    expect(page.hasUnsavedChanges()).toBeFalse();
+    page.settingsForm.controls.ownerPhone.setValue('9876512345');
+    page.settingsForm.controls.ownerPhone.markAsDirty();
+    expect(page.hasUnsavedChanges()).toBeTrue();
+    const leaving = new Event('beforeunload', { cancelable: true }) as BeforeUnloadEvent;
+    page.onBeforeUnload(leaving);
+    expect(leaving.defaultPrevented).withContext('closing the browser tab asks too').toBeTrue();
+
+    const test = new Subject<any>();
+    api.test.and.returnValue(test);
+    page.testPhone = '9876512345';
+    page.sendTest();
+    expect(page.hasUnsavedChanges()).withContext('while a test message goes out').toBeTrue();
+    test.error({ status: 400, error: 'no' });
+
+    const refused = new Subject<void>(), saved = new Subject<void>();
+    api.saveSettings.and.returnValues(refused, saved);
+    page.saveSettings();
+    refused.error({ status: 400, error: 'That is not a valid phone number for the owner.' });
+    expect(page.hasUnsavedChanges()).withContext('refused: still not saved').toBeTrue();
+    page.saveSettings();
+    saved.next();
+    expect(page.hasUnsavedChanges()).toBeFalse();
   });
 });

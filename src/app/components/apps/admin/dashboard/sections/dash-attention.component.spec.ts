@@ -7,13 +7,15 @@ import { DashAttentionComponent } from './dash-attention.component';
  * failed, so a person could take a failed check for a clear day.
  */
 describe('DashAttentionComponent', () => {
+  let page: HTMLElement;
   const render = (status: { loading: boolean; failed: string[] }, items: any[] = []) => {
     TestBed.configureTestingModule({ imports: [DashAttentionComponent], providers: [provideRouter([])] });
     const fixture = TestBed.createComponent(DashAttentionComponent);
     fixture.componentRef.setInput('items', items);
     fixture.componentRef.setInput('status', status);
     fixture.detectChanges();
-    return (fixture.nativeElement as HTMLElement).textContent ?? '';
+    page = fixture.nativeElement as HTMLElement;
+    return page.textContent ?? '';
   };
 
   it('says it is checking while the checks load, not that all is in order', () => {
@@ -37,5 +39,13 @@ describe('DashAttentionComponent', () => {
       [{ key: 'fu', tone: 'error', icon: 'phone', title: '2 overdue follow-ups', text: 'Customers waiting.', link: '/follow-ups' }]);
     expect(text).toContain('2 overdue follow-ups');
     expect(text).toContain('Could not check lapsing holds just now.');
+  });
+
+  // DASH-05
+  it('opens a page on the tab an item names, and without one when it names none', () => {
+    const item = { tone: 'error', icon: 'phone', title: 'An item', text: 'Its text.' };
+    render({ loading: false, failed: [] },
+      [{ ...item, key: 'fu', link: '/follow-ups', query: { tab: 'overdue' } }, { ...item, key: 'pay', link: '/payments' }]);
+    expect([...page.querySelectorAll('a')].map(a => a.getAttribute('href'))).toEqual(['/follow-ups?tab=overdue', '/payments']);
   });
 });

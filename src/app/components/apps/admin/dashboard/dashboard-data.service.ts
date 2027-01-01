@@ -122,10 +122,7 @@ export class DashboardDataService {
       this.periodRequests.next(this.period());
       this.loadTrend();
       this.loadVenueUse();
-      this.todays.getTodaysquerys().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-        next: (rows: any) => this.todaysCount.set((rows || []).length),
-        error: e => { pageError(e); this.todaysFailed.set(true); },
-      });
+      this.loadToday();
     } else {
       this.loadYearCounts();
     }
@@ -199,13 +196,23 @@ export class DashboardDataService {
     this.load(this.yearCounts, this.todays.getanalytics(this.today.getFullYear()) as Observable<YearCounts>, r => r, 'Figures could not be loaded just now.');
   }
 
-  /** Confirmed bookings in the next 60 days, and the open and tentative ones from today on. */
+  /** How many events take place today: the API lists every booking of the day, enquiries and lost ones too, and only confirmed ones count (DASH-01). */
+  loadToday(): void {
+    this.todays.getTodaysquerys().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (rows: any) => this.todaysCount.set(((rows || []) as any[]).filter(r => r.eventStatusId === 2).length),
+      error: e => { pageError(e); this.todaysFailed.set(true); },
+    });
+  }
+
+  /**
+   * Confirmed bookings in the next 60 days, and the open and tentative ones from today on. All are asked for by `when`, which goes by
+   * a booking's last day: `from` goes by its first, so one of several days left the list on its second day (DASH-03).
+   */
   loadBookings(): void {
-    const from = ymd(this.today);
     const to60 = ymd(addDays(startOfDay(this.today), 60));
-    const get = (status: number, filters: { when?: 'upcoming'; from?: string; to?: string }) =>
-      this.reports.getDailyquery(status, filters).pipe(map((rows: any) => ((rows || []) as any[]).map(r => this.toEvent(r))));
-    this.load(this.bookings, forkJoin({ confirmed: get(2, { from, to: to60 }), tentative: get(1, { when: 'upcoming' }), open: get(0, { when: 'upcoming' }) }),
+    const get = (status: number, to?: string) =>
+      this.reports.getDailyquery(status, { when: 'upcoming', to }).pipe(map((rows: any) => ((rows || []) as any[]).map(r => this.toEvent(r))));
+    this.load(this.bookings, forkJoin({ confirmed: get(2, to60), tentative: get(1), open: get(0) }),
       ({ confirmed, tentative, open }) => {
         const horizon = startOfDay(this.today).getTime() + 60 * DAY;
         const dated = (e: DashEvent) => !!e.date;
@@ -246,13 +253,15 @@ export class DashboardDataService {
   }
 
   private toEvent(r: any): DashEvent {
+    const slots = (r.eventTimeIdslist ?? []).map((t: any) => t.eventTimeName).filter((n: string) => !!n);
     return {
       id: r.eventsId,
       date: r.eventDate ? new Date(r.eventDate) : null,
+      endDate: r.eventEndDate ? new Date(r.eventEndDate) : null,
       title: r.eventType?.eventTypeName || 'Event',
       customer: r.guestName || r.personName || 'Guest',
       venue: (r.venuelist ?? []).map((v: any) => v.venueName).filter((n: string) => !!n).join(', '),
-      slot: r.eventTimeIdslist?.[0]?.eventTimeName ?? '',
+      slot: slots.length > 1 ? `${slots[0]} +${slots.length - 1}` : slots[0] ?? '',   // as the Calendar writes it (DASH-04)
       statusId: r.eventStatusId ?? 0,
       owner: r.ownerName || r.personName || '',
       created: r.createdDate ? new Date(r.createdDate) : null,
@@ -435,7 +444,7 @@ export class DashboardDataService {
     const s = this.followUpSummary();
     if (s.state === 'ready' && s.data.overdue) {
       list.push({ key: 'fu', tone: 'error', icon: 'phone', title: `${plural(s.data.overdue, 'overdue follow-up')}`,
-        text: 'Customers waiting to hear back from the team.', link: '/follow-ups' });
+        text: 'Customers waiting to hear back from the team.', link: '/follow-ups', query: { tab: 'overdue' } });
     }
     const d = this.dues();
     if (d.state === 'ready' && d.data.overdue) {
@@ -444,7 +453,8 @@ export class DashboardDataService {
     }
     const b = this.bookings();
     if (b.state === 'ready') {
-      const soon = startOfDay(this.today).getTime() + 3 * DAY;
+      // 72 hours from now: from the start of today, a hold ending later on the third day was left out (DASH-02)
+      const soon = Date.now() + 3 * DAY;
       const lapsing = b.data.tentative.filter(e => e.holdExpires && e.holdExpires.getTime() <= soon).length;
       if (lapsing) {
         list.push({ key: 'holds', tone: 'warning', icon: 'clock', title: `${plural(lapsing, 'tentative hold')} lapsing`,

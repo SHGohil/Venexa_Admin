@@ -61,13 +61,13 @@
     <div class="ui-formgrid">
       <div class="ui-field">
         <label for="rmBefore">Setup time before an event</label>
-        <select id="rmBefore" class="ui-select" [(ngModel)]="before" (ngModelChange)="checked = false">
+        <select id="rmBefore" class="ui-select" [(ngModel)]="before" (ngModelChange)="changed()">
           @for (n of bufferChoices; track n) { <option [ngValue]="n">{{ n === 0 ? 'None' : n + ' time slot' + (n > 1 ? 's' : '') }}</option> }
         </select>
       </div>
       <div class="ui-field">
         <label for="rmAfter">Clearing up after an event</label>
-        <select id="rmAfter" class="ui-select" [(ngModel)]="after" (ngModelChange)="checked = false">
+        <select id="rmAfter" class="ui-select" [(ngModel)]="after" (ngModelChange)="changed()">
           @for (n of bufferChoices; track n) { <option [ngValue]="n">{{ n === 0 ? 'None' : n + ' time slot' + (n > 1 ? 's' : '') }}</option> }
         </select>
       </div>
@@ -82,15 +82,23 @@
       </fieldset>
     </div>
 
+    @if (refused) { <p class="ui-note ui-danger rm-problems" role="alert">{{ refused }}</p> }
     @if (problems.length) {
       <div class="ui-note ui-danger rm-problems" role="alert">
-        <b>This change would double-sell {{ problemCount }} booking{{ problemCount === 1 ? '' : 's' }}, so it was not saved:</b>
+        <b>This change would double-sell: {{ problemCount }} pair{{ problemCount === 1 ? '' : 's' }} of bookings would clash, so it cannot be saved.</b>
         <ul>@for (p of problems; track p) { <li>{{ p }}</li> }</ul>
         @if (problemCount > problems.length) { <p class="ui-small">…and {{ problemCount - problems.length }} more.</p> }
         <p class="ui-small">Move or change those bookings first, then try again.</p>
       </div>
     }
-    @if (checked && !problems.length) { <p class="ui-note rm-ok" role="status">Every upcoming booking still fits with these rules.</p> }
+    @if (checked) { <p class="ui-note rm-ok" role="status">{{ olderCount ? 'This change can be saved: it makes no new clash.' : 'Every upcoming booking still fits with these rules.' }}</p> }
+    @if (olderCount) {
+      <div class="ui-note rm-problems" role="status">
+        <b>{{ olderCount === 1 ? 'One pair of bookings clashed' : olderCount + ' pairs of bookings clashed' }} before this change. {{ olderCount === 1 ? 'It does' : 'They do' }} not stop it, but should be solved:</b>
+        <ul>@for (p of older; track p) { <li>{{ p }}</li> }</ul>
+        @if (olderCount > older.length) { <p class="ui-small">…and {{ olderCount - older.length }} more.</p> }
+      </div>
+    }
   </div>
   <div class="ui-modal-foot">
     <button type="button" class="ui-btn" (click)="modal.dismiss('cancel')">Cancel</button>

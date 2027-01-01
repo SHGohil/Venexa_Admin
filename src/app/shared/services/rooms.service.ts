@@ -22,6 +22,9 @@ export interface RoomsResult {
   ok: boolean;
   problems: string[];
   problemCount: number;
+  /** Clashes that were there before this change: a warning, they do not stop it (ROOM-03). */
+  older: string[];
+  olderCount: number;
 }
 
 /** Which venues are made of which, and the setup and clearing-up time each one holds around an event. */

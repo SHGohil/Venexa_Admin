@@ -39,7 +39,14 @@ export class RoomsComponent implements OnInit {
   saving = false;
   problems: string[] = [];
   problemCount = 0;
+  /** Why the change was refused when no bookings clash: a loop of venues, no connection (ROOM-01). */
+  refused = '';
+  /** Clashes that were there before the change. */
+  older: string[] = [];
+  olderCount = 0;
   checked = false;
+  /** Goes up with each change in the window, so the answer to a check of earlier choices is not shown. */
+  private edits = 0;
 
   conflicts: string[] | null = null;
 
@@ -87,30 +94,53 @@ export class RoomsComponent implements OnInit {
     this.before = room.bufferBefore;
     this.after = room.bufferAfter;
     this.parts = new Set(room.partIds);
-    this.problems = [];
-    this.problemCount = 0;
-    this.checked = false;
+    this.changed();
     this.modal.open(dialog, { size: 'lg', watchInputs: true });
   }
 
   togglePart(id: number): void {
     if (this.parts.has(id)) { this.parts.delete(id); } else { this.parts.add(id); }
+    this.changed();
+  }
+
+  /** What was said about the earlier choices is not true of the new ones (ROOM-02). */
+  changed(): void {
+    this.edits++;
+    this.clear();
+  }
+
+  private clear(): void {
+    this.problems = [];
+    this.problemCount = 0;
+    this.older = [];
+    this.olderCount = 0;
+    this.refused = '';
     this.checked = false;
   }
 
   run(checkOnly: boolean): void {
     if (!this.editing) { return; }
     this.saving = true;
-    this.problems = [];
+    this.clear();
+    const edits = this.edits;
     this.api.save(this.editing.venueId, { bufferBefore: Number(this.before), bufferAfter: Number(this.after), partIds: [...this.parts], checkOnly }).subscribe({
-      next: () => {
+      next: result => {
         this.saving = false;
         if (checkOnly) {
-          this.checked = true;
-          this.toast.success('Fine', 'Every upcoming booking still fits.');
+          if (edits === this.edits) {
+            this.checked = true;
+            this.older = result.older;
+            this.olderCount = result.olderCount;
+          }
         } else {
           this.modal.dismissAll();
-          this.toast.success('Saved', 'The rooms are updated and every upcoming booking was checked.');
+          if (result.olderCount) {
+            this.toast.warning('Saved', 'The rooms are updated. Some bookings clashed before this change and still do: see the list on the page.');
+            this.checkAll();
+          } else {
+            this.conflicts = null;
+            this.toast.success('Saved', 'The rooms are updated and every upcoming booking was checked.');
+          }
           this.load();
         }
         this.cdr.markForCheck();
@@ -118,12 +148,14 @@ export class RoomsComponent implements OnInit {
       error: error => {
         this.saving = false;
         const body = error?.error;
-        if (body?.problems) {
+        if (checkOnly && edits !== this.edits) { /* the choices changed meanwhile */ }
+        else if (body?.problems) {
           this.problems = body.problems;
           this.problemCount = body.problemCount ?? body.problems.length;
+          this.older = body.older ?? [];
+          this.olderCount = body.olderCount ?? 0;
         } else {
-          this.problems = [apiErrorText(error, 'Please check the details.')];
-          this.problemCount = 1;
+          this.refused = apiErrorText(error, 'Please check the details.');
         }
         this.cdr.markForCheck();
       },

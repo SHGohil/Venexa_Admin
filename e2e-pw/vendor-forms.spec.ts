@@ -63,9 +63,9 @@ test.describe('the vendor forms', () => {
 
     await page.getByRole('button', { name: 'Pay an advance' }).click();
     await box(page).getByRole('button', { name: 'Record the advance' }).click();
-    await expect(box(page).locator('.ui-err')).toHaveText(['Choose the vendor.', 'Enter the amount paid.']);
+    await expect(box(page).locator('.ui-err')).toHaveText(['Choose the vendor.', 'Enter the total of the advance.']);
     await box(page).locator('select[name=vendorId]').selectOption({ label: `E2E No GST ${run} · ${category}` });
-    await box(page).getByLabel('Amount paid').fill('500');
+    await box(page).getByLabel('Total before TDS').fill('500');
     await box(page).getByRole('button', { name: 'Record the advance' }).click();
     await expect(box(page)).toHaveCount(0);
     expect((await costs()).advances).toMatchObject([{ vendorId, payment: { amount: 500, tdsAmount: 0 } }]);

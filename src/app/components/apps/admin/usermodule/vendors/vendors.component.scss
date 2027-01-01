@@ -8,7 +8,8 @@
 .vn-upper { text-transform: uppercase; }
 // a message under one field must not push down the box beside it
 .vn-fields .ui-field { align-content: start; }
-.vn-pan-why { margin: 0; }
+.vn-pan-why, .vn-twin { margin: 0; }
+.vn-twins:empty { display: none; }
 .vn-refused { margin: var(--space-4) 0 0; }
 .vn-bill { min-width: 10.25rem; overflow-wrap: anywhere; }   // a number like SVF/2026-27/0118 on one line
 .vn-row-actions { text-align: right; white-space: nowrap; }

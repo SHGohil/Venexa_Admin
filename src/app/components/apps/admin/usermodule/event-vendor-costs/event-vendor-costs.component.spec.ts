@@ -6,7 +6,7 @@ import { Subject } from 'rxjs';
 import { environment } from 'src/environments/environment';
 import { ModalService } from 'src/app/shared/services/modal.service';
 import { ToastService } from 'src/app/shared/services/toast.service';
-import { VendorAdvanceRow, VendorBillRow } from 'src/app/shared/services/vendors.service';
+import { VendorAdvanceRow, VendorBillRow, VendorRow } from 'src/app/shared/services/vendors.service';
 import { localDay } from 'src/app/shared/utils/local-day';
 import { EventVendorCostsComponent } from './event-vendor-costs.component';
 
@@ -145,7 +145,67 @@ describe('EventVendorCostsComponent', () => {
     component.modes = [];
     component.openAdvance(dialog);
     component.saveAdvance();
-    expect(component.wrong).toEqual({ vendor: 'Choose the vendor.', amount: 'Enter the amount paid.', mode: 'Choose how it was paid.', section: undefined });
+    expect(component.wrong).toEqual({ vendor: 'Choose the vendor.', amount: 'Enter the total of the advance.', mode: 'Choose how it was paid.', section: undefined, paidOn: undefined, tds: undefined });
+  });
+
+  // VEN-11: the API's refusal came at the foot of the window and no box was marked
+  it('says at the box that the day it was paid is wrong, for a bill and an advance', () => {
+    component.openPay(bill, dialog);
+    component.pay!.paidOn = '2999-01-01';
+    component.savePay();
+    expect(component.wrong.paidOn).toBe('The date paid cannot be in the future.');
+    component.pay!.paidOn = '';
+    expect(component.wrong.paidOn).toBe('Choose the day it was paid.');
+    component.pay!.paidOn = '2001-01-01';
+    expect(component.wrong.paidOn).toBe('This is more than three years ago.');
+    component.openAdvance(dialog);
+    component.advance!.paidOn = '2999-01-01';
+    component.saveAdvance();
+    expect(component.wrong.paidOn).toBe('The date paid cannot be in the future.');
+  });
+
+  const noPan = { vendorId: 7, name: 'No PAN Co', pan: null, gstin: null } as VendorRow;
+
+  // VEN-04: 1% was filled in, and saved, for a vendor section 206AA asks 20% of
+  it('fills in 20% for a vendor with no PAN or an inoperative one, or the section rate if that is higher', () => {
+    component.sections = [...component.sections, { code: 'X', label: 'X (30%)', rate: 30 }];
+    for (const b of [{ ...bill, vendorPan: null }, { ...bill, panInoperative: true }]) {
+      component.openPay(b, dialog);
+      component.pay!.section = 0;                      // 1%
+      component.sectionChosen(b);
+      expect(component.pay!.tdsAmount).toBe(6000);
+      expect(component.pay!.amount).toBe(29400);
+      component.pay!.section = 3;
+      component.sectionChosen(b);
+      expect(component.pay!.tdsAmount).toBe(9000);
+      component.pay!.section = 0;
+      component.sectionChosen(b);
+      component.savePay();
+      const sent = backend.expectOne(`${api}/Vendors/bills/4/pay`);
+      expect(sent.request.body).toEqual(jasmine.objectContaining({ tdsAmount: 6000, tdsSection: '194C', tdsRate: 20 }));
+      sent.flush('no', { status: 400, statusText: 'Bad Request' });
+    }
+  });
+
+  // VEN-02: a section chosen before the amount kept back nothing, and the advance was saved with no TDS and no word about it
+  it('works the TDS of an advance out again when the total or the vendor changes, and never drops a chosen section', () => {
+    component.vendors = [noPan, { ...noPan, vendorId: 2, pan: 'AAACD1234E' }];
+    component.openAdvance(dialog);
+    component.advance!.vendorId = 2;
+    component.advance!.section = 1;
+    component.advanceTds();
+    component.advance!.amount = 50000;
+    component.advanceTds(true);
+    expect([component.advance!.tdsAmount, component.advanceReceives]).toEqual([1000, 49000]);
+    component.advance!.vendorId = 7;
+    component.advanceTds();
+    expect([component.advance!.tdsAmount, component.advanceReceives]).toEqual([10000, 40000]);
+
+    component.advance!.tdsAmount = 0;
+    component.saveAdvance();
+    expect(component.wrong.tds).toBe('Enter the TDS kept back, or choose "No TDS".');
+    component.advance!.tdsAmount = 60000;
+    expect(component.wrong.tds).toBe('More than the advance itself.');
   });
 
   const advance: VendorAdvanceRow = {
@@ -158,11 +218,12 @@ describe('EventVendorCostsComponent', () => {
     component.advance!.vendorId = 2;
     component.advance!.amount = 10000;
     component.advance!.section = 1;                    // 2% of the whole 10,000
-    component.advanceSectionChosen();
+    component.advanceTds();
     expect(component.advance!.tdsAmount).toBe(200);
-    expect(component.advance!.amount).toBe(9800);
+    expect(component.advanceReceives).toBe(9800);
+    expect(component.advance!.amount).toBe(10000);     // the total stays as typed
     component.advance!.section = null;                 // no TDS after all: the whole advance is paid
-    component.advanceSectionChosen();
+    component.advanceTds();
     expect(component.advance!.tdsAmount).toBe(0);
     expect(component.advance!.amount).toBe(10000);
 

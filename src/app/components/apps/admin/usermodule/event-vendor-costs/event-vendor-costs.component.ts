@@ -15,9 +15,10 @@ interface BillForm { vendorId: number | null; category: string; billNumber: stri
 interface PayForm { bill: VendorBillRow; paidOn: string; amount: number | null; section: number | null; tdsAmount: number | null; paymentModeId: number | null; reference: string; requestId: string; }
 /** What is being undone, so the window can say which one it is: `on` is the bill's own date, or the day the money was paid. */
 interface UndoForm { kind: 'bill' | 'payment'; id: number; vendorName: string; amount: number; on: string; billNumber: string | null; reason: string; }
+/** `amount` is the whole advance, before the TDS is kept back from it: the vendor receives the rest (VEN-02, 1 Jan 2027). */
 interface AdvanceForm { vendorId: number | null; paidOn: string; amount: number | null; section: number | null; tdsAmount: number | null; paymentModeId: number | null; reference: string; requestId: string; }
 /** The fields of a form that are wrong, each with what to do about it. */
-type Wrong = Partial<Record<'vendor' | 'billNumber' | 'billDate' | 'taxable' | 'gst' | 'roundOff' | 'amount' | 'mode' | 'section' | 'reason', string>>;
+type Wrong = Partial<Record<'vendor' | 'billNumber' | 'billDate' | 'taxable' | 'gst' | 'roundOff' | 'paidOn' | 'amount' | 'mode' | 'section' | 'tds' | 'reason', string>>;
 interface ApplyForm { paymentId: number; vendorId: number; billId: number | null; }
 
 /**
@@ -143,6 +144,24 @@ export class EventVendorCostsComponent implements OnInit {
     this.show(dialog);
   }
 
+  /** No PAN, or an inoperative one: section 206AA. Undefined: no vendor chosen yet. */
+  private static noPan(pan: string | null, inoperative?: boolean): boolean { return !pan || !!inoperative; }
+
+  /** Why 20% is filled in, for the help under the TDS. */
+  noPanWords(pan: string | null, inoperative?: boolean): string {
+    return EventVendorCostsComponent.noPan(pan, inoperative)
+      ? `The vendor ${pan ? 'has an inoperative PAN' : 'has no PAN'}: section 206AA asks for 20%, or the section's own rate if that is higher.` : '';
+  }
+
+  /** The rate to fill in: the section's usual one; with no usable PAN 20%, or the usual one if that is higher (VEN-04, 1 Jan 2027). */
+  private rateFor(section: number | null, noPan: boolean): number | null {
+    if (section === null) { return null; }
+    const usual = this.sections[section]?.rate ?? null;
+    return noPan ? Math.max(20, usual ?? 0) : usual;
+  }
+
+  private billRate(p: PayForm): number | null { return this.rateFor(p.section, EventVendorCostsComponent.noPan(p.bill.vendorPan, p.bill.panInoperative)); }
+
   /**
    * A section chosen: the TDS it asks for on the bill's value before GST, less what earlier payments already kept back, and the
    * payment is what is left of the bill. Both stay editable: the rate is the usual one, not always the right one.
@@ -150,8 +169,8 @@ export class EventVendorCostsComponent implements OnInit {
   sectionChosen(b: VendorBillRow): void {
     const p = this.pay;
     if (!p) { return; }
-    const rate = p.section === null ? null : this.sections[p.section]?.rate ?? null;
-    p.tdsAmount = rate === null ? (p.section === null ? 0 : p.tdsAmount) : Math.min(Math.max(Math.round(b.taxable * rate / 100) - b.tds, 0), b.due);
+    const rate = this.billRate(p);
+    p.tdsAmount = rate === null ? (p.section === null ? 0 : null) : Math.min(Math.max(Math.round(b.taxable * rate / 100) - b.tds, 0), b.due);
     p.amount = round2(b.due - (p.tdsAmount ?? 0));
   }
 
@@ -159,12 +178,12 @@ export class EventVendorCostsComponent implements OnInit {
     const p = this.pay;
     if (!p || this.saving) { return; }
     const tds = p.tdsAmount ?? 0;
-    const section = tds > 0 && p.section !== null ? this.sections[p.section] : null;
+    const section = p.section !== null ? this.sections[p.section] : null;
     this.error = null;
     if (this.anyWrong()) { return; }
     this.saving = true;
     this.vendorsApi.pay(p.bill.vendorBillId, {
-      paidOn: p.paidOn || null, amount: p.amount ?? 0, tdsAmount: tds, tdsSection: section?.code ?? null, tdsRate: section?.rate ?? null,
+      paidOn: p.paidOn || null, amount: p.amount ?? 0, tdsAmount: tds, tdsSection: section?.code ?? null, tdsRate: this.billRate(p),
       paymentModeId: p.paymentModeId, reference: p.reference.trim() || null, requestId: p.requestId,
     }).subscribe({
       next: () => this.done('Payment recorded'),
@@ -182,18 +201,27 @@ export class EventVendorCostsComponent implements OnInit {
 
   get advanceVendor(): VendorRow | undefined { return this.vendors.find(v => v.vendorId === this.advance?.vendorId); }
 
+  private advanceRate(a: AdvanceForm): number | null {
+    const vendor = this.advanceVendor;
+    return this.rateFor(a.section, !!vendor && EventVendorCostsComponent.noPan(vendor.pan, vendor.panInoperative));
+  }
+
   /**
-   * A section chosen for an advance: there is no bill yet, so the TDS is worked out on the whole advance (what is paid plus what is
-   * kept back), and what is paid is the rest. Both stay editable.
+   * The TDS of an advance: there is no bill yet, so it is on the whole advance. Worked out again whenever the total, the section or the
+   * vendor changes; it used to follow only the section, so one chosen before the amount was saved with no TDS and nobody was told
+   * (VEN-02). It stays editable. A section with no usual rate keeps what was typed while only the total changes.
    */
-  advanceSectionChosen(): void {
+  advanceTds(onlyTotal = false): void {
     const a = this.advance;
     if (!a) { return; }
-    const gross = round2((a.amount ?? 0) + (a.tdsAmount ?? 0));
-    const rate = a.section === null ? null : this.sections[a.section]?.rate ?? null;
-    a.tdsAmount = rate === null ? (a.section === null ? 0 : a.tdsAmount) : Math.round(gross * rate / 100);
-    a.amount = round2(gross - (a.tdsAmount ?? 0));
+    const rate = this.advanceRate(a);
+    if (rate !== null) { a.tdsAmount = Math.round((a.amount ?? 0) * rate / 100); }
+    else if (a.section === null) { a.tdsAmount = 0; }
+    else if (!onlyTotal) { a.tdsAmount = null; }
   }
+
+  /** What is paid out: the advance less the TDS. */
+  get advanceReceives(): number { return round2((this.advance?.amount ?? 0) - (this.advance?.tdsAmount ?? 0)); }
 
   saveAdvance(): void {
     const a = this.advance;
@@ -201,11 +229,11 @@ export class EventVendorCostsComponent implements OnInit {
     const tds = a.tdsAmount ?? 0;
     this.error = null;
     if (this.anyWrong() || !a.vendorId) { return; }
-    const section = tds > 0 && a.section !== null ? this.sections[a.section] : null;
+    const section = a.section !== null ? this.sections[a.section] : null;
     this.saving = true;
     this.vendorsApi.payAdvance({
-      eventsId: this.eventId, vendorId: a.vendorId, paidOn: a.paidOn || null, amount: a.amount ?? 0, tdsAmount: tds, tdsSection: section?.code ?? null,
-      tdsRate: section?.rate ?? null, paymentModeId: a.paymentModeId, reference: a.reference.trim() || null, requestId: a.requestId,
+      eventsId: this.eventId, vendorId: a.vendorId, paidOn: a.paidOn || null, amount: this.advanceReceives, tdsAmount: tds, tdsSection: section?.code ?? null,
+      tdsRate: this.advanceRate(a), paymentModeId: a.paymentModeId, reference: a.reference.trim() || null, requestId: a.requestId,
     }).subscribe({
       next: () => this.done('Advance recorded'),
       error: e => this.failedSave(e, 'The advance could not be recorded.'),
@@ -307,13 +335,12 @@ export class EventVendorCostsComponent implements OnInit {
   private wrongInBill(b: BillForm): Wrong {
     const wrong: Wrong = {};
     const today = localDay();
-    const threeYearsAgo = `${Number(today.slice(0, 4)) - 3}${today.slice(4)}`;
     if (!b.vendorId) { wrong.vendor = 'Choose the vendor.'; }
     if (!b.billNumber.trim()) { wrong.billNumber = 'Give the bill number, or write "none" if it has none.'; }
     // a cleared date box sent "", which the API could not read (review N-FE-30 to N-FE-37)
     if (!b.billDate) { wrong.billDate = 'Give the date on the bill.'; }
     else if (b.billDate > today) { wrong.billDate = 'The bill date cannot be in the future.'; }
-    else if (b.billDate < threeYearsAgo) { wrong.billDate = 'This is more than three years ago.'; }
+    else if (b.billDate < threeYearsAgo()) { wrong.billDate = 'This is more than three years ago.'; }
     if (!b.taxable || b.taxable < 0) { wrong.taxable = 'Give the value before GST.'; }
     else if (!inPaise(b.taxable)) { wrong.taxable = 'Use at most two decimals.'; }
     if ((b.gst ?? 0) < 0) { wrong.gst = 'The GST cannot be less than 0.'; }
@@ -326,10 +353,18 @@ export class EventVendorCostsComponent implements OnInit {
   /** The same for a bill's payment and an advance. */
   private wrongInMoney(f: PayForm | AdvanceForm): Wrong {
     const tds = f.tdsAmount ?? 0;
+    const advance = f === this.advance;
     return {
-      amount: (f.amount ?? 0) + tds <= 0 ? 'Enter the amount paid.' : undefined,
+      // the API's own rules, said at the box instead of at the foot of the window (VEN-11, 1 Jan 2027)
+      paidOn: !f.paidOn ? 'Choose the day it was paid.' : f.paidOn > localDay() ? 'The date paid cannot be in the future.'
+        : f.paidOn < threeYearsAgo() ? 'This is more than three years ago.' : undefined,
+      amount: advance && (f.amount ?? 0) <= 0 ? 'Enter the total of the advance.'
+        : (f.amount ?? 0) < 0 || (f.amount ?? 0) + tds <= 0 ? 'Enter the amount paid.' : !inPaise(f.amount) ? 'Use at most two decimals.' : undefined,
       mode: f.paymentModeId ? undefined : 'Choose how it was paid.',
       section: tds > 0 && (f.section === null || !this.sections[f.section]) ? 'Choose the section the TDS is deducted under.' : undefined,
+      // a section without TDS was saved as no TDS at all (VEN-02)
+      tds: f.section === null ? undefined : tds <= 0 ? 'Enter the TDS kept back, or choose "No TDS".' : !inPaise(tds) ? 'Use at most two decimals.'
+        : advance && tds > (f.amount ?? 0) ? 'More than the advance itself.' : undefined,
     };
   }
 
@@ -361,6 +396,11 @@ export class EventVendorCostsComponent implements OnInit {
 
 function round2(value: number): number {
   return Math.round(value * 100) / 100;
+}
+
+function threeYearsAgo(): string {
+  const today = localDay();
+  return `${Number(today.slice(0, 4)) - 3}${today.slice(4)}`;
 }
 
 /** Whole paise: nothing after the second decimal. */

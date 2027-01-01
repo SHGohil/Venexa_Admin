@@ -146,7 +146,7 @@
         <section class="ui-card in-block in-mini in-over" aria-labelledby="inOverTitle">
           <h3 id="inOverTitle">Overdue now</h3>
           <p class="in-big" [class.in-bad]="report.overdueNow > 0" [title]="inr(report.overdueNow)">{{ inr(report.overdueNow) }}</p>
-          <p class="ui-help">Instalments past their due date and not yet paid, as on the dashboard and the payments screens.</p>
+          <p class="ui-help">Instalments past their due date and not yet paid. Lost bookings are left out; the charge of a cancelled one counts.</p>
           @if (report.overdueNow > 0) { <a class="ui-btn ui-btn-sm" routerLink="/payments">Open payments</a> }
         </section>
 
@@ -299,8 +299,8 @@
   @if (c) {
     <span class="in-delta" [class.in-up]="c.dir === 'up'" [class.in-down]="c.dir === 'down'">
       <span aria-hidden="true">{{ c.dir === 'up' ? '▲' : c.dir === 'down' ? '▼' : '=' }}</span>
-      @if (points) { {{ c.diff > 0 ? '+' : '' }}{{ c.diff | number:'1.0-1' }} pts }
-      @else { {{ pctText(c) }} }
+      @if (points && c.dir !== 'flat') { <span class="ui-sr-only">{{ c.dir }}</span> }
+      {{ changeText(c, points) }}
       <span class="in-delta-vs">{{ compareLabel }}</span>
     </span>
   }

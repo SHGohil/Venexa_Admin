@@ -9,6 +9,8 @@ import { api, bookFree, iso as isoDay, signInQuick, watch } from './helpers';
 
 const INT = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 0 });
 const inr = (v: number) => (v < 0 ? '−₹' : '₹') + INT.format(Math.round(Math.abs(v)));
+/** To the paisa, as the month table writes it. */
+const inrExact = (v: number) => (v < 0 ? '−₹' : '₹') + Math.abs(v).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const pad = (n: number) => String(n).padStart(2, '0');
 const iso = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 
@@ -35,7 +37,7 @@ async function seedThisYear(): Promise<void> {
   const stamp = Date.now() % 100000;
   await a.post('/Settings/business', { legalName: 'E2E Venue', stateCode: '36', gstin: '36ABCDE1234F1Z5' });
   const e = await bookFree(a, {
-    eventDate: `${isoDay(340)}T00:00:00`, personName: 'E2E Exec', guestName: `E2E Insights Seed ${stamp}`, phonenumber: `95${String(stamp).padStart(8, '0')}`,
+    eventDate: `${isoDay(340)}T00:00:00`, personName: 'E2E Exec', guestName: `E2E Report Seed ${stamp}`, phonenumber: `95${String(stamp).padStart(8, '0')}`,
     venueIds: '3', eventTypeId: 1, eventTimeIds: '1', eventStatusId: 0, eventFoodtypeId: 1, comment: 'e2e', guestCount: 90,
   }, { keepDay: true });
   const q = await a.post('/Quotes', { eventsId: e.eventsId, lines: [{ description: 'Hall rent', quantity: 1, unitPrice: 50000, gstRate: 18, discountPercent: 0, unit: 'event', sacCode: '997212' }] });
@@ -67,11 +69,11 @@ test.describe('business reports', () => {
     await expect(rows).toHaveCount(r.months.length + 1);
     for (let i = 0; i < r.months.length; i++) {
       await expect(rows.nth(i)).toContainText(r.months[i].label);
-      await expect(rows.nth(i).locator('td').nth(1)).toHaveText(inr(r.months[i].billed));
-      await expect(rows.nth(i).locator('td').nth(2)).toHaveText(inr(r.months[i].received));
+      await expect(rows.nth(i).locator('td').nth(1)).toHaveText(inrExact(r.months[i].billed));
+      await expect(rows.nth(i).locator('td').nth(2)).toHaveText(inrExact(r.months[i].received));
     }
-    await expect(rows.last()).toContainText(inr(r.totalBilled));
-    await expect(rows.last()).toContainText(inr(r.totalReceived));
+    await expect(rows.last()).toContainText(inrExact(r.totalBilled));
+    await expect(rows.last()).toContainText(inrExact(r.totalReceived));
 
     // sources: one row each, highest value of confirmed first
     const sources = page.locator('.in-sortable tbody tr');
@@ -103,6 +105,69 @@ test.describe('business reports', () => {
     await expect(page.locator('.swal2-popup'), 'said on the page, not in a pop-up').toHaveCount(0);
 
     await page.getByRole('button', { name: 'Reset' }).click();
+    await expect(refused).toHaveCount(0, { timeout: 15_000 });
+    await expect(page.locator('.in-stats').first()).toBeVisible();
+  });
+
+  // INS-02 (1 Jan 2027): another page and Back, or a reload, went to Everyone, All venues and the usual period.
+  test('Back and a reload show the report that was being read, and Reset goes back to the usual one', async ({ page }) => {
+    const { venues, executives } = await api().get('/Insights/filters');
+    const [venue, executive] = [venues[0], executives[0]];
+    await signInQuick(page);
+    await page.goto('/#/insights');
+    await page.getByRole('button', { name: 'Last month' }).click();
+    await page.getByLabel('Venue', { exact: true }).selectOption({ label: venue.name });
+    await page.getByLabel('Executive', { exact: true }).selectOption(executive);
+    await page.getByLabel('Compare with').selectOption({ label: 'Nothing' });
+    await page.getByRole('tab', { name: 'Team' }).click();
+
+    const same = async () => {
+      await expect(page.locator('.in-period')).toContainText(venue.name, { timeout: 15_000 });
+      await expect(page.locator('.in-period')).toContainText(executive);
+      await expect(page.getByLabel('Venue', { exact: true }).locator('option:checked')).toHaveText(venue.name);
+      await expect(page.getByLabel('Executive', { exact: true })).toHaveValue(executive);
+      await expect(page.getByLabel('Compare with').locator('option:checked')).toHaveText('Nothing');
+      await expect(page.getByRole('button', { name: 'Last month' })).toHaveAttribute('aria-pressed', 'true');
+      await expect(page.getByRole('tab', { name: 'Team' })).toHaveAttribute('aria-selected', 'true');
+    };
+    await same();
+    await page.goto('/#/payments');
+    await expect(page.locator('app-insights')).toHaveCount(0);
+    await page.goBack();
+    await same();
+    await page.reload();
+    await same();
+
+    await page.getByRole('button', { name: 'Reset' }).click();
+    await expect(page.locator('.in-period')).toContainText('All venues');
+    await expect(page.getByLabel('Compare with').locator('option:checked')).toHaveText('The period before');
+    await expect(page).toHaveURL(/#\/insights\?tab=team$/);
+  });
+
+  // INS-03 to INS-05 (1 Jan 2027)
+  test('a missing or impossible date is asked for in plain words, and a change has an arrow but no sign', async ({ page }) => {
+    await signInQuick(page);
+    await page.goto('/#/insights');
+    await expect(page.locator('.in-delta').first()).toBeVisible({ timeout: 15_000 });
+    for (const text of await page.locator('.in-delta').allInnerTexts()) { expect(text).not.toMatch(/[-+−]\s*\d/); }
+
+    const reset = page.getByRole('button', { name: 'Reset' });
+    await expect(reset).toHaveCount(0);
+    await page.getByLabel('Compare with').selectOption({ label: 'Same period last year' });
+    await reset.click();
+    await expect(page.getByLabel('Compare with').locator('option:checked')).toHaveText('The period before');
+    await expect(reset).toHaveCount(0);
+
+    const refused = page.getByRole('alert').filter({ hasText: 'The report could not be shown' });
+    const again = refused.getByRole('button', { name: 'Try again' });
+    await page.locator('#inFrom').fill('');
+    await expect(refused).toContainText('Choose the first and last day.');
+    await expect(again).toHaveCount(0);
+    await page.locator('#inTo').fill('9999-12-31');
+    await page.locator('#inFrom').fill('9999-12-01');
+    await expect(refused).toContainText('Choose a period of up to 366 days that is not so far ahead.', { timeout: 15_000 });
+    await expect(again).toHaveCount(0);
+    await reset.click();
     await expect(refused).toHaveCount(0, { timeout: 15_000 });
     await expect(page.locator('.in-stats').first()).toBeVisible();
   });

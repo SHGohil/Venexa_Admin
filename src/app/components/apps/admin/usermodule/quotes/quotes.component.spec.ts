@@ -24,7 +24,7 @@ describe('QuotesComponent (quote editor)', () => {
 
   beforeEach(() => {
     answers = [];
-    billing = jasmine.createSpyObj<BillingService>('BillingService', ['previewQuote', 'quote', 'updateQuote']);
+    billing = jasmine.createSpyObj<BillingService>('BillingService', ['previewQuote', 'quote', 'updateQuote', 'issueInvoice']);
     billing.previewQuote.and.callFake(() => { const s = new Subject<QuotePreview>(); answers.push(s); return s.asObservable(); });
     TestBed.configureTestingModule({
       providers: [
@@ -188,6 +188,32 @@ describe('QuotesComponent (quote editor)', () => {
     const sent = billing.updateQuote.calls.mostRecent().args[1] as any;
     expect(sent.lines[1]).toEqual(jasmine.objectContaining({ sacCode: '998599', unit: 'car' }));
     expect(sent.lines[0]).toEqual(jasmine.objectContaining({ sacCode: null, unit: 'event' }));   // blank: no code, the usual unit
+  });
+
+  // INV-01 (1 Jan 2027): the due date was never asked, so Due stayed empty on every invoice.
+  describe('issuing the invoice', () => {
+    const ask = async (value: string) => {
+      const fire = spyOn(Swal, 'fire').and.resolveTo({ isConfirmed: true, value } as any);
+      billing.issueInvoice.and.returnValue(new Subject<any>().asObservable());
+      component.issueInvoice();
+      await Promise.resolve();
+      return fire.calls.mostRecent().args[0] as any;
+    };
+
+    it('asks for the due date and sends it', async () => {
+      const question = await ask('2027-01-31');
+      expect(question.input).toBe('date');
+      expect(question.inputLabel).toContain('Due date');
+      expect(billing.issueInvoice).toHaveBeenCalledOnceWith(1, '2027-01-31');
+    });
+
+    it('takes no due date, and refuses a past day or a mistyped year', async () => {
+      const { inputValidator } = await ask('');
+      expect(billing.issueInvoice).toHaveBeenCalledOnceWith(1, '');
+      expect(inputValidator('')).toBeNull();
+      expect(inputValidator('2020-01-01')).toBe('Choose today or a later day.');
+      expect(inputValidator('2207-01-01')).toContain('check the year');
+    });
   });
 
   it('leaves a failed save to the app-wide error dialog and is ready to try again', () => {

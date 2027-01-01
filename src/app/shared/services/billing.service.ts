@@ -375,8 +375,9 @@ export class BillingService {
     return this.http.get<EventChoice[]>(`${this.api}/Quotes/event-search`, { params: new HttpParams().set('q', term) });
   }
 
-  createQuote(body: QuoteWrite): Observable<QuoteDetail> {
-    return this.http.post<QuoteDetail>(`${this.api}/Quotes`, body);
+  /** `quiet`: the page shows a refusal itself, so the global pop-up is skipped. */
+  createQuote(body: QuoteWrite, quiet = false): Observable<QuoteDetail> {
+    return this.http.post<QuoteDetail>(`${this.api}/Quotes`, body, quiet ? { context: skipGlobalErrorDialog() } : {});
   }
 
   /** G-19: drafts with lines priced differently from today's rate card for their booking's day. */

@@ -68,15 +68,17 @@
           </button></li>
         }
       </ul>
+    } @else if (noMatch) {
+      <p class="ui-small as-find-note" [class.ui-err]="searchFailed" role="status">{{ searchFailed ? 'The search did not work. ' + searchFailed : 'No booking matches "' + term.trim() + '".' }}</p>
     }
     </div>
   </section>
   </div>
 
   @if (selected) {
-    <section class="ui-card as-card" aria-label="Assistant for this booking" animate.enter="ui-enter">
+    <section class="ui-card as-card as-panel" aria-label="Assistant for this booking" animate.enter="ui-enter">
       <header class="ui-card-head as-head as-selected">
-        <div><span class="ui-kicker">Booking {{ selected.eventsId }}</span><h2>{{ selected.guestName || 'Booking ' + selected.eventsId }}</h2></div>
+        <div><span class="ui-kicker">Booking {{ selected.eventsId }}</span><h2 tabindex="-1">{{ selected.guestName || 'Booking ' + selected.eventsId }}</h2></div>
         <button type="button" class="ui-btn ui-btn-sm ui-btn-ghost" (click)="selected = null">Close</button>
       </header>
 
@@ -109,7 +111,11 @@
                     <select class="ui-select" [(ngModel)]="s.type" [disabled]="s.made" [attr.aria-label]="'Type of step ' + (i + 1)">
                       @for (t of stepTypes; track t) { <option [value]="t">{{ typeLabel(t) }}</option> }
                     </select>
-                    <input class="ui-input as-date" type="date" [(ngModel)]="s.dueDate" [disabled]="s.made" [attr.aria-label]="'Due day for step ' + (i + 1)">
+                    <div class="as-date">
+                      <input class="ui-input" type="date" [(ngModel)]="s.dueDate" (ngModelChange)="s.dateError = undefined" [disabled]="s.made" [attr.aria-label]="'Due day for step ' + (i + 1)"
+                        [class.ui-invalid]="s.dateError" [attr.aria-invalid]="s.dateError ? true : null" [attr.aria-describedby]="s.dateError ? 'as-date-err-' + i : null">
+                      @if (s.dateError) { <span class="ui-err" [id]="'as-date-err-' + i">{{ s.dateError }}</span> }
+                    </div>
                     @if (perm.has('followups.manage')) {
                       <button type="button" class="ui-btn ui-btn-sm" (click)="makeFollowUp(s)" [disabled]="s.made || s.busy">{{ s.made ? 'Added' : 'Add as follow-up' }}</button>
                     }
@@ -173,7 +179,9 @@
                       <tr>
                         <td data-label="Item"><b>{{ l.name }}</b>@if (l.note) { <br><span class="ui-small ui-faint">{{ l.note }}</span> }</td>
                         <td data-label="Per">{{ l.unit }}</td>
-                        <td data-label="Quantity" class="ui-num ui-tabular"><input class="ui-input as-qty" type="number" min="0.01" step="0.01" [(ngModel)]="l.quantity" [attr.aria-label]="'Quantity of ' + l.name"></td>
+                        <td data-label="Quantity" class="ui-num ui-tabular"><input class="ui-input as-qty" type="number" min="0.01" step="0.01" [(ngModel)]="l.quantity" [attr.aria-label]="'Quantity of ' + l.name"
+                          [class.ui-invalid]="badQuantity(l)" [attr.aria-invalid]="badQuantity(l) ? true : null" [attr.aria-describedby]="badQuantity(l) ? 'as-qty-err-' + i : null">
+                          @if (badQuantity(l)) { <span class="ui-err as-qty-err" [id]="'as-qty-err-' + i">Enter more than 0, or remove the item.</span> }</td>
                         <td data-label="Rate" class="ui-num ui-tabular">{{ l.unitPrice | number:'1.2-2' }}</td>
                         <td data-label="GST" class="ui-num ui-tabular">{{ l.gstRate }}%</td>
                         <td class="ui-actions-cell"><div class="ui-actions"><button type="button" class="ui-btn ui-btn-sm ui-btn-danger-text" (click)="removeLine(i)">Remove</button></div></td>

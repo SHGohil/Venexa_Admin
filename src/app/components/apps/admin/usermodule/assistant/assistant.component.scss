@@ -51,6 +51,7 @@
 
 .as-label { display: block; margin-bottom: var(--space-2, 0.35rem); }
 .as-find { width: 100%; }
+.as-find-note { margin: var(--space-3, 0.75rem) 0 0; }
 .as-choices {
   list-style: none;
   margin: var(--space-3, 0.75rem) 0 0;
@@ -70,6 +71,9 @@
 .as-choice:hover { background: var(--hover, var(--surface-2)); }
 .as-choice:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
 .as-choices li:last-child .as-choice { border-bottom: 0; }
+
+.as-panel { scroll-margin-top: var(--space-4, 1rem); }   // scrolled to when a booking is chosen
+.as-panel h2:focus { outline: none; }   // the cursor is put there for the keyboard and the screen reader; it is not a control
 
 .as-tabs { padding: 0 calc(var(--card-pad, 1.25rem) - 0.75rem); }
 .as-error { margin: var(--space-4, 1rem) var(--card-pad, 1.25rem) 0; }
@@ -96,10 +100,11 @@
 .as-step { display: flex; flex-wrap: wrap; gap: var(--space-2, 0.5rem); align-items: flex-start; }
 .as-action { flex: 1 1 18rem; min-width: 12rem; min-height: 0; }
 .as-step select { width: auto; }
-.as-date { width: 10rem; }
+.as-date { width: 10rem; display: grid; gap: var(--space-1, 0.25rem); }
 .as-foot { display: flex; flex-wrap: wrap; gap: var(--space-2, 0.6rem); }
 .as-ask { display: flex; flex-wrap: wrap; gap: var(--space-3, 0.8rem); align-items: flex-end; width: 100%; }
 .as-grow { flex: 1 1 16rem; }
 .as-qty { width: 6.5rem; text-align: right; }
+.as-qty-err { justify-content: flex-end; max-width: 11rem; margin: var(--space-1, 0.25rem) 0 0 auto; text-align: left; white-space: normal; }
 .as-total { align-self: flex-end; color: var(--text-2); b { margin-left: var(--space-2, 0.5rem); color: var(--text); font-size: 1rem; } }
 .as-pre { margin: var(--space-2, 0.3rem) 0 0; white-space: pre-wrap; font: inherit; font-size: 0.875rem; color: var(--text-2); }

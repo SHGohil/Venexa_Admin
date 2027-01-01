@@ -2,6 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable, map } from 'rxjs';
 import { environment } from '../../../environments/environment';
+import { skipGlobalErrorDialog } from '../interceptors/http-error.context';
 
 export type FollowUpType = 'call' | 'whatsapp' | 'visit' | 'email' | 'other';
 export type FollowUpView = 'today' | 'overdue' | 'upcoming' | 'done';
@@ -81,8 +82,9 @@ export class FollowUpsService {
     return this.http.get<FollowUpRow[]>(`${this.base}/event/${eventId}`);
   }
 
-  create(body: FollowUpWrite): Observable<{ followUpId: number }> {
-    return this.http.post<{ followUpId: number }>(this.base, body);
+  /** `quiet`: the page shows a refusal itself, so the global pop-up is skipped. */
+  create(body: FollowUpWrite, quiet = false): Observable<{ followUpId: number }> {
+    return this.http.post<{ followUpId: number }>(this.base, body, quiet ? { context: skipGlobalErrorDialog() } : {});
   }
 
   update(id: number, body: FollowUpWrite): Observable<void> {
